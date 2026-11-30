@@ -6,6 +6,13 @@
 
 A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling-fire forecasts and plain-language explanations.
 
+## Current Glasgow ward forecast
+
+- SFRS best-fit ward observations cover 17 financial years from FY2009/10 through FY2025/26.
+- Forecast targets are FY2026/27, FY2027/28 and FY2028/29.
+
+The pooled Poisson model reduced ward-level mean absolute error but overpredicted the city total by 11.24% at the two-year lead in the fixed holdout, above the 10% limit. This release retains the recency-weighted linear trend for point forecasts and withholds prediction intervals after the empirical coverage check. [Release manifest](data-pipeline/reference/ward_forecast_release.json) · [Model comparison](docs/CANDIDATE_FORECAST_EVALUATION.md#point-forecasts) · [Interval evaluation](docs/CANDIDATE_FORECAST_EVALUATION.md#empirical-prediction-ranges)
+
 ## The problem
 
 Fire services cannot visit every home, so home fire safety visits have to go where they will help most. Fire risk is not spread evenly: it follows factors such as deprivation, overcrowding, poor heating and health vulnerability, and it changes over time. Fire Sight combines SIMD 2020 area indicators with Scottish Fire and Rescue Service dwelling-fire counts to score every Glasgow DataZone, forecast dwelling fires for each ward, and explain the result in plain language so planners can decide where to focus.
@@ -13,12 +20,12 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 ## Why it is useful
 
 - Shows where to focus home fire safety visits, ranked by deprivation, housing and health indicators.
-- Projects annual dwelling-fire counts for each ward from 14 financial years of Scottish Fire and Rescue Service records.
+- Projects annual dwelling-fire counts for each ward using Scottish Fire and Rescue Service dwelling-fire records.
 - Turns the numbers into three action points per ward, zone or premises.
 
 ## Features
 
-- Map of the 23 Glasgow City wards coloured by baseline risk, with ward projections for FY 2023/2024, 2024/2025 and 2025/2026.
+- Map of the 23 Glasgow City wards coloured by baseline risk, with annual dwelling-fire forecasts.
 - Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
 - Ranked list of the highest-risk DataZones (746 scored).
 - Overlays for 14 illustrative city-centre premises and sample large events.
@@ -38,7 +45,7 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS source through FY2025/26, and whether a prediction interval is available. The baseline risk colour stays fixed when switching years. The current release covers FY2026/27–FY2028/29. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. The baseline risk colour stays fixed when switching years. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ![Linn's FY2028/29 ward projection showing 20 dwelling fires and an unavailable prediction interval](docs/images/annual-ward-projection.png)
 
@@ -77,7 +84,7 @@ Pipeline and API tests can be run with `python -m pytest -q`.
 
 Built by Team 7 at the JPMorgan Chase Code for Good hackathon, April 2026: Illia, Monika, [Jack MacLeod](https://github.com/Jack-MacLeod1), Chris Johnson and Yehor Mykhailov (`yehorm14`).
 
-I built the pandas pipeline that scores **746 Glasgow DataZones** using five SIMD 2020 indicators and projects annual dwelling-fire counts for **23 Glasgow wards** using 14 financial years of SFRS data. I also wrote the dataset downloader and wired the model output into the API, including the Mock/Model toggle and model-aware explanations.
+At the hackathon, I built the original pandas pipeline that scores **746 Glasgow DataZones** using five SIMD 2020 indicators and projects annual dwelling-fire counts for **23 Glasgow wards** using 14 financial years of SFRS data. I also wrote the dataset downloader and wired the model output into the API, including the Mock/Model toggle and model-aware explanations.
 
 After the hackathon I did the cleanup in this copy of the repo: tests, CI, deploy configs and documentation. The other four team members built the rest of the product between them, and I am grateful to Illia, Monika, Jack and Chris for it.
 
