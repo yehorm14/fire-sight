@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describeFailure } from '../../apiError';
 import { BACKEND_URL } from '../../config';
+import { getRiskBand } from '../../riskBands';
 import { useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
@@ -98,7 +99,7 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
       <dl>
         <dt>{isModel ? 'Vulnerability index' : 'Sample score'}</dt>
         <dd>
-          <strong>{ward.risk_score}/100</strong>
+          <strong>{ward.risk_score}/100</strong> · {getRiskBand(ward.risk_score).label}
           {isModel && ' · SIMD 2020'}
           {isModel && ward.score_method_note && <p>{ward.score_method_note}</p>}
           {!!ward.drivers?.length && <p>{ward.drivers.join(' · ')}</p>}

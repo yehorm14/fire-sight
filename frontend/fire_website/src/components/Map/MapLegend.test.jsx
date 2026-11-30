@@ -4,16 +4,17 @@ import userEvent from '@testing-library/user-event'
 import MapLegend from './MapLegend'
 
 describe('MapLegend', () => {
-  it('shows the three risk bands with their score ranges and colour classes', () => {
-    const { container } = render(<MapLegend hoveredRiskBand={null} onRiskBandHover={() => {}} />)
+  it('shows the three risk bands with their score ranges and shared swatches', () => {
+    render(<MapLegend hoveredRiskBand={null} onRiskBandHover={() => {}} />)
 
-    expect(screen.getByText('High Risk (75 - 100)')).toBeInTheDocument()
-    expect(screen.getByText('Medium Risk (40 - 74)')).toBeInTheDocument()
-    expect(screen.getByText('Low Risk (0 - 39)')).toBeInTheDocument()
-
-    expect(container.querySelector('.color-box.risk-high')).toBeInTheDocument()
-    expect(container.querySelector('.color-box.risk-medium')).toBeInTheDocument()
-    expect(container.querySelector('.color-box.risk-low')).toBeInTheDocument()
+    for (const [range, color] of [
+      ['High Risk (75 - 100)', '#9d0208'],
+      ['Medium Risk (40 - 74)', '#e85d04'],
+      ['Low Risk (0 - 39)', '#ffba08'],
+    ]) {
+      const item = screen.getByText(range).closest('.legend-item')
+      expect(item.querySelector('.color-box')).toHaveStyle({ backgroundColor: color })
+    }
   })
 
   it('highlights only the hovered band', () => {

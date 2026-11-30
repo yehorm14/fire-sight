@@ -3,19 +3,7 @@ import { GeoJSON } from 'react-leaflet';
 import { BACKEND_URL } from '../../config';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 import { describeFailure } from '../../apiError';
-
-
-const getRiskColor = (riskFactor) => {
-  if (riskFactor >= 75) return '#d73027';
-  if (riskFactor >= 40) return '#fdae61';
-  return '#1a9850';
-};
-
-const getRiskBand = (riskFactor) => {
-  if (riskFactor >= 75) return 'high';
-  if (riskFactor >= 40) return 'medium';
-  return 'low';
-};
+import { getRiskBand } from '../../riskBands';
 
 const safeText = (value) => {
   if (value === null || value === undefined) return '';
@@ -86,14 +74,15 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
   const styleRegion = useCallback((feature) => {
     const { risk_score: score, ward_id: wardId } = feature.properties;
     const selected = wardId === selectedWardId;
-    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === getRiskBand(score);
+    const band = getRiskBand(score);
+    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band.id;
 
     return {
-      fillColor: getRiskColor(score),
+      fillColor: band.color,
       weight: selected ? 3 : isBandMatch ? 1.8 : 1,
       opacity: isBandMatch ? 0.95 : 0.35,
-      color: selected ? '#38bdf8' : '#ffffff',
-      fillOpacity: isBandMatch ? 0.42 : 0.12,
+      color: selected ? '#0284c7' : '#ffffff',
+      fillOpacity: selected ? 0.76 : isBandMatch ? 0.62 : 0.12,
     };
   }, [hoveredRiskBand, selectedWardId]);
   const currentStyle = useRef(styleRegion);
@@ -119,6 +108,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
     const p = feature.properties;
     const wardId = safeText(p.ward_id ?? p.id ?? '');
     const baseRisk = p.risk_score;
+    const band = getRiskBand(baseRisk);
     const drivers = Array.isArray(p.drivers) ? p.drivers : [];
     const isModel = p.data_source === 'model';
     const modelComponents = p.model_components ?? null;
@@ -140,10 +130,14 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
         </div>
 
         <div class="popup-score">
-          <span class="popup-score-value" style="color: ${getRiskColor(baseRisk)}">
+          <span class="popup-score-value">
             ${baseRisk}
           </span>
           <span class="popup-score-label">/ 100 ${isModel ? 'Vulnerability index' : 'Sample score'}</span>
+          <div class="popup-risk-band">
+            <span class="color-box" style="background-color: ${band.color}" aria-hidden="true"></span>
+            ${band.label}
+          </div>
         </div>
         <p class="popup-row"><b>Ward ID:</b> ${p.ward_id ?? 'n/a'}</p>
         <div data-projection></div>
@@ -238,11 +232,12 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
     layer.on({
       mouseover: (event) => {
         const hoveredLayer = event.target;
+        const style = currentStyle.current(feature);
         hoveredLayer.setStyle({
-          weight: 2.6,
-          color: '#ffffff',
+          ...style,
+          weight: Math.max(style.weight, 2.6),
           opacity: 1,
-          fillOpacity: 0.52
+          fillOpacity: 0.76,
         });
       },
       mouseout: (event) => {
