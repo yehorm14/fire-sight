@@ -1,4 +1,5 @@
 import './Map.css';
+import { RISK_BANDS } from '../../riskBands';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../config';
 
 const MapLegend = ({ hoveredRiskBand, onRiskBandHover }) => {
@@ -11,27 +12,16 @@ const MapLegend = ({ hoveredRiskBand, onRiskBandHover }) => {
           : 'Ward boundaries shown without a street basemap.'}
       </p>
       
-      <div
-        className={`legend-item ${hoveredRiskBand === 'high' ? 'active' : ''}`}
-        onMouseEnter={() => onRiskBandHover('high')}
-      >
-        <div className="color-box risk-high"></div>
-        <span>High Risk (75 - 100)</span>
-      </div>
-      <div
-        className={`legend-item ${hoveredRiskBand === 'medium' ? 'active' : ''}`}
-        onMouseEnter={() => onRiskBandHover('medium')}
-      >
-        <div className="color-box risk-medium"></div>
-        <span>Medium Risk (40 - 74)</span>
-      </div>
-      <div
-        className={`legend-item ${hoveredRiskBand === 'low' ? 'active' : ''}`}
-        onMouseEnter={() => onRiskBandHover('low')}
-      >
-        <div className="color-box risk-low"></div>
-        <span>Low Risk (0 - 39)</span>
-      </div>
+      {RISK_BANDS.map(({ id, label, min, max, color }) => (
+        <div
+          key={id}
+          className={`legend-item ${hoveredRiskBand === id ? 'active' : ''}`}
+          onMouseEnter={() => onRiskBandHover(id)}
+        >
+          <span className="color-box" style={{ backgroundColor: color }} aria-hidden="true" />
+          <span>{label} ({min} - {max})</span>
+        </div>
+      ))}
       <p className="legend-subtitle">
         Premises and any sample events are illustrative overlays.
       </p>

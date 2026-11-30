@@ -68,15 +68,34 @@ describe('TopRiskAreas', () => {
     expect(within(screen.getByRole('combobox', { name: 'Explore any ward' })).getByRole('option', { name: 'Ward Five' })).toBeVisible()
   })
 
-  it('colours scores by band using the legend thresholds', () => {
+  it('shows the shared risk bands alongside scores at both thresholds', () => {
     render(<TopRiskAreas dataSource="mock" result={ready(
-      ward('a', 'High', 75), ward('b', 'Medium', 74), ward('c', 'Mid Low', 40), ward('d', 'Low', 39),
+      ward('a', 'Ward A', 75), ward('b', 'Ward B', 74), ward('c', 'Ward C', 40), ward('d', 'Ward D', 39),
     )} />)
-    const colourOf = (name) =>
-      screen.getByRole('button', { name: new RegExp('^' + name + ', ') }).querySelector('.top-area-score').style.color
-    expect(colourOf('High')).toBe('rgb(239, 68, 68)')
-    expect(colourOf('Medium')).toBe('rgb(249, 115, 22)')
-    expect(colourOf('Low')).toBe('rgb(34, 197, 94)')
+
+    for (const [name, score, label, color] of [
+      ['Ward A', 75, 'High Risk', '#9d0208'],
+      ['Ward B', 74, 'Medium Risk', '#e85d04'],
+      ['Ward C', 40, 'Medium Risk', '#e85d04'],
+      ['Ward D', 39, 'Low Risk', '#ffba08'],
+    ]) {
+      const row = screen.getByRole('button', { name: name + ', ' + score + ' out of 100, ' + label })
+      expect(within(row).getByText(score + '/100')).toBeVisible()
+      expect(within(row).getByText(label)).toBeVisible()
+      expect(row.querySelector('.top-area-swatch')).toHaveStyle({ backgroundColor: color })
+    }
+  })
+
+  it('keeps wards with unavailable scores out of the ranking and shows their evidence', () => {
+    render(<TopRiskAreas dataSource="mock" selectedWardId="a" onSelectWard={() => {}} result={ready(
+      ward('a', 'Missing score', null), ward('b', 'Invalid score', 101), ward('c', 'Valid score', 0),
+    )} />)
+    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, Low Risk' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Missing score|Invalid score/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Invalid score' })).toBeVisible()
+    const evidence = screen.getByRole('region', { name: 'Missing score evidence' })
+    expect(within(evidence).getByText('Score unavailable')).toBeVisible()
+    expect(within(evidence).queryByText('Low Risk')).not.toBeInTheDocument()
   })
 
   it('distinguishes loading, a failed request with retry, and a successful empty result', async () => {
@@ -113,7 +132,7 @@ describe('TopRiskAreas', () => {
     render(<App />)
     await screen.findByRole('button', { name: 'Open Linn on map' })
     await user.click(screen.getByRole('button', { name: 'Model', exact: true }))
-    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100' })
+    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, Medium Risk' })
     rank.focus()
     await user.keyboard('{Enter}')
     expect(rank).toHaveAttribute('aria-pressed', 'true')
@@ -128,6 +147,7 @@ describe('TopRiskAreas', () => {
     expect(screen.getByText('Linn · 68/100')).toBeVisible()
     const southside = screen.getByRole('region', { name: 'Southside Central evidence' })
     await user.selectOptions(screen.getByRole('combobox', { name: 'Ward projection' }), '1')
+    expect(within(southside).getByText('54/100').parentElement).toHaveTextContent('Medium Risk')
     expect(within(southside).getByText('31 dwelling fires').parentElement).toHaveTextContent('FY 2026/2027')
     expect(within(southside).getByText('23 fires').parentElement).toHaveTextContent('FY 2025/2026')
     expect(within(southside).getByText(/Prediction interval unavailable/)).toBeVisible()
