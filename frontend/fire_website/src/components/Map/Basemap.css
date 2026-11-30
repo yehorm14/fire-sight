@@ -1,0 +1,68 @@
+.risk-map-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.risk-map-container > .leaflet-container {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.night-mode .leaflet-container .leaflet-tile-pane {
+  filter: brightness(0.82) saturate(0.85);
+}
+
+.map-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  flex: 0 0 auto;
+  background: #f8fafc;
+  padding: 2px 8px;
+  color: #334155;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.map-credits a {
+  color: #075985;
+  text-decoration: underline;
+}
+
+.basemap-status {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  z-index: 500;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 104px);
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.basemap-status button {
+  margin-left: 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+
+.night-mode .map-credits,
+.night-mode .basemap-status {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+.night-mode .map-credits a {
+  color: #bae6fd;
+}

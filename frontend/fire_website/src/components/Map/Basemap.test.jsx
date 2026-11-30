@@ -1,0 +1,99 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const tileFixture = vi.hoisted(() => ({
+  eventHandlers: null,
+  url: null,
+  mountCount: 0,
+}));
+
+const config = vi.hoisted(() => ({
+  MAP_TILE_URL: null,
+  MAP_TILE_ATTRIBUTION: undefined,
+  MAP_TILE_CONFIG_INCOMPLETE: false,
+}));
+
+vi.mock('../../config', () => config);
+vi.mock('react-leaflet', async () => {
+  const { useEffect } = await import('react');
+  return {
+    TileLayer: ({ url, eventHandlers }) => {
+      useEffect(() => { tileFixture.mountCount += 1; }, []);
+      tileFixture.url = url;
+      tileFixture.eventHandlers = eventHandlers;
+      return <div data-testid="local-tile-fixture" />;
+    },
+  };
+});
+
+import Basemap, { MapCredits } from './Basemap';
+
+describe('basemap and credits', () => {
+  beforeEach(() => {
+    config.MAP_TILE_URL = '/fixtures/tiles/{z}/{x}/{y}.png';
+    tileFixture.mountCount = 0;
+  });
+
+  afterEach(() => {
+    config.MAP_TILE_ATTRIBUTION = undefined;
+    config.MAP_TILE_CONFIG_INCOMPLETE = false;
+  });
+
+  it('keeps both linked credits visible during a tile failure and recovers on retry', async () => {
+    render(<><Basemap /><MapCredits showBoundaryCredits /></>);
+    expect(tileFixture.url).toBe('/fixtures/tiles/{z}/{x}/{y}.png');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    act(() => {
+      tileFixture.eventHandlers.tileerror({ tile: document.createElement('img') });
+      tileFixture.eventHandlers.load();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('could not fully load');
+    expect(screen.getByRole('link', { name: '© OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+    expect(screen.getByRole('link', { name: 'Office for National Statistics' })).toBeVisible();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry street map' }));
+    expect(tileFixture.mountCount).toBe(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Retrying street map');
+    act(() => {
+      tileFixture.eventHandlers.load();
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('keeps a partial failure visible until the failed tile is removed', () => {
+    const failedTile = document.createElement('img');
+    render(<Basemap />);
+    act(() => { tileFixture.eventHandlers.tileerror({ tile: failedTile }); });
+    act(() => { tileFixture.eventHandlers.load(); });
+    expect(screen.getByRole('status')).toHaveTextContent('could not fully load');
+
+    act(() => { tileFixture.eventHandlers.tileunload({ tile: failedTile }); });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('uses the configured provider credit without duplicating built-in attribution', () => {
+    config.MAP_TILE_ATTRIBUTION = '<a href="https://provider.example/credit">Tile provider</a>';
+    render(<MapCredits />);
+    expect(screen.getByRole('link', { name: 'Tile provider' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: '© OpenStreetMap contributors' })).not.toBeInTheDocument();
+  });
+
+  it('uses only boundary credits when tiles are disabled', () => {
+    config.MAP_TILE_URL = null;
+    render(<><Basemap /><MapCredits showBoundaryCredits /></>);
+    expect(screen.queryByTestId('local-tile-fixture')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '© OpenStreetMap contributors' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Office for National Statistics' })).toBeVisible();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('explains an incomplete provider override with the tiles off', () => {
+    config.MAP_TILE_URL = null;
+    config.MAP_TILE_CONFIG_INCOMPLETE = true;
+    render(<Basemap />);
+    expect(screen.queryByTestId('local-tile-fixture')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('needs a tile URL and attribution');
+  });
+});
