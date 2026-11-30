@@ -1,15 +1,12 @@
 import './Map.css';
 import { RISK_BANDS } from '../../riskBands';
-import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../config';
 
 const MapLegend = ({ hoveredRiskBand, onRiskBandHover }) => {
   return (
     <div className="map-legend" onMouseLeave={() => onRiskBandHover(null)}>
       <h4>Baseline Ward Risk</h4>
       <p className="legend-subtitle">
-        {MAP_TILE_URL && MAP_TILE_ATTRIBUTION
-          ? 'Colours show each ward’s baseline score.'
-          : 'Ward boundaries shown without a street basemap.'}
+        Colours show each ward’s baseline score.
       </p>
       
       {RISK_BANDS.map(({ id, label, min, max, color }) => (

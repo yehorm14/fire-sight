@@ -49,7 +49,7 @@ To see a projection, choose **Model**, open a ward on the map and select a finan
 
 ![Linn's FY2028/29 ward projection showing 20 dwelling fires and an unavailable prediction interval](docs/images/annual-ward-projection.png)
 
-The default dashboard shows the ward boundaries with no external basemap.
+The dashboard shows ward boundaries over OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
 The Mock source and the premises and event overlays use illustrative sample data, not real premises or incidents. Model mode uses the pipeline output.
 
