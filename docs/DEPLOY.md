@@ -5,7 +5,8 @@
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `VITE_BACKEND_URL` | frontend `.env.local` | API base URL, default `http://localhost:8000` |
-| `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Authorised public-browser tile URL template and required provider attribution. Set both to enable a basemap |
+| `VITE_MAP_BASEMAP` | frontend, optional | Set to `boundaries` to use ward geometry without external tiles |
+| `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Browser tile URL template and required provider attribution. Set both to override the default OpenStreetMap service |
 | `VITE_EVENTS_API_URL` | frontend, optional | External events feed. Leave unset to hide events |
 | `VITE_EVENTS_DEMO` | frontend, optional | Set to `true` to show labelled sample events in place of the external feed |
 | `CORS_ORIGINS` | backend | Comma-separated allowed origins, default `http://localhost:5173,http://127.0.0.1:5173` |
@@ -35,7 +36,13 @@ Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO t
 
 Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Render URL, then redeploy.
 
-The default map uses the bundled Glasgow ward boundaries and requires no basemap key. To add a street basemap, use a provider-approved browser tile URL and its required attribution. Values prefixed with `VITE_` are included in the browser build. Use only public or origin-restricted provider credentials intended for browser use.
+### Street basemap
+
+The default uses the standard OpenStreetMap raster tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. The community service is best effort and intended for normal interactive viewing. Keep the browser's normal referrer and HTTP cache behaviour. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+
+For a public deployment, choose an OSM-based tile provider whose terms and limits suit your expected traffic. Set `VITE_MAP_TILE_URL` to its browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit, then rebuild. Include the provider's full credit and the linked OpenStreetMap attribution in this setting. The default service already displays the OpenStreetMap credit. Values prefixed with `VITE_` are included in the browser build. Use only public or origin-restricted credentials intended for browser use.
+
+Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail, the ward geometry and forecasts remain usable and the map offers a retry.
 
 ## Publishing the demo (checklist)
 
