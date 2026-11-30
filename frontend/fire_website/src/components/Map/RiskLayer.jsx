@@ -75,13 +75,14 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
     const { risk_score: score, ward_id: wardId } = feature.properties;
     const selected = wardId === selectedWardId;
     const band = getRiskBand(score);
-    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band.id;
+    const stroke = band ? '#ffffff' : '#64748b';
+    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
 
     return {
-      fillColor: band.color,
+      fillColor: band?.color ?? 'transparent',
       weight: selected ? 3 : isBandMatch ? 1.8 : 1,
       opacity: isBandMatch ? 0.95 : 0.35,
-      color: selected ? '#0284c7' : '#ffffff',
+      color: selected ? '#0284c7' : stroke,
       fillOpacity: selected ? 0.76 : isBandMatch ? 0.62 : 0.12,
     };
   }, [hoveredRiskBand, selectedWardId]);
@@ -119,6 +120,15 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
 
     const sourceBadge = `<span class="popup-source-badge popup-source-badge--${isModel ? 'model' : 'mock'}">${isModel ? 'Linear model' : 'Mock data'}</span>`;
 
+    const scoreContent = band
+      ? `<span class="popup-score-value">${baseRisk}</span>
+          <span class="popup-score-label">/ 100 ${isModel ? 'Vulnerability index' : 'Sample score'}</span>
+          <div class="popup-risk-band">
+            <span class="color-box" style="background-color: ${band.color}" aria-hidden="true"></span>
+            ${band.label}
+          </div>`
+      : 'Score unavailable';
+
     // Leaflet reuses this node when updating the popup layout.
     const content = document.createElement('div');
     content.innerHTML = `
@@ -130,14 +140,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
         </div>
 
         <div class="popup-score">
-          <span class="popup-score-value">
-            ${baseRisk}
-          </span>
-          <span class="popup-score-label">/ 100 ${isModel ? 'Vulnerability index' : 'Sample score'}</span>
-          <div class="popup-risk-band">
-            <span class="color-box" style="background-color: ${band.color}" aria-hidden="true"></span>
-            ${band.label}
-          </div>
+          ${scoreContent}
         </div>
         <p class="popup-row"><b>Ward ID:</b> ${p.ward_id ?? 'n/a'}</p>
         <div data-projection></div>

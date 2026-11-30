@@ -10,6 +10,6 @@ export const RISK_BANDS = bands.map((band, index) => ({
 }));
 
 export function getRiskBand(score) {
-  // Match descending minimums so fractional scores follow the same cutoffs.
-  return RISK_BANDS.find(({ min }) => score >= min) ?? RISK_BANDS.at(-1);
+  if (!Number.isFinite(score) || score < 0 || score > 100) return null;
+  return RISK_BANDS.find(({ min }) => score >= min);
 }

@@ -12,7 +12,10 @@ export default function TopRiskAreas({
 }) {
   const [pinnedWardId, setPinnedWardId] = useState('');
   const wards = result.data?.features?.map(({ properties }) => properties) || [];
-  const ranked = [...wards].sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id)).slice(0, 5);
+  const ranked = wards
+    .filter((ward) => getRiskBand(ward.risk_score))
+    .sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id))
+    .slice(0, 5);
   const selected = wards.find((ward) => ward.ward_id === selectedWardId);
   const pinned = wards.find((ward) => ward.ward_id === pinnedWardId);
 
@@ -36,7 +39,9 @@ export default function TopRiskAreas({
       {wards.length > 0 && (
         <>
           <p className="top-areas-status">
-            {dataSource === 'model' ? 'Top five by vulnerability index' : 'Top five by sample score'}
+            {ranked.length === 0
+              ? 'Ward scores are unavailable.'
+              : dataSource === 'model' ? 'Top five by vulnerability index' : 'Top five by sample score'}
           </p>
           <ul className="ward-rankings">
             {ranked.map((ward) => {
@@ -72,7 +77,7 @@ export default function TopRiskAreas({
           </select>
           {pinned && (
             <p className="ward-comparison">
-              Pinned for comparison: <strong>{pinned.ward_name} · {pinned.risk_score}/100</strong>
+              Pinned for comparison: <strong>{pinned.ward_name} · {getRiskBand(pinned.risk_score) ? pinned.risk_score + '/100' : 'Score unavailable'}</strong>
               {selected?.ward_id !== pinned.ward_id && (
                 <button type="button" className="top-area-ai-btn" onClick={() => togglePin(pinned.ward_id)}>
                   Clear pin

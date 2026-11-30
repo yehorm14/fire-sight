@@ -86,6 +86,18 @@ describe('TopRiskAreas', () => {
     }
   })
 
+  it('keeps wards with unavailable scores out of the ranking and shows their evidence', () => {
+    render(<TopRiskAreas dataSource="mock" selectedWardId="a" onSelectWard={() => {}} result={ready(
+      ward('a', 'Missing score', null), ward('b', 'Invalid score', 101), ward('c', 'Valid score', 0),
+    )} />)
+    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, Low Risk' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Missing score|Invalid score/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Invalid score' })).toBeVisible()
+    const evidence = screen.getByRole('region', { name: 'Missing score evidence' })
+    expect(within(evidence).getByText('Score unavailable')).toBeVisible()
+    expect(within(evidence).queryByText('Low Risk')).not.toBeInTheDocument()
+  })
+
   it('distinguishes loading, a failed request with retry, and a successful empty result', async () => {
     const retry = vi.fn()
     const { rerender } = render(<TopRiskAreas result={{ status: 'loading' }} />)
