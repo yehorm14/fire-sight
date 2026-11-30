@@ -275,10 +275,9 @@
 
   .risk-map-container .leaflet-popup-content {
     max-width: 230px;
-  }
-
-  .risk-map-container .leaflet-popup-scrolled {
+    /* Keep the cap during Leaflet's layout checks, which toggle its scroll class. */
     max-height: 180px;
+    overflow-y: auto;
   }
 
   .risk-map-container .event-popup {
