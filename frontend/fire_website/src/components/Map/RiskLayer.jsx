@@ -4,16 +4,20 @@ import { BACKEND_URL } from '../../config';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 import { describeFailure } from '../../apiError';
 import { getRiskBand } from '../../riskBands';
+import { getForecastBand } from '../../forecastBands';
 
 const safeText = (value) => {
   if (value === null || value === undefined) return '';
   return String(value);
 };
 
-function showProjection(popup, prediction, lead) {
-  const container = popup?.getElement()?.querySelector('[data-projection]');
-  if (!container) return;
+function showProjection(popup, prediction, lead, preserveViewport = false) {
+  const popupElement = popup?.getElement();
+  const container = popupElement?.querySelector('[data-projection]');
+  const notes = popupElement?.querySelector('[data-projection-note]');
+  if (!container || !notes) return;
   container.replaceChildren();
+  notes.replaceChildren();
   const projection = projectionSummary(prediction, lead);
   const isModel = prediction?.period_unit === 'financial_year';
 
@@ -30,7 +34,6 @@ function showProjection(popup, prediction, lead) {
     container.append(row);
   }
 
-  const popupElement = popup.getElement();
   const button = popupElement.querySelector('.popup-ai-button');
   const meta = popupElement.querySelector('[data-ai-meta]');
   const text = popupElement.querySelector('[data-ai-text]');
@@ -51,14 +54,17 @@ function showProjection(popup, prediction, lead) {
     note.textContent = release || (isModel && first && last && years
       ? `SFRS dwelling-fire data · ${years} observed years, FY ${first} to ${last}`
       : prediction.note);
-    container.append(note);
+    notes.append(note);
   }
 
   // Added projection rows change the popup's height after Leaflet initially lays it out.
+  const autoPan = popup.options.autoPan;
+  if (preserveViewport) popup.options.autoPan = false;
   popup.update();
+  popup.options.autoPan = autoPan;
 }
 
-const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWardId, onSelectWard }) => {
+const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, forecastMode, geoData, nightMode, selectedWardId, onSelectWard }) => {
   const geoJsonRef = useRef(null);
   const selectedLead = useRef(lead);
 
@@ -66,26 +72,29 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
     selectedLead.current = lead;
     geoJsonRef.current?.eachLayer((layer) => {
       if (layer.isPopupOpen()) {
-        showProjection(layer.getPopup(), layer.feature.properties.prediction, lead);
+        showProjection(layer.getPopup(), layer.feature.properties.prediction, lead, true);
       }
     });
   }, [lead]);
 
   const styleRegion = useCallback((feature) => {
-    const { risk_score: score, ward_id: wardId } = feature.properties;
+    const { risk_score: score, ward_id: wardId, prediction } = feature.properties;
     const selected = wardId === selectedWardId;
-    const band = getRiskBand(score);
-    const stroke = band ? '#ffffff' : '#64748b';
+    const projection = forecastMode ? projectionSummary(prediction, lead) : null;
+    const band = forecastMode ? getForecastBand(projection?.step.forecast) : getRiskBand(score);
+    const missing = !band || band.dashed;
+    const stroke = nightMode ? '#cbd5e1' : '#475569';
     const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
 
     return {
       fillColor: band?.color ?? 'transparent',
-      weight: selected ? 3 : isBandMatch ? 1.8 : 1,
-      opacity: isBandMatch ? 0.95 : 0.35,
-      color: selected ? '#0284c7' : stroke,
-      fillOpacity: selected ? 0.76 : isBandMatch ? 0.62 : 0.12,
+      weight: selected ? 3 : 1.2,
+      opacity: selected ? 1 : isBandMatch ? 0.75 : 0.25,
+      color: selected ? (nightMode ? '#f8e873' : '#075985') : stroke,
+      dashArray: missing ? '5 4' : null,
+      fillOpacity: selected ? 0.38 : isBandMatch ? 0.29 : 0.08,
     };
-  }, [hoveredRiskBand, selectedWardId]);
+  }, [forecastMode, hoveredRiskBand, lead, nightMode, selectedWardId]);
   const currentStyle = useRef(styleRegion);
 
   useEffect(() => {
@@ -139,11 +148,12 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
           ${componentsBadge}
         </div>
 
+        <div data-projection></div>
         <div class="popup-score">
           ${scoreContent}
         </div>
         <p class="popup-row"><b>Ward ID:</b> ${p.ward_id ?? 'n/a'}</p>
-        <div data-projection></div>
+        <div data-projection-note></div>
 
         <div class="popup-card">
           <p><b>Primary Drivers:</b><br/> ${drivers.join(', ') || 'Risk drivers unavailable.'}</p>
@@ -240,7 +250,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
           ...style,
           weight: Math.max(style.weight, 2.6),
           opacity: 1,
-          fillOpacity: 0.76,
+          fillOpacity: 0.38,
         });
       },
       mouseout: (event) => {

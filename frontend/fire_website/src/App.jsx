@@ -16,6 +16,7 @@ function App() {
   const [dataSource, setDataSource] = useState('mock');
   const [modelStatus, setModelStatus] = useState(null);
   const [showPremises, setShowPremises] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
   const [selectedWardId, setSelectedWardId] = useState('');
   const wardLoad = useApiResource(
     '/api/strategic/wards.geojson?source=' + dataSource,
@@ -44,12 +45,14 @@ function App() {
   const periods = dataSource === 'model'
     ? (modelStatus?.ward_projection_periods ?? []).map(({ lead, financial_years: years }) => ({
         lead,
+        years,
         label: years.length === 1
           ? `FY ${years[0]} · Year ${lead} after data`
           : `Year ${lead} after data`,
       }))
     : SAMPLE_PERIODS;
-  const overlayTimeFrame = periods.find((period) => period.lead === lead)?.overlay ?? 'Current';
+  const selectedPeriod = periods.find((period) => period.lead === lead);
+  const overlayTimeFrame = selectedPeriod?.overlay ?? 'Current';
 
   const selectSource = (source) => {
     if (source !== dataSource) {
@@ -169,16 +172,22 @@ function App() {
               />
               <span>Sample premises</span>
             </label>
+            <label className="layer-toggle">
+              <input type="checkbox" checked={showEvents} onChange={(event) => setShowEvents(event.target.checked)} />
+              <span>Events</span>
+            </label>
           </div>
         </div>
 
         <a className="ward-skip-link" href="#ward-explorer">Skip map and explore wards</a>
         <RiskMap
           lead={lead}
+          forecastPeriod={dataSource === 'model' && lead > 0 ? selectedPeriod : null}
           overlayTimeFrame={overlayTimeFrame}
           dataSource={dataSource}
           nightMode={nightMode}
           showPremises={showPremises}
+          showEvents={showEvents}
           geoData={wardResult.data}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}

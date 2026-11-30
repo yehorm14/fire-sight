@@ -1,6 +1,6 @@
 export function projectionSummary(prediction, lead) {
   const step = prediction?.projections?.find((candidate) => candidate.lead === lead);
-  if (!step) return null;
+  if (!step || !Number.isInteger(step.forecast) || step.forecast < 0) return null;
 
   const annual = prediction.period_unit === 'financial_year';
   const period = annual && step.financial_year

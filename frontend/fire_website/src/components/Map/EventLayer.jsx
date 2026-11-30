@@ -1,6 +1,7 @@
-import { Marker, Pane, Popup } from 'react-leaflet';
+import { Pane } from 'react-leaflet';
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
+import PointMarker from './PointMarker';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { isEventInWindow, parseEventRange } from './eventFeed';
 
@@ -55,7 +56,7 @@ const normalizeEvent = (event, idx) => {
   const lng = Number(event.lng ?? event.longitude ?? event.coordinates?.lng);
   const date = event.date ?? event.eventDate ?? event.startDate;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !date) {
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180 || !date) {
     return null;
   }
 
@@ -154,47 +155,33 @@ const EventLayer = ({ timeFrame }) => {
       )}
     <Pane name="eventMarkersPane" style={{ zIndex: 550 }}>
       {filteredEvents.map((event) => (
-        <Marker
+        <PointMarker
           key={event.id}
           position={[event.lat, event.lng]}
           icon={eventAlertIcon}
-          eventHandlers={{
-            mouseover: (e) => {
-              e.target.openPopup();
-            },
-            click: (e) => {
-              e.target.openPopup();
-            }
-          }}
+          label={(EVENTS_DEMO_MODE ? 'Sample event: ' : 'Event: ') + event.name}
+          name={event.name}
+          badge={EVENTS_DEMO_MODE ? 'Sample event' : 'Event feed'}
         >
-          <Popup offset={[0, -8]} closeButton={false}>
-            <div className="event-popup">
-              <div className="event-popup-header">
-                <h3>{event.name}</h3>
-                <span className="event-risk-tag">Higher fire risk</span>
-              </div>
+          <div className="event-popup-grid">
+            <p>
+              <span>Location</span>
+              <strong>{event.location}</strong>
+            </p>
+            <p>
+              <span>Date</span>
+              <strong>{parseEventRange(event.date)?.start.toLocaleDateString()}</strong>
+            </p>
+            <p>
+              <span>Estimated Attendance</span>
+              <strong>{event.estimatedAttendance.toLocaleString()}</strong>
+            </p>
+          </div>
 
-              <div className="event-popup-grid">
-                <p>
-                  <span>Location</span>
-                  <strong>{event.location}</strong>
-                </p>
-                <p>
-                  <span>Date</span>
-                  <strong>{parseEventRange(event.date)?.start.toLocaleDateString()}</strong>
-                </p>
-                <p>
-                  <span>Estimated Attendance</span>
-                  <strong>{event.estimatedAttendance.toLocaleString()}</strong>
-                </p>
-              </div>
-
-              <p className="event-popup-note">
-                Event demand may increase fire risk for this area in the selected timeframe.
-              </p>
-            </div>
-          </Popup>
-        </Marker>
+          <p className="event-popup-note">
+            Estimated attendance from the selected event source.
+          </p>
+        </PointMarker>
       ))}
     </Pane>
     </>

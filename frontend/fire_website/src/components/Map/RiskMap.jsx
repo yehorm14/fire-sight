@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapContainer, TileLayer } from 'react-leaflet';
+import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet';
 import EventLayer from './EventLayer';
 import MapLegend from './MapLegend';
 import PremisesLayer from './PremisesLayer';
@@ -11,26 +11,32 @@ import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../config';
 const RiskMap = ({
   lead,
   overlayTimeFrame,
+  forecastPeriod,
   dataSource = 'mock',
   nightMode = false,
   showPremises = true,
+  showEvents = true,
   geoData,
   selectedWardId,
   onSelectWard,
 }) => {
-  const [hoveredRiskBand, setHoveredRiskBand] = useState(null);
+  const [highlight, setHighlight] = useState(null);
+  const measure = forecastPeriod ? 'forecast' : 'baseline';
+  const hoveredBand = highlight?.measure === measure ? highlight.band : null;
   const glasgowCenter = [55.8642, -4.2518];
+  const [initialZoom] = useState(() => window.matchMedia('(max-width: 720px)').matches ? 11 : 12);
 
   return (
     <div className={`risk-map-container ${nightMode ? 'night-mode' : ''}`}>
       <MapLegend
-        hoveredRiskBand={hoveredRiskBand}
-        onRiskBandHover={setHoveredRiskBand}
+        forecastPeriod={forecastPeriod}
+        hoveredRiskBand={hoveredBand}
+        onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
       />
 
       <MapContainer
         center={glasgowCenter}
-        zoom={12}
+        zoom={initialZoom}
         className="risk-map-container"
         zoomControl={false}
       >
@@ -42,15 +48,18 @@ const RiskMap = ({
           <RiskLayer
             key={dataSource}
             lead={lead}
-            hoveredRiskBand={hoveredRiskBand}
+            hoveredRiskBand={hoveredBand}
+            forecastMode={measure === 'forecast'}
+            nightMode={nightMode}
             dataSource={dataSource}
             geoData={geoData}
             selectedWardId={selectedWardId}
             onSelectWard={onSelectWard}
           />
         )}
-        {showPremises && <PremisesLayer timeFrame={overlayTimeFrame} focus="city-centre" riskBandFilter="high" />}
-        <EventLayer timeFrame={overlayTimeFrame} />
+        {showPremises && <PremisesLayer />}
+        {showEvents && <EventLayer timeFrame={overlayTimeFrame} />}
+        <ZoomControl position="bottomleft" />
       </MapContainer>
     </div>
   );

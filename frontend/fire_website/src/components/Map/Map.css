@@ -220,11 +220,11 @@
 .legend-item {
   display: flex;
   align-items: center;
-  margin-bottom: 7px;
+  margin-bottom: 3px;
   font-size: 12px;
   color: #334155;
   border-radius: 8px;
-  padding: 6px 7px;
+  padding: 4px 7px;
   transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
   cursor: default;
 }
@@ -243,6 +243,10 @@
   border-radius: 4px;
   border: 1px solid rgba(15, 23, 42, 0.18);
   flex-shrink: 0;
+}
+
+.color-box--unavailable {
+  border: 1px dashed currentColor;
 }
 
 /* Night mode legend */
@@ -279,6 +283,32 @@
     right: 16px;
     width: min(258px, calc(100vw - 32px));
     min-height: var(--legend-reserved-height, 168px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+
+  .map-legend h4,
+  .map-legend .legend-subtitle {
+    grid-column: 1 / -1;
+  }
+
+  .risk-map-container .leaflet-popup-content {
+    max-width: 230px;
+  }
+
+  .risk-map-container .leaflet-popup-scrolled {
+    max-height: 180px;
+  }
+
+  .risk-map-container .event-popup {
+    min-width: 0;
+  }
+
+  .risk-map-container .leaflet-control-zoom a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
   }
 }
 
@@ -357,6 +387,8 @@
 
 /* ── Premises markers — red dot ── */
 .leaflet-marker-icon.premises-marker-icon-root {
+  display: grid;
+  place-items: center;
   background: transparent !important;
   border: none !important;
 }
@@ -742,5 +774,33 @@
 
 .event-feed-status button {
   margin-left: 4px;
+  cursor: pointer;
+}
+
+.nearby-map-points {
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.night-mode .nearby-map-points {
+  background: #263447;
+}
+
+.nearby-map-points ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.nearby-map-points button {
+  min-height: 32px;
+  padding: 4px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
   cursor: pointer;
 }

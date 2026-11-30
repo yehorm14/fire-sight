@@ -6,8 +6,10 @@ const cfg = vi.hoisted(() => ({ EVENTS_API_URL: 'https://feed.test/events', EVEN
 vi.mock('../../config', () => cfg)
 vi.mock('react-leaflet', () => ({
   Pane: ({ children }) => <div data-testid="pane">{children}</div>,
-  Popup: ({ children }) => <div>{children}</div>,
-  Marker: ({ children }) => <div data-testid="marker">{children}</div>,
+}))
+
+vi.mock('./PointMarker', () => ({
+  default: ({ name, children }) => <div data-testid="marker"><h3>{name}</h3>{children}</div>,
 }))
 
 import EventLayer from './EventLayer'
