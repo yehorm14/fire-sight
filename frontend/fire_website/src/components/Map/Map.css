@@ -139,9 +139,10 @@
   border-left: 3px solid #f59e0b;
 }
 
-.custom-popup .risk-high {
-  color: #d73027;
-  font-weight: bold;
+.popup-risk-band {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
 }
 
 /* Night mode popup content */
@@ -213,7 +214,7 @@
 .legend-subtitle {
   font-size: 11px;
   margin: 0 0 0.6rem 0;
-  color: #64748b;
+  color: #475569;
 }
 
 .legend-item {
@@ -243,10 +244,6 @@
   border: 1px solid rgba(15, 23, 42, 0.18);
   flex-shrink: 0;
 }
-
-.color-box.risk-high  { background-color: #d73027; }
-.color-box.risk-medium { background-color: #fdae61; }
-.color-box.risk-low   { background-color: #1a9850; }
 
 /* Night mode legend */
 .night-mode .map-legend {
