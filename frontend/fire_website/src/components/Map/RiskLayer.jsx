@@ -83,7 +83,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
       weight: selected ? 3 : isBandMatch ? 1.8 : 1,
       opacity: isBandMatch ? 0.95 : 0.35,
       color: selected ? '#0284c7' : stroke,
-      fillOpacity: selected ? 0.76 : isBandMatch ? 0.62 : 0.12,
+      fillOpacity: selected ? 0.46 : isBandMatch ? 0.32 : 0.10,
     };
   }, [hoveredRiskBand, selectedWardId]);
   const currentStyle = useRef(styleRegion);
@@ -240,7 +240,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
           ...style,
           weight: Math.max(style.weight, 2.6),
           opacity: 1,
-          fillOpacity: 0.76,
+          fillOpacity: 0.46,
         });
       },
       mouseout: (event) => {
@@ -253,7 +253,6 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, geoData, selectedWar
     <GeoJSON
       ref={geoJsonRef}
       data={geoData}
-      attribution={'Ward boundaries: <a href="https://www.ons.gov.uk/methodology/geography/licences">Office for National Statistics</a>. Contains OS data © Crown copyright and database right 2024.'}
       style={styleRegion}
       onEachFeature={onEachFeature}
     />
