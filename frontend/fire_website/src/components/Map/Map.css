@@ -10,26 +10,6 @@
   isolation: isolate;  /* belt-and-braces: prevents any child from escaping */
 }
 
-/* Light basemap tuning */
-.risk-map-container .leaflet-tile {
-  filter: grayscale(1) saturate(0.7) contrast(0.92) brightness(1.06);
-  opacity: 0.88;
-}
-
-.risk-map-container .leaflet-tile-pane {
-  filter: contrast(0.98);
-}
-
-/* Night mode basemap (Carto dark tiles) */
-.risk-map-container.night-mode .leaflet-tile {
-  filter: saturate(0.95) contrast(1.05) brightness(0.92);
-  opacity: 1;
-}
-
-.risk-map-container.night-mode .leaflet-tile-pane {
-  filter: none;
-}
-
 /* ── Leaflet Popup shell — light default ── */
 .leaflet-popup-content-wrapper {
   background: #ffffff !important;

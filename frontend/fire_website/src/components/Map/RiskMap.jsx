@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet';
+import { MapContainer, ZoomControl } from 'react-leaflet';
+import Basemap, { MapCredits } from './Basemap';
 import EventLayer from './EventLayer';
 import MapLegend from './MapLegend';
 import PremisesLayer from './PremisesLayer';
 import RiskLayer from './RiskLayer';
 import 'leaflet/dist/leaflet.css';
 import './Map.css';
-import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../config';
 
 const RiskMap = ({
   lead,
@@ -27,7 +27,7 @@ const RiskMap = ({
   const [initialZoom] = useState(() => window.matchMedia('(max-width: 720px)').matches ? 11 : 12);
 
   return (
-    <div className={`risk-map-container ${nightMode ? 'night-mode' : ''}`}>
+    <div className={`risk-map-container risk-map-shell ${nightMode ? 'night-mode' : ''}`}>
       <MapLegend
         forecastPeriod={forecastPeriod}
         hoveredRiskBand={hoveredBand}
@@ -39,10 +39,9 @@ const RiskMap = ({
         zoom={initialZoom}
         className="risk-map-container"
         zoomControl={false}
+        attributionControl={false}
       >
-        {MAP_TILE_URL && MAP_TILE_ATTRIBUTION && (
-          <TileLayer url={MAP_TILE_URL} attribution={MAP_TILE_ATTRIBUTION} />
-        )}
+        <Basemap />
 
         {geoData && (
           <RiskLayer
@@ -61,6 +60,7 @@ const RiskMap = ({
         {showEvents && <EventLayer timeFrame={overlayTimeFrame} />}
         <ZoomControl position="bottomleft" />
       </MapContainer>
+      <MapCredits showBoundaryCredits={Boolean(geoData)} />
     </div>
   );
 };
