@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describeFailure } from '../../apiError';
 import { BACKEND_URL } from '../../config';
+import { getRiskBand } from '../../riskBands';
 import { useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
@@ -86,7 +87,8 @@ function WardExplanation({ wardId, dataSource, lead }) {
 
 export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) {
   const [showZones, setShowZones] = useState(false);
-  const { ward_id: wardId, prediction } = ward;
+  const { ward_id: wardId, prediction, risk_score: score } = ward;
+  const band = getRiskBand(score);
   const isModel = dataSource === 'model';
   const hasWardZones = isModel && ward.score_method === 'datazone_aggregate';
   const release = isModel ? forecastReleaseDescription(prediction) : '';
@@ -98,8 +100,12 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
       <dl>
         <dt>{isModel ? 'Vulnerability index' : 'Sample score'}</dt>
         <dd>
-          <strong>{ward.risk_score}/100</strong>
-          {isModel && ' · SIMD 2020'}
+          {band ? (
+            <>
+              <strong>{score}/100</strong> · {band.label}
+              {isModel && ' · SIMD 2020'}
+            </>
+          ) : 'Score unavailable'}
           {isModel && ward.score_method_note && <p>{ward.score_method_note}</p>}
           {!!ward.drivers?.length && <p>{ward.drivers.join(' · ')}</p>}
         </dd>

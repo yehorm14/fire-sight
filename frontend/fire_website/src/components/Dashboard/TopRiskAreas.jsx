@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import './TopRiskAreas.css';
 import WardEvidence from './WardEvidence';
-
-const riskColor = (score) => {
-  if (score >= 75) return '#ef4444';
-  if (score >= 40) return '#f97316';
-  return '#22c55e';
-};
+import { getRiskBand } from '../../riskBands';
 
 export default function TopRiskAreas({
   result,
@@ -17,7 +12,10 @@ export default function TopRiskAreas({
 }) {
   const [pinnedWardId, setPinnedWardId] = useState('');
   const wards = result.data?.features?.map(({ properties }) => properties) || [];
-  const ranked = [...wards].sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id)).slice(0, 5);
+  const ranked = wards
+    .filter((ward) => getRiskBand(ward.risk_score))
+    .sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id))
+    .slice(0, 5);
   const selected = wards.find((ward) => ward.ward_id === selectedWardId);
   const pinned = wards.find((ward) => ward.ward_id === pinnedWardId);
 
@@ -41,23 +39,34 @@ export default function TopRiskAreas({
       {wards.length > 0 && (
         <>
           <p className="top-areas-status">
-            {dataSource === 'model' ? 'Top five by vulnerability index' : 'Top five by sample score'}
+            {ranked.length === 0
+              ? 'Ward scores are unavailable.'
+              : dataSource === 'model' ? 'Top five by vulnerability index' : 'Top five by sample score'}
           </p>
           <ul className="ward-rankings">
-            {ranked.map((ward) => (
-              <li key={ward.ward_id}>
-                <button
-                  type="button"
-                  className="top-area-item top-area-header ward-rank-button"
-                  aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100'}
-                  aria-pressed={ward.ward_id === selectedWardId}
-                  onClick={() => onSelectWard(ward.ward_id === selectedWardId ? '' : ward.ward_id)}
-                >
-                  <span className="top-area-name">{ward.ward_name}</span>
-                  <span className="top-area-score" style={{ color: riskColor(ward.risk_score) }}>{ward.risk_score + '/100'}</span>
-                </button>
-              </li>
-            ))}
+            {ranked.map((ward) => {
+              const band = getRiskBand(ward.risk_score);
+              return (
+                <li key={ward.ward_id}>
+                  <button
+                    type="button"
+                    className="top-area-item top-area-header ward-rank-button"
+                    aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, ' + band.label}
+                    aria-pressed={ward.ward_id === selectedWardId}
+                    onClick={() => onSelectWard(ward.ward_id === selectedWardId ? '' : ward.ward_id)}
+                  >
+                    <span className="top-area-name">{ward.ward_name}</span>
+                    <span className="top-area-risk">
+                      <span className="top-area-score">{ward.risk_score}/100</span>
+                      <span className="top-area-band">
+                        <span className="top-area-swatch" style={{ backgroundColor: band.color }} aria-hidden="true" />
+                        {band.label}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           <label className="ward-picker" htmlFor="all-ward-select">Explore any ward</label>
           <select id="all-ward-select" value={selectedWardId} onChange={(event) => onSelectWard(event.target.value)}>
@@ -68,7 +77,7 @@ export default function TopRiskAreas({
           </select>
           {pinned && (
             <p className="ward-comparison">
-              Pinned for comparison: <strong>{pinned.ward_name} · {pinned.risk_score}/100</strong>
+              Pinned for comparison: <strong>{pinned.ward_name} · {getRiskBand(pinned.risk_score) ? pinned.risk_score + '/100' : 'Score unavailable'}</strong>
               {selected?.ward_id !== pinned.ward_id && (
                 <button type="button" className="top-area-ai-btn" onClick={() => togglePin(pinned.ward_id)}>
                   Clear pin
