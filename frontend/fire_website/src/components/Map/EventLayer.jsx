@@ -74,7 +74,7 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-const EventLayer = ({ timeFrame }) => {
+const EventLayer = ({ timeFrame, onStatus }) => {
   const [events, setEvents] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
@@ -137,6 +137,11 @@ const EventLayer = ({ timeFrame }) => {
     const now = new Date();
     return events.filter((event) => isEventInWindow(event, now, months));
   }, [events, timeFrame]);
+
+  useEffect(() => {
+    onStatus?.(status === 'error' ? 'Could not load' : status === 'loading' ? 'Loading…'
+      : filteredEvents.length ? 'Available' : 'No events in this window');
+  }, [filteredEvents.length, onStatus, status]);
 
   return (
     <>

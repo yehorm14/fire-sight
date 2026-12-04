@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import './App.css';
-import RiskMap from './components/Map/RiskMap';
-import TopRiskAreas from './components/Dashboard/TopRiskAreas';
+import WardExplorer from './components/Map/WardExplorer';
 import { BACKEND_URL } from './config';
 import { useApiResource } from './useApiResource';
 
@@ -15,8 +14,6 @@ function App() {
   const [lead, setLead] = useState(0);
   const [dataSource, setDataSource] = useState('mock');
   const [modelStatus, setModelStatus] = useState(null);
-  const [showPremises, setShowPremises] = useState(true);
-  const [showEvents, setShowEvents] = useState(true);
   const [selectedWardId, setSelectedWardId] = useState('');
   const wardLoad = useApiResource(
     '/api/strategic/wards.geojson?source=' + dataSource,
@@ -56,7 +53,7 @@ function App() {
 
   const selectSource = (source) => {
     if (source !== dataSource) {
-      setLead(0);
+      setLead(source === 'model' ? modelStatus?.ward_projection_periods?.[0]?.lead ?? 0 : 0);
       setDataSource(source);
     }
   };
@@ -142,67 +139,24 @@ function App() {
 
       <p className="source-notice" role="note">
         {dataSource === 'model'
-          ? 'Model: SIMD 2020 baseline scores. Select a financial year to map projected SFRS dwelling-fire counts.'
+          ? 'SIMD 2020 baseline scores and annual SFRS dwelling-fire estimates.'
           : 'Mock: illustrative sample values for demonstration, not real risk scores or forecasts.'}
         {' '}Premises and any sample events are illustrative overlays.
       </p>
 
-      <main className="app-main">
-        <div className="timeframe-control">
-          <label htmlFor="timeframe-select">Ward projection</label>
-          <select
-            id="timeframe-select"
-            value={lead}
-            onChange={(event) => setLead(Number(event.target.value))}
-          >
-            <option value={0}>Baseline score</option>
-            {periods.map((period) => (
-              <option key={period.lead} value={period.lead}>
-                {period.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="layer-toggles">
-            <label className="layer-toggle">
-              <input
-                type="checkbox"
-                checked={showPremises}
-                onChange={(e) => setShowPremises(e.target.checked)}
-              />
-              <span>Sample premises</span>
-            </label>
-            <label className="layer-toggle">
-              <input type="checkbox" checked={showEvents} onChange={(event) => setShowEvents(event.target.checked)} />
-              <span>Events</span>
-            </label>
-          </div>
-        </div>
-
-        <a className="ward-skip-link" href="#ward-explorer">Skip map and explore wards</a>
-        <RiskMap
-          lead={lead}
-          forecastPeriod={dataSource === 'model' && lead > 0 ? selectedPeriod : null}
-          overlayTimeFrame={overlayTimeFrame}
+      <main className="app-main explorer-main">
+        <WardExplorer
+          key={dataSource}
+          result={wardResult}
           dataSource={dataSource}
+          lead={lead}
+          periods={periods}
+          onSelectLead={setLead}
+          overlayTimeFrame={overlayTimeFrame}
           nightMode={nightMode}
-          showPremises={showPremises}
-          showEvents={showEvents}
-          geoData={wardResult.data}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}
         />
-
-        <aside id="ward-explorer" className={`top-risk-panel${nightMode ? ' night-mode' : ''}`} tabIndex={-1} aria-label="Explore Glasgow wards">
-          <TopRiskAreas
-            key={dataSource}
-            result={wardResult}
-            dataSource={dataSource}
-            lead={lead}
-            selectedWardId={selectedWardId}
-            onSelectWard={setSelectedWardId}
-          />
-        </aside>
       </main>
     </div>
   );

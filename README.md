@@ -28,7 +28,7 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 - Map of the 23 Glasgow City wards coloured by baseline risk, with annual dwelling-fire forecasts.
 - Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
 - Ranked list of the highest-risk DataZones (746 scored).
-- Overlays for 14 illustrative city-centre premises and sample large events.
+- Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
 - "Explain" panel using OpenAI when a key is set, template text otherwise.
 - Night mode.
 
@@ -45,13 +45,13 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. Selecting a financial year colours the wards by projected dwelling-fire count. The underlying baseline scores stay fixed and remain visible in the ranking and ward details. Choose **Baseline score** to colour the map by baseline risk again. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+Use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Choose **Model** and a **Forecast year** to see estimated dwelling fires for a financial year. **Show evidence and comparison** reveals the observation cutoff, interval availability, and an option to pin a ward while comparing it with another. **Show all Glasgow** returns to the city extent.
 
-![Linn's FY2028/29 ward projection showing 20 dwelling fires and an unavailable prediction interval](docs/images/annual-ward-projection.png)
+The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 The dashboard shows ward boundaries over OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
-The Mock source and the premises and event overlays use illustrative sample data, not real premises or incidents. Model mode uses the pipeline output.
+The Mock source, premises overlay and demo events use illustrative data. Model mode uses the pipeline output. Events from a configured feed are labelled separately.
 
 ## Live demo
 

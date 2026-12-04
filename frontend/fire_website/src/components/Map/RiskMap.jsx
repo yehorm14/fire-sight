@@ -14,29 +14,26 @@ const RiskMap = ({
   forecastPeriod,
   dataSource = 'mock',
   nightMode = false,
-  showPremises = true,
-  showEvents = true,
+  showPremises = false,
+  showEvents = false,
   geoData,
   selectedWardId,
   onSelectWard,
+  frameRevision,
+  onPremisesStatus,
+  onEventsStatus,
 }) => {
   const [highlight, setHighlight] = useState(null);
   const measure = forecastPeriod ? 'forecast' : 'baseline';
   const hoveredBand = highlight?.measure === measure ? highlight.band : null;
   const glasgowCenter = [55.8642, -4.2518];
-  const [initialZoom] = useState(() => window.matchMedia('(max-width: 720px)').matches ? 11 : 12);
+
 
   return (
     <div className={`risk-map-container risk-map-shell ${nightMode ? 'night-mode' : ''}`}>
-      <MapLegend
-        forecastPeriod={forecastPeriod}
-        hoveredRiskBand={hoveredBand}
-        onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
-      />
-
       <MapContainer
         center={glasgowCenter}
-        zoom={initialZoom}
+        zoom={11}
         className="risk-map-container"
         zoomControl={false}
         attributionControl={false}
@@ -50,16 +47,21 @@ const RiskMap = ({
             hoveredRiskBand={hoveredBand}
             forecastMode={measure === 'forecast'}
             nightMode={nightMode}
-            dataSource={dataSource}
             geoData={geoData}
             selectedWardId={selectedWardId}
             onSelectWard={onSelectWard}
+            frameRevision={frameRevision}
           />
         )}
-        {showPremises && <PremisesLayer />}
-        {showEvents && <EventLayer timeFrame={overlayTimeFrame} />}
+        {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
+        {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} />}
         <ZoomControl position="bottomleft" />
       </MapContainer>
+      <MapLegend
+        forecastPeriod={forecastPeriod}
+        hoveredRiskBand={hoveredBand}
+        onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
+      />
       <MapCredits showBoundaryCredits={Boolean(geoData)} />
     </div>
   );
