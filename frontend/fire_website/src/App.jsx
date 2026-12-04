@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import RiskMap from './components/Map/RiskMap';
 import TopRiskAreas from './components/Dashboard/TopRiskAreas';
-import { BACKEND_URL } from './config';
+import Overview from './components/Dashboard/Overview';
 import { useApiResource } from './useApiResource';
 
 const SAMPLE_PERIODS = [
@@ -12,14 +12,20 @@ const SAMPLE_PERIODS = [
 ];
 
 function App() {
-  const [lead, setLead] = useState(0);
-  const [dataSource, setDataSource] = useState('mock');
-  const [modelStatus, setModelStatus] = useState(null);
+  const [view, setView] = useState('overview');
+  const [periodSelection, setPeriodSelection] = useState(null);
+  const [chosenSource, setDataSource] = useState(null);
   const [showPremises, setShowPremises] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const [selectedWardId, setSelectedWardId] = useState('');
+  const overviewHeading = useRef(null);
+  const explorerHeading = useRef(null);
+  const navigated = useRef(false);
+  const modelStatus = useApiResource('/api/status', 'Could not check forecast availability.');
+  const modelLoaded = modelStatus.data?.model_loaded === true;
+  const dataSource = chosenSource ?? (modelLoaded ? 'model' : modelStatus.status === 'loading' ? null : 'mock');
   const wardLoad = useApiResource(
-    '/api/strategic/wards.geojson?source=' + dataSource,
+    dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
     'Could not load Glasgow wards.',
   );
   const wardResult = wardLoad.status === 'ready' && !Array.isArray(wardLoad.data?.features)
@@ -35,31 +41,60 @@ function App() {
   });
 
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/status`)
-      .then((r) => r.json())
-      .then(setModelStatus)
-      .catch(() => setModelStatus(null));
-  }, []);
+    if (navigated.current) {
+      const heading = view === 'overview' ? overviewHeading : explorerHeading;
+      heading.current?.focus();
+    }
+  }, [view]);
 
-  const modelLoaded = modelStatus?.model_loaded === true;
   const periods = dataSource === 'model'
-    ? (modelStatus?.ward_projection_periods ?? []).map(({ lead, financial_years: years }) => ({
+    ? (modelStatus.data?.ward_projection_periods ?? []).map(({ lead, financial_years: years }) => ({
         lead,
         years,
         label: years.length === 1
           ? `FY ${years[0]} · Year ${lead} after data`
           : `Year ${lead} after data`,
       }))
-    : SAMPLE_PERIODS;
+    : dataSource === 'mock' ? SAMPLE_PERIODS : [];
+  const chosenLead = periodSelection?.source === dataSource ? periodSelection.lead : null;
+  const defaultLead = dataSource === 'model' ? periods[0]?.lead ?? 0 : 0;
+  const lead = chosenLead === 0 || periods.some((period) => period.lead === chosenLead)
+    ? chosenLead
+    : defaultLead;
   const selectedPeriod = periods.find((period) => period.lead === lead);
   const overlayTimeFrame = selectedPeriod?.overlay ?? 'Current';
 
+  const selectLead = (nextLead) => {
+    setPeriodSelection({ source: dataSource, lead: nextLead });
+  };
+
   const selectSource = (source) => {
     if (source !== dataSource) {
-      setLead(0);
+      setPeriodSelection(null);
       setDataSource(source);
     }
   };
+
+  const openExplorer = (wardId = '') => {
+    navigated.current = true;
+    setSelectedWardId(wardId);
+    setView('explorer');
+  };
+
+  if (view === 'overview') {
+    return (
+      <Overview
+        dataSource={dataSource}
+        lead={lead}
+        periods={periods}
+        onSelectLead={selectLead}
+        wardResult={wardResult}
+        modelStatus={modelStatus}
+        onExplore={openExplorer}
+        focusRef={overviewHeading}
+      />
+    );
+  }
 
   return (
     <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
@@ -90,12 +125,15 @@ function App() {
             </svg>
           </div>
           <div className="app-header-text">
-            <h1>FireSight: Glasgow Risk Predictor</h1>
+            <h1 ref={explorerHeading} tabIndex={-1}>Glasgow ward map</h1>
             <p>Explore Glasgow wards and the evidence behind their scores</p>
           </div>
         </div>
 
         <div className="app-header-controls">
+          <button type="button" className="app-explorer-back" onClick={() => setView('overview')}>
+            ← Overview
+          </button>
           <label className="header-toggle" title="Switch map to dark style">
             <input
               type="checkbox"
@@ -121,7 +159,7 @@ function App() {
                 onClick={() => selectSource('mock')}
                 aria-pressed={dataSource === 'mock'}
               >
-                Mock
+                Sample
               </button>
               <button
                 className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
@@ -135,7 +173,7 @@ function App() {
             </div>
           </div>
           <span className="app-header-badge">
-            {dataSource === 'model' ? 'Linear model' : 'Mock data'}
+            {dataSource === 'model' ? 'Linear model' : dataSource === 'mock' ? 'Sample data' : 'Checking data'}
           </span>
         </div>
       </header>
@@ -143,7 +181,9 @@ function App() {
       <p className="source-notice" role="note">
         {dataSource === 'model'
           ? 'Model: SIMD 2020 baseline scores. Select a financial year to map projected SFRS dwelling-fire counts.'
-          : 'Mock: illustrative sample values for demonstration, not real risk scores or forecasts.'}
+          : dataSource === 'mock'
+            ? 'Sample data for demonstration.'
+            : 'Checking forecast availability…'}
         {' '}Premises and any sample events are illustrative overlays.
       </p>
 
@@ -153,7 +193,7 @@ function App() {
           <select
             id="timeframe-select"
             value={lead}
-            onChange={(event) => setLead(Number(event.target.value))}
+            onChange={(event) => selectLead(Number(event.target.value))}
           >
             <option value={0}>Baseline score</option>
             {periods.map((period) => (
