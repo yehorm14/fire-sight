@@ -45,13 +45,13 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. Selecting a financial year colours the wards by projected dwelling-fire count. The underlying baseline scores stay fixed and remain visible in the ranking and ward details. Choose **Baseline score** to colour the map by baseline risk again. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map**. The map opens at city extent when you start without a ward. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. Selecting a financial year colours the wards by projected dwelling-fire count. The underlying baseline scores stay fixed and remain visible in the ranking and ward details. Choose **Baseline score** to colour the map by baseline risk again. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ![Linn's FY2028/29 ward projection showing 20 dwelling fires and an unavailable prediction interval](docs/images/annual-ward-projection.png)
 
-The dashboard shows ward boundaries over OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
+The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
-The Mock source and the premises and event overlays use illustrative sample data, not real premises or incidents. Model mode uses the pipeline output.
+The Sample source and the premises and event overlays use illustrative sample data, not real premises or incidents. Model mode uses the pipeline output.
 
 ## Live demo
 

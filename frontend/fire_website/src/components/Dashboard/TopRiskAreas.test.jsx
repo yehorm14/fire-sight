@@ -110,13 +110,38 @@ describe('TopRiskAreas', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No wards are available.')
   })
 
+  it('selects the first valid forecast year after recovering from sample mode', async () => {
+    const user = userEvent.setup()
+    let statusAvailable = false
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.endsWith('/api/status')) {
+        if (!statusAvailable) return { ok: false, status: 503 }
+        return json({
+          model_loaded: true,
+          ward_projection_periods: [{ lead: 1, financial_years: ['2026/2027'] }],
+        })
+      }
+      return json(geography([ward('w1', 'Linn', 68)]))
+    }))
+
+    render(<App />)
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Sample period' }), '6')
+    statusAvailable = true
+    await user.click(screen.getByRole('button', { name: 'Retry', exact: true }))
+    const forecast = await screen.findByRole('option', { name: 'FY 2026/2027' })
+    expect(forecast.selected).toBe(true)
+  })
+
   it('links map and keyboard selection, compares scores, and drills into one ward with dated evidence', async () => {
     const user = userEvent.setup()
     let zoneAttempts = 0
     const fetcher = vi.fn(async (url) => {
       if (url.endsWith('/api/status')) return json({
         model_loaded: true,
-        ward_projection_periods: [{ lead: 1, financial_years: ['2026/2027'] }],
+        ward_projection_periods: [
+          { lead: 1, financial_years: ['2026/2027'] },
+          { lead: 2, financial_years: ['2027/2028'] },
+        ],
       })
       if (url.includes('/api/strategic/wards.geojson')) {
         return json(geography([ward('w1', 'Linn', 68), ward('w2', 'Southside Central', 54)]))
@@ -130,8 +155,18 @@ describe('TopRiskAreas', () => {
     })
     vi.stubGlobal('fetch', fetcher)
     render(<App />)
-    await screen.findByRole('button', { name: 'Open Linn on map' })
-    await user.click(screen.getByRole('button', { name: 'Model', exact: true }))
+    const rankedWard = await screen.findByRole('button', { name: 'Open Linn on the map, 68 out of 100' })
+    const overviewPeriod = screen.getByRole('combobox', { name: 'Forecast period' })
+    expect(overviewPeriod).toHaveValue('1')
+    await user.selectOptions(overviewPeriod, '2')
+    await user.click(rankedWard)
+    expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
+    expect(screen.getByRole('combobox', { name: 'Ward projection' })).toHaveValue('2')
+    await user.click(screen.getByRole('button', { name: /Overview/ }))
+    expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2')
+    await user.click(screen.getByRole('button', { name: 'Explore the map' }))
+    expect(screen.getByLabelText('Map selection')).toBeEmptyDOMElement()
     const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, Medium Risk' })
     rank.focus()
     await user.keyboard('{Enter}')
@@ -161,11 +196,14 @@ describe('TopRiskAreas', () => {
     expect(await within(southside).findByText('Govanhill West - 01 · 59/100')).toBeVisible()
     expect(within(southside).getByText('S01012345')).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: 'Mock', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'Sample', exact: true }))
     expect(await screen.findByText('Top five by sample score')).toBeVisible()
     expect(screen.queryByText('Observed dwelling fires · SFRS')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show DataZones/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Linn · 68/100')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Overview/ }))
+    expect(screen.getByRole('combobox', { name: 'Sample period' })).toHaveValue('0')
+    expect(screen.getByText(/Sample data for demonstration/)).toBeVisible()
     expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/wards.geojson?source=model'))).toHaveLength(1)
   })
 })
