@@ -7,6 +7,7 @@ export function useApiResource(path, failureMessage) {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
+    if (!path) return;
     const controller = new AbortController();
 
     async function fetchResource() {
