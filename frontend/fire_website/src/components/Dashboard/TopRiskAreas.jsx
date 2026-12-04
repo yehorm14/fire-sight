@@ -2,6 +2,7 @@ import { useState } from 'react';
 import './TopRiskAreas.css';
 import WardEvidence from './WardEvidence';
 import { getRiskBand } from '../../riskBands';
+import { topBaselineWards } from '../../wardRanking';
 
 export default function TopRiskAreas({
   result,
@@ -12,10 +13,7 @@ export default function TopRiskAreas({
 }) {
   const [pinnedWardId, setPinnedWardId] = useState('');
   const wards = result.data?.features?.map(({ properties }) => properties) || [];
-  const ranked = wards
-    .filter((ward) => getRiskBand(ward.risk_score))
-    .sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id))
-    .slice(0, 5);
+  const ranked = topBaselineWards(wards);
   const selected = wards.find((ward) => ward.ward_id === selectedWardId);
   const pinned = wards.find((ward) => ward.ward_id === pinnedWardId);
 

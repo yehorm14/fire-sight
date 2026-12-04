@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { GeoJSON } from 'react-leaflet';
+import { GeoJSON, useMap } from 'react-leaflet';
 import { BACKEND_URL } from '../../config';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 import { describeFailure } from '../../apiError';
@@ -66,6 +66,8 @@ function showProjection(popup, prediction, lead, preserveViewport = false) {
 
 const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, forecastMode, geoData, nightMode, selectedWardId, onSelectWard }) => {
   const geoJsonRef = useRef(null);
+  const map = useMap();
+  const framedData = useRef(null);
   const selectedLead = useRef(lead);
 
   useEffect(() => {
@@ -102,7 +104,20 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, forecastMode, geoDat
   }, [styleRegion]);
 
   useEffect(() => {
-    geoJsonRef.current?.eachLayer((layer) => {
+    const layerGroup = geoJsonRef.current;
+    if (layerGroup && framedData.current !== geoData) {
+      const bounds = layerGroup.getBounds();
+      if (bounds.isValid()) {
+        const wideMap = map.getSize().x > 720;
+        map.fitBounds(bounds, {
+          animate: false,
+          paddingTopLeft: [24, wideMap ? 145 : 18],
+          paddingBottomRight: [wideMap ? 292 : 24, 24],
+        });
+      }
+      framedData.current = geoData;
+    }
+    layerGroup?.eachLayer((layer) => {
       if (layer.feature.properties.ward_id === selectedWardId) {
         layer.bringToFront();
         if (!layer.isPopupOpen()) layer.openPopup();
@@ -110,7 +125,7 @@ const RiskLayer = ({ lead = 0, hoveredRiskBand, dataSource, forecastMode, geoDat
         layer.closePopup();
       }
     });
-  }, [geoData, selectedWardId]);
+  }, [geoData, map, selectedWardId]);
 
   const onEachFeature = (feature, layer) => {
     if (!feature.properties) return;
