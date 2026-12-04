@@ -1,33 +1,17 @@
-import { Marker, Pane, Popup } from 'react-leaflet';
+import { Pane } from 'react-leaflet';
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
+import PointMarker from './PointMarker';
 import { BACKEND_URL } from '../../config';
 
-
-const TIMEFRAME_TO_MONTHS = {
-  Current: 1,
-  'In 6 months': 6,
-  'In 1 year': 12,
-  'In 1.5 years': 18
-};
 
 const premisesIcon = L.divIcon({
   className: 'premises-marker-icon-root',
   html: `<div class="premises-marker-dot" aria-hidden="true"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
   popupAnchor: [0, -10]
 });
-
-const parsePressureMonths = (futurePressure) => {
-  const timeframe = futurePressure?.timeframe;
-  if (!timeframe || typeof timeframe !== 'string') return null;
-  const match = timeframe.match(/(\d+)\s*month/i);
-  if (match) return Number(match[1]);
-  const yearMatch = timeframe.match(/(\d+)\s*year/i);
-  if (yearMatch) return Number(yearMatch[1]) * 12;
-  return null;
-};
 
 const isValidLatLng = (lat, lng) =>
   Number.isFinite(lat) &&
@@ -35,7 +19,7 @@ const isValidLatLng = (lat, lng) =>
   Math.abs(lat) <= 90 &&
   Math.abs(lng) <= 180;
 
-const PremisesLayer = ({ timeFrame = 'Current', focus = 'city-centre', riskBandFilter = 'high' }) => {
+const PremisesLayer = ({ focus = 'city-centre' }) => {
   const [premises, setPremises] = useState([]);
   const [aiById, setAiById] = useState({});
   const [aiLoadingById, setAiLoadingById] = useState({});
@@ -62,21 +46,10 @@ const PremisesLayer = ({ timeFrame = 'Current', focus = 'city-centre', riskBandF
     };
   }, [focus]);
 
-  const filteredPremises = useMemo(() => {
-    const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
-
-    return premises
-      .filter((p) => isValidLatLng(Number(p.lat), Number(p.lng)))
-      .filter((p) => {
-        if (!riskBandFilter) return true;
-        return String(p.risk_band ?? '').toLowerCase() === String(riskBandFilter).toLowerCase();
-      })
-      .filter((p) => {
-        const pressureMonths = parsePressureMonths(p.future_pressure);
-        if (!pressureMonths) return true;
-        return pressureMonths <= months;
-      });
-  }, [premises, riskBandFilter, timeFrame]);
+  const mappedPremises = useMemo(() => premises.filter((p) =>
+    p?.lat != null && p.lng != null && p.lat !== '' && p.lng !== ''
+      && isValidLatLng(Number(p.lat), Number(p.lng))
+  ), [premises]);
 
   const explainPremises = async (premisesId) => {
     if (!premisesId) return;
@@ -119,80 +92,70 @@ const PremisesLayer = ({ timeFrame = 'Current', focus = 'city-centre', riskBandF
 
   return (
     <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
-      {filteredPremises.map((p) => (
-        <Marker
+      {mappedPremises.map((p) => (
+        <PointMarker
           key={p.id}
           position={[Number(p.lat), Number(p.lng)]}
           icon={premisesIcon}
-          eventHandlers={{
-            mouseover: (e) => e.target.openPopup(),
-            click: (e) => e.target.openPopup()
-          }}
+          label={'Sample premises: ' + (p.name ?? 'Premises')}
+          name={p.name ?? 'Premises'}
+          badge={p.inspection_priority ?? 'Priority'}
         >
-          <Popup offset={[0, -8]} closeButton={false}>
-            <div className="event-popup">
-              <div className="event-popup-header">
-                <h3>{p.name ?? 'Premises'}</h3>
-                <span className="event-risk-tag">{p.inspection_priority ?? 'Priority'}</span>
-              </div>
+          <div className="event-popup-grid">
+            <p>
+              <span>Type</span>
+              <strong>{p.premises_type ?? 'n/a'}</strong>
+            </p>
+            <p>
+              <span>Risk score</span>
+              <strong>{p.risk_score ?? 'n/a'}</strong>
+            </p>
+            <p>
+              <span>Primary risk</span>
+              <strong>{p.primary_risk_type ?? 'n/a'}</strong>
+            </p>
+          </div>
 
-              <div className="event-popup-grid">
-                <p>
-                  <span>Type</span>
-                  <strong>{p.premises_type ?? 'n/a'}</strong>
-                </p>
-                <p>
-                  <span>Risk score</span>
-                  <strong>{p.risk_score ?? 'n/a'}</strong>
-                </p>
-                <p>
-                  <span>Primary risk</span>
-                  <strong>{p.primary_risk_type ?? 'n/a'}</strong>
-                </p>
-              </div>
+          {Array.isArray(p.drivers) && p.drivers.length > 0 && (
+            <p className="event-popup-note">
+              <strong>Drivers:</strong> {p.drivers.join(', ')}
+            </p>
+          )}
 
-              {Array.isArray(p.drivers) && p.drivers.length > 0 && (
-                <p className="event-popup-note">
-                  <strong>Drivers:</strong> {p.drivers.join(', ')}
-                </p>
-              )}
+          {p.recommended_intervention && (
+            <p className="event-popup-note">
+              <strong>Recommended:</strong> {p.recommended_intervention}
+            </p>
+          )}
 
-              {p.recommended_intervention && (
-                <p className="event-popup-note">
-                  <strong>Recommended:</strong> {p.recommended_intervention}
-                </p>
-              )}
+          <p className="event-popup-note">
+            <em>Illustrative sample data, not real premises.</em>
+          </p>
 
-              <p className="event-popup-note">
-                <em>Illustrative sample data, not real premises.</em>
-              </p>
-
-              <div className="popup-ai">
-                <div className="popup-ai-row">
-                  <button
-                    type="button"
-                    className="popup-ai-button"
-                    onClick={() => explainPremises(p.id)}
-                    disabled={!!aiLoadingById[p.id]}
-                  >
-                    {aiLoadingById[p.id] ? 'Generating…' : 'AI Actionable Next Steps'}
-                  </button>
-                  <span className="popup-ai-meta">
-                    {aiById[p.id]?.source ? `Source: ${aiById[p.id].source}` : ''}
-                  </span>
-                </div>
-
-                <div className="popup-ai-text">
-                  {aiById[p.id]?.error
-                    ? aiById[p.id].error
-                    : aiById[p.id]?.text
-                      ? aiById[p.id].text
-                      : 'Click for AI-powered protection and capacity planning recommendations.'}
-                </div>
-              </div>
+          <div className="popup-ai">
+            <div className="popup-ai-row">
+              <button
+                type="button"
+                className="popup-ai-button"
+                onClick={() => explainPremises(p.id)}
+                disabled={!!aiLoadingById[p.id]}
+              >
+                {aiLoadingById[p.id] ? 'Generating…' : 'AI Actionable Next Steps'}
+              </button>
+              <span className="popup-ai-meta">
+                {aiById[p.id]?.source ? `Source: ${aiById[p.id].source}` : ''}
+              </span>
             </div>
-          </Popup>
-        </Marker>
+
+            <div className="popup-ai-text">
+              {aiById[p.id]?.error
+                ? aiById[p.id].error
+                : aiById[p.id]?.text
+                  ? aiById[p.id].text
+                  : 'Click for AI-powered protection and capacity planning recommendations.'}
+            </div>
+          </div>
+        </PointMarker>
       ))}
     </Pane>
   );

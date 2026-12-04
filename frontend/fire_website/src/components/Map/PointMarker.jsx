@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+
+const NEARBY_PIXELS = 36;
+
+export default function PointMarker({ position, icon, label, name, badge, children }) {
+  const map = useMap();
+  const markerRef = useRef(null);
+  const popupRef = useRef(null);
+  const firstLayout = useRef(false);
+  const [nearby, setNearby] = useState([]);
+
+  const updateNearby = useCallback(() => {
+    const marker = markerRef.current;
+    if (!marker?.isPopupOpen()) return;
+    const origin = map.latLngToLayerPoint(marker.getLatLng());
+    const options = [];
+    map.eachLayer((layer) => {
+      if (!(layer instanceof L.Marker) || layer === marker || !layer.options.title) return;
+      if (origin.distanceTo(map.latLngToLayerPoint(layer.getLatLng())) <= NEARBY_PIXELS) {
+        options.push(layer);
+      }
+    });
+    setNearby((previous) =>
+      previous.length === options.length && previous.every((layer, index) => layer === options[index])
+        ? previous : options
+    );
+    return options.length;
+  }, [map]);
+
+  useEffect(() => {
+    const popup = popupRef.current;
+    if (!popup?.isOpen()) return;
+    const autoPan = popup.options.autoPan;
+    popup.options.autoPan = firstLayout.current && autoPan;
+    popup.update();
+    popup.options.autoPan = autoPan;
+    firstLayout.current = false;
+  }, [nearby]);
+
+  // Subscribe only while this marker's popup is open.
+  function subscribe() {
+    firstLayout.current = updateNearby() > 0;
+    map.on('zoomend layeradd layerremove', updateNearby);
+  }
+
+  function unsubscribe() {
+    map.off('zoomend layeradd layerremove', updateNearby);
+  }
+
+  function openNearby(marker) {
+    marker.openPopup();
+    marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
+  }
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={position}
+      title={label}
+      icon={icon}
+      bubblingMouseEvents={false}
+      eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
+    >
+      <Popup ref={popupRef} offset={[0, -8]} maxHeight={270}>
+        <div className="event-popup">
+          <div className="event-popup-header">
+            <h3>{name}</h3>
+            <span className="event-risk-tag">{badge}</span>
+          </div>
+          {nearby.length > 0 && (
+            <div className="nearby-map-points">
+              <strong>Nearby map points</strong>
+              <ul>
+                {nearby.map((marker) => (
+                  <li key={L.stamp(marker)}>
+                    <button type="button" onClick={() => openNearby(marker)}>{marker.options.title}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {children}
+        </div>
+      </Popup>
+    </Marker>
+  );
+}
