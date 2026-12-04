@@ -45,7 +45,7 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. The baseline risk colour stays fixed when switching years. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+To see a projection, choose **Model**, open a ward on the map and select a financial year under **Ward projection**. The popup shows the projected dwelling-fire count, the SFRS observation cutoff, and whether a prediction interval is available. Selecting a financial year colours the wards by projected dwelling-fire count. The underlying baseline scores stay fixed and remain visible in the ranking and ward details. Choose **Baseline score** to colour the map by baseline risk again. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ![Linn's FY2028/29 ward projection showing 20 dwelling fires and an unavailable prediction interval](docs/images/annual-ward-projection.png)
 
