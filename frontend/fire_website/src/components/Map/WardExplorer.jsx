@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { getRiskBand } from '../../riskBands';
+import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary } from '../../wardProjection';
 import WardEvidence from '../Dashboard/WardEvidence';
 import '../Dashboard/TopRiskAreas.css';
@@ -196,9 +197,7 @@ export default function WardExplorer({
     setFrameRevision((revision) => revision + 1);
   }
 
-  const ranked = panel === 'ranking'
-    ? wards.filter((ward) => getRiskBand(ward.risk_score)).sort((a, b) => b.risk_score - a.risk_score || a.ward_id.localeCompare(b.ward_id)).slice(0, 5)
-    : [];
+  const ranked = panel === 'ranking' ? topBaselineWards(wards) : [];
   const panelTitle = panel === 'ward' ? selected?.ward_name : panel === 'layers' ? 'Layers' : 'Ward ranking';
 
   return (

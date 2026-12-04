@@ -45,13 +45,13 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-Use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Choose **Model** and a **Forecast year** to see estimated dwelling fires for a financial year. **Show evidence and comparison** reveals the observation cutoff, interval availability, and an option to pin a ward while comparing it with another. **Show all Glasgow** returns to the city extent.
+Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map** to start at city extent. In the explorer, use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Changing the **Forecast year** updates the estimate. **Show evidence and comparison** reveals the observation cutoff, interval availability, and an option to pin a ward while comparing it with another. **Show all Glasgow** returns to the city extent.
 
 The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
-The dashboard shows ward boundaries over OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
+The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
-The Mock source, premises overlay and demo events use illustrative data. Model mode uses the pipeline output. Events from a configured feed are labelled separately.
+The Sample source, premises overlay and demo events use illustrative data. Model mode uses the pipeline output. Events from a configured feed are labelled separately.
 
 ## Live demo
 
