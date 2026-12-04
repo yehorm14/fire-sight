@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MapContainer, ZoomControl } from 'react-leaflet';
+import { EVENTS_DEMO_MODE } from '../../config';
 import Basemap, { MapCredits } from './Basemap';
 import EventLayer from './EventLayer';
 import MapLegend from './MapLegend';
@@ -54,7 +55,7 @@ const RiskMap = ({
           />
         )}
         {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
-        {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} />}
+        {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} showDemoNotice={false} />}
         <ZoomControl position="bottomleft" />
       </MapContainer>
       <MapLegend
@@ -62,7 +63,7 @@ const RiskMap = ({
         hoveredRiskBand={hoveredBand}
         onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
       />
-      <MapCredits showBoundaryCredits={Boolean(geoData)} />
+      <MapCredits showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
     </div>
   );
 };

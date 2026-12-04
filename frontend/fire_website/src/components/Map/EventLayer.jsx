@@ -74,7 +74,7 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-const EventLayer = ({ timeFrame, onStatus }) => {
+const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
   const [events, setEvents] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
@@ -145,7 +145,7 @@ const EventLayer = ({ timeFrame, onStatus }) => {
 
   return (
     <>
-      {EVENTS_DEMO_MODE && (
+      {EVENTS_DEMO_MODE && showDemoNotice && (
         <div className="event-feed-status event-feed-demo" role="note">
           Demo mode: sample events, not real data
         </div>
