@@ -2,7 +2,7 @@
 const stripTrailingSlash = (url) => url.replace(/\/+$/, '');
 
 export const BACKEND_URL = stripTrailingSlash(
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
+  import.meta.env.VITE_BACKEND_URL?.trim() || (import.meta.env.PROD ? '' : 'http://localhost:8000')
 );
 
 // Optional external events feed. When unset, the map shows no events.

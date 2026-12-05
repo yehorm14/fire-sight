@@ -19,6 +19,8 @@ export function forecastReleaseDescription(prediction) {
   const release = prediction?.forecast_release;
   if (!release) return '';
   const { observation_source: source, boundary, model, issue_date } = release;
+  if (![source?.label, source?.method, source?.last_financial_year, boundary?.edition,
+    model?.id, model?.version, issue_date].every((value) => typeof value === 'string' || typeof value === 'number')) return '';
   return source.label + ' · ' + source.method + ' (' + boundary.edition + ')'
     + ' · Observations through FY ' + source.last_financial_year
     + ' · Model ' + model.id + ' v' + model.version + ' · Issued ' + issue_date;
