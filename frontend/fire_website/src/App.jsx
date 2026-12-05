@@ -95,6 +95,7 @@ function App() {
 
   return (
     <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
+      <a className="ward-skip-link" href="#find-ward">Skip to ward search</a>
       <header className="app-header">
         <div className="app-header-brand">
           <div className="app-header-logo" aria-hidden="true">
