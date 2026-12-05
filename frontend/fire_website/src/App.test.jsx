@@ -76,10 +76,14 @@ const wardFeatures = ['First ward', 'Second ward'].map((name, index) => ({
   properties: { ward_id: String(index), ward_name: name, risk_score: 66 - index },
 }));
 
-it('gives malformed ward data a retry and recovers when valid wards arrive', async () => {
+it.each([
+  ['null ward properties', null],
+  ['a string in place of the drivers list', { ...wardFeatures[0].properties, drivers: 'housing' }],
+  ['a malformed observed count', { ...wardFeatures[0].properties, prediction: { last_observed_count: {} } }],
+])('makes %s retryable and recovers when valid wards arrive', async (_label, properties) => {
   const fetch = vi.fn()
     .mockResolvedValueOnce(ok({ model_loaded: true }))
-    .mockResolvedValueOnce(ok({ features: [{ properties: null }] }))
+    .mockResolvedValueOnce(ok({ features: [{ properties }] }))
     .mockResolvedValueOnce(ok({ features: wardFeatures }));
   vi.stubGlobal('fetch', fetch);
   render(<App />);

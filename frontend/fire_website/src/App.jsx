@@ -14,7 +14,14 @@ const SAMPLE_PERIODS = [
 
 function isWardFeature(feature) {
   const ward = feature?.properties;
-  return typeof ward?.ward_id === 'string' && typeof ward.ward_name === 'string';
+  if (typeof ward?.ward_id !== 'string' || typeof ward.ward_name !== 'string') return false;
+
+  const { drivers, score_method_note: scoreNote, zone_count: zoneCount, prediction } = ward;
+  const displayStrings = [scoreNote, prediction?.first_financial_year, prediction?.last_financial_year];
+  const displayNumbers = [zoneCount, prediction?.last_observed_count];
+  return (drivers == null || (Array.isArray(drivers) && drivers.every((driver) => typeof driver === 'string')))
+    && displayStrings.every((value) => value == null || typeof value === 'string')
+    && displayNumbers.every((value) => value == null || Number.isFinite(value));
 }
 
 function App() {

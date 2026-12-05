@@ -1,15 +1,16 @@
 export function projectionSummary(prediction, lead) {
-  const step = prediction?.projections?.find((candidate) => candidate.lead === lead);
+  if (!Array.isArray(prediction?.projections)) return null;
+  const step = prediction.projections.find((candidate) => candidate?.lead === lead);
   if (!step || !Number.isInteger(step.forecast) || step.forecast < 0) return null;
 
   const annual = prediction.period_unit === 'financial_year';
-  const period = annual && step.financial_year
+  const period = annual && typeof step.financial_year === 'string' && step.financial_year
     ? 'FY ' + step.financial_year
     : annual ? 'Financial-year step ' + lead : 'Sample months ' + (lead - 5) + '–' + lead;
   const units = annual ? 'dwelling fires' : 'sample incidents';
   const uncertainty = prediction.interval_status === 'withheld_after_evaluation'
     ? 'Prediction interval unavailable'
-    : step.lower != null && step.upper != null
+    : Number.isFinite(step.lower) && Number.isFinite(step.upper)
       ? 'Residual range ' + step.lower + '–' + step.upper
       : '';
   return { step, period, units, uncertainty };

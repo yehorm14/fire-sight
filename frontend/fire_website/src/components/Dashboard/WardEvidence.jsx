@@ -16,6 +16,14 @@ function Projection({ prediction, lead }) {
   );
 }
 
+function isDataZone(zone) {
+  return typeof zone?.datazone_id === 'string'
+    && (zone.name == null || typeof zone.name === 'string')
+    && (zone.risk_score == null || Number.isFinite(zone.risk_score))
+    && (zone.drivers == null
+      || (Array.isArray(zone.drivers) && zone.drivers.every((driver) => typeof driver === 'string')));
+}
+
 function WardZones({ wardId }) {
   const result = useApiResource(
     '/api/strategic/wards/' + encodeURIComponent(wardId) + '/zones',
@@ -32,7 +40,7 @@ function WardZones({ wardId }) {
     );
   }
   const zones = result.data?.zones;
-  if (!Array.isArray(zones)) {
+  if (!Array.isArray(zones) || !zones.every(isDataZone)) {
     return (
       <>
         <p role="alert">Could not read the ward’s DataZones.</p>
