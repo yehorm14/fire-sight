@@ -13,6 +13,7 @@ import ast
 import csv
 import hashlib
 import json
+import math
 import re
 import sys
 from datetime import date
@@ -289,6 +290,8 @@ def check_ward_forecasts(
 
 
 def check_zones(csv_path: Path = ZONES_CSV) -> List[str]:
+    import pandas as pd
+
     problems: List[str] = []
     df = _read_csv(csv_path, problems)
     if df is None:
@@ -299,8 +302,24 @@ def check_zones(csv_path: Path = ZONES_CSV) -> List[str]:
         return problems
     if df["zoneid"].duplicated().any():
         problems.append(f"{csv_path.name} has duplicate zoneid values")
-    if df["riskscore"].isna().any() or not df["riskscore"].between(0, 100).all():
-        problems.append(f"{csv_path.name} riskscore must be present and within 0-100")
+    scores = pd.to_numeric(df["riskscore"], errors="coerce")
+    if not scores.between(0, 100).all():
+        problems.append(f"{csv_path.name} riskscore must be numeric and within 0-100")
+    ranks = pd.to_numeric(df["riskrank"], errors="coerce")
+    ranks = ranks.where(ranks.map(math.isfinite))
+    if not (ranks.gt(0) & ranks.mod(1).eq(0)).all():
+        problems.append(f"{csv_path.name} riskrank must be a positive integer")
+    if "population" in df:
+        population = pd.to_numeric(df["population"].dropna(), errors="coerce")
+        if not (population.ge(0) & population.map(math.isfinite)).all():
+            problems.append(f"{csv_path.name} population must be finite and non-negative when present")
+    for zone_id, drivers in zip(df["zoneid"], df["drivers"]):
+        try:
+            values = ast.literal_eval(drivers)
+        except (SyntaxError, ValueError, RecursionError):
+            values = None
+        if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+            problems.append(f"{csv_path.name} {zone_id}: drivers must be a list of strings")
     return problems
 
 

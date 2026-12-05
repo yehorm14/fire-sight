@@ -274,3 +274,41 @@ def test_app_lifespans_have_independent_rows_and_metadata(data_copy):
         assert fixture.get(ward, params=params).json()["properties"] == updated
         assert fixture.get("/api/ready").json()["problems"] == []
         assert default.get(ward, params=params).json()["properties"] == original
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("riskscore", "invalid"),
+    ("riskscore", "101"),
+    ("riskrank", "0"),
+    ("riskrank", "1.5"),
+    ("riskrank", "inf"),
+    ("population", "invalid"),
+    ("population", "-1"),
+    ("population", "inf"),
+    ("drivers", "['valid', 42]"),
+    ("drivers", "['unclosed'"),
+    ("drivers", "('not a list',)"),
+    ("drivers", ""),
+])
+def test_invalid_zone_values_are_reported(tmp_path, field, value):
+    zone_csv = tmp_path / "zones.csv"
+    zone = {
+        "zoneid": "fixture",
+        "zonename": "Fixture",
+        "simddecile": "5",
+        "riskscore": "10.0",
+        "drivers": "['example']",
+        "riskrank": "1",
+        "population": "",
+        "n_score_components": "4",
+        "cif_ratio": "200",
+    }
+    with zone_csv.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(zone))
+        writer.writeheader()
+        writer.writerow(zone)
+        writer.writerow(dict(zone, zoneid="changed", **{field: value}))
+
+    problems = dc.check_zones(zone_csv)
+    assert len(problems) == 1
+    assert field in problems[0]

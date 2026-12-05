@@ -82,3 +82,11 @@ def test_committed_ward_history_reproduces_forecast_and_backtest():
     trend = [row for row in summary if row["model"] == "weighted_trend"]
     assert [row["cases"] for row in trend] == [184, 161, 138]
     assert [row["covered_cases"] for row in trend] == [162, 126, 101]
+
+
+def test_wards_with_different_observed_years_are_rejected(annual_history):
+    shifted = annual_history.assign(
+        GeographyCode="OTHER", DateCode=["2020/2021", "2021/2022", "2022/2023"],
+    )
+    with pytest.raises(ValueError, match="same observed financial years"):
+        project_wards(pd.concat([annual_history, shifted]), {"WARD", "OTHER"})
