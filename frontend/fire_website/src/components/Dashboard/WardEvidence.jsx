@@ -18,7 +18,7 @@ function Projection({ prediction, lead }) {
   );
 }
 
-function WardZones({ wardId }) {
+export function WardZones({ wardId }) {
   const result = useApiResource(
     '/api/strategic/wards/' + encodeURIComponent(wardId) + '/zones',
     'Could not load the ward’s DataZones.',
@@ -55,7 +55,7 @@ function WardZones({ wardId }) {
   );
 }
 
-function WardExplanation({ wardId, dataSource, lead }) {
+export function WardExplanation({ wardId, dataSource, lead }) {
   const [explanation, setExplanation] = useState(null);
   const [loading, setLoading] = useState(false);
 
