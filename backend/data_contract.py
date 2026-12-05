@@ -302,15 +302,19 @@ def check_zones(csv_path: Path = ZONES_CSV) -> List[str]:
         return problems
     if df["zoneid"].duplicated().any():
         problems.append(f"{csv_path.name} has duplicate zoneid values")
-    scores = pd.to_numeric(df["riskscore"], errors="coerce")
+    # Parse the CSV values as text so pandas-inferred booleans cannot become numbers.
+    def numeric(values):
+        return pd.to_numeric(values.astype("string").astype(object), errors="coerce")
+
+    scores = numeric(df["riskscore"])
     if not scores.between(0, 100).all():
         problems.append(f"{csv_path.name} riskscore must be numeric and within 0-100")
-    ranks = pd.to_numeric(df["riskrank"], errors="coerce")
+    ranks = numeric(df["riskrank"])
     ranks = ranks.where(ranks.map(math.isfinite))
     if not (ranks.gt(0) & ranks.mod(1).eq(0)).all():
         problems.append(f"{csv_path.name} riskrank must be a positive integer")
     if "population" in df:
-        population = pd.to_numeric(df["population"].dropna(), errors="coerce")
+        population = numeric(df["population"].dropna())
         if not (population.ge(0) & population.map(math.isfinite)).all():
             problems.append(f"{csv_path.name} population must be finite and non-negative when present")
     for zone_id, drivers in zip(df["zoneid"], df["drivers"]):

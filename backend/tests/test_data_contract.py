@@ -312,3 +312,23 @@ def test_invalid_zone_values_are_reported(tmp_path, field, value):
     problems = dc.check_zones(zone_csv)
     assert len(problems) == 1
     assert field in problems[0]
+
+
+@pytest.mark.parametrize(("field", "values"), [
+    ("riskscore", [True, True]),
+    ("riskrank", [True, True]),
+    ("population", [True, False]),
+    ("population", [True, None]),
+])
+def test_boolean_zone_columns_are_not_numeric(tmp_path, field, values):
+    import pandas as pd
+
+    zone_csv = tmp_path / "zones.csv"
+    zones = pd.read_csv(dc.ZONES_CSV).head(2)
+    # True would otherwise pass the score, rank and population checks as 1.
+    zones[field] = values
+    zones.to_csv(zone_csv, index=False)
+
+    problems = dc.check_zones(zone_csv)
+    assert len(problems) == 1
+    assert field in problems[0]
