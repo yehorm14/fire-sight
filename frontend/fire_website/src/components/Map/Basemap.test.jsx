@@ -9,6 +9,7 @@ const tileFixture = vi.hoisted(() => ({
 }));
 
 const config = vi.hoisted(() => ({
+  MAP_BASEMAP_ENABLED: true,
   MAP_TILE_URL: null,
   MAP_TILE_ATTRIBUTION: undefined,
   MAP_TILE_CONFIG_INCOMPLETE: false,
@@ -31,6 +32,7 @@ import Basemap, { MapCredits } from './Basemap';
 
 describe('basemap and credits', () => {
   beforeEach(() => {
+    config.MAP_BASEMAP_ENABLED = true;
     config.MAP_TILE_URL = '/fixtures/tiles/{z}/{x}/{y}.png';
     tileFixture.mountCount = 0;
   });
@@ -81,6 +83,7 @@ describe('basemap and credits', () => {
   });
 
   it('uses only boundary credits when tiles are disabled', () => {
+    config.MAP_BASEMAP_ENABLED = false;
     config.MAP_TILE_URL = null;
     render(<><Basemap /><MapCredits showBoundaryCredits /></>);
     expect(screen.queryByTestId('local-tile-fixture')).not.toBeInTheDocument();
@@ -90,6 +93,7 @@ describe('basemap and credits', () => {
   });
 
   it('explains an incomplete provider override with the tiles off', () => {
+    config.MAP_BASEMAP_ENABLED = false;
     config.MAP_TILE_URL = null;
     config.MAP_TILE_CONFIG_INCOMPLETE = true;
     render(<Basemap />);

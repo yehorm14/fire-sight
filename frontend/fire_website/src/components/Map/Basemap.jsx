@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react';
 import { DomEvent } from 'leaflet';
 import { TileLayer } from 'react-leaflet';
-import { MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_URL } from '../../config';
+import { MAP_BASEMAP_ENABLED, MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_URL } from '../../config';
+import VectorBasemap from './VectorBasemap';
 import './Basemap.css';
-
-const standardOsmZoom = { maxZoom: 19, maxNativeZoom: 19 };
 
 function keepMapInteractionOnControls(element) {
   if (element) DomEvent.disableClickPropagation(element);
 }
 
-export default function Basemap() {
-  const [status, setStatus] = useState(null);
+export default function Basemap({ nightMode = false, onUseBoundaries }) {
+  const usesVectorStyle = MAP_BASEMAP_ENABLED && (nightMode || !MAP_TILE_URL);
+  const [status, setStatus] = useState(usesVectorStyle ? 'loading' : null);
   const [attempt, setAttempt] = useState(0);
   const failedTiles = useRef(new Set());
 
@@ -38,12 +38,12 @@ export default function Basemap() {
 
   return (
     <>
-      {MAP_TILE_URL && (
+      {usesVectorStyle && <VectorBasemap key={attempt} onStatus={setStatus} nightMode={nightMode} />}
+      {MAP_TILE_URL && !usesVectorStyle && (
         <TileLayer
           key={attempt}
           url={MAP_TILE_URL}
           eventHandlers={tileEvents}
-          {...(MAP_TILE_ATTRIBUTION ? {} : standardOsmZoom)}
         />
       )}
       {(MAP_TILE_CONFIG_INCOMPLETE || status) && (
@@ -51,24 +51,34 @@ export default function Basemap() {
           <span role="status">
             {MAP_TILE_CONFIG_INCOMPLETE && 'Street map needs a tile URL and attribution.'}
             {status === 'failed' && 'Street map tiles could not fully load.'}
+            {status === 'loading' && 'Loading street map…'}
             {status === 'retrying' && 'Retrying street map…'}
           </span>
-          {status === 'failed' && <button type="button" onClick={retry}>Retry street map</button>}
+          {status === 'failed' && (
+            <>
+              <button type="button" onClick={retry}>Retry street map</button>
+              {onUseBoundaries && <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>}
+            </>
+          )}
         </div>
       )}
     </>
   );
 }
 
-export function MapCredits({ showBoundaryCredits, showSampleEvents }) {
-  if (!MAP_TILE_URL && !showBoundaryCredits && !showSampleEvents) return null;
+export function MapCredits({ showBoundaryCredits, showSampleEvents, nightMode = false, showBasemap = true }) {
+  const streetMap = showBasemap && MAP_BASEMAP_ENABLED;
+  if (!streetMap && !showBoundaryCredits && !showSampleEvents) return null;
 
   return (
     <div className="map-credits" aria-label="Map credits">
-      {MAP_TILE_URL && !MAP_TILE_ATTRIBUTION && (
+      {streetMap && (nightMode || !MAP_TILE_URL) && (
+        <span><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{nightMode && <> · <a href="https://carto.com/">© CARTO</a></>}</span>
+      )}
+      {streetMap && MAP_TILE_URL && !nightMode && !MAP_TILE_ATTRIBUTION && (
         <span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></span>
       )}
-      {MAP_TILE_URL && MAP_TILE_ATTRIBUTION && (
+      {streetMap && MAP_TILE_URL && !nightMode && MAP_TILE_ATTRIBUTION && (
         <span dangerouslySetInnerHTML={{ __html: MAP_TILE_ATTRIBUTION }} />
       )}
       {showSampleEvents && <span>Event markers show illustrative sample data.</span>}

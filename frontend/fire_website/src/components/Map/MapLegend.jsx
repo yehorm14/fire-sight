@@ -1,10 +1,10 @@
 import './Map.css';
-import { FORECAST_BANDS } from '../../forecastBands';
-import { RISK_BANDS } from '../../riskBands';
+import { TextureStroke } from './WardPatterns';
+import { patternSize, wardBands, wardFill, wardFillOpacity } from './wardAppearance';
 
-const MapLegend = ({ forecastPeriod, hoveredRiskBand, onRiskBandHover }) => {
+const MapLegend = ({ forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false }) => {
   const forecast = Boolean(forecastPeriod);
-  const bands = forecast ? FORECAST_BANDS : RISK_BANDS;
+  const bands = wardBands(forecast);
   const period = forecastPeriod?.years?.map((year) => 'FY ' + year).join(' / ');
 
   return (
@@ -13,16 +13,25 @@ const MapLegend = ({ forecastPeriod, hoveredRiskBand, onRiskBandHover }) => {
       <p className="legend-subtitle" aria-live="polite">
         {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward' : 'Baseline score out of 100'}
       </p>
-      {bands.map(({ id, label, min, max, color, dashed }) => (
+      {bands.map((band) => (
         <div
-          key={id}
-          className={`legend-item ${hoveredRiskBand === id ? 'active' : ''}`}
-          onMouseEnter={() => onRiskBandHover(id)}
+          key={band.id}
+          className={`legend-item ${hoveredRiskBand === band.id ? 'active' : ''}`}
+          onMouseEnter={() => onRiskBandHover(band.id)}
         >
-          <span className={`color-box${dashed ? ' color-box--unavailable' : ''}`} style={{ backgroundColor: color }} aria-hidden="true" />
-          <span>{forecast ? label : `${label} (${min} - ${max})`}</span>
+          <span className={`color-box${band.dashed ? ' color-box--unavailable' : ''}`} aria-hidden="true">
+            <svg viewBox={`0 0 ${patternSize} ${patternSize}`}>
+              <rect width={patternSize} height={patternSize} fill={wardFill(band, nightMode)} opacity={wardFillOpacity} />
+              {patterned && <TextureStroke band={band} />}
+            </svg>
+          </span>
+          <span>{forecast || band.dashed ? band.label : `${band.label} (${band.min} - ${band.max})`}</span>
         </div>
       ))}
+      <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>
+        <span className="color-box color-box--selected" aria-hidden="true" />
+        <span>Selected ward</span>
+      </div>
     </section>
   );
 };

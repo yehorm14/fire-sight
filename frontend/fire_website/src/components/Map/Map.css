@@ -377,7 +377,8 @@
   height: 14px;
   border-radius: 50%;
   background: #ef4444;
-  border: 2px solid rgba(255, 255, 255, 0.9);
+  border: 2px solid #fff;
+  outline: 1px solid #0f172a;
   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.55);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -385,10 +386,6 @@
 .leaflet-marker-icon.premises-marker-icon-root:hover .premises-marker-dot {
   transform: scale(1.35);
   box-shadow: 0 4px 16px rgba(239, 68, 68, 0.7);
-}
-
-.night-mode .premises-marker-dot {
-  border-color: rgba(15, 23, 42, 0.6);
 }
 
 /* ── Future build markers ── */
@@ -782,4 +779,56 @@
   text-align: left;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.map-legend .color-box {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.map-legend .color-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-legend .color-box--selected {
+  border: 3px solid #063852;
+}
+
+.night-mode .map-legend .color-box--selected {
+  border-color: #fff29d;
+}
+
+@media (forced-colors: active) {
+  .leaflet-tile-pane {
+    visibility: hidden;
+  }
+
+  .leaflet-overlay-pane path[role="button"] {
+    forced-color-adjust: none;
+    stroke: CanvasText;
+  }
+
+  .leaflet-overlay-pane path.selected-ward-outline {
+    stroke: Highlight;
+  }
+
+  .leaflet-overlay-pane .ward-outline-halo {
+    stroke: Canvas;
+  }
+
+  .map-legend .color-box {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background-color: Canvas;
+  }
+
+  .map-legend .color-box--selected {
+    border-color: Highlight;
+  }
+
+  .leaflet-control-zoom a {
+    border: 1px solid ButtonText;
+  }
 }
