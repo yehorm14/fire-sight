@@ -2,16 +2,13 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const config = vi.hoisted(() => ({ BACKEND_URL: 'https://forecast.test' }));
-vi.mock('./config', () => config);
-vi.mock('./components/Map/WardExplorer', () => ({
-  default: ({ pinnedWardId, onPin }) => (
-    <>
-      <p>Comparison pin {pinnedWardId || 'empty'}</p>
-      <button type="button" onClick={() => onPin('ward-one')}>Pin a ward</button>
-    </>
-  ),
+const config = vi.hoisted(() => ({
+  BACKEND_URL: 'https://forecast.test',
+  EVENTS_API_URL: '',
+  EVENTS_DEMO_MODE: false,
 }));
+vi.mock('./config', () => config);
+vi.mock('./components/Map/RiskMap', () => ({ default: () => <div aria-label="Map preview" /> }));
 
 import App from './App';
 
@@ -24,13 +21,25 @@ afterEach(() => {
 });
 
 it('identifies missing production config before making requests', () => {
-  config.BACKEND_URL = '';
+  config.BACKEND_URL = null;
   const fetch = vi.fn();
   vi.stubGlobal('fetch', fetch);
   render(<App />);
 
   expect(screen.getByRole('alert')).toHaveTextContent('Fire Sight is misconfigured');
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it('loads forecasts when the configured backend is the same origin', async () => {
+  config.BACKEND_URL = '';
+  const fetch = vi.fn(async (url) => ok(url === '/api/status' ? { model_loaded: true } : { features: [] }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+    '/api/strategic/wards.geojson?source=model', expect.anything(),
+  ));
+  expect(screen.queryByText(/misconfigured/i)).not.toBeInTheDocument();
 });
 
 it('identifies a failed status check in both views and can retry from the map', async () => {
@@ -63,21 +72,57 @@ it('identifies a failed status check in both views and can retry from the map', 
   expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
 });
 
-it('keeps a comparison pin across sources and views', async () => {
+const wardFeatures = ['First ward', 'Second ward'].map((name, index) => ({
+  properties: { ward_id: String(index), ward_name: name, risk_score: 66 - index },
+}));
+
+it('gives malformed ward data a retry and recovers when valid wards arrive', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(ok({ model_loaded: true }))
+    .mockResolvedValueOnce(ok({ features: [{ properties: null }] }))
+    .mockResolvedValueOnce(ok({ features: wardFeatures }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Glasgow ward data');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Retry ward scores' }));
+  expect(await screen.findByRole('button', { name: /open first ward on the map/i })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('keeps and clears a comparison pin through the real ward controls', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url) => url.endsWith('/api/status')
     ? ok({ model_loaded: true })
-    : ok({ features: [] })));
+    : ok({ features: wardFeatures })));
   const user = userEvent.setup();
   render(<App />);
 
-  const explore = () => user.click(screen.getByRole('button', { name: /explore the map/i }));
-  await explore();
-  await user.click(screen.getByRole('button', { name: 'Pin a ward' }));
-  await user.click(screen.getByRole('button', { name: 'Sample' }));
-  expect(screen.getByText('Comparison pin ward-one')).toBeInTheDocument();
+  function button(name) {
+    return screen.getByRole('button', { name });
+  }
+  async function openWard(name) {
+    await user.click(button('Browse wards'));
+    await user.click(within(screen.getByRole('list', { name: 'Matching wards' })).getByRole('button', { name }));
+  }
 
-  await user.click(screen.getByRole('button', { name: /overview/i }));
-  await explore();
-  await user.click(screen.getByRole('button', { name: 'Model' }));
-  expect(screen.getByText('Comparison pin ward-one')).toBeInTheDocument();
+  await user.click(await screen.findByRole('button', { name: /open first ward on the map/i }));
+  await user.click(button('Show evidence and comparison'));
+  await user.click(button('Pin for comparison'));
+  expect(button('Unpin comparison')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(button('Unpin comparison'));
+  expect(button('Pin for comparison')).toHaveAttribute('aria-pressed', 'false');
+  await user.click(button('Pin for comparison'));
+
+  await user.click(button('Sample'));
+  await user.click(await screen.findByRole('button', { name: 'Show evidence and comparison' }));
+  expect(button('Unpin comparison')).toBeInTheDocument();
+  await user.click(button(/overview/i));
+  await user.click(button(/open second ward on the map/i));
+  expect(await screen.findByText('Pinned for comparison')).toBeInTheDocument();
+  await user.click(button('Clear pin'));
+  expect(screen.queryByText('Pinned for comparison')).not.toBeInTheDocument();
+
+  await openWard('First ward');
+  await user.click(button('Show evidence and comparison'));
+  expect(button('Pin for comparison')).toHaveAttribute('aria-pressed', 'false');
 });

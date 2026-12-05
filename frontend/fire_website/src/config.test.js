@@ -44,5 +44,12 @@ it('leaves the backend unconfigured when a production build has no URL', async (
   vi.stubEnv('PROD', true);
   vi.stubEnv('VITE_BACKEND_URL', '   ');
   const config = await import('./config');
+  expect(config.BACKEND_URL).toBeNull();
+});
+
+it('accepts an explicit same-origin backend URL in production', async () => {
+  vi.stubEnv('PROD', true);
+  vi.stubEnv('VITE_BACKEND_URL', '/');
+  const config = await import('./config');
   expect(config.BACKEND_URL).toBe('');
 });

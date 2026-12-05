@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getRiskBand } from '../../riskBands';
-import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
+import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
 function Projection({ prediction, lead }) {
@@ -60,7 +60,7 @@ function WardExplanation({ wardId, dataSource, lead }) {
   const result = useApiResource(
     requested ? '/api/explain?' + query : null,
     'Could not load the explanation.',
-    { modelRequest: dataSource === 'model' },
+    { modelRequest: dataSource === 'model', timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
   const text = result.data?.text;

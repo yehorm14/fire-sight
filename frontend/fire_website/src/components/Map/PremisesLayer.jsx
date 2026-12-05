@@ -2,7 +2,7 @@ import { Pane } from 'react-leaflet';
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import PointMarker from './PointMarker';
-import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
+import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
 
 const premisesIcon = L.divIcon({
@@ -24,6 +24,7 @@ function PremisesExplanation({ premisesId }) {
   const result = useApiResource(
     requested ? '/api/explain?mode=premises&id=' + encodeURIComponent(premisesId) : null,
     'Could not load the AI overview right now. Please try again.',
+    { timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
   const explanation = result.data;

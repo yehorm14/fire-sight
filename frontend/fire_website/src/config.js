@@ -1,9 +1,10 @@
 // Single place for runtime configuration. Set these in .env.local (see ../.env.example).
 const stripTrailingSlash = (url) => url.replace(/\/+$/, '');
 
-export const BACKEND_URL = stripTrailingSlash(
-  import.meta.env.VITE_BACKEND_URL?.trim() || (import.meta.env.PROD ? '' : 'http://localhost:8000')
-);
+const configuredBackend = import.meta.env.VITE_BACKEND_URL?.trim();
+export const BACKEND_URL = configuredBackend
+  ? stripTrailingSlash(configuredBackend)
+  : import.meta.env.PROD ? null : 'http://localhost:8000';
 
 // Optional external events feed. When unset, the map shows no events.
 export const EVENTS_API_URL = import.meta.env.VITE_EVENTS_API_URL || '';

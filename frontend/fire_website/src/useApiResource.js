@@ -4,19 +4,21 @@ import { BACKEND_URL } from './config';
 
 const WAKE_DELAY_MS = 4_000;
 const TIMEOUT_MS = 15_000;
+// Allow the API's provider timeout (15 seconds) and the subsequent local fallback.
+export const EXPLANATION_TIMEOUT_MS = 35_000;
 export const SERVER_WAKE_HINT = 'Waking the server. This can take up to a minute.';
 
-export function useApiResource(path, failureMessage, { external = false, modelRequest = false } = {}) {
+export function useApiResource(path, failureMessage, { external = false, modelRequest = false, timeoutMs = TIMEOUT_MS } = {}) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
-  const url = path && (external ? path : BACKEND_URL + path);
+  const url = external ? path : path && BACKEND_URL !== null ? BACKEND_URL + path : null;
 
-  const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest }), [
-    url, attempt, failureMessage, modelRequest,
+  const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest, timeoutMs }), [
+    url, attempt, failureMessage, modelRequest, timeoutMs,
   ]);
 
   useEffect(() => {
-    const { url, failureMessage, modelRequest } = request;
+    const { url, failureMessage, modelRequest, timeoutMs } = request;
     if (!url) return;
     const controller = new AbortController();
     const publish = (state) => {
@@ -27,7 +29,7 @@ export function useApiResource(path, failureMessage, { external = false, modelRe
       clearTimeout(wakeTimer);
       publish({ status: 'error', error: 'The server took too long to respond. Please try again.' });
       controller.abort();
-    }, TIMEOUT_MS);
+    }, timeoutMs);
 
     async function fetchResource() {
       try {

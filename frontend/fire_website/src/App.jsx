@@ -12,6 +12,11 @@ const SAMPLE_PERIODS = [
   { lead: 18, label: 'Sample months 13–18', overlay: 'In 1.5 years' },
 ];
 
+function isWardFeature(feature) {
+  const ward = feature?.properties;
+  return typeof ward?.ward_id === 'string' && typeof ward.ward_name === 'string';
+}
+
 function App() {
   const [view, setView] = useState('overview');
   const [periodSelection, setPeriodSelection] = useState(null);
@@ -21,18 +26,20 @@ function App() {
   const overviewHeading = useRef(null);
   const explorerHeading = useRef(null);
   const navigated = useRef(false);
-  const statusLoad = useApiResource(BACKEND_URL ? '/api/status' : null, 'Could not check forecast availability.');
+  const statusLoad = useApiResource('/api/status', 'Could not check forecast availability.');
   const modelStatus = statusLoad.status === 'ready' && typeof statusLoad.data?.model_loaded !== 'boolean'
     ? { ...statusLoad, status: 'error', data: null }
     : statusLoad;
   const modelLoaded = modelStatus.data?.model_loaded === true;
   const dataSource = chosenSource ?? (modelLoaded ? 'model' : modelStatus.status === 'loading' ? null : 'mock');
   const wardLoad = useApiResource(
-    BACKEND_URL && dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
+    dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
     'Could not load Glasgow wards.',
     { modelRequest: dataSource === 'model' },
   );
-  const invalidWards = wardLoad.status === 'ready' && !Array.isArray(wardLoad.data?.features);
+  const features = wardLoad.data?.features;
+  const invalidWards = wardLoad.status === 'ready'
+    && (!Array.isArray(features) || !features.every(isWardFeature));
   const wardResult = invalidWards
     ? { ...wardLoad, data: null, status: 'error', error: 'Could not read Glasgow ward data.' }
     : wardLoad.status === 'idle' ? { ...wardLoad, status: 'loading' } : wardLoad;
@@ -92,7 +99,7 @@ function App() {
     setView('explorer');
   };
 
-  if (!BACKEND_URL) {
+  if (BACKEND_URL === null) {
     return (
       <main className="app-recovery" role="alert">
         <h1>Fire Sight is misconfigured</h1>
@@ -224,7 +231,7 @@ function App() {
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}
           pinnedWardId={pinnedWardId}
-          onPin={setPinnedWardId}
+          onPin={(id) => setPinnedWardId((current) => current === id ? '' : id)}
         />
       </main>
     </div>
