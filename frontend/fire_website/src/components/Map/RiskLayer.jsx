@@ -39,6 +39,13 @@ export default function RiskLayer({
   }, [styleRegion]);
 
   useEffect(() => {
+    geoJsonRef.current?.eachLayer((layer) => {
+      const element = layer.getElement();
+      element?.setAttribute('aria-pressed', String(layer.feature.properties.ward_id === selectedWardId));
+    });
+  }, [geoData, selectedWardId]);
+
+  useEffect(() => {
     const regions = geoJsonRef.current;
     if (!regions) return;
     const selected = regions.getLayers().find((layer) => layer.feature.properties.ward_id === selectedWardId);
@@ -67,6 +74,7 @@ export default function RiskLayer({
         const path = layer.getElement();
         if (!path) return;
         // Search gives keyboard users a shorter route to every ward.
+        path.classList.add('ward-map-path');
         path.setAttribute('tabindex', '-1');
         path.setAttribute('role', 'button');
         path.setAttribute('aria-label', 'Select ' + ward.ward_name + ' on map');

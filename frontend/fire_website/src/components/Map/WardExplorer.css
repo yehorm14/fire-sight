@@ -31,6 +31,46 @@
   outline-offset: 2px;
 }
 
+.ward-map-explorer .risk-map-container .ward-map-path {
+  transition: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ward-map-explorer .ward-map-path:focus {
+  outline: none;
+}
+
+.ward-map-explorer .ward-map-path:active {
+  stroke: var(--explorer-focus);
+  stroke-opacity: 1;
+  stroke-width: 4px;
+}
+
+.ward-map-explorer .ward-map-path:focus-visible {
+  stroke: var(--explorer-focus);
+  stroke-opacity: 1;
+  stroke-width: 5px;
+  stroke-dasharray: 7 3;
+}
+
+@media (forced-colors: active) {
+  .ward-map-explorer .ward-map-path[aria-pressed='true'] {
+    stroke: Highlight;
+    stroke-opacity: 1;
+  }
+
+  .ward-map-explorer .ward-map-path:focus-visible {
+    stroke: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ward-map-explorer .leaflet-zoom-anim .leaflet-zoom-animated,
+  .ward-map-explorer .leaflet-fade-anim .leaflet-tile {
+    transition-duration: 1ms;
+  }
+}
+
 .explorer-toolbar,
 .explorer-status {
   align-items: end;
@@ -77,6 +117,16 @@
   flex: 1 1 210px;
   max-width: 25rem;
   position: relative;
+}
+
+.ward-search-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.ward-search-controls button {
+  flex: none;
 }
 
 .ward-search input,
@@ -126,6 +176,18 @@
   width: 100%;
 }
 
+.ward-search-results button,
+.explorer-ranking button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ward-search-results button:active,
+.explorer-ranking button:active,
+.ward-search-results button[aria-current='true'],
+.explorer-ranking button[aria-current='true'] {
+  background: var(--explorer-secondary);
+}
+
 .explorer-actions {
   display: flex;
   flex-wrap: wrap;
@@ -153,6 +215,7 @@
   border-inline-start: 1px solid var(--explorer-border);
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-block-start: 5rem;
   padding: 0 14px 14px;
   overflow-wrap: anywhere;
 }
@@ -328,7 +391,7 @@
     border-radius: 16px 16px 0 0;
     background: var(--explorer-surface);
     min-height: 0;
-    max-height: clamp(155px, 39dvh, 380px);
+    max-height: clamp(155px, 58dvh, 460px);
   }
 
   .ward-map-explorer .explorer-toolbar button,
@@ -347,7 +410,7 @@
   }
 
   .ward-map-explorer .ward-search {
-    flex-basis: 165px;
+    flex-basis: 250px;
   }
 }
 
