@@ -12,13 +12,29 @@
 | `CORS_ORIGINS` | backend | Comma-separated allowed origins, default `http://localhost:5173,http://127.0.0.1:5173` |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | backend, optional | Live explanations, model defaults to `gpt-4o-mini`. A key alone does nothing: also set `EXPLAIN_LIVE_ENABLED=1` |
 | `EXPLAIN_LIVE_ENABLED` | backend, optional | Default off: `/api/explain` serves templates only and never calls the provider. Set `1` to allow live calls |
-| `EXPLAIN_CLIENT_LIMIT`, `EXPLAIN_CLIENT_WINDOW_SECONDS` | backend, optional | Provider calls per client address per window, default 5 per 60 s |
+| `EXPLAIN_CLIENT_LIMIT`, `EXPLAIN_CLIENT_WINDOW_SECONDS` | backend, optional | Provider calls per client address per window, default 5 per 60 s. The address is the one uvicorn resolves (see `FORWARDED_ALLOW_IPS`) |
+| `FORWARDED_ALLOW_IPS` | backend, required on Render before enabling live explanations | Comma-separated proxy addresses or CIDRs whose `X-Forwarded-For` uvicorn trusts. Set it to the CIDR of Render's proxy, never `*`. Read by uvicorn from the environment, default `127.0.0.1` |
 | `EXPLAIN_MAX_CONCURRENCY` | backend, optional | Provider calls in flight at once, default 2 |
 | `EXPLAIN_DAILY_BUDGET` | backend, optional | Provider calls per rolling 24 h across all clients, default 200 |
 
-Live explanations reserve one upstream attempt before calling the provider. Automatic SDK retries are disabled, and provider failures still count toward the budget. Requests over a limit or already in flight receive template text (`source: "fallback"`). Successful cache hits are free. Cache keys use the resolved data source/version, record, effective period, and model.
+Live explanations reserve one upstream attempt before calling the provider. Automatic SDK retries are disabled. Failures before the provider is reached (the `openai` import or client configuration errors) are not charged, but every request actually sent to the provider counts toward the budget, including 401, 404, 429, 5xx and timeouts. Provider failures are logged as `explain provider failed: <ExceptionClass>` (class name only, never the key, prompt or message), and a missing SDK is logged once. Requests over a limit or already in flight receive template text (`source: "fallback"`). Successful cache hits are free. Cache keys use the resolved data source/version, record, effective period, and model.
 
-The Render blueprint runs one worker and leaves live calls disabled. Limits are measured in provider requests, not currency. Counters reset on process restart and are independent across workers and replicas. For a multi-worker or multi-replica deployment, keep live explanations disabled until quotas and concurrency are enforced by a shared service. Use a dedicated provider project with appropriate limits for additional spending control. Per-client quotas use the ASGI client address, which may be shared behind a proxy. CORS is unrelated to provider admission.
+The Render blueprint runs one worker and leaves live calls disabled. Limits are measured in provider requests, not currency. Counters reset on process restart and are independent across workers and replicas. For a multi-worker or multi-replica deployment, keep live explanations disabled until quotas and concurrency are enforced by a shared service. Use a dedicated provider project with appropriate limits for additional spending control. Per-client quotas use the client address as resolved by uvicorn's proxy-headers handling, so they are only per real client once `FORWARDED_ALLOW_IPS` is set correctly (see below). Until then every visitor shares the proxy's address and the limit is effectively global. CORS is unrelated to provider admission.
+
+### Per-client identity behind Render's proxy
+
+uvicorn only trusts `X-Forwarded-For` when the direct peer is listed in `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). It then takes the right-most entry that is not itself trusted, which is the address Render's proxy appended. The app does not parse `X-Forwarded-For` itself. Never set `FORWARDED_ALLOW_IPS="*"`: uvicorn would then use the left-most entry, which the client controls, and the limit becomes trivially spoofable.
+
+TODO(#91): the Render proxy CIDR has not been discovered yet, so `FORWARDED_ALLOW_IPS` is not set in `render.yaml`. Keep `EXPLAIN_LIVE_ENABLED=0` until this is done. One-time steps:
+
+1. On a throwaway deploy with `EXPLAIN_LIVE_ENABLED` still `0`, temporarily log `request.scope["client"]` and `request.headers.getlist("x-forwarded-for")` in the explain route. Log all header lines: uvicorn only reads the last `X-Forwarded-For` line. These are client IP addresses (personal data), so keep the logs short-lived.
+2. Call the service from two different networks. Record the peer address range Render connects from and the shape of `X-Forwarded-For`.
+3. Set `FORWARDED_ALLOW_IPS=<that CIDR>` in the Render dashboard (preferred, so it can be overridden without a code change) or in `render.yaml`, and redeploy.
+4. Check that the two networks get separate buckets and that a forged `X-Forwarded-For: 1.2.3.4` prefix sent by the client does not change the bucket.
+5. Remove the temporary log. Record the CIDR and the date here: `CIDR: <unknown>, verified: <date>`.
+6. Only then set `EXPLAIN_LIVE_ENABLED=1`.
+
+`backend/tests/test_explain_provider.py` covers the app side of this (separate buckets per forwarded address, forged left-most entries ignored, untrusted peers cannot set their identity) using uvicorn's real middleware with a CIDR.
 
 Copy `backend/.env.example` to `backend/.env` and `frontend/fire_website/.env.example` to `.env.local`.
 

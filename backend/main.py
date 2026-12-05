@@ -821,6 +821,27 @@ _client_calls: Dict[str, List[float]] = {}
 _global_calls: List[float] = []
 _inflight_keys: set[tuple] = set()
 _MAX_TRACKED_CLIENTS = 1024
+_logged_import_error = False
+
+
+def _warn_import_error_once(exc: BaseException) -> None:
+    """Log a missing/broken openai SDK once per process, not once per request."""
+    global _logged_import_error
+    if _logged_import_error:
+        return
+    _logged_import_error = True
+    logger.warning("explain provider unavailable: openai SDK import failed (%s)", type(exc).__name__)
+
+
+def _client_id(request: Request) -> str:
+    """Rate-limit bucket key for a request.
+
+    request.client is the ASGI peer address. When the peer is trusted by uvicorn's
+    proxy-headers middleware (FORWARDED_ALLOW_IPS), uvicorn has already replaced it
+    with the right-most X-Forwarded-For entry that is not itself a trusted proxy.
+    Never parse X-Forwarded-For here: that would add a second, spoofable trust boundary.
+    """
+    return request.client.host if request.client else "unknown"
 
 
 def _acquire_provider_slot(client_id: str, cache_key: tuple) -> bool:
@@ -876,7 +897,8 @@ def openai_explanation(
 
     try:
         from openai import OpenAI
-    except ImportError:
+    except ImportError as exc:
+        _warn_import_error_once(exc)
         return None
 
     context = _ai_context(mode, record, source, lead, ward_prediction)
@@ -886,11 +908,18 @@ def openai_explanation(
         "(3) the single most impactful intervention. One sentence each. No incident predictions."
     )
 
+    # Configuration errors raised before dispatch (e.g. no API key) are not charged to the budget.
+    try:
+        client = OpenAI(timeout=15.0, max_retries=0)
+    except Exception as exc:
+        # Log the class name only: SDK messages can echo request or credential details.
+        logger.warning("explain provider failed: %s", type(exc).__name__)
+        return None
+
     if not _acquire_provider_slot(client_id, cache_key):
         return _explanation_cache_get(cache_key)
 
     try:
-        client = OpenAI(timeout=15.0, max_retries=0)
         response = client.chat.completions.create(
             model=model,
             messages=[
@@ -903,8 +932,11 @@ def openai_explanation(
         text = response.choices[0].message.content
         if text:
             _explanation_cache_put(cache_key, text)
+        else:
+            logger.warning("explain provider returned empty content")
         return text
-    except Exception:
+    except Exception as exc:
+        logger.warning("explain provider failed: %s", type(exc).__name__)
         return None
     finally:
         _release_provider_slot(cache_key)
@@ -1176,7 +1208,7 @@ def explain(
         openai_explanation(
             mode, record, source=resolved["data_source"], source_version=resolved["source_version"],
             lead=provider_lead, record_id=record_id, ward_prediction=prediction,
-            client_id=request.client.host if request.client else "unknown",
+            client_id=_client_id(request),
         )
         if can_use_provider else None
     )

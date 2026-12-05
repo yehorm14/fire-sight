@@ -1,0 +1,246 @@
+"""Client identity behind a proxy, provider-failure logging and the real-SDK call shape (#91)."""
+import json
+import logging
+import sys
+import types
+
+import pytest
+from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+import main
+
+GOVAN = "S13002971"
+LOGGER = "uvicorn.error"
+
+
+class _FakeOpenAI:
+    """Minimal stand-in for openai.OpenAI that counts completion calls."""
+
+    calls = 0
+
+    def __init__(self, **kwargs):
+        self.chat = type("Chat", (), {"completions": self})()
+
+    def create(self, **kwargs):
+        _FakeOpenAI.calls += 1
+        message = type("M", (), {"content": f"• live explanation #{_FakeOpenAI.calls}"})()
+        return type("R", (), {"choices": [type("C", (), {"message": message})()]})()
+
+
+def _reset_state(monkeypatch):
+    main._explanation_cache.clear()
+    monkeypatch.setattr(main, "_client_calls", {})
+    monkeypatch.setattr(main, "_global_calls", [])
+    monkeypatch.setattr(main, "_inflight_keys", set())
+    monkeypatch.setattr(main, "_logged_import_error", False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
+
+
+def _use_fake_openai(monkeypatch):
+    _FakeOpenAI.calls = 0
+    _reset_state(monkeypatch)
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_FakeOpenAI))
+
+
+def _explain_url(lead):
+    return f"/api/explain?mode=ward&id={GOVAN}&source=model&lead={lead}"
+
+
+def _with_peer(app, host):
+    """Set the ASGI peer address (Starlette 0.38's TestClient hardcodes it)."""
+
+    async def wrapped(scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            scope = {**scope, "client": (host, 50000)}
+        await app(scope, receive, send)
+
+    return wrapped
+
+
+def _proxied_client(peer, trusted="10.0.0.0/8"):
+    """The real app behind uvicorn's real proxy-headers middleware, as on Render."""
+    app = _with_peer(ProxyHeadersMiddleware(main.create_app(), trusted_hosts=trusted), peer)
+    return TestClient(app)
+
+
+# --- client identity ---------------------------------------------------------
+
+
+def test_explain_buckets_separate_by_forwarded_ip(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "1")
+    with _proxied_client("10.1.2.3") as c:
+        first = c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5"}).json()
+        other_ip = c.get(_explain_url(2), headers={"X-Forwarded-For": "203.0.113.6"}).json()
+        same_ip = c.get(_explain_url(3), headers={"X-Forwarded-For": "203.0.113.5"}).json()
+    assert first["source"] == "live"
+    assert other_ip["source"] == "live"
+    assert same_ip["source"] == "fallback"
+    assert set(main._client_calls) == {"203.0.113.5", "203.0.113.6"}
+
+
+def test_forged_leftmost_xff_does_not_change_bucket(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "2")
+    with _proxied_client("10.1.2.3") as c:
+        sources = [
+            c.get(
+                _explain_url(lead),
+                headers={"X-Forwarded-For": f"198.51.100.{lead}, 203.0.113.5"},
+            ).json()["source"]
+            for lead in (1, 2, 3)
+        ]
+    assert sources == ["live", "live", "fallback"]
+    assert set(main._client_calls) == {"203.0.113.5"}
+
+
+def test_forged_entry_inside_trusted_range_is_skipped(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    with _proxied_client("10.1.2.3") as c:
+        body = c.get(_explain_url(1), headers={"X-Forwarded-For": "10.9.9.9, 203.0.113.5"}).json()
+    assert body["source"] == "live"
+    assert set(main._client_calls) == {"203.0.113.5"}
+
+
+def test_untrusted_peer_cannot_set_identity(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    with _proxied_client("192.0.2.7") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5"})
+    assert set(main._client_calls) == {"192.0.2.7"}
+
+
+def test_client_id_is_unknown_without_a_peer():
+    assert main._client_id(types.SimpleNamespace(client=None)) == "unknown"
+    assert main._client_id(types.SimpleNamespace(client=types.SimpleNamespace(host="1.2.3.4"))) == "1.2.3.4"
+
+
+# --- provider failure logging and charging ------------------------------------
+
+
+def test_provider_error_is_logged_by_class_name_only(client, monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+
+    def boom(self, **kwargs):
+        raise RuntimeError("secret test-key and prompt text")
+
+    monkeypatch.setattr(_FakeOpenAI, "create", boom)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    body = client.get(_explain_url(1)).json()
+    assert body["source"] == "fallback"
+    assert "explain provider failed: RuntimeError" in caplog.text
+    assert "test-key" not in caplog.text
+    assert "prompt text" not in caplog.text
+    assert main._global_calls  # the call reached the provider, so it is charged
+
+
+def test_empty_provider_content_is_logged(client, monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+
+    def empty(self, **kwargs):
+        message = type("M", (), {"content": ""})()
+        return type("R", (), {"choices": [type("C", (), {"message": message})()]})()
+
+    monkeypatch.setattr(_FakeOpenAI, "create", empty)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    assert client.get(_explain_url(1)).json()["source"] == "fallback"
+    assert "explain provider returned empty content" in caplog.text
+
+
+def test_import_error_logs_once_and_is_not_charged(client, monkeypatch, caplog):
+    _reset_state(monkeypatch)
+    monkeypatch.setitem(sys.modules, "openai", None)  # forces ImportError
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    assert client.get(_explain_url(1)).json()["source"] == "fallback"
+    assert client.get(_explain_url(2)).json()["source"] == "fallback"
+    assert caplog.text.count("openai SDK import failed (ModuleNotFoundError)") == 1
+    assert not main._global_calls
+    assert not main._client_calls
+
+
+def test_client_construction_failure_is_not_charged(client, monkeypatch, caplog):
+    _reset_state(monkeypatch)
+
+    class _Misconfigured:
+        def __init__(self, **kwargs):
+            raise RuntimeError("no key")
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_Misconfigured))
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    assert client.get(_explain_url(1)).json()["source"] == "fallback"
+    assert "explain provider failed: RuntimeError" in caplog.text
+    assert not main._global_calls
+    assert not main._client_calls
+    assert not main._inflight_keys
+
+
+# --- contract test against the real SDK --------------------------------------
+
+
+def _chat_completion(content="• one\n• two\n• three"):
+    return {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "gpt-4o-mini",
+        "choices": [
+            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": content}}
+        ],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+    }
+
+
+@pytest.fixture
+def mocked_sdk(monkeypatch):
+    """The real openai SDK with its HTTP layer replaced by a mock transport.
+
+    The SDK (3.x) uses httpx2, so respx (which patches httpx) cannot intercept it.
+    If the SDK changes its HTTP library this fixture fails loudly, which is intended.
+    """
+    real = pytest.importorskip("openai")
+    httpx2 = pytest.importorskip("httpx2")
+    _reset_state(monkeypatch)
+    requests = []
+    response = {"status": 200, "json": _chat_completion()}
+
+    def handler(request):
+        requests.append(request)
+        return httpx2.Response(response["status"], json=response["json"])
+
+    class _Mocked(real.OpenAI):
+        def __init__(self, **kwargs):
+            super().__init__(http_client=httpx2.Client(transport=httpx2.MockTransport(handler)), **kwargs)
+
+    monkeypatch.setitem(sys.modules, "openai", real)
+    monkeypatch.setattr(real, "OpenAI", _Mocked)
+    return types.SimpleNamespace(requests=requests, response=response)
+
+
+def test_openai_sdk_contract(client, mocked_sdk):
+    body = client.get(_explain_url(1)).json()
+    assert body["source"] == "live"
+    assert body["text"].startswith("• one")
+
+    assert len(mocked_sdk.requests) == 1  # exactly one attempt: max_retries=0
+    request = mocked_sdk.requests[0]
+    assert request.method == "POST"
+    assert str(request.url) == "https://api.openai.com/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer test-key"
+    payload = json.loads(request.content)
+    assert {"model", "messages", "temperature", "max_tokens"} <= set(payload)
+    assert [m["role"] for m in payload["messages"]] == ["system", "user"]
+    assert payload["model"] == "gpt-4o-mini"
+
+
+def test_openai_sdk_rate_limit_falls_back_and_logs(client, mocked_sdk, caplog):
+    mocked_sdk.response.update(
+        status=429, json={"error": {"message": "slow down", "type": "rate_limit_error"}}
+    )
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    body = client.get(_explain_url(1)).json()
+    assert body["source"] == "fallback"
+    assert len(mocked_sdk.requests) == 1  # no automatic retry
+    assert "explain provider failed: RateLimitError" in caplog.text
+    assert "slow down" not in caplog.text
+    assert main._global_calls  # dispatched requests are charged

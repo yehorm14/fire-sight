@@ -4,6 +4,8 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
+    # TODO(#91): set FORWARDED_ALLOW_IPS (env var, read by uvicorn) to the Render proxy CIDR once
+    # discovered, never "*"; see docs/DEPLOY.md. Keep EXPLAIN_LIVE_ENABLED at 0 until then.
     startCommand: uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     envVars:
