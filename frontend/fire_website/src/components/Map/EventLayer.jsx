@@ -74,7 +74,7 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-const EventLayer = ({ timeFrame }) => {
+const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
   const [events, setEvents] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
@@ -138,9 +138,14 @@ const EventLayer = ({ timeFrame }) => {
     return events.filter((event) => isEventInWindow(event, now, months));
   }, [events, timeFrame]);
 
+  useEffect(() => {
+    onStatus?.(status === 'error' ? 'Could not load' : status === 'loading' ? 'Loading…'
+      : filteredEvents.length ? 'Available' : 'No events in this window');
+  }, [filteredEvents.length, onStatus, status]);
+
   return (
     <>
-      {EVENTS_DEMO_MODE && (
+      {EVENTS_DEMO_MODE && showDemoNotice && (
         <div className="event-feed-status event-feed-demo" role="note">
           Demo mode: sample events, not real data
         </div>
