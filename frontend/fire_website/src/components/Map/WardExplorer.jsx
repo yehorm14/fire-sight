@@ -8,7 +8,7 @@ import '../Dashboard/TopRiskAreas.css';
 import RiskMap from './RiskMap';
 import './WardExplorer.css';
 
-function WardSearch({ wards, onChoose, inputRef }) {
+function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const terms = query.toLowerCase().trim().split(/\s+/);
@@ -27,6 +27,7 @@ function WardSearch({ wards, onChoose, inputRef }) {
     <form
       className="ward-search"
       role="search"
+      aria-label="Glasgow wards"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -40,32 +41,43 @@ function WardSearch({ wards, onChoose, inputRef }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (open && results.length) choose(results[0]);
-        else setOpen(true);
+        else setOpen(wards.length > 0);
       }}
     >
       <label htmlFor="find-ward">Find a ward</label>
-      <input
-        ref={inputRef}
-        id="find-ward"
-        type="search"
-        placeholder="Search Glasgow wards"
-        autoComplete="off"
-        aria-controls="ward-search-results"
-        value={query}
-        onClick={() => setOpen(true)}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            const list = event.currentTarget.form?.querySelector('ul');
-            if (open) list?.querySelector('button')?.focus();
-            else setOpen(true);
-          }
-        }}
-      />
+      <div className="ward-search-controls">
+        <input
+          ref={inputRef}
+          id="find-ward"
+          type="search"
+          placeholder="Search Glasgow wards"
+          autoComplete="off"
+          aria-controls="ward-search-results"
+          value={query}
+          onClick={() => setOpen(wards.length > 0)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(wards.length > 0);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              const list = event.currentTarget.form?.querySelector('ul');
+              if (open) list?.querySelector('button')?.focus();
+              else setOpen(wards.length > 0);
+            }
+          }}
+        />
+        <button
+          type="button"
+          aria-expanded={open}
+          disabled={!wards.length}
+          aria-controls="ward-search-results"
+          onClick={() => setOpen((shown) => !shown)}
+        >
+          Browse wards
+        </button>
+      </div>
       <div id="ward-search-results" className="ward-search-results" hidden={!open}>
         <p className={results.length ? 'sr-only' : ''} role="status">
           {results.length ? results.length + ' wards found.' : 'No matching wards.'}
@@ -74,7 +86,13 @@ function WardSearch({ wards, onChoose, inputRef }) {
           <ul aria-label="Matching wards">
             {results.map((ward) => (
               <li key={ward.ward_id}>
-                <button type="button" onClick={() => choose(ward)}>{ward.ward_name}</button>
+                <button
+                  type="button"
+                  aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
+                  onClick={() => choose(ward)}
+                >
+                  {ward.ward_name}
+                </button>
               </li>
             ))}
           </ul>
@@ -86,6 +104,7 @@ function WardSearch({ wards, onChoose, inputRef }) {
 
 function WardSummary({ ward, dataSource, lead, selectedPeriod, pinned, onPin }) {
   const [showEvidence, setShowEvidence] = useState(false);
+  const evidenceToggle = useRef(null);
   const band = getRiskBand(ward.risk_score);
   const projection = projectionSummary(ward.prediction, lead);
   const forecastLabel = selectedPeriod?.years?.map((year) => 'FY ' + year).join(' / ')
@@ -94,7 +113,7 @@ function WardSummary({ ward, dataSource, lead, selectedPeriod, pinned, onPin }) 
 
   return (
     <>
-      <dl className="explorer-metrics" aria-live="polite">
+      <dl className="explorer-metrics">
         <div>
           <dt>{dataSource === 'model' ? 'Baseline vulnerability' : 'Baseline sample score'}</dt>
           <dd>
@@ -104,20 +123,29 @@ function WardSummary({ ward, dataSource, lead, selectedPeriod, pinned, onPin }) 
         </div>
         <div>
           <dt>{dataSource === 'model' ? 'Estimated dwelling fires' : 'Sample incident estimate'}{forecastLabel && ' · ' + forecastLabel}</dt>
-          <dd>{projection ? projection.step.forecast : lead ? 'Unavailable' : 'Choose a forecast period'}</dd>
+          <dd>{projection ? projection.step.forecast + ' ' + projection.units : lead ? 'Estimate unavailable' : 'Choose a forecast period'}</dd>
           {projection?.uncertainty && <dd className="explorer-note">{projection.uncertainty}</dd>}
         </div>
       </dl>
+      <p className="explorer-note">
+        {dataSource === 'model'
+          ? 'SIMD 2020 baseline · Fire Sight model estimates based on SFRS dwelling-fire observations'
+          : 'Illustrative sample data'}
+      </p>
       {pinned && pinned.ward_id !== ward.ward_id && (
         <div className="explorer-comparison">
           <strong>Pinned for comparison</strong>
           <p>{pinned.ward_name} · {getRiskBand(pinned.risk_score) ? pinned.risk_score + '/100 baseline' : 'Baseline unavailable'}</p>
           {lead > 0 && <p>{forecastLabel} · {comparison ? comparison.step.forecast + ' ' + comparison.units : 'Estimate unavailable'}</p>}
-          <button type="button" onClick={() => onPin(pinned.ward_id)}>Clear pin</button>
+          <button type="button" onClick={() => {
+            onPin(pinned.ward_id);
+            evidenceToggle.current?.focus();
+          }}>Clear pin</button>
         </div>
       )}
       <button
         type="button"
+        ref={evidenceToggle}
         aria-expanded={showEvidence}
         aria-controls="explorer-ward-evidence"
         onClick={() => setShowEvidence((shown) => !shown)}
@@ -145,11 +173,15 @@ export default function WardExplorer({
   const [premisesStatus, setPremisesStatus] = useState('');
   const [eventsStatus, setEventsStatus] = useState('');
   const [frameRevision, setFrameRevision] = useState(0);
+  const [yearUpdate, setYearUpdate] = useState('');
   const search = useRef(null);
   const close = useRef(null);
   const wardOpener = useRef(null);
   const layersOpener = useRef(null);
   const rankingOpener = useRef(null);
+  const pendingRestore = useRef(false);
+  const retrying = useRef(false);
+  const retryButton = useRef(null);
   const wards = (result.data?.features ?? [])
     .map(({ properties }) => properties)
     .filter((ward) => ward?.ward_id && ward.ward_name)
@@ -163,27 +195,47 @@ export default function WardExplorer({
   const eventsAvailable = EVENTS_DEMO_MODE || Boolean(EVENTS_API_URL);
 
   useLayoutEffect(() => {
-    if (!panel || !close.current) return;
+    if (!panel) {
+      const opener = pendingRestore.current;
+      if (opener) {
+        const target = opener.isConnected ? opener : search.current;
+        target?.focus();
+        pendingRestore.current = false;
+      }
+      return;
+    }
+    if (!close.current) return;
     const sheet = close.current.closest('.explorer-panel');
     sheet.scrollTop = 0;
     close.current.focus({ preventScroll: true });
     const closeBounds = close.current.getBoundingClientRect();
-    if (closeBounds.bottom > window.innerHeight) sheet.scrollIntoView({ block: 'nearest' });
+    if (closeBounds.bottom > window.innerHeight || closeBounds.top < 0) {
+      close.current.scrollIntoView({ block: 'nearest' });
+    }
   }, [panel, selectedWardId]);
 
+  useLayoutEffect(() => {
+    if (!retrying.current || result.status === 'loading') return;
+    retrying.current = false;
+    if (document.activeElement === document.body) {
+      (retryButton.current ?? search.current)?.focus();
+    }
+  }, [result.status]);
+
   function chooseWard(id, opener) {
+    setYearUpdate('');
     wardOpener.current = opener;
     onSelectWard(id);
     setActivePanel(null);
-    close.current?.focus({ preventScroll: true });
+    if (panel === 'ward' && id === selectedWardId) {
+      close.current?.focus();
+    }
   }
 
   function dismissPanel() {
+    pendingRestore.current = (panel === 'layers' ? layersOpener.current
+      : panel === 'ranking' ? rankingOpener.current : wardOpener.current) ?? search.current;
     setActivePanel('');
-    const opener = panel === 'layers' ? layersOpener.current
-      : panel === 'ranking' ? rankingOpener.current : wardOpener.current;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
-    else search.current?.focus({ preventScroll: true });
   }
 
   function togglePin(id) {
@@ -192,11 +244,30 @@ export default function WardExplorer({
   }
 
   function showCity() {
+    setYearUpdate('');
     onSelectWard('');
     setActivePanel(null);
     setFrameRevision((revision) => revision + 1);
   }
 
+  function changeYear(event) {
+    const nextLead = Number(event.target.value);
+    onSelectLead(nextLead);
+    if (!selected || !nextLead) {
+      setYearUpdate('');
+      return;
+    }
+    const period = event.target.selectedOptions[0].text;
+    const projection = projectionSummary(selected.prediction, nextLead);
+    const estimate = projection
+      ? projection.step.forecast + ' ' + projection.units
+      : 'estimate unavailable';
+    setYearUpdate(selected.ward_name + ', ' + period + ', ' + estimate + '.');
+  }
+
+  const wardStatus = result.status === 'loading' ? 'Loading Glasgow wards…'
+    : result.status === 'ready' ? (wards.length ? wards.length + ' Glasgow wards available.' : 'No wards are available.')
+      : '';
   const ranked = panel === 'ranking' ? topBaselineWards(wards) : [];
   const panelTitle = panel === 'ward' ? selected?.ward_name : panel === 'layers' ? 'Layers' : 'Ward ranking';
 
@@ -212,13 +283,13 @@ export default function WardExplorer({
       }}
     >
       <div className="explorer-toolbar">
-        <WardSearch wards={wards} onChoose={chooseWard} inputRef={search} />
+        <WardSearch wards={wards} onChoose={chooseWard} inputRef={search} selectedWardId={selectedWardId} />
         <label className="explorer-year">
           <span>{dataSource === 'model' ? 'Forecast year' : 'Sample period'}</span>
           <select
             value={lead}
             disabled={!periods.length}
-            onChange={(event) => onSelectLead(Number(event.target.value))}
+            onChange={changeYear}
           >
             <option value={0}>{periods.length ? 'Choose a period' : 'Unavailable'}</option>
             {periods.map((period) => (
@@ -241,11 +312,14 @@ export default function WardExplorer({
       {result.status === 'error' && (
         <div className="explorer-status">
           <span role="alert">{result.error}</span>
-          <button type="button" onClick={result.retry}>Retry wards</button>
+          <button ref={retryButton} type="button" onClick={() => {
+            retrying.current = true;
+            result.retry();
+          }}>Retry wards</button>
         </div>
       )}
-      {result.status === 'loading' && <p className="explorer-status" role="status">Loading Glasgow wards…</p>}
-      {result.status === 'ready' && !wards.length && <p className="explorer-status" role="status">No wards are available.</p>}
+      <p className="sr-only" role="status">{yearUpdate}</p>
+      <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
 
       <div className={'explorer-layout' + (panel && panelTitle ? ' explorer-layout--panel' : '')}>
         <RiskMap
@@ -267,7 +341,7 @@ export default function WardExplorer({
           <aside className="explorer-panel" aria-labelledby="explorer-panel-title">
             <div className="explorer-panel-header">
               <h2 id="explorer-panel-title">{panelTitle}</h2>
-              <button ref={close} type="button" aria-label={'Close ' + (panel === 'ward' ? 'ward details' : panel)} onClick={dismissPanel}>Close</button>
+              <button ref={close} type="button" aria-describedby="explorer-panel-title" aria-label={'Close ' + (panel === 'ward' ? 'ward details' : panel)} onClick={dismissPanel}>Close</button>
             </div>
             {panel === 'ward' && (
               <WardSummary key={selected.ward_id} ward={selected} dataSource={dataSource} lead={lead} selectedPeriod={selectedPeriod} pinned={pinned} onPin={togglePin} />
@@ -283,6 +357,7 @@ export default function WardExplorer({
                       <li key={ward.ward_id}>
                         <button
                           type="button"
+                          aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
                           aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, ' + band.label}
                           onClick={() => chooseWard(ward.ward_id, rankingOpener.current)}
                         >
