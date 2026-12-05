@@ -60,8 +60,8 @@ export default function Basemap() {
   );
 }
 
-export function MapCredits({ showBoundaryCredits }) {
-  if (!MAP_TILE_URL && !showBoundaryCredits) return null;
+export function MapCredits({ showBoundaryCredits, showSampleEvents }) {
+  if (!MAP_TILE_URL && !showBoundaryCredits && !showSampleEvents) return null;
 
   return (
     <div className="map-credits" aria-label="Map credits">
@@ -71,6 +71,7 @@ export function MapCredits({ showBoundaryCredits }) {
       {MAP_TILE_URL && MAP_TILE_ATTRIBUTION && (
         <span dangerouslySetInnerHTML={{ __html: MAP_TILE_ATTRIBUTION }} />
       )}
+      {showSampleEvents && <span>Event markers show illustrative sample data.</span>}
       {showBoundaryCredits && (
         <span>
           Ward boundaries: <a href="https://www.ons.gov.uk/methodology/geography/licences">Office for National Statistics</a>.
