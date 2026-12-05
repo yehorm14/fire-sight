@@ -17,7 +17,8 @@ const boundariesOnly = import.meta.env.VITE_MAP_BASEMAP === 'boundaries';
 
 export const MAP_TILE_CONFIG_INCOMPLETE = !boundariesOnly
   && Boolean(providerUrl) !== Boolean(providerAttribution);
+export const MAP_BASEMAP_ENABLED = !boundariesOnly && !MAP_TILE_CONFIG_INCOMPLETE;
 export const MAP_TILE_URL = boundariesOnly || MAP_TILE_CONFIG_INCOMPLETE
   ? null
-  : providerUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  : providerUrl || null;
 export const MAP_TILE_ATTRIBUTION = providerAttribution;

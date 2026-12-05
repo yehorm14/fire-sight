@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
+import { EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
 import { getRiskBand } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary } from '../../wardProjection';
 import WardEvidence from '../Dashboard/WardEvidence';
 import '../Dashboard/TopRiskAreas.css';
 import RiskMap from './RiskMap';
+import { wardMeasure } from './wardAppearance';
 import './WardExplorer.css';
 
 function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
@@ -168,6 +169,8 @@ export default function WardExplorer({
   const [activePanel, setActivePanel] = useState(null);
   const [localPin, setLocalPin] = useState('');
   const [forecastMap, setForecastMap] = useState(false);
+  const [showBasemap, setShowBasemap] = useState(true);
+  const [showPatterns, setShowPatterns] = useState(false);
   const [showPremises, setShowPremises] = useState(false);
   const [showEvents, setShowEvents] = useState(false);
   const [premisesStatus, setPremisesStatus] = useState('');
@@ -238,6 +241,11 @@ export default function WardExplorer({
     setActivePanel('');
   }
 
+  function useBoundaries() {
+    setShowBasemap(false);
+    layersOpener.current?.focus({ preventScroll: true });
+  }
+
   function togglePin(id) {
     if (onPin) onPin(id);
     else setLocalPin((current) => current === id ? '' : id);
@@ -268,6 +276,7 @@ export default function WardExplorer({
   const wardStatus = result.status === 'loading' ? 'Loading Glasgow wards…'
     : result.status === 'ready' ? (wards.length ? wards.length + ' Glasgow wards available.' : 'No wards are available.')
       : '';
+  const showForecastBands = forecastMap && Boolean(selectedPeriod) && dataSource === 'model';
   const ranked = panel === 'ranking' ? topBaselineWards(wards) : [];
   const panelTitle = panel === 'ward' ? selected?.ward_name : panel === 'layers' ? 'Layers' : 'Ward ranking';
 
@@ -324,10 +333,13 @@ export default function WardExplorer({
       <div className={'explorer-layout' + (panel && panelTitle ? ' explorer-layout--panel' : '')}>
         <RiskMap
           lead={lead}
-          forecastPeriod={dataSource === 'model' && forecastMap ? selectedPeriod : null}
+          forecastPeriod={showForecastBands ? selectedPeriod : null}
           overlayTimeFrame={overlayTimeFrame}
           dataSource={dataSource}
           nightMode={nightMode}
+          patterned={showPatterns}
+          showBasemap={showBasemap}
+          onUseBoundaries={useBoundaries}
           showPremises={showPremises}
           showEvents={showEvents}
           geoData={result.data}
@@ -371,6 +383,21 @@ export default function WardExplorer({
                     );
                   })}
                 </ol>
+                <details>
+                  <summary>All wards in the current map view</summary>
+                  <ul className="explorer-ranking" aria-label="Ward map values">
+                    {wards.map((ward) => {
+                      const { band, value } = wardMeasure(ward, showForecastBands, lead);
+                      return (
+                        <li key={ward.ward_id}>
+                          <strong>{ward.ward_name}</strong>
+                          <div>{value == null ? 'Unavailable' : showForecastBands
+                            ? `${value} dwelling fires · ${band.label}` : `${value}/100 · ${band.label}`}</div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
               </>
             )}
             {panel === 'layers' && (
@@ -383,6 +410,16 @@ export default function WardExplorer({
                 </fieldset>
                 <fieldset>
                   <legend>Map overlays</legend>
+                  {MAP_BASEMAP_ENABLED && (
+                    <label>
+                      <input type="checkbox" checked={showBasemap} onChange={(event) => setShowBasemap(event.target.checked)} />
+                      <span>Street map</span>
+                    </label>
+                  )}
+                  <label>
+                    <input type="checkbox" checked={showPatterns} onChange={(event) => setShowPatterns(event.target.checked)} />
+                    <span>Ward patterns</span>
+                  </label>
                   <label>
                     <input type="checkbox" checked={showPremises} onChange={(event) => setShowPremises(event.target.checked)} />
                     <span>Sample premises<small>Illustrative locations{showPremises && premisesStatus && ' · ' + premisesStatus}</small></span>

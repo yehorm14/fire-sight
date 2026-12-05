@@ -49,7 +49,7 @@ Choose a financial year on the opening dashboard, then select a ranked ward or c
 
 The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
-The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds OpenStreetMap streets. Ward selection and forecasts stay available if street tiles fail. A boundaries-only mode and provider configuration are available. [Basemap configuration](docs/DEPLOY.md#street-basemap).
+The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds streets in light and dark styles, optional ward patterns, and a text list of all ward values under Ranking. Ward selection and forecasts stay available in boundaries-only mode and if street tiles fail. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
 The Sample source, premises overlay and demo events use illustrative data. Model mode uses the pipeline output. Events from a configured feed are labelled separately.
 
