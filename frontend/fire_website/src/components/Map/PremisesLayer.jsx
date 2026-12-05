@@ -19,7 +19,8 @@ const isValidLatLng = (lat, lng) =>
   Math.abs(lat) <= 90 &&
   Math.abs(lng) <= 180;
 
-const PremisesLayer = ({ focus = 'city-centre' }) => {
+const PremisesLayer = ({ focus = 'city-centre', onStatus }) => {
+  const [loadStatus, setLoadStatus] = useState('loading');
   const [premises, setPremises] = useState([]);
   const [aiById, setAiById] = useState({});
   const [aiLoadingById, setAiLoadingById] = useState({});
@@ -28,15 +29,23 @@ const PremisesLayer = ({ focus = 'city-centre' }) => {
     let cancelled = false;
 
     const fetchPremises = async () => {
+      setLoadStatus('loading');
       try {
         const response = await fetch(
           `${BACKEND_URL}/api/premises?focus=${encodeURIComponent(focus)}`
         );
         if (!response.ok) throw new Error('Failed to fetch premises');
         const payload = await response.json();
-        if (!cancelled) setPremises(Array.isArray(payload) ? payload : []);
+        if (!Array.isArray(payload)) throw new Error('Unexpected premises payload');
+        if (!cancelled) {
+          setPremises(payload);
+          setLoadStatus('ready');
+        }
       } catch {
-        if (!cancelled) setPremises([]);
+        if (!cancelled) {
+          setPremises([]);
+          setLoadStatus('error');
+        }
       }
     };
 
@@ -50,6 +59,11 @@ const PremisesLayer = ({ focus = 'city-centre' }) => {
     p?.lat != null && p.lng != null && p.lat !== '' && p.lng !== ''
       && isValidLatLng(Number(p.lat), Number(p.lng))
   ), [premises]);
+
+  useEffect(() => {
+    onStatus?.(loadStatus === 'error' ? 'Could not load' : loadStatus === 'loading' ? 'Loading…'
+      : mappedPremises.length ? 'Available' : 'No sample locations available');
+  }, [loadStatus, mappedPremises.length, onStatus]);
 
   const explainPremises = async (premisesId) => {
     if (!premisesId) return;

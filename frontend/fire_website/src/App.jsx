@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
-import RiskMap from './components/Map/RiskMap';
-import TopRiskAreas from './components/Dashboard/TopRiskAreas';
+import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
 import { useApiResource } from './useApiResource';
 
@@ -15,8 +14,6 @@ function App() {
   const [view, setView] = useState('overview');
   const [periodSelection, setPeriodSelection] = useState(null);
   const [chosenSource, setDataSource] = useState(null);
-  const [showPremises, setShowPremises] = useState(true);
-  const [showEvents, setShowEvents] = useState(true);
   const [selectedWardId, setSelectedWardId] = useState('');
   const overviewHeading = useRef(null);
   const explorerHeading = useRef(null);
@@ -43,7 +40,7 @@ function App() {
   useEffect(() => {
     if (navigated.current) {
       const heading = view === 'overview' ? overviewHeading : explorerHeading;
-      heading.current?.focus();
+      if (view === 'overview' || navigated.current === 'city') heading.current?.focus();
     }
   }, [view]);
 
@@ -76,7 +73,7 @@ function App() {
   };
 
   const openExplorer = (wardId = '') => {
-    navigated.current = true;
+    navigated.current = wardId ? 'ward' : 'city';
     setSelectedWardId(wardId);
     setView('explorer');
   };
@@ -180,69 +177,25 @@ function App() {
 
       <p className="source-notice" role="note">
         {dataSource === 'model'
-          ? 'Model: SIMD 2020 baseline scores. Select a financial year to map projected SFRS dwelling-fire counts.'
+          ? 'SIMD 2020 baseline scores and annual SFRS dwelling-fire estimates.'
           : dataSource === 'mock'
             ? 'Sample data for demonstration.'
             : 'Checking forecast availability…'}
-        {' '}Premises and any sample events are illustrative overlays.
       </p>
 
-      <main className="app-main">
-        <div className="timeframe-control">
-          <label htmlFor="timeframe-select">Ward projection</label>
-          <select
-            id="timeframe-select"
-            value={lead}
-            onChange={(event) => selectLead(Number(event.target.value))}
-          >
-            <option value={0}>Baseline score</option>
-            {periods.map((period) => (
-              <option key={period.lead} value={period.lead}>
-                {period.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="layer-toggles">
-            <label className="layer-toggle">
-              <input
-                type="checkbox"
-                checked={showPremises}
-                onChange={(e) => setShowPremises(e.target.checked)}
-              />
-              <span>Sample premises</span>
-            </label>
-            <label className="layer-toggle">
-              <input type="checkbox" checked={showEvents} onChange={(event) => setShowEvents(event.target.checked)} />
-              <span>Events</span>
-            </label>
-          </div>
-        </div>
-
-        <a className="ward-skip-link" href="#ward-explorer">Skip map and explore wards</a>
-        <RiskMap
-          lead={lead}
-          forecastPeriod={dataSource === 'model' && lead > 0 ? selectedPeriod : null}
-          overlayTimeFrame={overlayTimeFrame}
+      <main className="app-main explorer-main">
+        <WardExplorer
+          key={dataSource}
+          result={wardResult}
           dataSource={dataSource}
+          lead={lead}
+          periods={periods}
+          onSelectLead={selectLead}
+          overlayTimeFrame={overlayTimeFrame}
           nightMode={nightMode}
-          showPremises={showPremises}
-          showEvents={showEvents}
-          geoData={wardResult.data}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}
         />
-
-        <aside id="ward-explorer" className={`top-risk-panel${nightMode ? ' night-mode' : ''}`} tabIndex={-1} aria-label="Explore Glasgow wards">
-          <TopRiskAreas
-            key={dataSource}
-            result={wardResult}
-            dataSource={dataSource}
-            lead={lead}
-            selectedWardId={selectedWardId}
-            onSelectWard={setSelectedWardId}
-          />
-        </aside>
       </main>
     </div>
   );
