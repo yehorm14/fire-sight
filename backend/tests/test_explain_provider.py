@@ -34,6 +34,7 @@ def _reset_state(monkeypatch):
     monkeypatch.setattr(main, "_global_calls", [])
     monkeypatch.setattr(main, "_inflight_keys", set())
     monkeypatch.setattr(main, "_logged_import_error", False)
+    monkeypatch.setattr(main, "_logged_client_errors", set())
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
 
@@ -99,7 +100,7 @@ def test_forged_leftmost_xff_does_not_change_bucket(monkeypatch):
 def test_forged_entry_inside_trusted_range_is_skipped(monkeypatch):
     _use_fake_openai(monkeypatch)
     with _proxied_client("10.1.2.3") as c:
-        body = c.get(_explain_url(1), headers={"X-Forwarded-For": "10.9.9.9, 203.0.113.5"}).json()
+        body = c.get(_explain_url(1), headers={"X-Forwarded-For": "198.51.100.1, 203.0.113.5, 10.9.9.9"}).json()
     assert body["source"] == "live"
     assert set(main._client_calls) == {"203.0.113.5"}
 
@@ -169,7 +170,8 @@ def test_client_construction_failure_is_not_charged(client, monkeypatch, caplog)
     monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_Misconfigured))
     caplog.set_level(logging.WARNING, logger=LOGGER)
     assert client.get(_explain_url(1)).json()["source"] == "fallback"
-    assert "explain provider failed: RuntimeError" in caplog.text
+    assert client.get(_explain_url(2)).json()["source"] == "fallback"
+    assert caplog.text.count("explain provider failed: RuntimeError") == 1  # logged once per class
     assert not main._global_calls
     assert not main._client_calls
     assert not main._inflight_keys
@@ -198,8 +200,12 @@ def mocked_sdk(monkeypatch):
     The SDK (3.x) uses httpx2, so respx (which patches httpx) cannot intercept it.
     If the SDK changes its HTTP library this fixture fails loudly, which is intended.
     """
-    real = pytest.importorskip("openai")
-    httpx2 = pytest.importorskip("httpx2")
+    import openai as real  # plain imports: a missing module must error, never skip
+    import httpx2
+
+    assert isinstance(real.OpenAI(api_key="x")._client, httpx2.Client), (
+        "openai SDK no longer uses httpx2; update the mocked transport in this fixture"
+    )
     _reset_state(monkeypatch)
     requests = []
     response = {"status": 200, "json": _chat_completion()}

@@ -822,6 +822,7 @@ _global_calls: List[float] = []
 _inflight_keys: set[tuple] = set()
 _MAX_TRACKED_CLIENTS = 1024
 _logged_import_error = False
+_logged_client_errors: set[str] = set()
 
 
 def _warn_import_error_once(exc: BaseException) -> None:
@@ -831,6 +832,19 @@ def _warn_import_error_once(exc: BaseException) -> None:
         return
     _logged_import_error = True
     logger.warning("explain provider unavailable: openai SDK import failed (%s)", type(exc).__name__)
+
+
+def _warn_client_error_once(exc: BaseException) -> None:
+    """Log a pre-dispatch client construction failure once per exception class.
+
+    These failures are persistent misconfiguration (bad base URL, missing key) and are
+    neither charged nor rate-limited, so logging every request would be unbounded.
+    """
+    name = type(exc).__name__
+    if name in _logged_client_errors:
+        return
+    _logged_client_errors.add(name)
+    logger.warning("explain provider failed: %s", name)
 
 
 def _client_id(request: Request) -> str:
@@ -912,8 +926,8 @@ def openai_explanation(
     try:
         client = OpenAI(timeout=15.0, max_retries=0)
     except Exception as exc:
-        # Log the class name only: SDK messages can echo request or credential details.
-        logger.warning("explain provider failed: %s", type(exc).__name__)
+        # Class name only: SDK messages can echo request or credential details.
+        _warn_client_error_once(exc)
         return None
 
     if not _acquire_provider_slot(client_id, cache_key):
