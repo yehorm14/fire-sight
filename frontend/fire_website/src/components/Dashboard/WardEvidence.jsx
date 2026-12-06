@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getRiskBand } from '../../riskBands';
+import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
@@ -89,7 +89,7 @@ export function WardExplanation({ wardId, dataSource, lead }) {
 export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) {
   const [showZones, setShowZones] = useState(false);
   const { ward_id: wardId, prediction, risk_score: score } = ward;
-  const band = getRiskBand(score);
+  const band = getWardRiskBand(score);
   const isModel = dataSource === 'model';
   const hasWardZones = isModel && ward.score_method === 'datazone_aggregate';
   const release = isModel ? forecastReleaseDescription(prediction) : '';
@@ -103,10 +103,11 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
         <dd>
           {band ? (
             <>
-              <strong>{score}/100</strong> · {band.label}
+              <strong>{score}/100</strong> · score band {band.label}
               {isModel && ' · SIMD 2020'}
             </>
           ) : 'Score unavailable'}
+          {isModel && <p>{highDataZoneSummary(ward)}. High means 75/100 or more.</p>}
           {isModel && ward.score_method_note && <p>{ward.score_method_note}</p>}
           {!!ward.drivers?.length && <p>{ward.drivers.join(' · ')}</p>}
         </dd>

@@ -192,6 +192,7 @@ def ward_model_provenance(props) -> Dict[str, Any]:
             "score_method_note": f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones.",
             "drivers": agg["drivers"],
             "zone_count": agg["zone_count"],
+            "high_zone_count": agg["high_zone_count"],
         }
     return {
         "score_method": "simd_decile_proxy",
@@ -201,6 +202,7 @@ def ward_model_provenance(props) -> Dict[str, Any]:
         ),
         "drivers": [],
         "zone_count": None,
+        "high_zone_count": None,
     }
 
 
@@ -229,7 +231,7 @@ def risk_band(score) -> Optional[str]:
     """low/medium/high, or None when there is no usable numeric score."""
     if isinstance(score, bool) or not isinstance(score, numbers.Real) or not math.isfinite(score):
         return None
-    if score >= 75:
+    if score >= ward_aggregation.HIGH_DATAZONE_SCORE:
         return "high"
     if score >= 40:
         return "medium"
@@ -307,6 +309,8 @@ def ward_summary(feature):
         "risk_score": props["risk_score"],
         "risk_band": risk_band(props["risk_score"]),
         "drivers": props["drivers"],
+        "zone_count": None,
+        "high_zone_count": None,
         "prediction": prediction_for(feature),
     }
 
@@ -576,6 +580,8 @@ def ward_with_prediction(feature, ward_forecast_data: WardForecastData, *, use_m
             "name": props["ward_name"],
             "mode": "ward",
             "risk_band": risk_band(props["risk_score"]),
+            "zone_count": None,
+            "high_zone_count": None,
             "prediction": prediction_for(feature),
             "data_source": "mock",
         },
@@ -1223,6 +1229,7 @@ def list_strategic_wards(request: Request, source: str = "mock"):
             "score_method": props["score_method"],
             "score_method_note": props["score_method_note"],
             "zone_count": props["zone_count"],
+            "high_zone_count": props["high_zone_count"],
             "prediction": props["prediction"],
             **resolved,
         })

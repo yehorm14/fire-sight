@@ -1,17 +1,21 @@
+import { WARD_SCALE_DESCRIPTION } from '../../riskBands';
 import './Map.css';
 import { TextureStroke } from './WardPatterns';
-import { patternSize, wardBands, wardFill, wardFillOpacity } from './wardAppearance';
+import { patternSize, wardBands, wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
-const MapLegend = ({ forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false }) => {
+const MapLegend = ({
+  forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false, features,
+}) => {
   const forecast = Boolean(forecastPeriod);
   const bands = wardBands(forecast);
+  const represented = !forecast && features && new Set(features.map(({ properties }) => wardMeasure(properties, false).band.id));
   const period = forecastPeriod?.years?.map((year) => 'FY ' + year).join(' / ');
 
   return (
     <section className="map-legend" aria-label="Map legend" onMouseLeave={() => onRiskBandHover(null)}>
       <h4>{forecast ? 'Dwelling-fire forecast' : 'Baseline Ward Risk'}</h4>
       <p className="legend-subtitle" aria-live="polite">
-        {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward' : 'Baseline score out of 100'}
+        {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward' : WARD_SCALE_DESCRIPTION}
       </p>
       {bands.map((band) => (
         <div
@@ -25,7 +29,10 @@ const MapLegend = ({ forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned
               {patterned && <TextureStroke band={band} />}
             </svg>
           </span>
-          <span>{forecast || band.dashed ? band.label : `${band.label} (${band.min} - ${band.max})`}</span>
+          <span>
+            {band.label}
+            {represented && !represented.has(band.id) && ' · No wards'}
+          </span>
         </div>
       ))}
       <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>

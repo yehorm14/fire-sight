@@ -64,11 +64,12 @@ const RiskMap = ({
         )}
         <div className="map-feed-notices">
           {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
-          {showEvents && <EventLayer months={overlayMonths} until={overlayUntil}onStatus={onEventsStatus} showDemoNotice={false} />}
+          {showEvents && <EventLayer months={overlayMonths} until={overlayUntil} onStatus={onEventsStatus} showDemoNotice={false} />}
         </div>
         <ZoomControl position="bottomleft" />
       </MapContainer>
       <MapLegend
+        features={geoData?.features}
         forecastPeriod={forecastPeriod}
         patterned={patterned}
         nightMode={nightMode}

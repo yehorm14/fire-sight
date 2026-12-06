@@ -1,13 +1,13 @@
 import { SERVER_WAKE_HINT } from '../../useApiResource';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
-import { getRiskBand } from '../../riskBands';
+import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary } from '../../wardProjection';
 import '../Dashboard/TopRiskAreas.css';
 import RiskMap from './RiskMap';
 import WardForecastDetails from './WardForecastDetails';
-import { wardMeasure } from './wardAppearance';
+import { wardFill, wardMeasure } from './wardAppearance';
 import './WardExplorer.css';
 
 function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
@@ -311,6 +311,7 @@ export default function WardExplorer({
                 periods={periods}
                 selectedPeriod={selectedPeriod}
                 pinned={pinned}
+                nightMode={nightMode}
                 onPin={togglePin}
               />
             )}
@@ -320,25 +321,34 @@ export default function WardExplorer({
                 {ranked.length === 0 && <p>Ward scores are unavailable.</p>}
                 <ol className="explorer-ranking">
                   {ranked.map((ward) => {
-                    const band = getRiskBand(ward.risk_score);
+                    const band = getWardRiskBand(ward.risk_score);
                     return (
                       <li key={ward.ward_id}>
                         <button
                           type="button"
                           aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
-                          aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, ' + band.label}
+                          aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, score band ' + band.label}
+                          aria-describedby={dataSource === 'model' ? `explorer-high-zones-${ward.ward_id}` : undefined}
                           onClick={() => chooseWard(ward.ward_id, rankingOpener.current)}
                         >
                           <strong>{ward.ward_name}</strong>
                           <span>
-                            <span className="explorer-swatch" style={{ backgroundColor: band.color }} aria-hidden="true" />
+                            <span className="explorer-swatch" style={{ backgroundColor: wardFill(band, nightMode) }} aria-hidden="true" />
                             {ward.risk_score}/100 · {band.label}
                           </span>
+                          {dataSource === 'model' && (
+                            <small className="explorer-note" id={`explorer-high-zones-${ward.ward_id}`}>
+                              {highDataZoneSummary(ward)}
+                            </small>
+                          )}
                         </button>
                       </li>
                     );
                   })}
                 </ol>
+                {dataSource === 'model' && (
+                  <p className="explorer-note">A High DataZone has an absolute score of 75/100 or more.</p>
+                )}
                 <details>
                   <summary>All wards in the current map view</summary>
                   <ul className="explorer-ranking" aria-label="Ward map values">
@@ -348,7 +358,8 @@ export default function WardExplorer({
                         <li key={ward.ward_id}>
                           <strong>{ward.ward_name}</strong>
                           <div>{value == null ? 'Unavailable' : showForecastBands
-                            ? `${value} dwelling fires · ${band.label}` : `${value}/100 · ${band.label}`}</div>
+                            ? `${value} dwelling fires · ${band.label}` : `${value}/100 · score band ${band.label}`}</div>
+                          {dataSource === 'model' && <small className="explorer-note">{highDataZoneSummary(ward)}</small>}
                         </li>
                       );
                     })}

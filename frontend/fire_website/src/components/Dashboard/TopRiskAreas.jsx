@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './TopRiskAreas.css';
 import WardEvidence from './WardEvidence';
-import { getRiskBand } from '../../riskBands';
+import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 
 export default function TopRiskAreas({
@@ -43,13 +43,13 @@ export default function TopRiskAreas({
           </p>
           <ul className="ward-rankings">
             {ranked.map((ward) => {
-              const band = getRiskBand(ward.risk_score);
+              const band = getWardRiskBand(ward.risk_score);
               return (
                 <li key={ward.ward_id}>
                   <button
                     type="button"
                     className="top-area-item top-area-header ward-rank-button"
-                    aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, ' + band.label}
+                    aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, score band ' + band.label}
                     aria-pressed={ward.ward_id === selectedWardId}
                     onClick={() => onSelectWard(ward.ward_id === selectedWardId ? '' : ward.ward_id)}
                   >
@@ -62,6 +62,7 @@ export default function TopRiskAreas({
                       </span>
                     </span>
                   </button>
+                  {dataSource === 'model' && <small>{highDataZoneSummary(ward)}</small>}
                 </li>
               );
             })}
@@ -75,7 +76,7 @@ export default function TopRiskAreas({
           </select>
           {pinned && (
             <p className="ward-comparison">
-              Pinned for comparison: <strong>{pinned.ward_name} · {getRiskBand(pinned.risk_score) ? pinned.risk_score + '/100' : 'Score unavailable'}</strong>
+              Pinned for comparison: <strong>{pinned.ward_name} · {getWardRiskBand(pinned.risk_score) ? pinned.risk_score + '/100' : 'Score unavailable'}</strong>
               {selected?.ward_id !== pinned.ward_id && (
                 <button type="button" className="top-area-ai-btn" onClick={() => togglePin(pinned.ward_id)}>
                   Clear pin

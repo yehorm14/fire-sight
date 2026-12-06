@@ -4,13 +4,20 @@ import userEvent from '@testing-library/user-event'
 import MapLegend from './MapLegend'
 
 describe('MapLegend', () => {
-  it('shows the three risk bands with their score ranges and shared swatches', () => {
-    render(<MapLegend hoveredRiskBand={null} onRiskBandHover={() => {}} />)
+  it('shows the five fixed absolute bands and labels empty classes', () => {
+    render(<MapLegend
+      hoveredRiskBand={null}
+      onRiskBandHover={() => {}}
+      features={[21, 36, 44, 52].map((risk_score) => ({ properties: { risk_score } }))}
+    />)
 
+    expect(screen.getByText('Absolute baseline score out of 100. Colour scale clipped to 20–60.')).toBeVisible()
     for (const [range, color] of [
-      ['High Risk (75 - 100)', '#9d0208'],
-      ['Medium Risk (40 - 74)', '#e85d04'],
-      ['Low Risk (0 - 39)', '#ffba08'],
+      ['0–27', '#ffe293'],
+      ['28–35 · No wards', '#f9ae55'],
+      ['36–43', '#f17838'],
+      ['44–51', '#cc3945'],
+      ['52–100', '#871b46'],
     ]) {
       const item = screen.getByText(range).closest('.legend-item')
       expect(item.querySelector('.color-box rect')).toHaveAttribute('fill', color)
@@ -32,15 +39,15 @@ describe('MapLegend', () => {
   it('uses matching SVG textures and a selection key when patterns are enabled', () => {
     const { container } = render(<MapLegend patterned nightMode onRiskBandHover={() => {}} />)
     const textures = [...container.querySelectorAll('.color-box svg g path:first-child')]
-    expect(new Set(textures.map((path) => path.getAttribute('d'))).size).toBe(4)
+    expect(new Set(textures.map((path) => path.getAttribute('d'))).size).toBe(6)
     expect(screen.getByText('Selected ward')).toBeVisible()
   })
 
   it('highlights only the hovered band', () => {
-    const { container } = render(<MapLegend hoveredRiskBand="medium" onRiskBandHover={() => {}} />)
+    const { container } = render(<MapLegend hoveredRiskBand="ward-3" onRiskBandHover={() => {}} />)
     const active = container.querySelectorAll('.legend-item.active')
     expect(active).toHaveLength(1)
-    expect(active[0]).toHaveTextContent('Medium Risk')
+    expect(active[0]).toHaveTextContent('36–43')
   })
 
   it('reports hovered bands and clears on mouse leave', async () => {
@@ -48,8 +55,8 @@ describe('MapLegend', () => {
     const { container } = render(<MapLegend hoveredRiskBand={null} onRiskBandHover={onHover} />)
     const user = userEvent.setup()
 
-    await user.hover(screen.getByText('High Risk (75 - 100)'))
-    expect(onHover).toHaveBeenLastCalledWith('high')
+    await user.hover(screen.getByText('52–100'))
+    expect(onHover).toHaveBeenLastCalledWith('ward-5')
 
     await user.unhover(container.querySelector('.map-legend'))
     expect(onHover).toHaveBeenLastCalledWith(null)

@@ -4,8 +4,8 @@ import { patternPaths, patternSize, wardBands, wardFill, wardFillOpacity } from 
 export function TextureStroke({ band }) {
   return (
     <g fill="none" strokeLinecap="round">
-      <path d={patternPaths[band.id]} stroke="#0f172a" strokeWidth="3" />
-      <path d={patternPaths[band.id]} stroke="#fff" strokeWidth="1.25" />
+      <path d={band.texture ?? patternPaths[band.id]} stroke="#0f172a" strokeWidth="3" />
+      <path d={band.texture ?? patternPaths[band.id]} stroke="#fff" strokeWidth="1.25" />
     </g>
   );
 }
