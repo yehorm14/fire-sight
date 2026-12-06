@@ -18,6 +18,34 @@ afterEach(() => {
   cleanup();
   config.BACKEND_URL = 'https://forecast.test';
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+it.each([
+  ['dark system theme', null, true, true],
+  ['light system theme', null, false, false],
+  ['saved dark choice', 'true', false, true],
+  ['saved light choice', 'false', true, false],
+  ['invalid saved choice', 'invalid', true, true],
+  ['unavailable storage', null, true, true],
+])('initializes the night map from %s', async (scenario, stored, systemDark, expected) => {
+  if (stored !== null) localStorage.setItem('fireSightNightMode', stored);
+  if (scenario === 'unavailable storage') {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage unavailable'); });
+  }
+  const matchMedia = vi.fn(() => ({ matches: systemDark }));
+  vi.stubGlobal('matchMedia', matchMedia);
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true }
+    : { features: [] })));
+  render(<App />);
+
+  await userEvent.setup().click(screen.getByRole('button', { name: /explore the map/i }));
+  expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
+  if (stored !== 'true' && stored !== 'false') {
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
+  }
 });
 
 it('identifies missing production config before making requests', () => {

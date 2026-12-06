@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `VITE_BACKEND_URL` | frontend `.env.local` | API base URL. Local development defaults to `http://localhost:8000`. Production displays a configuration error if unset. |
 | `VITE_MAP_BASEMAP` | frontend, optional | Set to `boundaries` to use ward geometry without external tiles |
-| `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Browser tile URL template and required provider attribution. Set both to override the default OpenStreetMap service |
+| `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Browser tile URL template and required provider attribution. Set both to use a custom raster provider in the light theme |
 | `VITE_EVENTS_API_URL` | frontend, optional | External events feed. Leave unset to hide events |
 | `VITE_EVENTS_DEMO` | frontend, optional | Set to `true` to show labelled sample events in place of the external feed |
 | `CORS_ORIGINS` | backend | Comma-separated allowed origins, default `http://localhost:5173,http://127.0.0.1:5173` |
@@ -38,11 +38,11 @@ Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Re
 
 ### Street basemap
 
-The default uses the standard OpenStreetMap raster tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. The community service is best effort and intended for normal interactive viewing. Keep the browser's normal referrer and HTTP cache behaviour. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+The default uses OpenFreeMap Liberty in the light theme and OpenFreeMap Dark in the night theme. The styles use OpenStreetMap vector data through MapLibre's Leaflet adapter. Night mode increases street-label contrast and distinguishes water from land. OpenFreeMap's public service requires no account or key. Review its [FAQ](https://openfreemap.org/) and keep the linked map credits visible. The service is best effort and the vector renderer requires WebGL 2.
 
-For a public deployment, choose an OSM-based tile provider whose terms and limits suit your expected traffic. Set `VITE_MAP_TILE_URL` to its browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit, then rebuild. Include the provider's full credit and the linked OpenStreetMap attribution in this setting. The default service already displays the OpenStreetMap credit. Values prefixed with `VITE_` are included in the browser build. Use only public or origin-restricted credentials intended for browser use.
+To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. Values prefixed with `VITE_` are included in the browser build. Use only public or origin-restricted credentials intended for browser use.
 
-Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail, the ward geometry and forecasts remain usable and the map offers a retry.
+Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail or the browser lacks WebGL support, the ward geometry and forecasts remain usable. The map offers a retry or a switch to ward boundaries. Visitors can also turn the street map on or off under Layers.
 
 ## Publishing the demo (checklist)
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MapContainer, ZoomControl } from 'react-leaflet';
-import { EVENTS_DEMO_MODE } from '../../config';
+import { EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
 import Basemap, { MapCredits } from './Basemap';
 import EventLayer from './EventLayer';
 import MapLegend from './MapLegend';
@@ -15,6 +15,9 @@ const RiskMap = ({
   forecastPeriod,
   dataSource = 'mock',
   nightMode = false,
+  patterned = false,
+  showBasemap = true,
+  onUseBoundaries,
   showPremises = false,
   showEvents = false,
   geoData,
@@ -35,11 +38,14 @@ const RiskMap = ({
       <MapContainer
         center={glasgowCenter}
         zoom={11}
+        maxZoom={19}
         className="risk-map-container"
         zoomControl={false}
         attributionControl={false}
       >
-        <Basemap />
+        {(showBasemap || !MAP_BASEMAP_ENABLED) && (
+          <Basemap key={String(nightMode)} nightMode={nightMode} onUseBoundaries={onUseBoundaries} />
+        )}
 
         {geoData && (
           <RiskLayer
@@ -48,6 +54,7 @@ const RiskMap = ({
             hoveredRiskBand={hoveredBand}
             forecastMode={measure === 'forecast'}
             nightMode={nightMode}
+            patterned={patterned}
             geoData={geoData}
             selectedWardId={selectedWardId}
             onSelectWard={onSelectWard}
@@ -62,10 +69,12 @@ const RiskMap = ({
       </MapContainer>
       <MapLegend
         forecastPeriod={forecastPeriod}
+        patterned={patterned}
+        nightMode={nightMode}
         hoveredRiskBand={hoveredBand}
         onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
       />
-      <MapCredits showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
+      <MapCredits nightMode={nightMode} showBasemap={showBasemap} showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
     </div>
   );
 };
