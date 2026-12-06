@@ -2,10 +2,15 @@
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from pipeline_io import ENCODING, add_verbose_argument, configure_logging, write_csv
+
+logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
 WARDS_GEOJSON = HERE.parent / "backend" / "data" / "glasgow_wards.geojson"
@@ -21,7 +26,7 @@ def forecast_ward(counts):
     if n < 2:
         last = float(counts[-1]) if n else 0.0
         return {h: {"forecast": round(last), "lower": round(last), "upper": round(last)}
-                for h in horizons} | {"trendpct": 0.0, "data_quality": "insufficient"}
+                for h in horizons} | {"trendpct": None, "data_quality": "insufficient"}
 
     x = np.arange(n, dtype=float)
     # polyfit applies w to the residual before squaring, so the released fit
@@ -43,7 +48,9 @@ def forecast_ward(counts):
         }
 
     latest   = float(counts[-1])
-    trendpct = round((results[1]["forecast"] - latest) / latest * 100, 1) if latest else 0.0
+    # A percentage change from a zero count is undefined, not 0%: report None so
+    # the CSV cell is blank and the API serialises null.
+    trendpct = round((results[1]["forecast"] - latest) / latest * 100, 1) if latest else None
     return results | {"trendpct": trendpct,
                       "slope": round(float(slope), 3),
                       "data_quality": "sufficient" if n >= 6 else "limited"}
@@ -105,6 +112,8 @@ def project_wards(fire_records, ward_codes):
         ends = annual["end_year"].to_numpy()
         counts = annual["Value"].to_numpy(dtype=float)
         result = forecast_ward(counts)
+        if result["trendpct"] is None:
+            logger.debug("%s: trend is undefined (latest count is zero or history is too short)", ward_code)
         row = {
             "ward_id": ward_code,
             "ward_name": annual["FeatureName"].iloc[-1],
@@ -129,13 +138,13 @@ def project_wards(fire_records, ward_codes):
 
 
 def mapped_ward_codes():
-    with WARDS_GEOJSON.open() as source:
+    with WARDS_GEOJSON.open(encoding=ENCODING) as source:
         return {feature["properties"]["ward_id"] for feature in json.load(source)["features"]}
 
 
 def load_ward_projections(fire_csv=None):
     """Regenerate the published point release from its named, digest-pinned inputs."""
-    release = json.loads(WARD_RELEASE_JSON.read_text())
+    release = json.loads(WARD_RELEASE_JSON.read_text(encoding=ENCODING))
     source = release["observation_source"]
     if fire_csv is None:
         fire_csv = WARD_RELEASE_JSON.parent / source["file"]["name"]
@@ -144,7 +153,7 @@ def load_ward_projections(fire_csv=None):
     if hashlib.sha256(WARDS_GEOJSON.read_bytes()).hexdigest() != release["boundary"]["sha256"]:
         raise ValueError("Ward boundaries do not match the ward forecast release input")
 
-    wards = project_wards(pd.read_csv(fire_csv), mapped_ward_codes())
+    wards = project_wards(pd.read_csv(fire_csv, encoding=ENCODING), mapped_ward_codes())
     for column in ("first_financial_year", "last_financial_year"):
         if not wards[column].eq(source[column]).all():
             raise ValueError(f"Ward observation periods differ from the release: {column}")
@@ -162,14 +171,18 @@ def load_ward_projections(fire_csv=None):
     )
 
 
-if __name__ == "__main__":
+def main(argv=None) -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fire-csv", type=Path, help="Alternate path to the same pinned observation CSV")
-    args = parser.parse_args()
-    output = HERE / "output"
-    output.mkdir(exist_ok=True)
+    add_verbose_argument(parser)
+    args = parser.parse_args(argv)
+    configure_logging(args.verbose)
     forecasts = load_ward_projections(args.fire_csv)
-    forecasts.to_csv(output / "glasgow_ward_forecasts.csv", index=False)
-    print(f"Saved {len(forecasts)} annual ward projections to {output}")
+    write_csv(forecasts, HERE / "output" / "glasgow_ward_forecasts.csv")
+    logger.info("Saved %d annual ward projections to %s", len(forecasts), HERE / "output")
+
+
+if __name__ == "__main__":
+    main()
