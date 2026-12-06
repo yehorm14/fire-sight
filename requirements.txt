@@ -1,4 +1,5 @@
 # Everything needed to run the API, the data pipeline and the tests.
+# The backend manifest supplies the same runtime pins used by Render.
 -r backend/requirements.txt
 -r data-pipeline/requirements.txt
 pytest==9.2.0

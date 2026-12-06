@@ -14,6 +14,10 @@ def test_health_reports_loaded_datasets(client):
     assert body["zones_loaded"] == 746
 
 
+def test_backend_data_files_are_not_served_directly(client):
+    assert client.get("/data/glasgow_wards.geojson").status_code == 404
+
+
 def test_status_reports_model_and_forecasts(client):
     body = client.get("/api/status").json()
     assert body["model_loaded"] is True
