@@ -9,9 +9,8 @@ Fetches the raw inputs that run_model.py needs into data-pipeline/raw/
 Files written:
     raw/simd2020.csv                  SIMD 2020v2 population-weighted deciles (Public Health Scotland)
     raw/simd2020_indicators.xlsx      SIMD 2020v2 indicator data (Scottish Government)
+Optional with --legacy-fire-csv:
     raw/fire_statistics_scotland.csv  Fires by type of incident, per ward (data.gov.scot)
-
-Use --zones-only to download only the SIMD inputs.
 
 Optional: pass --boundaries to also download the 2011 data zone boundaries as
 GeoJSON (needs geopandas). run_model.py does not use them.
@@ -19,12 +18,14 @@ GeoJSON (needs geopandas). run_model.py does not use them.
 
 import argparse
 import io
-import shutil
 import sys
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import requests
+
+from simd_inputs import SIMD_SHA256, verify_simd_input
 
 RAW = Path(__file__).resolve().parent / "raw"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Fire Sight data pipeline)"}
@@ -48,16 +49,27 @@ DATAZONE_BOUNDARIES_URL = "https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry
 
 def download(url: str, dest: Path, label: str) -> bool:
     if dest.exists():
-        print(f"  [skip] {label} already exists ({dest.name})")
-        return True
+        try:
+            if dest.name in SIMD_SHA256:
+                verify_simd_input(dest, dest.name)
+        except (OSError, ValueError) as exc:
+            print(f"  Re-fetching {label}: {exc}")
+        else:
+            print(f"  [skip] {label} already exists ({dest.name})")
+            return True
     print(f"  Downloading {label} ...")
     try:
         r = requests.get(url, headers=HEADERS, timeout=120)
         r.raise_for_status()
-        dest.write_bytes(r.content)
+        with TemporaryDirectory(dir=dest.parent) as tmp:
+            staging = Path(tmp) / dest.name
+            staging.write_bytes(r.content)
+            if dest.name in SIMD_SHA256:
+                verify_simd_input(staging, dest.name)
+            staging.replace(dest)
         print(f"  Saved {len(r.content) / 1024:.0f} KB -> {dest}")
         return True
-    except requests.RequestException as e:
+    except (requests.RequestException, OSError, ValueError) as e:
         print(f"  FAILED: {e}")
         return False
 
@@ -74,29 +86,33 @@ def download_boundaries() -> None:
         print("  geopandas not installed - run: pip install geopandas")
         return
 
-    tmp = RAW / "_dz_tmp"
     try:
         r = requests.get(DATAZONE_BOUNDARIES_URL, headers=HEADERS, timeout=180)
         r.raise_for_status()
-        zipfile.ZipFile(io.BytesIO(r.content)).extractall(tmp)
-        shp_files = list(tmp.rglob("*.shp"))
-        if not shp_files:
-            raise FileNotFoundError("No .shp file found in ZIP")
-        gdf = gpd.read_file(shp_files[0]).to_crs("EPSG:4326")
-        gdf.to_file(dest, driver="GeoJSON")
+        with TemporaryDirectory(dir=RAW) as tmp:
+            with zipfile.ZipFile(io.BytesIO(r.content)) as archive:
+                archive.extractall(tmp)
+            shp_files = list(Path(tmp).rglob("*.shp"))
+            if not shp_files:
+                raise FileNotFoundError("No .shp file found in ZIP")
+            gdf = gpd.read_file(shp_files[0]).to_crs("EPSG:4326")
+            staging = Path(tmp) / dest.name
+            gdf.to_file(staging, driver="GeoJSON")
+            staging.replace(dest)
         print(f"  Saved {len(gdf)} zones -> {dest}")
     except (requests.RequestException, zipfile.BadZipFile, FileNotFoundError, OSError, ValueError) as e:
         print(f"  FAILED: {e}")
     except Exception as e:  # geopandas/pyogrio raise their own error types on read or reprojection
         print(f"  FAILED: {type(e).__name__}: {e}")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--zones-only", action="store_true",
-                        help="skip the ward fire statistics download")
+    fire_args = parser.add_mutually_exclusive_group()
+    fire_args.add_argument("--zones-only", action="store_true",
+                           help="compatibility flag for the default SIMD-only download")
+    fire_args.add_argument("--legacy-fire-csv", action="store_true",
+                           help="also fetch the legacy fire statistics CSV")
     parser.add_argument("--boundaries", action="store_true",
                         help="also download data zone boundaries (needs geopandas)")
     args = parser.parse_args()
@@ -109,7 +125,7 @@ def main() -> None:
         download(SIMD_INDICATORS_URL, RAW / "simd2020_indicators.xlsx", "SIMD 2020v2 indicators"),
     ]
 
-    if not args.zones_only:
+    if args.legacy_fire_csv:
         print("\nFire statistics by type of incident ...")
         required_ok.append(download(FIRE_STATS_URL, RAW / "fire_statistics_scotland.csv", "fire statistics"))
 

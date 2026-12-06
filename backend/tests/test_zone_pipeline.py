@@ -4,9 +4,10 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-pipeline"))
-from run_model import build_zones
+from run_model import build_zones, normalise_component
 
 
 def test_cif_keeps_the_published_ratio_across_populations():
@@ -29,9 +30,44 @@ def test_cif_keeps_the_published_ratio_across_populations():
     scored = build_zones(deciles, indicators).set_index("zoneid")
 
     assert scored.loc["small", "cif_ratio"] == scored.loc["large", "cif_ratio"] == 125
+    assert scored["crime_rate_norm"].eq(0.5).all()
     assert scored.loc["small", "riskscore"] == scored.loc["large", "riskscore"]
     assert scored.loc["high", "riskscore"] > scored.loc["large", "riskscore"]
     assert pd.isna(scored.loc["missing", "cif_ratio"])
     assert scored.loc["missing", "n_score_components"] == 4
     assert scored.loc["missing", "data_quality"] == "limited"
     assert "High comparative illness factor" not in scored.loc["missing", "drivers"]
+
+
+def test_nonfinite_components_do_not_affect_quantiles():
+
+    result = normalise_component(pd.Series([10, 20, 30, float("inf"), float("-inf")]))
+    assert result.iloc[:3].tolist() == pytest.approx([0, 0.5, 1])
+    assert result.iloc[3:].isna().all()
+
+
+def test_download_replaces_corrupt_cache_only_with_verified_bytes(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from unittest.mock import Mock
+
+    import download_datasets
+
+    expected = b"pinned SIMD input"
+    dest = tmp_path / "simd2020.csv"
+    dest.write_bytes(b"corrupt cache")
+    monkeypatch.setitem(download_datasets.SIMD_SHA256, dest.name, sha256(expected).hexdigest())
+    response = Mock(content=b"unverified download")
+    get = Mock(return_value=response)
+    monkeypatch.setattr(download_datasets.requests, "get", get)
+
+    assert not download_datasets.download("fixture", dest, "fixture")
+    assert dest.read_bytes() == b"corrupt cache"
+    assert list(tmp_path.iterdir()) == [dest]
+
+    response.content = expected
+    assert download_datasets.download("fixture", dest, "fixture")
+    assert dest.read_bytes() == expected
+
+    get.reset_mock()
+    assert download_datasets.download("fixture", dest, "fixture")
+    get.assert_not_called()
