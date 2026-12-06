@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-pipeline"))
 
 from evaluate_ward_forecasts import rolling_predictions, summarize
+from pipeline_io import write_csv
 from ward_forecasts import WARD_HISTORY_CSV, load_ward_projections, mapped_ward_codes, project_wards
 
 
@@ -72,10 +73,13 @@ def test_backtest_only_uses_years_up_to_the_forecast_origin(annual_history):
     assert first["observed"].tolist() == [1000, 2000]
 
 
-def test_committed_ward_history_reproduces_forecast_and_backtest():
-    forecasts = load_ward_projections().to_csv(index=False, lineterminator="\n")
+def test_committed_ward_history_reproduces_forecast_and_backtest(tmp_path):
+    # Write with the pipeline's own writer, not a test-only lineterminator, and
+    # compare bytes: read_text() would translate CRLF and hide a Windows problem.
+    regenerated = tmp_path / "glasgow_ward_forecasts.csv"
+    write_csv(load_ward_projections(), regenerated)
     production = WARD_HISTORY_CSV.parent.parent / "output" / "glasgow_ward_forecasts.csv"
-    assert forecasts == production.read_text()
+    assert regenerated.read_bytes() == production.read_bytes()
 
     cases = rolling_predictions(pd.read_csv(WARD_HISTORY_CSV), mapped_ward_codes())
     summary = summarize(cases)

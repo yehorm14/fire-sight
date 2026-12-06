@@ -18,6 +18,8 @@ GeoJSON (needs geopandas). run_model.py does not use them.
 
 import argparse
 import io
+import logging
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -25,10 +27,21 @@ from tempfile import TemporaryDirectory
 
 import requests
 
+from pipeline_io import add_verbose_argument, configure_logging
 from simd_inputs import SIMD_SHA256, verify_simd_input
+
+logger = logging.getLogger(__name__)
 
 RAW = Path(__file__).resolve().parent / "raw"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Fire Sight data pipeline)"}
+
+# Download limits. The SIMD files are a few MB; the boundary archive is the
+# largest input. Limits are generous multiples so only a runaway or hostile
+# response is refused.
+MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024
+MAX_ZIP_BYTES = 250 * 1024 * 1024
+MAX_UNCOMPRESSED_BYTES = 1024 * 1024 * 1024
+MAX_ZIP_MEMBERS = 200
 
 SIMD_DECILES_URL = (
     "https://www.opendata.nhs.scot/dataset/78d41fa9-1a62-4f7b-9edb-3e8522a93378/"
@@ -47,63 +60,102 @@ FIRE_STATS_URL = (
 DATAZONE_BOUNDARIES_URL = "https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry_2011.zip"
 
 
-def download(url: str, dest: Path, label: str) -> bool:
+class DownloadError(Exception):
+    """A download was refused or failed in a way the caller should report."""
+
+
+def fetch_capped(url: str, max_bytes: int, timeout: int) -> bytes:
+    """GET `url` and refuse to hold more than `max_bytes` of body in memory."""
+    with requests.get(url, headers=HEADERS, timeout=timeout, stream=True) as response:
+        response.raise_for_status()
+        declared = response.headers.get("Content-Length", "")
+        if declared.isdigit() and int(declared) > max_bytes:
+            raise DownloadError(f"server reports {int(declared)} bytes; the limit is {max_bytes}")
+        body = bytearray()
+        for chunk in response.iter_content(chunk_size=1 << 20):
+            body += chunk
+            if len(body) > max_bytes:
+                raise DownloadError(f"response exceeded the {max_bytes}-byte limit")
+    return bytes(body)
+
+
+def download(url: str, dest: Path, label: str, max_bytes: int = MAX_DOWNLOAD_BYTES) -> bool:
     if dest.exists():
         try:
             if dest.name in SIMD_SHA256:
                 verify_simd_input(dest, dest.name)
         except (OSError, ValueError) as exc:
-            print(f"  Re-fetching {label}: {exc}")
+            logger.warning("Re-fetching %s: %s", label, exc)
         else:
-            print(f"  [skip] {label} already exists ({dest.name})")
+            logger.info("[skip] %s already exists (%s)", label, dest.name)
             return True
-    print(f"  Downloading {label} ...")
+    logger.info("Downloading %s ...", label)
+    logger.debug("GET %s", url)
     try:
-        r = requests.get(url, headers=HEADERS, timeout=120)
-        r.raise_for_status()
+        content = fetch_capped(url, max_bytes, timeout=120)
         with TemporaryDirectory(dir=dest.parent) as tmp:
             staging = Path(tmp) / dest.name
-            staging.write_bytes(r.content)
+            staging.write_bytes(content)
             if dest.name in SIMD_SHA256:
                 verify_simd_input(staging, dest.name)
-            staging.replace(dest)
-        print(f"  Saved {len(r.content) / 1024:.0f} KB -> {dest}")
+            os.replace(staging, dest)
+        logger.info("Saved %.0f KB -> %s", len(content) / 1024, dest)
         return True
-    except (requests.RequestException, OSError, ValueError) as e:
-        print(f"  FAILED: {e}")
+    except (requests.RequestException, DownloadError, OSError, ValueError) as e:
+        logger.error("FAILED %s: %s", label, e)
         return False
+
+
+def check_zip_limits(archive: zipfile.ZipFile) -> None:
+    """Refuse archives whose declared contents are implausibly large."""
+    members = archive.infolist()
+    if len(members) > MAX_ZIP_MEMBERS:
+        raise DownloadError(f"archive has {len(members)} members; the limit is {MAX_ZIP_MEMBERS}")
+    total = sum(member.file_size for member in members)
+    if total > MAX_UNCOMPRESSED_BYTES:
+        raise DownloadError(f"archive expands to {total} bytes; the limit is {MAX_UNCOMPRESSED_BYTES}")
+
+
+def extract_single_shapefile(archive_bytes: bytes, workdir: Path) -> Path:
+    """Extract a size-checked ZIP into `workdir` and return its only .shp file."""
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        check_zip_limits(archive)
+        archive.extractall(workdir)
+    shp_files = sorted(workdir.rglob("*.shp"))
+    if len(shp_files) != 1:
+        raise FileNotFoundError(f"Expected exactly one .shp file in ZIP, found {len(shp_files)}")
+    return shp_files[0]
 
 
 def download_boundaries() -> None:
     """Optional: Scotland 2011 data zone polygons as GeoJSON (needs geopandas)."""
     dest = RAW / "scotland_datazones.geojson"
     if dest.exists():
-        print(f"  [skip] {dest.name} already exists")
+        logger.info("[skip] %s already exists", dest.name)
         return
     try:
         import geopandas as gpd
     except ImportError:
-        print("  geopandas not installed - run: pip install geopandas")
+        logger.error("geopandas not installed - run: pip install geopandas")
         return
 
     try:
-        r = requests.get(DATAZONE_BOUNDARIES_URL, headers=HEADERS, timeout=180)
-        r.raise_for_status()
+        archive_bytes = fetch_capped(DATAZONE_BOUNDARIES_URL, MAX_ZIP_BYTES, timeout=180)
+        # A fresh, uniquely named directory per run: nothing a killed run left
+        # behind can be picked up, and it is removed on every exit path.
         with TemporaryDirectory(dir=RAW) as tmp:
-            with zipfile.ZipFile(io.BytesIO(r.content)) as archive:
-                archive.extractall(tmp)
-            shp_files = list(Path(tmp).rglob("*.shp"))
-            if not shp_files:
-                raise FileNotFoundError("No .shp file found in ZIP")
-            gdf = gpd.read_file(shp_files[0]).to_crs("EPSG:4326")
+            workdir = Path(tmp) / "extracted"
+            workdir.mkdir()
+            shapefile = extract_single_shapefile(archive_bytes, workdir)
+            gdf = gpd.read_file(shapefile).to_crs("EPSG:4326")
             staging = Path(tmp) / dest.name
             gdf.to_file(staging, driver="GeoJSON")
-            staging.replace(dest)
-        print(f"  Saved {len(gdf)} zones -> {dest}")
-    except (requests.RequestException, zipfile.BadZipFile, FileNotFoundError, OSError, ValueError) as e:
-        print(f"  FAILED: {e}")
+            os.replace(staging, dest)
+        logger.info("Saved %d zones -> %s", len(gdf), dest)
+    except (requests.RequestException, DownloadError, zipfile.BadZipFile, FileNotFoundError, OSError, ValueError) as e:
+        logger.error("FAILED boundaries: %s", e)
     except Exception as e:  # geopandas/pyogrio raise their own error types on read or reprojection
-        print(f"  FAILED: {type(e).__name__}: {e}")
+        logger.error("FAILED boundaries: %s: %s", type(e).__name__, e)
 
 
 def main() -> None:
@@ -115,29 +167,32 @@ def main() -> None:
                            help="also fetch the legacy fire statistics CSV")
     parser.add_argument("--boundaries", action="store_true",
                         help="also download data zone boundaries (needs geopandas)")
+    add_verbose_argument(parser)
     args = parser.parse_args()
+    configure_logging(args.verbose)
 
     RAW.mkdir(exist_ok=True)
 
-    print("\nSIMD 2020v2 ...")
+    logger.info("SIMD 2020v2 ...")
     required_ok = [
         download(SIMD_DECILES_URL, RAW / "simd2020.csv", "SIMD 2020v2 population-weighted deciles"),
         download(SIMD_INDICATORS_URL, RAW / "simd2020_indicators.xlsx", "SIMD 2020v2 indicators"),
     ]
 
     if args.legacy_fire_csv:
-        print("\nFire statistics by type of incident ...")
+        logger.info("Fire statistics by type of incident ...")
         required_ok.append(download(FIRE_STATS_URL, RAW / "fire_statistics_scotland.csv", "fire statistics"))
 
     if args.boundaries:
         download_boundaries()
 
-    print("\nFiles in raw/:")
+    logger.info("Files in raw/:")
     for f in sorted(RAW.iterdir()):
-        print(f"  {f.name:40s} {f.stat().st_size / 1024:>8.0f} KB")
+        if f.is_file():
+            logger.info("  %-40s %8.0f KB", f.name, f.stat().st_size / 1024)
 
     if not all(required_ok):
-        print("\nERROR: a required download failed (see FAILED above).")
+        logger.error("a required download failed (see FAILED above).")
         sys.exit(1)
 
 
