@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 const config = vi.hoisted(() => ({
   BACKEND_URL: 'https://forecast.test',
   EVENTS_API_URL: '',
-  EVENTS_DEMO_MODE: false,
+  EVENTS_DEMO_MODE: true,
+  MAP_BASEMAP_ENABLED: true,
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
@@ -24,6 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
 });
 
 it.each([
@@ -226,4 +228,156 @@ it('explains that the overview period chooses the year the explorer opens with',
   render(<App />);
   const select = await screen.findByRole('combobox', { name: 'Forecast period' });
   expect(select).toHaveAccessibleDescription(/forecast year the map explorer opens with/i);
+});
+
+const releasePeriods = [
+  { lead: 1, financial_years: ['2026/2027'] },
+  { lead: 2, financial_years: ['2027/2028'] },
+];
+
+function mockRelease() {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true, ward_projection_periods: releasePeriods }
+    : { features: wardFeatures })));
+}
+
+it('opens a cold ward link with its year, source, map layers and pin', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=premises,events,forecast&pin=1');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const ward = await screen.findByRole('heading', { name: 'First ward' });
+  expect(ward).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2');
+  expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight');
+
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
+  expect(clipboard).toHaveBeenCalledWith(window.location.href);
+  expect(screen.getByText('Link copied.')).toHaveAttribute('role', 'status');
+
+  clipboard.mockRejectedValueOnce(new Error('Permission denied'));
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
+  const link = screen.getByRole('textbox', { name: 'Ward link' });
+  expect(link).toHaveValue(window.location.href);
+  await user.click(link);
+  expect(link.selectionEnd - link.selectionStart).toBe(link.value.length);
+
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: /Sample events/ })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Annual forecast count' })).toBeChecked();
+});
+
+it('pushes the map, ward and sheet while replacing year, layer and pin changes', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Browse wards' }));
+  await user.click(within(screen.getByRole('list', { name: 'Matching wards' })).getByRole('button', { name: 'First ward' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '2');
+  await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }));
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    view: 'map', ward: '0', fy: '2', pin: '0',
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2');
+  expect(screen.queryByRole('heading', { name: 'Layers' })).not.toBeInTheDocument();
+
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'First ward' })).not.toBeInTheDocument());
+  expect(window.location.search).toBe('?view=map');
+  expect(screen.getByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
+
+  await user.click(screen.getByRole('button', { name: 'Close layers' }));
+  expect(screen.queryByRole('heading', { name: 'First ward' })).not.toBeInTheDocument();
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  window.history.forward();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'First ward' })).not.toBeInTheDocument());
+  expect(new URLSearchParams(window.location.search).get('ward')).toBe('0');
+});
+
+it('drops invalid values after valid model data arrives and leaves other query parameters intact', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=invalid&fy=99&source=bad&layers=unknown&pin=nope&campaign=share');
+  mockRelease();
+  render(<App />);
+
+  await waitFor(() => expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    campaign: 'share', view: 'map',
+  }));
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('1');
+  expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+});
+
+it('retains the requested model ward, pin and year through a status and ward failure', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=forecast&pin=1');
+  let statusAvailable = false;
+  let modelWardsAvailable = false;
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      if (!statusAvailable) throw new Error('offline');
+      return ok({ model_loaded: true, ward_projection_periods: releasePeriods });
+    }
+    if (url.endsWith('source=mock')) return ok({ features: [] });
+    return modelWardsAvailable ? ok({ features: wardFeatures }) : ok({ features: null });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+
+  const notice = await screen.findByText(/couldn’t reach the forecast service/i);
+  expect(new URLSearchParams(window.location.search).get('source')).toBe('model');
+  statusAvailable = true;
+  await user.click(within(notice).getByRole('button', { name: 'Retry' }));
+  const retry = await screen.findByRole('button', { name: 'Retry wards' });
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    view: 'map', ward: '0', fy: '2', source: 'model', layers: 'forecast', pin: '1',
+  });
+
+  modelWardsAvailable = true;
+  await user.click(retry);
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2');
+});
+
+it('retains an explicit baseline on cold load', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=0&source=model');
+  mockRelease();
+  render(<App />);
+
+  await screen.findByRole('heading', { name: 'First ward' });
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('0');
+  expect(new URLSearchParams(window.location.search).get('fy')).toBe('0');
+});
+
+it('includes the effective source and year when copying an implicit model view', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0');
+  mockRelease();
+  const user = userEvent.setup();
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  render(<App />);
+
+  await user.click(await screen.findByRole('button', { name: 'Copy link' }));
+  const link = new URL(clipboard.mock.calls[0][0]);
+  expect(Object.fromEntries(link.searchParams)).toEqual({ view: 'map', ward: '0', fy: '1', source: 'model' });
+  expect(window.location.search).toBe('?view=map&ward=0');
 });

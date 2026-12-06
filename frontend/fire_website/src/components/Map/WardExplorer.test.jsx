@@ -21,13 +21,23 @@ const result = {
 
 function Harness() {
   const [lead, setLead] = useState(1);
+  const [panel, setPanel] = useState('');
+  const [layers, setLayers] = useState([]);
+  function selectLead(nextLead) {
+    setLead(nextLead);
+    if (!nextLead) setLayers([]);
+  }
   return (
     <WardExplorer
       result={result}
       dataSource="model"
       lead={lead}
       periods={periods}
-      onSelectLead={setLead}
+      onSelectLead={selectLead}
+      activePanel={panel}
+      onChangePanel={setPanel}
+      layers={layers}
+      onChangeLayer={(layer, enabled) => setLayers(enabled ? [layer] : [])}
       overlayMonths={lead ? lead * 12 : 1}
       nightMode={false}
       selectedWardId=""

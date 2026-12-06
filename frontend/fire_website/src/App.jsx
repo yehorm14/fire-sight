@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
-import { BACKEND_URL } from './config';
+import { BACKEND_URL, EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from './config';
 import ForecastStatusNotice from './ForecastStatusNotice';
 import { useApiResource } from './useApiResource';
+import { locationUrl, useAppLocation } from './useAppLocation';
 
 const SAMPLE_PERIODS = [
   { lead: 6, months: 6, label: 'Sample months 1–6' },
   { lead: 12, months: 12, label: 'Sample months 7–12' },
   { lead: 18, months: 18, label: 'Sample months 13–18' },
 ];
+
+const MAP_LAYERS = ['premises', ...(EVENTS_DEMO_MODE || EVENTS_API_URL ? ['events'] : []),
+  'patterns', ...(MAP_BASEMAP_ENABLED ? ['boundaries'] : []), 'forecast'];
 
 const FINANCIAL_YEAR = /^(\d{4})\/(\d{4})$/;
 
@@ -27,20 +31,19 @@ function isWardFeature(feature) {
 }
 
 function App() {
-  const [view, setView] = useState('overview');
-  const [periodSelection, setPeriodSelection] = useState(null);
-  const [chosenSource, setDataSource] = useState(null);
-  const [selectedWardId, setSelectedWardId] = useState('');
-  const [pinnedWardId, setPinnedWardId] = useState('');
+  const { entry, update } = useAppLocation(MAP_LAYERS);
+  const { view, ward, pin, source, panel, layers } = entry;
   const overviewHeading = useRef(null);
   const explorerHeading = useRef(null);
-  const navigated = useRef(false);
+  const previousView = useRef(view);
   const statusLoad = useApiResource('/api/status', 'Could not check forecast availability.');
   const modelStatus = statusLoad.status === 'ready' && typeof statusLoad.data?.model_loaded !== 'boolean'
     ? { ...statusLoad, status: 'error', data: null }
     : statusLoad;
   const modelLoaded = modelStatus.data?.model_loaded === true;
-  const dataSource = chosenSource ?? (modelLoaded ? 'model' : modelStatus.status === 'loading' ? null : 'mock');
+  const dataSource = source === 'mock' ? 'mock'
+    : modelLoaded ? 'model'
+      : modelStatus.status === 'loading' ? null : 'mock';
   const wardLoad = useApiResource(
     dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
     'Could not load Glasgow wards.',
@@ -62,17 +65,11 @@ function App() {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   });
 
-  useEffect(() => {
-    if (navigated.current) {
-      const heading = view === 'overview' ? overviewHeading : explorerHeading;
-      if (view === 'overview' || navigated.current === 'city') heading.current?.focus();
-    }
-  }, [view]);
-
   const publishedPeriods = modelStatus.data?.ward_projection_periods;
   const modelPeriods = Array.isArray(publishedPeriods)
     ? publishedPeriods.filter((period) => Number.isInteger(period?.lead)
       && Array.isArray(period.financial_years)
+      && period.lead > 0
       && period.financial_years.every((year) => typeof year === 'string'))
     : [];
   const periods = dataSource === 'model'
@@ -91,7 +88,8 @@ function App() {
         };
       })
     : dataSource === 'mock' ? SAMPLE_PERIODS : [];
-  const chosenLead = periodSelection?.source === dataSource ? periodSelection.lead : null;
+  const requestedSource = source ?? dataSource;
+  const chosenLead = requestedSource === dataSource ? entry.lead : null;
   const defaultLead = dataSource === 'model' ? periods[0]?.lead ?? 0 : 0;
   const lead = chosenLead === 0 || periods.some((period) => period.lead === chosenLead)
     ? chosenLead
@@ -101,22 +99,64 @@ function App() {
   const overlayMonths = selectedPeriod?.months ?? 1;
   const overlayUntil = selectedPeriod?.until;
 
-  const selectLead = (nextLead) => {
-    setPeriodSelection({ source: dataSource, lead: nextLead });
-  };
+  const hasRequestedSource = Boolean(requestedSource) && requestedSource === dataSource;
+  const wardsReady = wardResult.status === 'ready';
+  const availableWard = (id) => wardsReady
+    ? features.find((feature) => feature.properties.ward_id === id)?.properties
+    : null;
+  const currentWard = availableWard(ward);
+  const selectedWardId = currentWard?.ward_id ?? '';
+  const pinnedWardId = availableWard(pin)?.ward_id ?? '';
+  const year = selectedPeriod?.years?.length === 1 ? FINANCIAL_YEAR.exec(selectedPeriod.years[0]) : null;
+  const periodTitle = year ? `FY ${year[1]}/${year[2].slice(2)}` : selectedPeriod?.label;
 
-  const selectSource = (source) => {
-    if (source !== dataSource) {
-      setPeriodSelection(null);
-      setDataSource(source);
+  useEffect(() => {
+    const patch = {};
+    if (hasRequestedSource && wardsReady && ward && !selectedWardId) {
+      patch.ward = '';
+      if (panel === 'ward') patch.panel = '';
+    }
+    if (hasRequestedSource && wardsReady && pin && !pinnedWardId) patch.pin = '';
+    if (entry.lead > 0 && hasRequestedSource && entry.lead !== lead
+        && (dataSource === 'mock' || Array.isArray(publishedPeriods) && modelPeriods.length === publishedPeriods.length)) {
+      patch.lead = null;
+    }
+    update(patch, false, entry);
+  }, [entry, update, wardsReady, ward, panel, pin, selectedWardId, pinnedWardId, lead, modelPeriods.length,
+    publishedPeriods, hasRequestedSource, dataSource]);
+
+  useEffect(() => {
+    const title = view === 'overview' ? ['Glasgow fire forecasts']
+      : [currentWard?.ward_name ?? 'Glasgow ward map', periodTitle];
+    document.title = [...title.filter(Boolean), 'Fire Sight'].join(' · ');
+  }, [view, currentWard?.ward_name, periodTitle]);
+
+  useEffect(() => {
+    const changedView = previousView.current !== view;
+    if (view === 'explorer' && panel === '' && (changedView || entry.restoreFocus)) {
+      explorerHeading.current?.focus();
+    } else if (view === 'overview' && changedView) overviewHeading.current?.focus();
+    previousView.current = view;
+  }, [view, panel, entry.restoreFocus]);
+
+  const selectLead = (nextLead) => update({
+    lead: nextLead,
+    layers: nextLead ? layers : layers.filter((layer) => layer !== 'forecast'),
+  });
+
+  const selectSource = (nextSource) => {
+    if (nextSource !== requestedSource) {
+      update({ source: nextSource, lead: null, layers: layers.filter((layer) => layer !== 'forecast') });
     }
   };
 
-  const openExplorer = (wardId = '') => {
-    navigated.current = wardId ? 'ward' : 'city';
-    setSelectedWardId(wardId);
-    setView('explorer');
-  };
+  const openExplorer = (wardId = '') => update({
+    view: 'explorer', ward: wardId, panel: wardId ? 'ward' : '',
+  }, true);
+
+  function changeLayer(layer, enabled) {
+    update({ layers: enabled ? [...layers, layer] : layers.filter((item) => item !== layer) });
+  }
 
   if (BACKEND_URL === null) {
     return (
@@ -178,7 +218,7 @@ function App() {
         </div>
 
         <div className="app-header-controls">
-          <button type="button" className="app-explorer-back" onClick={() => setView('overview')}>
+          <button type="button" className="app-explorer-back" onClick={() => update({ view: 'overview', ward: '', panel: '' }, true)}>
             ← Overview
           </button>
           <label className="header-toggle" title="Switch map to dark style">
@@ -236,7 +276,6 @@ function App() {
 
       <main className="app-main explorer-main">
         <WardExplorer
-          key={dataSource}
           result={wardResult}
           dataSource={dataSource}
           lead={lead}
@@ -246,9 +285,17 @@ function App() {
           overlayUntil={overlayUntil}
           nightMode={nightMode}
           selectedWardId={selectedWardId}
-          onSelectWard={setSelectedWardId}
+          onSelectWard={openExplorer}
+          activePanel={panel}
+          getWardLink={() => locationUrl({
+            ...entry, source: requestedSource, lead: entry.lead ?? (hasRequestedSource ? lead : null),
+          }).href}
+          onChangePanel={(nextPanel) => update({ panel: nextPanel }, Boolean(nextPanel))}
+          restoreFocus={entry.restoreFocus}
+          layers={layers}
+          onChangeLayer={changeLayer}
           pinnedWardId={pinnedWardId}
-          onPin={(id) => setPinnedWardId((current) => current === id ? '' : id)}
+          onPin={(id) => update({ pin: pin === id ? '' : id })}
         />
       </main>
     </div>
