@@ -7,6 +7,7 @@ import { projectionSummary } from '../../wardProjection';
 import '../Dashboard/TopRiskAreas.css';
 import RiskMap from './RiskMap';
 import WardForecastDetails from './WardForecastDetails';
+import WardLink from './WardLink';
 import { wardFill, wardMeasure } from './wardAppearance';
 import './WardExplorer.css';
 
@@ -107,20 +108,21 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
 export default function WardExplorer({
   result, dataSource, lead, periods, onSelectLead, overlayMonths, overlayUntil, nightMode,
   selectedWardId, onSelectWard, pinnedWardId, onPin,
+  activePanel, onChangePanel, restoreFocus, layers = [], onChangeLayer, getWardLink,
 }) {
-  const [activePanel, setActivePanel] = useState(null);
   const [localPin, setLocalPin] = useState('');
-  const [forecastMap, setForecastMap] = useState(false);
-  const [showBasemap, setShowBasemap] = useState(true);
-  const [showPatterns, setShowPatterns] = useState(false);
-  const [showPremises, setShowPremises] = useState(false);
-  const [showEvents, setShowEvents] = useState(false);
+  const forecastMap = layers.includes('forecast');
+  const showBasemap = !layers.includes('boundaries');
+  const showPatterns = layers.includes('patterns');
+  const showPremises = layers.includes('premises');
+  const showEvents = layers.includes('events');
   const [premisesStatus, setPremisesStatus] = useState('');
   const [eventsStatus, setEventsStatus] = useState('');
   const [frameRevision, setFrameRevision] = useState(0);
   const [yearUpdate, setYearUpdate] = useState('');
   const search = useRef(null);
   const close = useRef(null);
+  const panelHeading = useRef(null);
   const wardOpener = useRef(null);
   const layersOpener = useRef(null);
   const rankingOpener = useRef(null);
@@ -134,11 +136,7 @@ export default function WardExplorer({
   const selected = wards.find((ward) => ward.ward_id === selectedWardId);
   const pinned = wards.find((ward) => ward.ward_id === (pinnedWardId ?? localPin));
   const selectedPeriod = periods.find((period) => period.lead === lead);
-  if (forecastMap && !selectedPeriod) {
-    // Choosing "Choose a period" must not leave the forecast colouring armed for the next year picked.
-    setForecastMap(false);
-  }
-  const panel = activePanel ?? (selected ? 'ward' : '');
+  const panel = activePanel === 'ward' && !selected ? '' : activePanel;
   const eventAvailability = EVENTS_DEMO_MODE ? 'Illustrative sample events'
     : EVENTS_API_URL ? 'Configured event feed' : 'Unavailable in this deployment';
   const eventsAvailable = EVENTS_DEMO_MODE || Boolean(EVENTS_API_URL);
@@ -156,12 +154,13 @@ export default function WardExplorer({
     if (!close.current) return;
     const sheet = close.current.closest('.explorer-panel');
     sheet.scrollTop = 0;
-    close.current.focus({ preventScroll: true });
+    const target = panel === 'ward' && restoreFocus ? panelHeading.current : close.current;
+    target?.focus({ preventScroll: true });
     const closeBounds = close.current.getBoundingClientRect();
     if (closeBounds.bottom > window.innerHeight || closeBounds.top < 0) {
       sheet.scrollIntoView({ block: 'nearest' });
     }
-  }, [panel, selectedWardId]);
+  }, [panel, selectedWardId, restoreFocus]);
 
   useLayoutEffect(() => {
     if (!retrying.current || result.status === 'loading') return;
@@ -175,7 +174,6 @@ export default function WardExplorer({
     setYearUpdate('');
     wardOpener.current = opener;
     onSelectWard(id);
-    setActivePanel(null);
     if (panel === 'ward' && id === selectedWardId) {
       close.current?.focus();
     }
@@ -184,11 +182,11 @@ export default function WardExplorer({
   function dismissPanel() {
     pendingRestore.current = (panel === 'layers' ? layersOpener.current
       : panel === 'ranking' ? rankingOpener.current : wardOpener.current) ?? search.current;
-    setActivePanel('');
+    onChangePanel('');
   }
 
   function useBoundaries() {
-    setShowBasemap(false);
+    onChangeLayer('boundaries', true);
     layersOpener.current?.focus({ preventScroll: true });
   }
 
@@ -200,7 +198,6 @@ export default function WardExplorer({
   function showCity() {
     setYearUpdate('');
     onSelectWard('');
-    setActivePanel(null);
     setFrameRevision((revision) => revision + 1);
   }
 
@@ -256,8 +253,8 @@ export default function WardExplorer({
         </label>
         <div className="explorer-actions">
           <button type="button" onClick={showCity}>Show all Glasgow</button>
-          <button ref={layersOpener} type="button" aria-expanded={panel === 'layers'} onClick={() => panel === 'layers' ? dismissPanel() : setActivePanel('layers')}>Layers</button>
-          <button ref={rankingOpener} type="button" aria-expanded={panel === 'ranking'} onClick={() => panel === 'ranking' ? dismissPanel() : setActivePanel('ranking')}>Ranking</button>
+          <button ref={layersOpener} type="button" aria-expanded={panel === 'layers'} onClick={() => panel === 'layers' ? dismissPanel() : onChangePanel('layers')}>Layers</button>
+          <button ref={rankingOpener} type="button" aria-expanded={panel === 'ranking'} onClick={() => panel === 'ranking' ? dismissPanel() : onChangePanel('ranking')}>Ranking</button>
           {selected && (
             <button type="button" aria-expanded={panel === 'ward'} onClick={(event) => panel === 'ward' ? dismissPanel() : chooseWard(selectedWardId, event.currentTarget)}>Ward details</button>
           )}
@@ -299,21 +296,24 @@ export default function WardExplorer({
         {panel && panelTitle && (
           <aside className="explorer-panel" aria-labelledby="explorer-panel-title">
             <div className="explorer-panel-header">
-              <h2 id="explorer-panel-title">{panelTitle}</h2>
+              <h2 id="explorer-panel-title" ref={panelHeading} tabIndex={-1}>{panelTitle}</h2>
               <button ref={close} type="button" aria-describedby="explorer-panel-title" aria-label={'Close ' + (panel === 'ward' ? 'ward details' : panel)} onClick={dismissPanel}>Close</button>
             </div>
             {panel === 'ward' && (
-              <WardForecastDetails
-                key={selected.ward_id}
-                ward={selected}
-                dataSource={dataSource}
-                lead={lead}
-                periods={periods}
-                selectedPeriod={selectedPeriod}
-                pinned={pinned}
-                nightMode={nightMode}
-                onPin={togglePin}
-              />
+              <>
+                <WardLink key={'link-' + selected.ward_id} getLink={getWardLink} />
+                <WardForecastDetails
+                  key={selected.ward_id}
+                  ward={selected}
+                  dataSource={dataSource}
+                  lead={lead}
+                  periods={periods}
+                  selectedPeriod={selectedPeriod}
+                  pinned={pinned}
+                  nightMode={nightMode}
+                  onPin={togglePin}
+                />
+              </>
             )}
             {panel === 'ranking' && (
               <>
@@ -371,28 +371,28 @@ export default function WardExplorer({
               <div className="explorer-layers">
                 <fieldset>
                   <legend>Colour wards by</legend>
-                  <label><input type="radio" name="ward-map-measure" checked={!forecastMap || !selectedPeriod || dataSource !== 'model'} onChange={() => setForecastMap(false)} /> Baseline score</label>
-                  <label><input type="radio" name="ward-map-measure" checked={forecastMap && !!selectedPeriod && dataSource === 'model'} disabled={dataSource !== 'model' || !selectedPeriod} onChange={() => setForecastMap(true)} /> Annual forecast count</label>
+                  <label><input type="radio" name="ward-map-measure" checked={!forecastMap || !selectedPeriod || dataSource !== 'model'} onChange={() => onChangeLayer('forecast', false)} /> Baseline score</label>
+                  <label><input type="radio" name="ward-map-measure" checked={forecastMap && !!selectedPeriod && dataSource === 'model'} disabled={dataSource !== 'model' || !selectedPeriod} onChange={() => onChangeLayer('forecast', true)} /> Annual forecast count</label>
                   {dataSource !== 'model' || !selectedPeriod ? <p className="explorer-note">Choose a model forecast year to colour wards by estimated incidents.</p> : null}
                 </fieldset>
                 <fieldset>
                   <legend>Map overlays</legend>
                   {MAP_BASEMAP_ENABLED && (
                     <label>
-                      <input type="checkbox" checked={showBasemap} onChange={(event) => setShowBasemap(event.target.checked)} />
+                      <input type="checkbox" checked={showBasemap} onChange={(event) => onChangeLayer('boundaries', !event.target.checked)} />
                       <span>Street map</span>
                     </label>
                   )}
                   <label>
-                    <input type="checkbox" checked={showPatterns} onChange={(event) => setShowPatterns(event.target.checked)} />
+                    <input type="checkbox" checked={showPatterns} onChange={(event) => onChangeLayer('patterns', event.target.checked)} />
                     <span>Ward patterns</span>
                   </label>
                   <label>
-                    <input type="checkbox" checked={showPremises} onChange={(event) => setShowPremises(event.target.checked)} />
+                    <input type="checkbox" checked={showPremises} onChange={(event) => onChangeLayer('premises', event.target.checked)} />
                     <span>Sample premises<small>Illustrative locations{showPremises && premisesStatus && ' · ' + premisesStatus}</small></span>
                   </label>
                   <label>
-                    <input type="checkbox" checked={showEvents} disabled={!eventsAvailable} onChange={(event) => setShowEvents(event.target.checked)} />
+                    <input type="checkbox" checked={showEvents} disabled={!eventsAvailable} onChange={(event) => onChangeLayer('events', event.target.checked)} />
                     <span>{EVENTS_API_URL && !EVENTS_DEMO_MODE ? 'Events' : 'Sample events'}<small>{eventAvailability}{showEvents && eventsStatus && ' · ' + eventsStatus}</small></span>
                   </label>
                 </fieldset>

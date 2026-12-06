@@ -17,7 +17,7 @@ def smoke_fetch(client, monkeypatch):
     def fetch(url, headers=None, method="GET"):
         if (method, url) in overrides:
             return overrides[method, url]
-        if url == f"{FRONTEND}/":
+        if url == f"{FRONTEND}/" or url.startswith(f"{FRONTEND}/?view=map&ward="):
             return 200, {}, b'<div id="root"></div>'
 
         parsed = urlsplit(url)
@@ -65,3 +65,13 @@ def test_release_smoke_rejects_failed_cors_preflight(smoke_fetch, capsys):
 
     assert smoke_check.main(["--api", API, "--frontend", FRONTEND]) == 1
     assert "FAIL  API CORS allows the frontend origin - HTTP 400" in capsys.readouterr().out
+
+
+def test_release_smoke_checks_cold_ward_link(smoke_fetch, client, capsys):
+    ward_map = client.get("/api/strategic/wards.geojson?source=model").json()
+    ward = min(feature["properties"]["ward_id"] for feature in ward_map["features"])
+    lead = client.get("/api/status").json()["ward_projection_periods"][0]["lead"]
+    smoke_fetch["GET", f"{FRONTEND}/?view=map&ward={ward}&fy={lead}&source=model"] = (404, {}, b"")
+
+    assert smoke_check.main(["--api", API, "--frontend", FRONTEND]) == 1
+    assert "FAIL  Frontend serves the app shell at a cold ward link - HTTP 404" in capsys.readouterr().out

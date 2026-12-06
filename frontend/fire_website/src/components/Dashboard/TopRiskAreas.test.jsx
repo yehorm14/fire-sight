@@ -53,7 +53,10 @@ vi.mock('../Map/RiskMap', () => ({
   ),
 }))
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
 
 describe('TopRiskAreas', () => {
   it('ranks the same wards the map uses, caps the ranking at five, and offers all wards in the picker', () => {
