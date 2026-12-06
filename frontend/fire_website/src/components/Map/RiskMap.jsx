@@ -11,7 +11,7 @@ import './Map.css';
 
 const RiskMap = ({
   lead,
-  overlayTimeFrame,
+  overlayMonths,
   forecastPeriod,
   dataSource = 'mock',
   nightMode = false,
@@ -63,7 +63,7 @@ const RiskMap = ({
         )}
         <div className="map-feed-notices">
           {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
-          {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} showDemoNotice={false} />}
+          {showEvents && <EventLayer months={overlayMonths} onStatus={onEventsStatus} showDemoNotice={false} />}
         </div>
         <ZoomControl position="bottomleft" />
       </MapContainer>

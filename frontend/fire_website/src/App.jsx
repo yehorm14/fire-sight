@@ -7,9 +7,9 @@ import ForecastStatusNotice from './ForecastStatusNotice';
 import { useApiResource } from './useApiResource';
 
 const SAMPLE_PERIODS = [
-  { lead: 6, label: 'Sample months 1–6', overlay: 'In 6 months' },
-  { lead: 12, label: 'Sample months 7–12', overlay: 'In 1 year' },
-  { lead: 18, label: 'Sample months 13–18', overlay: 'In 1.5 years' },
+  { lead: 6, months: 6, label: 'Sample months 1–6' },
+  { lead: 12, months: 12, label: 'Sample months 7–12' },
+  { lead: 18, months: 18, label: 'Sample months 13–18' },
 ];
 
 function isWardFeature(feature) {
@@ -76,6 +76,8 @@ function App() {
   const periods = dataSource === 'model'
     ? modelPeriods.map(({ lead, financial_years: years }) => ({
         lead,
+        // Model leads count financial years after the data, so lead N covers N * 12 months.
+        months: lead * 12,
         years,
         label: years.length === 1
           ? `FY ${years[0]} · Year ${lead} after data`
@@ -88,7 +90,8 @@ function App() {
     ? chosenLead
     : defaultLead;
   const selectedPeriod = periods.find((period) => period.lead === lead);
-  const overlayTimeFrame = selectedPeriod?.overlay ?? 'Current';
+  // Without a chosen period the events overlay keeps its short "current" window of one month.
+  const overlayMonths = selectedPeriod?.months ?? 1;
 
   const selectLead = (nextLead) => {
     setPeriodSelection({ source: dataSource, lead: nextLead });
@@ -231,7 +234,7 @@ function App() {
           lead={lead}
           periods={periods}
           onSelectLead={selectLead}
-          overlayTimeFrame={overlayTimeFrame}
+          overlayMonths={overlayMonths}
           nightMode={nightMode}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}

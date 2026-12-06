@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { DomEvent } from 'leaflet';
 import { TileLayer } from 'react-leaflet';
 import { MAP_BASEMAP_ENABLED, MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_URL } from '../../config';
+import { parseAttribution } from './attribution';
 import VectorBasemap from './VectorBasemap';
 import './Basemap.css';
 
@@ -79,7 +80,11 @@ export function MapCredits({ showBoundaryCredits, showSampleEvents, nightMode = 
         <span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></span>
       )}
       {streetMap && MAP_TILE_URL && !nightMode && MAP_TILE_ATTRIBUTION && (
-        <span dangerouslySetInnerHTML={{ __html: MAP_TILE_ATTRIBUTION }} />
+        <span>
+          {parseAttribution(MAP_TILE_ATTRIBUTION).map(({ text, href }, index) => (
+            href ? <a key={index} href={href} rel="noopener noreferrer">{text}</a> : <Fragment key={index}>{text}</Fragment>
+          ))}
+        </span>
       )}
       {showSampleEvents && <span>Event markers show illustrative sample data.</span>}
       {showBoundaryCredits && (

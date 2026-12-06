@@ -82,6 +82,20 @@ describe('basemap and credits', () => {
     expect(screen.queryByRole('link', { name: '© OpenStreetMap contributors' })).not.toBeInTheDocument();
   });
 
+  it('renders configured attribution as text and safe links, never as HTML', () => {
+    config.MAP_TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" onclick="alert(1)">OpenStreetMap</a> contributors <img src=x onerror="alert(1)"><script>alert(1)</script> <a href="javascript:alert(1)">bad</a>';
+    const { container } = render(<MapCredits />);
+    const credits = container.querySelector('.map-credits');
+
+    const link = screen.getByRole('link', { name: 'OpenStreetMap' });
+    expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+    expect(link).not.toHaveAttribute('onclick');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(credits).toHaveTextContent('© OpenStreetMap contributors');
+    expect(credits.querySelector('img, script')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'bad' })).not.toBeInTheDocument();
+  });
+
   it('uses only boundary credits when tiles are disabled', () => {
     config.MAP_BASEMAP_ENABLED = false;
     config.MAP_TILE_URL = null;
