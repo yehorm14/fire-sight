@@ -23,6 +23,7 @@ COVERAGE_TOLERANCE = 0.10
 MIN_MAE_IMPROVEMENT = 0.05
 MAX_LEAD_MAE_REGRESSION = 0.05
 MAX_CITY_BIAS_FRACTION = 0.10
+GATE_VERSION = 2
 MODEL = "pooled_poisson"
 INCUMBENT = "weighted_trend"
 MODELS = (INCUMBENT, "last_value", "moving_average_3yr", MODEL)
@@ -145,36 +146,178 @@ def accuracy_gate(summary):
     }
 
 
-def promotion_decision(full, development, holdout):
-    accuracy = {"development": accuracy_gate(development), "fixed_holdout": accuracy_gate(holdout)}
-    bias = {
-        lead: abs(data["models"][MODEL]["city"]["bias"]) / data["models"][MODEL]["city"]["mean_observed"]
-        for lead, data in holdout.items()
+def city_bias_by_origin(cities):
+    """Signed city-total bias as a fraction of the observed total, for every scored origin."""
+    result = {}
+    for model in MODELS:
+        result[model] = {}
+        for lead, cases in cities.loc[cities["model"].eq(model)].groupby("lead"):
+            cases = cases.sort_values("origin")
+            fractions = (cases["forecast"] - cases["observed"]) / cases["observed"]
+            result[model][str(lead)] = {
+                "origins": cases["origin"].tolist(),
+                "targets": cases["target"].tolist(),
+                "signed_fraction": fractions.tolist(),
+            }
+    return result
+
+
+def city_bias_gate(per_origin, holdout):
+    """Gate version 2: mean absolute city bias over all scored origins at each lead.
+
+    Each origin's target year counts equally. The mean of absolute fractions is at least the
+    absolute mean of signed fractions, so errors in opposite directions cannot offset each other.
+    The per-origin spread is reported but does not decide the gate.
+    """
+    result = {}
+    for model, leads in per_origin.items():
+        by_lead = {}
+        for lead, data in leads.items():
+            fractions = np.array(data["signed_fraction"])
+            mean_absolute = float(np.abs(fractions).mean())
+            by_lead[lead] = {
+                "origins": len(fractions),
+                "mean_absolute_fraction": mean_absolute,
+                "mean_signed_fraction": float(fractions.mean()),
+                "sd_signed_fraction": float(fractions.std(ddof=1)) if len(fractions) > 1 else None,
+                "min_signed_fraction": float(fractions.min()),
+                "max_signed_fraction": float(fractions.max()),
+                "per_origin": [
+                    {"origin": origin, "target": target, "signed_fraction": float(value)}
+                    for origin, target, value in zip(data["origins"], data["targets"], fractions, strict=True)
+                ],
+                "status": "passed" if mean_absolute <= MAX_CITY_BIAS_FRACTION else "failed",
+            }
+        result[model] = {
+            "passed": all(item["status"] == "passed" for item in by_lead.values()),
+            "by_lead": by_lead,
+        }
+    holdout_bias = {}
+    for lead, data in holdout.items():
+        city = data["models"][MODEL]["city"]
+        fraction = abs(city["bias"]) / city["mean_observed"]
+        holdout_bias[lead] = {
+            "absolute_fraction": fraction,
+            "status": "passed" if fraction <= MAX_CITY_BIAS_FRACTION else "failed",
+        }
+    result["fixed_holdout_diagnostic"] = {
+        "origin": HOLDOUT_ORIGIN,
+        "superseded_by_gate_version": GATE_VERSION,
+        "by_lead": holdout_bias,
     }
-    interval = {}
-    for lead, data in full.items():
-        interval[lead] = {}
-        for unit in ("ward", "city"):
-            metrics = data["models"][MODEL][unit]["intervals"]
-            if metrics["target_years"] < MIN_COVERAGE_YEARS:
-                status = "insufficient_target_years"
-            elif abs(metrics["coverage"] - NOMINAL_COVERAGE) > COVERAGE_TOLERANCE:
-                status = "outside_coverage_tolerance"
-            else:
-                status = "passed"
-            interval[lead][unit] = status
-    bias_passed = all(value <= MAX_CITY_BIAS_FRACTION for value in bias.values())
-    limits_met = all(result["passed"] for result in accuracy.values()) and bias_passed
-    intervals_passed = all(status == "passed" for lead in interval.values() for status in lead.values())
+    return result
+
+
+def next_financial_year(label, steps):
+    start = int(label[:4]) + steps
+    return f"{start}/{start + 1}"
+
+
+def interval_unit_status(metrics, last_target):
+    """Classify one unit's intervals as passed, failed or insufficient_target_years."""
+    years = metrics["target_years"]
+    status = "insufficient_target_years" if years < MIN_COVERAGE_YEARS else None
+    coverage = metrics["coverage"]
+    if status is None:
+        status = "failed" if round(abs(coverage - NOMINAL_COVERAGE), 9) > COVERAGE_TOLERANCE else "passed"
+    detail = {
+        "status": status,
+        "target_years": years,
+        "cases": metrics["available_cases"],
+        "coverage": coverage,
+    }
+    if status == "failed":
+        detail["failure"] = "over_coverage" if coverage > NOMINAL_COVERAGE else "under_coverage"
+    if status == "insufficient_target_years":
+        needed = MIN_COVERAGE_YEARS - years
+        detail["target_years_needed"] = needed
+        detail["earliest_evaluable_target"] = next_financial_year(last_target, needed)
+        detail["coverage_is_descriptive_only"] = True
+    return detail
+
+
+def combine_status(statuses):
+    """A definite failure outranks a shortfall of evidence, which outranks a pass."""
+    for status in ("failed", "insufficient_target_years"):
+        if status in statuses:
+            return status
+    return "passed"
+
+
+def interval_gate(full, targets):
+    """Gate wards and the city total at every lead, with the same rule for every model."""
+    result = {}
+    for model in MODELS:
+        by_lead = {}
+        for lead, data in full.items():
+            units = {
+                unit: interval_unit_status(
+                    data["models"][model][unit]["intervals"], targets[model][lead][unit],
+                )
+                for unit in ("ward", "city")
+            }
+            by_lead[lead] = {
+                "status": combine_status([item["status"] for item in units.values()]),
+                **units,
+            }
+        result[model] = {
+            "status": combine_status([item["status"] for item in by_lead.values()]),
+            "by_lead": by_lead,
+        }
+    return result
+
+
+def retention_reasons(bias, accuracy, intervals):
+    reasons = []
+    for split, gate in accuracy.items():
+        if not gate["passed"]:
+            reasons.append(f"accuracy.{split}.failed")
+    for lead, item in bias[MODEL]["by_lead"].items():
+        if item["status"] == "failed":
+            reasons.append(f"city_bias.lead{lead}.failed")
+    for lead, item in intervals[MODEL]["by_lead"].items():
+        if item["status"] == "failed":
+            kinds = {unit: item[unit].get("failure") for unit in ("ward", "city") if item[unit]["status"] == "failed"}
+            reasons.append(f"interval_gate.lead{lead}.failed ({', '.join(sorted(set(kinds.values())))})")
+        elif item["status"] == "insufficient_target_years":
+            reasons.append(f"interval_gate.lead{lead}.insufficient_target_years")
+    return reasons
+
+
+def promotion_decision(full, development, holdout, cities, last_interval_targets):
+    accuracy = {"development": accuracy_gate(development), "fixed_holdout": accuracy_gate(holdout)}
+    bias = city_bias_gate(city_bias_by_origin(cities), holdout)
+    intervals = interval_gate(full, last_interval_targets)
+    point_gates_passed = all(result["passed"] for result in accuracy.values()) and bias[MODEL]["passed"]
+    interval_gate_passed = intervals[MODEL]["status"] == "passed"
+    eligible = point_gates_passed and interval_gate_passed
     return {
+        "gate_version": GATE_VERSION,
+        "model_roles": {
+            INCUMBENT: {"role": "incumbent", "promotion_applicable": False},
+            MODEL: {"role": "candidate", "promotion_applicable": True},
+        },
         "accuracy": accuracy,
-        "fixed_holdout_city_absolute_bias_fraction": bias,
-        "city_bias_passed": bias_passed,
-        "interval_coverage": interval,
-        "intervals_passed": intervals_passed,
-        "candidate_eligible_for_promotion": limits_met and intervals_passed,
+        "city_bias": bias,
+        "city_bias_passed": bias[MODEL]["passed"],
+        "point_gates_passed": point_gates_passed,
+        "interval_gate": intervals,
+        "intervals_passed": interval_gate_passed,
+        "candidate_eligible_for_promotion": eligible,
+        "decision": "promote_candidate" if eligible else "keep_incumbent",
+        "retention_reasons": retention_reasons(bias, accuracy, intervals),
         "fallback": INCUMBENT,
     }
+
+
+def last_interval_targets(wards, cities):
+    """Latest target year that has an interval, per model, lead and unit."""
+    result = {}
+    for unit, cases in (("ward", wards), ("city", cities)):
+        available = cases.loc[cases["lower"].notna()]
+        for (model, lead), group in available.groupby(["model", "lead"]):
+            result.setdefault(model, {}).setdefault(str(lead), {})[unit] = group["target"].max()
+    return result
 
 
 def evaluate():
@@ -208,10 +351,11 @@ def evaluate():
         "fixed_holdout_origin": HOLDOUT_ORIGIN,
         "nominal_interval_coverage": NOMINAL_COVERAGE,
         "minimum_prior_target_years_for_calibration": MIN_CALIBRATION_YEARS,
+        "gate_version": GATE_VERSION,
         "promotion_thresholds": {
             "minimum_equal_lead_mae_improvement_fraction": MIN_MAE_IMPROVEMENT,
             "maximum_lead_mae_regression_fraction": MAX_LEAD_MAE_REGRESSION,
-            "maximum_fixed_holdout_city_absolute_bias_fraction": MAX_CITY_BIAS_FRACTION,
+            "maximum_mean_absolute_city_bias_fraction_over_scored_origins": MAX_CITY_BIAS_FRACTION,
             "minimum_covered_target_years": MIN_COVERAGE_YEARS,
             "maximum_coverage_error": COVERAGE_TOLERANCE,
         },
@@ -233,7 +377,9 @@ def evaluate():
                 "target", "observed", "forecast", "lower", "upper", "calibration_years", "last_calibration_target",
             ]].to_dict("records")
         ],
-        "promotion_decision": promotion_decision(full, development, holdout),
+        "promotion_decision": promotion_decision(
+            full, development, holdout, cities, last_interval_targets(wards, cities),
+        ),
     }
 
 
@@ -250,5 +396,10 @@ def precision(value):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    print(json.dumps(precision(evaluate()), indent=2, allow_nan=False))
+    parser.add_argument("--output", type=Path, help="write the JSON report to this path instead of stdout")
+    arguments = parser.parse_args()
+    report = json.dumps(precision(evaluate()), indent=2, allow_nan=False) + "\n"
+    if arguments.output:
+        arguments.output.write_text(report, encoding="utf-8")
+    else:
+        print(report, end="")

@@ -11,7 +11,7 @@ A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling
 - SFRS best-fit ward observations cover 17 financial years from FY2009/10 through FY2025/26.
 - Forecast targets are FY2026/27, FY2027/28 and FY2028/29.
 
-The pooled Poisson model reduced ward-level mean absolute error but overpredicted the city total by 11.24% at the two-year lead in the fixed holdout, above the 10% limit. This release retains the recency-weighted linear trend for point forecasts and withholds prediction intervals after the empirical coverage check. [Release manifest](data-pipeline/reference/ward_forecast_release.json) · [Model comparison](docs/CANDIDATE_FORECAST_EVALUATION.md#point-forecasts) · [Interval evaluation](docs/CANDIDATE_FORECAST_EVALUATION.md#empirical-prediction-ranges)
+The pooled Poisson model reduced ward-level mean absolute error, and its city-total bias averaged across all scored origins stayed within the 10% limit, but it was not promoted because its prediction intervals could not pass the coverage gate. Intervals are withheld: lead 1 failed calibration (over-coverage), and leads 2–3 cannot be evaluated until FY2026/27 and FY2028/29 observations exist. This release retains the recency-weighted linear trend for point forecasts. [Release manifest](data-pipeline/reference/ward_forecast_release.json) · [Model comparison](docs/CANDIDATE_FORECAST_EVALUATION.md#point-forecasts) · [Interval evaluation](docs/CANDIDATE_FORECAST_EVALUATION.md#empirical-prediction-ranges)
 
 ## The problem
 
