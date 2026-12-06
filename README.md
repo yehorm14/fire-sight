@@ -29,7 +29,7 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 - Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
 - Ranked list of the highest-risk DataZones (746 scored).
 - Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
-- "Explain" panel using OpenAI when a key is set, template text otherwise.
+- "Explain" panel using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
 
 ## How it works
