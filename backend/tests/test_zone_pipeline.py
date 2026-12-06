@@ -46,6 +46,26 @@ def test_nonfinite_components_do_not_affect_quantiles():
     assert result.iloc[3:].isna().all()
 
 
+class FakeResponse:
+    """Just enough of requests.Response for streamed downloads."""
+
+    def __init__(self, content: bytes, headers=None, chunk_size=4):
+        self.content, self.headers, self.chunk_size = content, headers or {}, chunk_size
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, chunk_size=1):
+        for start in range(0, len(self.content), self.chunk_size):
+            yield self.content[start:start + self.chunk_size]
+
+
 def test_download_replaces_corrupt_cache_only_with_verified_bytes(tmp_path, monkeypatch):
     from hashlib import sha256
     from unittest.mock import Mock
@@ -56,7 +76,7 @@ def test_download_replaces_corrupt_cache_only_with_verified_bytes(tmp_path, monk
     dest = tmp_path / "simd2020.csv"
     dest.write_bytes(b"corrupt cache")
     monkeypatch.setitem(download_datasets.SIMD_SHA256, dest.name, sha256(expected).hexdigest())
-    response = Mock(content=b"unverified download")
+    response = FakeResponse(b"unverified download")
     get = Mock(return_value=response)
     monkeypatch.setattr(download_datasets.requests, "get", get)
 

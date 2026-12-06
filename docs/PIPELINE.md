@@ -104,6 +104,12 @@ Each DataZone is assigned to one ward by the published lookup. The ward explorer
 
 The [housing exposure audit](HOUSING_EXPOSURE_AUDIT.md) matches observed counts to dwelling stock, checks when each release was available, and records why the exploratory findings stay outside production forecasts.
 
+## Reproducible outputs and run checks
+
+Pipeline scripts write UTF-8 CSV with LF line endings on every operating system, and `.gitattributes` keeps CSV, JSON and GeoJSON files LF on checkout, so the manifest hashes hold on Windows as well. Writers replace their output atomically. `run_model.py` refuses to write anything unless the scored output covers 746 DataZones, each with a score, population and housing indicators, and at least three of the five score components. A DataZone without a row in the indicators workbook is an error, not a silent blank. `backend/data_contract.py` enforces the same coverage on the committed CSV.
+
+`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits, and boundary archives are extracted into a fresh temporary directory. Scripts log progress at INFO; pass `-v` for debug detail.
+
 ## Limitations
 
 - The "Mock" source, the premises overlay and the event markers are illustrative sample data.
