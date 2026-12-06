@@ -87,5 +87,5 @@ The check uses GET and OPTIONS requests and needs no credentials. It verifies AP
 ## Liveness and model-data readiness
 
 - `GET /api/health` is liveness only (the process is up). It is the Render health check, so missing data does not restart-loop the service.
-- `GET /api/ready` validates the committed model data and returns 200 with `mode: "model"`, or 503 with `mode: "degraded"` and a `problems` list when an artefact is missing or malformed. `GET /api/status` also reports `data_mode`.
+- `GET /api/ready` validates the committed model data and returns 200 with `mode: "model"`, or 503 with `mode: "degraded"` and a `problems` list when an artefact is missing or malformed, including the ward boundaries, premises, DataZone scores and DataZone-to-ward lookup. The checks run once at startup (restart to refresh), so polling these endpoints is cheap. Problems name the file and fault kind only; parser detail is in the server log. `GET /api/status` also reports `data_mode`.
 - Set `FIRE_SIGHT_MOCK_MODE=1` to run the demo deliberately on sample data: `/api/ready` then returns 200 with `mode: "mock"` (problems, if any, are still listed), so it is distinguishable from a failed load.

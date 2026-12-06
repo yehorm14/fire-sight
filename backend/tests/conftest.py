@@ -8,8 +8,11 @@ import pytest
 # Pin every env var the tests depend on so a developer's backend/.env cannot change results.
 os.environ["OPENAI_API_KEY"] = ""
 os.environ["CORS_ORIGINS"] = "http://localhost:5173,http://127.0.0.1:5173"
+os.environ["OPENAI_MODEL"] = "gpt-4o-mini"
 os.environ.pop("RENDER", None)
 os.environ.pop("ENVIRONMENT", None)
+os.environ.pop("FIRE_SIGHT_MOCK_MODE", None)
+os.environ.pop("EXPLAIN_LIVE_ENABLED", None)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
