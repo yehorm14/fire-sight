@@ -10,6 +10,31 @@ const periods = [
 ];
 
 describe('WardForecastDetails', () => {
+  it('keeps a ward usable when malformed release metadata is mounted in collapsed evidence', async () => {
+    const user = userEvent.setup();
+    const ward = {
+      ward_id: 'w1',
+      ward_name: 'Linn',
+      risk_score: 54,
+      prediction: {
+        forecast_release: {
+          observation_source: { label: { malformed: true }, method: 'Recorded observations' },
+          boundary: { edition: 'May 2024' },
+          model: { id: 'trend', version: 1 },
+          issue_date: '2026-11-27',
+        },
+      },
+    };
+    render(<WardForecastDetails ward={ward} dataSource="model" lead={1} periods={periods} selectedPeriod={periods[0]} onPin={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Pin ward for comparison' })).toBeVisible();
+    const evidence = screen.getByRole('button', { name: 'Show evidence' });
+    expect(evidence).toHaveAttribute('aria-expanded', 'false');
+    await user.click(evidence);
+    expect(screen.getByText('Forecast release metadata unavailable.')).toBeVisible();
+    expect(screen.getByText('Scottish Fire and Rescue Service (SFRS)')).toBeVisible();
+  });
+
   it('compares annual model estimates, including zero, and omits the difference when a year is unavailable', async () => {
     const user = userEvent.setup();
     const ward = {

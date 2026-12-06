@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { getRiskBand } from '../../riskBands';
-import { projectionSummary } from '../../wardProjection';
+import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 import { WardExplanation, WardZones } from '../Dashboard/WardEvidence';
 
 const RELEASE_DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/PIPELINE.md#glasgow-ward-forecast-release';
@@ -90,8 +90,8 @@ function EvidenceGroups({ ward, dataSource, lead }) {
   const zonesId = useId();
   const { ward_id: wardId, prediction } = ward;
   const model = dataSource === 'model';
-  const release = prediction?.forecast_release;
-  const source = release?.observation_source;
+  const releaseDescription = forecastReleaseDescription(prediction);
+  const sourceLabel = prediction?.forecast_release?.observation_source?.label;
   const observed = prediction?.last_observed_count;
   const firstYear = prediction?.first_financial_year;
   const lastYear = prediction?.last_financial_year;
@@ -103,7 +103,7 @@ function EvidenceGroups({ ward, dataSource, lead }) {
           <h3>Observed dwelling fires</h3>
           <p>{observed != null && lastYear ? <><strong>{observed} fires</strong> in FY {lastYear}</> : 'Latest observed count unavailable.'}</p>
           {firstYear && lastYear && <p className="explorer-note">Observation period FY {firstYear} to FY {lastYear}</p>}
-          <p className="explorer-note">{source?.label ?? 'Scottish Fire and Rescue Service (SFRS)'}</p>
+          <p className="explorer-note">{typeof sourceLabel === 'string' && sourceLabel ? sourceLabel : 'Scottish Fire and Rescue Service (SFRS)'}</p>
         </div>
       )}
       <div className="explorer-detail-group">
@@ -127,12 +127,7 @@ function EvidenceGroups({ ward, dataSource, lead }) {
         {model ? (
           <>
             <p>Fire Sight fits a linear trend to SFRS dwelling-fire observations, giving more weight to recent years.</p>
-            {source && release.boundary && release.model ? (
-              <>
-                <p className="explorer-note">{source.method} ({release.boundary.edition})</p>
-                <p className="explorer-note">Model {release.model.id} v{release.model.version} · Issued {release.issue_date}</p>
-              </>
-            ) : <p className="explorer-note">Forecast release metadata unavailable.</p>}
+            <p className="explorer-note">{releaseDescription || 'Forecast release metadata unavailable.'}</p>
             <p className="explorer-note">{wardId} · May 2024 ward boundary</p>
             <a href={RELEASE_DOCS}>Forecast release and sources</a>
           </>
