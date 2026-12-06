@@ -11,11 +11,12 @@ from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BeforeValidator
 
 try:
     from dotenv import load_dotenv
@@ -213,8 +214,15 @@ MODEL_MODEL_ID = "recency_weighted_linear_trend"
 # Mock leads are months (6/12/18); model leads are financial years (0 = baseline, 1-3).
 SUPPORTED_MODEL_LEADS = (0, *data_contract.HORIZON_LEADS)
 MAX_LEAD = 120
-PREMISES_FOCUS = Literal["city-centre"]
-RISK_BAND = Literal["low", "medium", "high"]
+
+
+def _lowercase(value):
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+# Case-insensitive like the old free-form filters, but unknown values are a 422.
+PREMISES_FOCUS = Annotated[Literal["city-centre"], BeforeValidator(_lowercase)]
+RISK_BAND = Annotated[Literal["low", "medium", "high"], BeforeValidator(_lowercase)]
 
 
 def risk_band(score) -> Optional[str]:

@@ -164,3 +164,11 @@ def test_cors_header_is_present_on_a_real_get(client):
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     other = client.get("/api/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in other.headers
+
+
+def test_premises_filters_are_case_insensitive_like_before(client):
+    lower = client.get("/api/premises", params={"risk_band": "high", "focus": "city-centre"})
+    mixed = client.get("/api/premises", params={"risk_band": " High ", "focus": "City-Centre"})
+    assert lower.status_code == mixed.status_code == 200
+    assert lower.json() and mixed.json() == lower.json()
+    assert client.get("/api/premises", params={"risk_band": "extreme"}).status_code == 422
