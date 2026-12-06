@@ -110,23 +110,20 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   }
 
   await user.click(await screen.findByRole('button', { name: /open first ward on the map/i }));
-  await user.click(button('Show evidence and comparison'));
-  await user.click(button('Pin for comparison'));
-  expect(button('Unpin comparison')).toHaveAttribute('aria-pressed', 'true');
-  await user.click(button('Unpin comparison'));
-  expect(button('Pin for comparison')).toHaveAttribute('aria-pressed', 'false');
-  await user.click(button('Pin for comparison'));
+  await user.click(button('Pin ward for comparison'));
+  expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(button('Pin ward for comparison'));
+  expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
+  await user.click(button('Pin ward for comparison'));
 
   await user.click(button('Sample'));
-  await user.click(await screen.findByRole('button', { name: 'Show evidence and comparison' }));
-  expect(button('Unpin comparison')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(button(/overview/i));
   await user.click(button(/open second ward on the map/i));
-  expect(await screen.findByText('Pinned for comparison')).toBeInTheDocument();
+  expect(await screen.findByText('Pinned ward · First ward')).toBeInTheDocument();
   await user.click(button('Clear pin'));
-  expect(screen.queryByText('Pinned for comparison')).not.toBeInTheDocument();
+  expect(screen.queryByText('Pinned ward · First ward')).not.toBeInTheDocument();
 
   await openWard('First ward');
-  await user.click(button('Show evidence and comparison'));
-  expect(button('Pin for comparison')).toHaveAttribute('aria-pressed', 'false');
+  expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
 });

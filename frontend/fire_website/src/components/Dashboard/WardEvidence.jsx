@@ -24,7 +24,7 @@ function isDataZone(zone) {
       || (Array.isArray(zone.drivers) && zone.drivers.every((driver) => typeof driver === 'string')));
 }
 
-function WardZones({ wardId }) {
+export function WardZones({ wardId }) {
   const result = useApiResource(
     '/api/strategic/wards/' + encodeURIComponent(wardId) + '/zones',
     'Could not load the ward’s DataZones.',
@@ -62,7 +62,7 @@ function WardZones({ wardId }) {
   );
 }
 
-function WardExplanation({ wardId, dataSource, lead }) {
+export function WardExplanation({ wardId, dataSource, lead }) {
   const [requested, setRequested] = useState(false);
   const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead });
   const result = useApiResource(
