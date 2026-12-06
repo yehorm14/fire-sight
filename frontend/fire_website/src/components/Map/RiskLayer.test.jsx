@@ -1,0 +1,116 @@
+import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fixture = vi.hoisted(() => ({
+  map: null,
+  geoJsonMounts: [],
+  observers: [],
+}));
+
+vi.mock('react-leaflet', async () => {
+  const { forwardRef, useEffect, useImperativeHandle } = await import('react');
+  return {
+    useMap: () => fixture.map,
+    GeoJSON: forwardRef(function GeoJSON({ data }, ref) {
+      const isWards = Array.isArray(data.features);
+      useImperativeHandle(ref, () => ({
+        eachLayer: () => {},
+        getLayers: () => [],
+        getBounds: () => ({ isValid: () => true }),
+      }));
+      // Mount only: like the real component, a changed data prop alone does not rebuild the layers.
+      useEffect(() => {
+        if (isWards) fixture.geoJsonMounts.push(data);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, []);
+      return null;
+    }),
+  };
+});
+
+import RiskLayer from './RiskLayer';
+
+const geo = () => ({
+  features: [{ properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }],
+});
+
+const props = (overrides = {}) => ({
+  lead: 0,
+  forecastMode: false,
+  geoData: geo(),
+  nightMode: false,
+  patterned: false,
+  selectedWardId: '',
+  onSelectWard: () => {},
+  frameRevision: 0,
+  ...overrides,
+});
+
+describe('RiskLayer framing', () => {
+  beforeEach(() => {
+    fixture.geoJsonMounts = [];
+    fixture.observers = [];
+    fixture.map = {
+      invalidateSize: vi.fn(),
+      fitBounds: vi.fn(),
+      getContainer: () => document.createElement('div'),
+    };
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) {
+        this.callback = callback;
+        this.disconnect = vi.fn();
+        fixture.observers.push(this);
+      }
+
+      observe() {}
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('frames the city once on load and leaves the viewport alone when the container resizes', () => {
+    render(<RiskLayer {...props()} />);
+    expect(fixture.map.fitBounds).toHaveBeenCalledOnce();
+    fixture.map.invalidateSize.mockClear();
+
+    fixture.observers.forEach((observer) => observer.callback());
+    fixture.observers.forEach((observer) => observer.callback());
+
+    expect(fixture.map.invalidateSize).toHaveBeenCalledWith({ pan: false, debounceMoveend: true });
+    expect(fixture.map.fitBounds).toHaveBeenCalledOnce();
+  });
+
+  it('does not refit when unrelated props change', () => {
+    const initial = props();
+    const { rerender } = render(<RiskLayer {...initial} />);
+    rerender(<RiskLayer {...initial} nightMode patterned lead={1} />);
+    expect(fixture.map.fitBounds).toHaveBeenCalledOnce();
+  });
+
+  it('refits for a ward choice and for "Show all Glasgow"', () => {
+    const initial = props();
+    const { rerender } = render(<RiskLayer {...initial} />);
+    rerender(<RiskLayer {...initial} selectedWardId="w1" />);
+    expect(fixture.map.fitBounds).toHaveBeenCalledTimes(2);
+    rerender(<RiskLayer {...initial} selectedWardId="w1" frameRevision={1} />);
+    expect(fixture.map.fitBounds).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops observing the container on unmount', () => {
+    const { unmount } = render(<RiskLayer {...props()} />);
+    unmount();
+    expect(fixture.observers.every((observer) => observer.disconnect.mock.calls.length === 1)).toBe(true);
+  });
+
+  it('rebuilds the ward polygons and reframes when the same source reloads new geometry', () => {
+    const first = props();
+    const { rerender } = render(<RiskLayer {...first} />);
+    rerender(<RiskLayer {...first} nightMode />);
+    expect(fixture.geoJsonMounts).toEqual([first.geoData]);
+
+    const reloaded = geo();
+    rerender(<RiskLayer {...first} geoData={reloaded} />);
+    expect(fixture.geoJsonMounts).toEqual([first.geoData, reloaded]);
+    expect(fixture.map.fitBounds).toHaveBeenCalledTimes(2);
+  });
+});
