@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from contextlib import closing
 from datetime import date
 from io import BytesIO, TextIOWrapper
 import json
@@ -258,68 +259,70 @@ def audit(raw):
     if lookup.index.has_duplicates or lookup22.index.has_duplicates or set(lookup) != set(wards) or set(lookup22) != set(wards):
         raise ValueError("Published DataZone mappings must have unique keys and cover the map")
 
-    old_stock = load_workbook(raw / "dwellings-estimates.xlsx", read_only=True, data_only=True)
-    old_homes = load_workbook(raw / "household-estimates-2023-release.xlsx", read_only=True, data_only=True)
-    archive_stock, stock_gaps = ward_sums(old_stock, sheets(old_stock), lookup, [4])
-    vacancies, vacancy_gaps = ward_sums(old_homes, sheets(old_homes), lookup, [4, 6])
+    with closing(load_workbook(raw / "dwellings-estimates.xlsx", read_only=True, data_only=True)) as old_stock:
+        archive_stock, stock_gaps = ward_sums(old_stock, sheets(old_stock), lookup, [4])
+    with closing(load_workbook(raw / "household-estimates-2023-release.xlsx",
+                               read_only=True, data_only=True)) as old_homes:
+        vacancies, vacancy_gaps = ward_sums(old_homes, sheets(old_homes), lookup, [4, 6])
     if vacancy_gaps:
         raise ValueError(f"Missing historic vacancy source data in {sorted(vacancy_gaps)}")
 
-    current_zip = raw / "electoral-wards.zip"
-    current_stock = ward_workbook(current_zip, "dwellings-electoral-wards-24-25-2022DZ.xlsx")
-    current_homes = ward_workbook(current_zip, "hh-electoral-wards-24-25-2022DZ.xlsx")
-    older_zip = raw / "electoral-wards-2024-release.zip"
-    older_2011 = ward_workbook(older_zip, "dwellings-electoral-wards-24-2011-based-tabs.xlsx")
-    older_2022 = ward_workbook(older_zip, "dwellings-electoral-wards-24-2022-based-tabs.xlsx")
-
     # Confirm both recent stock denominators against the exact DataZone→ward
     # mapping used to create the versioned SFRS numerator.
-    current22 = load_workbook(raw / "dwelling-estimates-by-2022-data-zones-24-25.xlsx",
-                              read_only=True, data_only=True)
-    totals22, gaps22 = ward_sums(current22, sheets(current22), lookup22, [4])
+    with closing(load_workbook(raw / "dwelling-estimates-by-2022-data-zones-24-25.xlsx",
+                               read_only=True, data_only=True)) as current22:
+        totals22, gaps22 = ward_sums(current22, sheets(current22), lookup22, [4])
     if gaps22:
         raise ValueError(f"Missing Glasgow 2022 DataZone stock in {sorted(gaps22)}")
 
+    current_zip = raw / "electoral-wards.zip"
     retrospective = {}
-    for year in sheets(current_stock):
-        direct = ward_values(current_stock, year, wards)[2]
-        if not direct.eq(totals22[year][4]).all():
-            raise ValueError(f"Published ward stock differs from the #46 DataZone assignment in {year}")
-        occupied = ward_values(current_homes, year, wards)[3]
-        if pd.to_numeric(occupied, errors="coerce").isna().any() or (occupied <= 0).any():
-            raise ValueError(f"Missing ward household coverage in {year}")
-        fires = counts[year]
-        rates = fires / direct * 1000
-        ranking_counts, ranking_rates = ranking(fires), ranking(rates)
-        retrospective[year] = {
-            "fires": int(fires.sum()),
-            "december_dwellings": int(direct.sum()),
-            "september_occupied_dwellings": int(occupied.sum()),
-            "fires_per_1000_december_dwellings": round(float(fires.sum() / direct.sum() * 1000), 4),
-            "count_top_five": [wards[key] for key in ranking_counts],
-            "rate_top_five": [wards[key] for key in ranking_rates],
-            "top_five_overlap": len(set(ranking_counts) & set(ranking_rates)),
-            "ward_data": [
-                {"ward": wards[key], "fires": int(fires[key]), "dwellings": int(direct[key]),
-                 "rate": round(float(rates[key]), 4)}
-                for key in fires.index
-            ],
-        }
+    with (
+        closing(ward_workbook(current_zip, "dwellings-electoral-wards-24-25-2022DZ.xlsx")) as current_stock,
+        closing(ward_workbook(current_zip, "hh-electoral-wards-24-25-2022DZ.xlsx")) as current_homes,
+    ):
+        for year in sheets(current_stock):
+            direct = ward_values(current_stock, year, wards)[2]
+            if not direct.eq(totals22[year][4]).all():
+                raise ValueError(f"Published ward stock differs from the #46 DataZone assignment in {year}")
+            occupied = ward_values(current_homes, year, wards)[3]
+            if pd.to_numeric(occupied, errors="coerce").isna().any() or (occupied <= 0).any():
+                raise ValueError(f"Missing ward household coverage in {year}")
+            fires = counts[year]
+            rates = fires / direct * 1000
+            ranking_counts, ranking_rates = ranking(fires), ranking(rates)
+            retrospective[year] = {
+                "fires": int(fires.sum()),
+                "december_dwellings": int(direct.sum()),
+                "september_occupied_dwellings": int(occupied.sum()),
+                "fires_per_1000_december_dwellings": round(float(fires.sum() / direct.sum() * 1000), 4),
+                "count_top_five": [wards[key] for key in ranking_counts],
+                "rate_top_five": [wards[key] for key in ranking_rates],
+                "top_five_overlap": len(set(ranking_counts) & set(ranking_rates)),
+                "ward_data": [
+                    {"ward": wards[key], "fires": int(fires[key]), "dwellings": int(direct[key]),
+                     "rate": round(float(rates[key]), 4)}
+                    for key in fires.index
+                ],
+            }
+        newer_2022_2024 = ward_values(current_stock, 2024, wards)[2]
+    older_zip = raw / "electoral-wards-2024-release.zip"
     older_2011_2024 = None
-    for year in sheets(older_2011):
-        stock = ward_values(older_2011, year, wards)[2]
-        if year == 2024:
-            older_2011_2024 = stock
+    with closing(ward_workbook(older_zip, "dwellings-electoral-wards-24-2011-based-tabs.xlsx")) as older_2011:
+        for year in sheets(older_2011):
+            stock = ward_values(older_2011, year, wards)[2]
+            if year == 2024:
+                older_2011_2024 = stock
     if older_2011_2024 is None:
         raise ValueError("Expected the 2024 stock in both DataZone editions")
-    older_2022_2024 = ward_values(older_2022, 2024, wards)[2]
-    newer_2022_2024 = ward_values(current_stock, 2024, wards)[2]
+    with closing(ward_workbook(older_zip, "dwellings-electoral-wards-24-2022-based-tabs.xlsx")) as older_2022:
+        older_2022_2024 = ward_values(older_2022, 2024, wards)[2]
     edition_delta = older_2022_2024 - older_2011_2024
     legacy_current = {}
     for filename in ("dwellings-estimate-by-2011-data-zones.xlsx", "household-estimates-by-2011-data-zones.xlsx",
                      "household-estimates-by-2022-data-zones-24-25.xlsx"):
-        book = load_workbook(raw / filename, read_only=True, data_only=True)
-        legacy_current[filename] = sheets(book)
+        with closing(load_workbook(raw / filename, read_only=True, data_only=True)) as book:
+            legacy_current[filename] = sheets(book)
 
     return {
         "source_sha256": {
