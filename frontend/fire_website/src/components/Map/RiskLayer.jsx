@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { GeoJSON, useMap } from 'react-leaflet';
+import { highDataZoneCount } from '../../riskBands';
 import WardPatterns from './WardPatterns';
 import { wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
@@ -13,7 +14,7 @@ function geoDataKey(geoData) {
 }
 
 export default function RiskLayer({
-  lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, selectedWardId, onSelectWard, frameRevision,
+  lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision,
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
@@ -28,25 +29,25 @@ export default function RiskLayer({
   const styleRegion = useCallback((feature) => {
     const selected = feature.properties.ward_id === selectedWardId;
     const { band } = wardMeasure(feature.properties, forecastMode, lead);
+    const concentrated = showConcentration && highDataZoneCount(feature.properties) > 0;
+    const usesPattern = patterned || concentrated;
     const stroke = nightMode ? '#f8fafc' : '#172334';
     const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
 
     return {
-      fillColor: patterned ? `url(#${patternId}${band.id})` : wardFill(band, nightMode),
+      fillColor: usesPattern ? `url(#${patternId}${band.id}${concentrated ? '-concentration' : ''})` : wardFill(band, nightMode),
       weight: selected ? 4.5 : 1.4,
       opacity: 1,
       color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
       dashArray: band.dashed ? '5 4' : null,
-      fillOpacity: (patterned ? 1 : wardFillOpacity) * (isBandMatch ? 1 : 0.38),
+      fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (isBandMatch ? 1 : 0.38),
     };
-  }, [forecastMode, hoveredRiskBand, lead, nightMode, patterned, patternId, selectedWardId]);
+  }, [forecastMode, hoveredRiskBand, lead, nightMode, patterned, patternId, selectedWardId, showConcentration]);
   const currentStyle = useRef(styleRegion);
-  const patternedRef = useRef(patterned);
 
   useEffect(() => {
     currentStyle.current = styleRegion;
-    patternedRef.current = patterned;
-  }, [patterned, styleRegion]);
+  }, [styleRegion]);
 
   useEffect(() => {
     geoJsonRef.current?.eachLayer((layer) => {
@@ -103,7 +104,7 @@ export default function RiskLayer({
       click: () => selectWard.current(ward.ward_id, layer.getElement()),
       mouseover: () => {
         const style = currentStyle.current(feature);
-        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), fillOpacity: patternedRef.current ? 1 : wardFillOpacity });
+        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), fillOpacity: style.fillColor.startsWith('url(') ? 1 : wardFillOpacity });
       },
       mouseout: () => layer.setStyle(currentStyle.current(feature)),
     });
@@ -124,7 +125,10 @@ export default function RiskLayer({
     <>
       {selectedFeature && <GeoJSON key={selectedWardId} data={selectedFeature} style={selectionHalo} />}
       <GeoJSON key={geoDataKey(geoData)} ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
-      {patterned && <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode} />}
+      {(patterned || showConcentration) && (
+        <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode}
+          patterned={patterned} showConcentration={showConcentration} />
+      )}
     </>
   );
 }

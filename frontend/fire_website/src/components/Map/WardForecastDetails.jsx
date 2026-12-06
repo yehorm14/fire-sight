@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
-import { getRiskBand } from '../../riskBands';
+import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
+import { wardFill } from './wardAppearance';
 import { WardExplanation, WardZones } from '../Dashboard/WardEvidence';
 
 const RELEASE_DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/PIPELINE.md#glasgow-ward-forecast-release';
@@ -138,14 +139,14 @@ function EvidenceGroups({ ward, dataSource, lead }) {
   );
 }
 
-export default function WardForecastDetails({ ward, dataSource, lead, periods, selectedPeriod, pinned, onPin }) {
+export default function WardForecastDetails({ ward, dataSource, lead, periods, selectedPeriod, pinned, nightMode, onPin }) {
   const pinButton = useRef(null);
-  const band = getRiskBand(ward.risk_score);
+  const band = getWardRiskBand(ward.risk_score);
   const model = dataSource === 'model';
   const projection = projectionSummary(ward.prediction, lead);
   const forecastLabel = selectedPeriod?.years?.map((year) => 'FY ' + year).join(' / ') || selectedPeriod?.label;
   const pinnedProjection = projectionSummary(pinned?.prediction, lead);
-  const pinnedBand = getRiskBand(pinned?.risk_score);
+  const pinnedBand = getWardRiskBand(pinned?.risk_score);
   const isPinned = pinned?.ward_id === ward.ward_id;
 
   return (
@@ -163,9 +164,10 @@ export default function WardForecastDetails({ ward, dataSource, lead, periods, s
         <div>
           <dt>{model ? 'Baseline vulnerability' : 'Baseline sample score'}</dt>
           <dd>
-            {band && <span className="explorer-swatch" style={{ backgroundColor: band.color }} aria-hidden="true" />}
-            {band ? <><strong>{ward.risk_score}/100</strong> · {band.label}</> : 'Score unavailable'}
+            {band && <span className="explorer-swatch" style={{ backgroundColor: wardFill(band, nightMode) }} aria-hidden="true" />}
+            {band ? <><strong>{ward.risk_score}/100</strong> · score band {band.label}</> : 'Score unavailable'}
           </dd>
+          {model && <dd className="explorer-note">{highDataZoneSummary(ward)}. High means 75/100 or more.</dd>}
         </div>
       </dl>
       <p className="explorer-note explorer-summary-source">
@@ -178,7 +180,8 @@ export default function WardForecastDetails({ ward, dataSource, lead, periods, s
         {pinned && !isPinned && (
           <div className="explorer-pinned">
             <h3>Pinned ward · {pinned.ward_name}</h3>
-            <p>{pinnedBand ? pinned.risk_score + '/100 baseline · ' + pinnedBand.label : 'Baseline unavailable'}</p>
+            <p>{pinnedBand ? pinned.risk_score + '/100 baseline · score band ' + pinnedBand.label : 'Baseline unavailable'}</p>
+            {model && <p>{highDataZoneSummary(pinned)}</p>}
             {lead > 0 && <p>{forecastLabel} · {pinnedProjection ? pinnedProjection.step.forecast + ' ' + pinnedProjection.units : 'Estimate unavailable'}</p>}
             <button type="button" onClick={() => {
               onPin(pinned.ward_id);

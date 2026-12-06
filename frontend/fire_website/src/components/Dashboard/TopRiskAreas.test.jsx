@@ -12,6 +12,7 @@ const ward = (id, name, score) => ({
   score_method: 'datazone_aggregate',
   score_method_note: 'Population-weighted mean',
   zone_count: 1,
+  high_zone_count: 0,
   prediction: {
     period_unit: 'financial_year',
     first_financial_year: '2009/2010',
@@ -71,18 +72,19 @@ describe('TopRiskAreas', () => {
     expect(within(screen.getByRole('combobox', { name: 'Explore any ward' })).getByRole('option', { name: 'Ward Five' })).toBeVisible()
   })
 
-  it('shows the shared risk bands alongside scores at both thresholds', () => {
+  it('shows the shared ward score bands alongside numeric scores', () => {
     render(<TopRiskAreas dataSource="mock" result={ready(
-      ward('a', 'Ward A', 75), ward('b', 'Ward B', 74), ward('c', 'Ward C', 40), ward('d', 'Ward D', 39),
+      ward('a', 'Ward A', 21), ward('b', 'Ward B', 29), ward('c', 'Ward C', 40), ward('d', 'Ward D', 49), ward('e', 'Ward E', 55),
     )} />)
 
     for (const [name, score, label, color] of [
-      ['Ward A', 75, 'High Risk', '#9d0208'],
-      ['Ward B', 74, 'Medium Risk', '#e85d04'],
-      ['Ward C', 40, 'Medium Risk', '#e85d04'],
-      ['Ward D', 39, 'Low Risk', '#ffba08'],
+      ['Ward A', 21, '0–27', '#ffe293'],
+      ['Ward B', 29, '28–35', '#f9ae55'],
+      ['Ward C', 40, '36–43', '#f17838'],
+      ['Ward D', 49, '44–51', '#cc3945'],
+      ['Ward E', 55, '52–100', '#871b46'],
     ]) {
-      const row = screen.getByRole('button', { name: name + ', ' + score + ' out of 100, ' + label })
+      const row = screen.getByRole('button', { name: name + ', ' + score + ' out of 100, score band ' + label })
       expect(within(row).getByText(score + '/100')).toBeVisible()
       expect(within(row).getByText(label)).toBeVisible()
       expect(row.querySelector('.top-area-swatch')).toHaveStyle({ backgroundColor: color })
@@ -93,12 +95,12 @@ describe('TopRiskAreas', () => {
     render(<TopRiskAreas dataSource="mock" selectedWardId="a" onSelectWard={() => {}} result={ready(
       ward('a', 'Missing score', null), ward('b', 'Invalid score', 101), ward('c', 'Valid score', 0),
     )} />)
-    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, Low Risk' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, score band 0–27' })).toBeVisible()
     expect(screen.queryByRole('button', { name: /Missing score|Invalid score/ })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Invalid score' })).toBeVisible()
     const evidence = screen.getByRole('region', { name: 'Missing score evidence' })
     expect(within(evidence).getByText('Score unavailable')).toBeVisible()
-    expect(within(evidence).queryByText('Low Risk')).not.toBeInTheDocument()
+    expect(within(evidence).queryByText(/score band 0–27/)).not.toBeInTheDocument()
   })
 
   it('distinguishes loading, a failed request with retry, and a successful empty result', async () => {
@@ -186,7 +188,7 @@ describe('TopRiskAreas', () => {
     await user.keyboard('{Escape}')
     expect(search).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Ranking' }))
-    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, Medium Risk' })
+    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, score band 52–100' })
     rank.focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
@@ -203,13 +205,14 @@ describe('TopRiskAreas', () => {
     await user.click(screen.getByRole('button', { name: 'Open Southside Central on map' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w2')
     expect(screen.getByRole('heading', { name: 'Pinned ward · Linn' })).toBeVisible()
-    expect(screen.getByText('68/100 baseline · Medium Risk')).toBeVisible()
+    expect(screen.getByText('68/100 baseline · score band 52–100')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
     const southside = screen.getByRole('region', { name: 'Southside Central evidence' })
     await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '1')
     expect(screen.getByText('Southside Central, FY 2026/2027, 31 dwelling fires.')).toHaveAttribute('role', 'status')
     const panel = screen.getByRole('complementary', { name: 'Southside Central' })
-    expect(within(panel).getByText('54/100').parentElement).toHaveTextContent('Medium Risk')
+    expect(within(panel).getByText('54/100').parentElement).toHaveTextContent('score band 52–100')
+    expect(within(panel).getByText('0 of 1 DataZones rated High. High means 75/100 or more.')).toBeVisible()
     expect(within(panel).getByText('31', { selector: '.explorer-forecast-figure' }).parentElement).toHaveTextContent('31 dwelling fires')
     expect(within(panel).getByText('Annual forecast · FY 2026/2027')).toBeVisible()
     expect(within(southside).getByText('23 fires').parentElement).toHaveTextContent('FY 2025/2026')

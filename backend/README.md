@@ -138,6 +138,8 @@ ward_id
 ward_name
 risk_score
 risk_band
+zone_count
+high_zone_count
 drivers
 prediction
 ```
@@ -154,9 +156,16 @@ properties.ward_id
 properties.ward_name
 properties.risk_score
 properties.risk_band
+properties.zone_count
+properties.high_zone_count
 properties.drivers
 properties.prediction
 ```
+
+Ward summaries and features report `zone_count` for mapped DataZones with a valid model score, and
+`high_zone_count` for those scoring at least 75/100. The counts disregard population weights.
+A measured zero is returned as `0`. Both counts are `null` for sample wards and model wards without
+a geographic aggregate.
 
 ### `GET /api/strategic/wards/{ward_id}`
 

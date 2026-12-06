@@ -56,3 +56,32 @@ The values below use the WCAG relative luminance calculation. Polygon fills were
 | Premises marker ring against its outer edge | 3:1 | 17.85:1 | 17.85:1 |
 
 Raw night label paints were 18.04:1 for a street label over dark land and 7.93:1 for a river label over water. Actual text appearance depends on the translucent ward overlay, road features and small glyphs at a given zoom.
+
+## Five-step ward scale retest
+
+The fixed baseline scale uses cut points at 28, 36, 44 and 52. The five bands contain 1, 4, 5, 7 and 6 wards in the model release. The colour scale spans 20–60 while the displayed score remains absolute out of 100. Areas with no score use a dashed boundary and a falling-dash pattern when patterns are enabled. A real zero remains in the first numeric band.
+
+Chromium captured the same 1440 × 900 Glasgow city extent with the live OpenFreeMap Liberty and Dark styles. Each comparison includes ordinary colour, greyscale, protanopia, deuteranopia and tritanopia, with plain fills and with patterns. All six legend glyphs matched the map glyphs for the five bands and missing data. The band fills can be close, particularly where neighbouring wards cover different tile features. In the dark greyscale sample, two of five composited fills both measured RGB 100/100/100. The optional glyphs and the ward list provide independent ways to identify the values. The 320 px map exposed all 23 ward names, scores, bands and concentration counts in the list without horizontal overflow.
+
+| Evidence | Captures |
+| --- | --- |
+| Live tiles, Glasgow city extent, all five model bands | [Light simulations](ward-scale-light-vision.jpg) and [dark simulations](ward-scale-dark-vision.jpg) |
+| Boundaries only, selected ward with an injected absent baseline | [Light and forced-colours comparisons](ward-scale-boundaries-missing.jpg) |
+| High DataZone marks on live street styles and in forced colours | [Concentration marks and selected ward](ward-scale-concentration.jpg) |
+
+The missing-data screenshots deliberately suppress Calton's score and counts in the browser response. Its dashed boundary, selected outline and unavailable label remained distinct. The optional concentration layer adds a sparse outlined H over the fill of each of the nine wards that has a mapped DataZone scoring at least 75/100. The layer works with ordinal patterns off or on, including in forced colours. Ward details and the ranking list show the exact numerator and denominator.
+
+For each theme, the normal-colour measurements sample rendered legend backgrounds alongside the text at the same height and compare the browser's text colour after alpha compositing. The selected outline and casing values use the declared stroke colours. The fill comparisons pair one rendered polygon interior per band with the same pixel on the live tile underneath.
+
+| Pair | Light | Dark |
+| --- | ---: | ---: |
+| Legend heading against background | 17.85:1 | 15.32:1 |
+| Legend subtitle against background | 7.58:1 | 9.09:1 |
+| Baseline band label against legend background | 10.35:1 | 11.78:1 |
+| Explorer heading against header background | 12.86:1 | 12.86:1 |
+| Selected outline against its casing | 12.39:1 | 15.68:1 |
+| Stronger selection stroke against each sampled fill, lowest result | 4.06:1 | 4.31:1 |
+| Texture and concentration glyph, white inner stroke against ink casing | 17.85:1 | 17.85:1 |
+| Plain polygon fill against tile across five samples | 1.07–3.71:1 | 2.07–3.98:1 |
+
+The sampled text and outline pairs meet the applicable WCAG thresholds. Several plain fills fall below 3:1 against the underlying tile, so use the patterns, outlined selection and text list to distinguish them. Street label legibility and pixel colours vary with tile content and zoom. These simulations cover rendering and do not establish how a person with a colour-vision difference experiences the map. [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
