@@ -1,6 +1,6 @@
 import ForecastStatusNotice from '../../ForecastStatusNotice';
 import { SERVER_WAKE_HINT } from '../../useApiResource';
-import { getRiskBand, RISK_BANDS } from '../../riskBands';
+import { getWardRiskBand, highDataZoneSummary, WARD_RISK_BANDS, WARD_SCALE_DESCRIPTION } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import wardPaths from './overviewWardPaths.json';
 import './Overview.css';
@@ -8,7 +8,8 @@ import './Overview.css';
 // Projected from backend/data/glasgow_wards.geojson (ONS 2024), keyed by ward ID.
 function WardPreview({ features, sample }) {
   const wardScores = new Map(features.map(({ properties }) => [properties.ward_id, properties.risk_score]));
-  const hasScores = features.some(({ properties }) => getRiskBand(properties.risk_score));
+  const represented = new Set(features.map(({ properties }) => getWardRiskBand(properties.risk_score)?.id).filter(Boolean));
+  const hasScores = represented.size > 0;
   return (
     <figure className="overview-map">
       <figcaption className="overview-map-heading">
@@ -17,18 +18,21 @@ function WardPreview({ features, sample }) {
       </figcaption>
       <svg viewBox="0 0 640 400" role="img" aria-label="Map of Glasgow City's 23 ward boundaries">
         {Object.entries(wardPaths).map(([wardId, path]) => (
-          <path key={wardId} d={path} fill={getRiskBand(wardScores.get(wardId))?.color} fillRule="evenodd" />
+          <path key={wardId} d={path} fill={getWardRiskBand(wardScores.get(wardId))?.color} fillRule="evenodd" />
         ))}
       </svg>
       <div className="overview-map-footer">
-        {hasScores && <ul aria-label="Baseline risk bands">
-          {[...RISK_BANDS].reverse().map((band) => (
-            <li key={band.id}>
-              <span className="overview-swatch" style={{ backgroundColor: band.color }} />
-              {band.label}
-            </li>
-          ))}
-        </ul>}
+        {hasScores && <>
+          <p className="overview-scale-note">{WARD_SCALE_DESCRIPTION}</p>
+          <ul aria-label="Ward baseline score bands">
+            {WARD_RISK_BANDS.map((band) => (
+              <li key={band.id}>
+                <span className="overview-swatch" style={{ backgroundColor: band.color }} />
+                {band.label}{!represented.has(band.id) && ' · No wards'}
+              </li>
+            ))}
+          </ul>
+        </>}
         <small>
           <a href="https://www.ons.gov.uk/methodology/geography/licences">ONS ward boundaries</a>
           {' · Contains OS data © Crown copyright and database right 2024'}
@@ -106,16 +110,24 @@ export default function Overview({
           {ranked.length > 0 && (
             <ol className="overview-wards">
               {ranked.map((ward) => {
-                const band = getRiskBand(ward.risk_score);
+                const band = getWardRiskBand(ward.risk_score);
                 return (
                   <li key={ward.ward_id}>
                     <button
                       type="button"
                       aria-label={`Open ${ward.ward_name} on the map, ${ward.risk_score} out of 100`}
+                      aria-describedby={dataSource === 'model' ? `overview-high-zones-${ward.ward_id}` : undefined}
                       onClick={() => onExplore(ward.ward_id)}
                     >
                       <span className="overview-swatch" style={{ backgroundColor: band.color }} />
-                      <span>{ward.ward_name}</span>
+                      <span>
+                        {ward.ward_name}
+                        {dataSource === 'model' && (
+                          <small className="overview-ward-concentration" id={`overview-high-zones-${ward.ward_id}`}>
+                            {highDataZoneSummary(ward)}
+                          </small>
+                        )}
+                      </span>
                       <span className="overview-score">{ward.risk_score}<span>/100</span></span>
                       <span className="overview-ward-arrow" aria-hidden="true">↗</span>
                     </button>

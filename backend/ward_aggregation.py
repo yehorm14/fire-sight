@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 AGGREGATION_RULE = "population-weighted mean of DataZone risk scores"
+HIGH_DATAZONE_SCORE = 75
 LOOKUP_COLUMNS = {"datazone_id", "ward_id", "datazone_vintage", "ward_vintage"}
 
 
@@ -99,7 +100,7 @@ def aggregate_wards(
             continue
         ward = mapping.get(zone_id)
         score = _finite_number(zone.get("riskscore"))
-        if ward is None or ward not in known or score is None:
+        if ward is None or ward not in known or score is None or not 0 <= score <= 100:
             unmatched.append(zone_id)
         else:
             by_ward[ward].append(zone)
@@ -123,6 +124,7 @@ def aggregate_wards(
         wards[ward] = {
             "risk_score": int(round(score)),
             "zone_count": len(members),
+            "high_zone_count": sum(scores[id(zone)] >= HIGH_DATAZONE_SCORE for zone in members),
             "drivers": [d for d, _ in driver_weight.most_common(top_drivers)],
         }
     return {

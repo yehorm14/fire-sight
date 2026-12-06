@@ -178,6 +178,20 @@
   padding: 0 22px 14px;
 }
 
+.overview-scale-note,
+.overview-ward-concentration {
+  font-size: 0.78rem;
+  color: var(--overview-muted);
+}
+
+.overview-scale-note {
+  margin: 0 0 6px;
+}
+
+.overview-ward-concentration {
+  display: block;
+}
+
 .overview-map-footer ul {
   display: flex;
   flex-wrap: wrap;

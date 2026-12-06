@@ -1,4 +1,5 @@
 import csv
+from collections import Counter
 
 import pytest
 
@@ -32,6 +33,24 @@ def test_zero_weight_zones_do_not_supply_drivers():
     zones = [{**ZONES[0], "population": 0}, ZONES[2]]
     result = wa.aggregate_wards(zones, {"Z1": "W1", "Z3": "W1"}, ["W1"])
     assert result["wards"]["W1"]["drivers"] == ["C"]
+
+
+def test_high_zone_count_is_absolute_and_ignores_population_weighting():
+    zones = [
+        {"zoneid": "low", "riskscore": 74, "population": 120},
+        {"zoneid": "high", "riskscore": 75, "population": 0},
+        {"zoneid": "out-of-range", "riskscore": 101},
+        {"zoneid": "missing", "riskscore": None},
+        {"zoneid": "unmapped", "riskscore": 100},
+    ]
+    mapping = {zone["zoneid"]: "W1" for zone in zones if zone["zoneid"] != "unmapped"}
+    ward = wa.aggregate_wards(zones, mapping, ["W1"])["wards"]["W1"]
+
+    assert ward["zone_count"] == 2
+    assert ward["high_zone_count"] == 1
+    assert ward["risk_score"] == 74
+    assert main.risk_band(74) == "medium"
+    assert main.risk_band(75) == "high"
 
 
 def test_two_wards_in_same_decile_get_different_scores():
@@ -77,6 +96,7 @@ def test_model_mode_without_lookup_is_labelled_proxy_and_drops_sample_fields(cli
     for key in main.SAMPLE_WARD_PROPS:
         assert key not in props or key == "drivers"
     assert props["drivers"] == []
+    assert props["zone_count"] is None and props["high_zone_count"] is None
 
 
 def test_model_mode_with_lookup_uses_ward_zones(client, monkeypatch):
@@ -111,6 +131,30 @@ def test_committed_lookup_covers_every_modeled_zone_and_ward(client):
         assert ward["score_method"] == "datazone_aggregate"
         assert ward["zone_count"] > 0
         assert set(main.SAMPLE_WARD_PROPS).isdisjoint(ward.keys() - {"drivers"})
+
+
+def test_high_zone_counts_match_release_csv_and_official_membership(client):
+    with main.DATAZONE_WARD_LOOKUP_CSV.open(encoding="utf-8-sig", newline="") as handle:
+        lookup = {row["datazone_id"]: row["ward_id"] for row in csv.DictReader(handle)}
+    with main.ZONES_CSV.open(encoding="utf-8-sig", newline="") as handle:
+        zones = [(lookup[row["zoneid"]], float(row["riskscore"])) for row in csv.DictReader(handle)]
+    high = Counter(ward for ward, score in zones if score >= 75)
+    all_zones = Counter(ward for ward, _ in zones)
+    assert (sum(high.values()), len(high), max(high.values())) == (15, 9, 4)
+
+    for source in ("model", "mock"):
+        summaries = client.get("/api/strategic/wards", params={"source": source}).json()
+        geojson = client.get("/api/strategic/wards.geojson", params={"source": source}).json()
+        for group in (summaries, [feature["properties"] for feature in geojson["features"]]):
+            assert {ward["ward_id"] for ward in group} == set(all_zones)
+            for ward in group:
+                ward_id = ward["ward_id"]
+                expected = (high[ward_id], all_zones[ward_id]) if source == "model" else (None, None)
+                assert (ward["high_zone_count"], ward["zone_count"]) == expected
+
+    ward = max(high, key=high.get)
+    detail = client.get(f"/api/strategic/wards/{ward}", params={"source": "model"}).json()["properties"]
+    assert (detail["high_zone_count"], detail["zone_count"]) == (high[ward], all_zones[ward])
 
 
 def test_ward_zone_drilldown_uses_official_membership_and_names(client, monkeypatch):
