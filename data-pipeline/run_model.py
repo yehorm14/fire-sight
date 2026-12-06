@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from simd_inputs import SIMD_SHA256, verify_simd_input
 from ward_forecasts import load_ward_projections
 
 HERE = Path(__file__).resolve().parent
@@ -18,7 +19,7 @@ RISK_WEIGHTS = {
     "overcrowded_rate": 0.20,
     "cif_ratio": 0.20,
     "nocentralheat_rate": 0.20,
-    "crime_rate_norm": 0.15,
+    "crime_rate": 0.15,
 }
 
 DRIVER_LABELS = {
@@ -26,7 +27,7 @@ DRIVER_LABELS = {
     "overcrowded_rate": "High housing overcrowding",
     "cif_ratio": "High comparative illness factor",
     "nocentralheat_rate": "Poor housing condition (no central heating)",
-    "crime_rate_norm": "Elevated crime rate",
+    "crime_rate": "Elevated crime rate",
 }
 
 ZONE_OUTPUT_COLUMNS = [
@@ -45,7 +46,7 @@ LEGACY_FORECAST_COLUMNS = [
 
 def normalise_component(series: pd.Series) -> pd.Series:
     """Clip to the 2nd and 98th percentiles, then scale to [0, 1]."""
-    series = pd.to_numeric(series, errors="coerce")
+    series = pd.to_numeric(series, errors="coerce").replace([np.inf, -np.inf], np.nan)
     valid = series.dropna()
     if valid.empty:
         return series
@@ -95,7 +96,7 @@ def build_zones(simd: pd.DataFrame, indicators: pd.DataFrame) -> pd.DataFrame:
         "nocentralheat_rate", "crime_rate", "CIF",
     ]].rename(columns={
         "Data_Zone": "zoneid", "Total_population": "population",
-        "crime_rate": "crime_rate_norm", "CIF": "cif_ratio",
+        "CIF": "cif_ratio",
     })
     # SIMD publishes an indirectly standardised observed-to-expected ratio
     # already. Keep its published scale and treat suppression markers as missing.
@@ -121,6 +122,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zones-only", action="store_true", help="keep the existing ward forecasts")
     args = parser.parse_args()
+
+    try:
+        for filename in SIMD_SHA256:
+            verify_simd_input(RAW / filename, filename)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Unable to verify SIMD inputs: {exc}\nRun data-pipeline/download_datasets.py to fetch the pinned files.\n")
 
     simd = pd.read_csv(RAW / "simd2020.csv")
     try:
