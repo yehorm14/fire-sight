@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { GeoJSON, useMap } from 'react-leaflet';
-import { projectionSummary } from '../../wardProjection';
-import { getRiskBand } from '../../riskBands';
-import { getForecastBand } from '../../forecastBands';
+import WardPatterns from './WardPatterns';
+import { wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
 export default function RiskLayer({
-  lead, hoveredRiskBand, forecastMode, geoData, nightMode, selectedWardId, onSelectWard, frameRevision,
+  lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, selectedWardId, onSelectWard, frameRevision,
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
+  const [svg, setSvg] = useState(null);
+  const patternId = useId();
   const selectWard = useRef(onSelectWard);
 
   useEffect(() => {
@@ -16,32 +17,34 @@ export default function RiskLayer({
   }, [onSelectWard]);
 
   const styleRegion = useCallback((feature) => {
-    const { risk_score: score, ward_id: wardId, prediction } = feature.properties;
-    const selected = wardId === selectedWardId;
-    const projection = forecastMode ? projectionSummary(prediction, lead) : null;
-    const band = forecastMode ? getForecastBand(projection?.step.forecast) : getRiskBand(score);
-    const stroke = nightMode ? '#cbd5e1' : '#475569';
+    const selected = feature.properties.ward_id === selectedWardId;
+    const { band } = wardMeasure(feature.properties, forecastMode, lead);
+    const stroke = nightMode ? '#f8fafc' : '#172334';
     const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
 
     return {
-      fillColor: band?.color ?? 'transparent',
-      weight: selected ? 3.5 : 1.2,
-      opacity: selected ? 1 : isBandMatch ? 0.75 : 0.25,
-      color: selected ? (nightMode ? '#f8e873' : '#075985') : stroke,
-      dashArray: !band || band.dashed ? '5 4' : null,
-      fillOpacity: selected ? 0.44 : isBandMatch ? 0.31 : 0.08,
+      fillColor: patterned ? `url(#${patternId}${band.id})` : wardFill(band, nightMode),
+      weight: selected ? 4.5 : 1.4,
+      opacity: 1,
+      color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
+      dashArray: band.dashed ? '5 4' : null,
+      fillOpacity: (patterned ? 1 : wardFillOpacity) * (isBandMatch ? 1 : 0.38),
     };
-  }, [forecastMode, hoveredRiskBand, lead, nightMode, selectedWardId]);
+  }, [forecastMode, hoveredRiskBand, lead, nightMode, patterned, patternId, selectedWardId]);
   const currentStyle = useRef(styleRegion);
+  const patternedRef = useRef(patterned);
 
   useEffect(() => {
     currentStyle.current = styleRegion;
-  }, [styleRegion]);
+    patternedRef.current = patterned;
+  }, [patterned, styleRegion]);
 
   useEffect(() => {
     geoJsonRef.current?.eachLayer((layer) => {
-      const element = layer.getElement();
-      element?.setAttribute('aria-pressed', String(layer.feature.properties.ward_id === selectedWardId));
+      const path = layer.getElement();
+      const selected = layer.feature.properties.ward_id === selectedWardId;
+      path?.classList.toggle('selected-ward-outline', selected);
+      if (path) path.setAttribute('aria-pressed', String(selected));
     });
   }, [geoData, selectedWardId]);
 
@@ -60,7 +63,7 @@ export default function RiskLayer({
     }
 
     frame();
-    const observer = new ResizeObserver(frame);
+    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
     observer.observe(map.getContainer());
     return () => observer.disconnect();
   }, [geoData, map, selectedWardId, frameRevision]);
@@ -75,6 +78,7 @@ export default function RiskLayer({
         if (!path) return;
         // Search gives keyboard users a shorter route to every ward.
         path.classList.add('ward-map-path');
+        setSvg(path.ownerSVGElement);
         path.setAttribute('tabindex', '-1');
         path.setAttribute('role', 'button');
         path.setAttribute('aria-label', 'Select ' + ward.ward_name + ' on map');
@@ -88,11 +92,28 @@ export default function RiskLayer({
       click: () => selectWard.current(ward.ward_id, layer.getElement()),
       mouseover: () => {
         const style = currentStyle.current(feature);
-        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), opacity: 1, fillOpacity: 0.44 });
+        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), fillOpacity: patternedRef.current ? 1 : wardFillOpacity });
       },
       mouseout: () => layer.setStyle(currentStyle.current(feature)),
     });
   }
 
-  return <GeoJSON ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />;
+  const selectedFeature = geoData.features.find((feature) => feature.properties.ward_id === selectedWardId);
+  const selectedUnavailable = selectedFeature && wardMeasure(selectedFeature.properties, forecastMode, lead).band.dashed;
+  const selectionHalo = {
+    className: 'ward-outline-halo',
+    color: nightMode ? '#0f172a' : '#fff',
+    dashArray: selectedUnavailable ? '5 4' : null,
+    fill: false,
+    interactive: false,
+    weight: 7.5,
+  };
+
+  return (
+    <>
+      {selectedFeature && <GeoJSON key={selectedWardId} data={selectedFeature} style={selectionHalo} />}
+      <GeoJSON ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
+      {patterned && <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode} />}
+    </>
+  );
 }

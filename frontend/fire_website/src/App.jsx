@@ -53,10 +53,11 @@ function App() {
   const [nightMode, setNightMode] = useState(() => {
     try {
       const stored = window.localStorage.getItem('fireSightNightMode');
-      return stored === null ? true : stored === 'true';
+      if (stored === 'true' || stored === 'false') return stored === 'true';
     } catch {
-      return true;
+      // Storage can be unavailable in restricted browser contexts.
     }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   });
 
   useEffect(() => {

@@ -13,7 +13,7 @@ describe('MapLegend', () => {
       ['Low Risk (0 - 39)', '#ffba08'],
     ]) {
       const item = screen.getByText(range).closest('.legend-item')
-      expect(item.querySelector('.color-box')).toHaveStyle({ backgroundColor: color })
+      expect(item.querySelector('.color-box rect')).toHaveAttribute('fill', color)
     }
   })
 
@@ -27,6 +27,13 @@ describe('MapLegend', () => {
     rerender(<MapLegend {...props} forecastPeriod={{ years: ['2027/2028'] }} />)
     expect(screen.getByText('FY 2027/2028 · dwelling fires per ward')).toBeVisible()
     expect(screen.queryByText('FY 2026/2027 · dwelling fires per ward')).not.toBeInTheDocument()
+  })
+
+  it('uses matching SVG textures and a selection key when patterns are enabled', () => {
+    const { container } = render(<MapLegend patterned nightMode onRiskBandHover={() => {}} />)
+    const textures = [...container.querySelectorAll('.color-box svg g path:first-child')]
+    expect(new Set(textures.map((path) => path.getAttribute('d'))).size).toBe(4)
+    expect(screen.getByText('Selected ward')).toBeVisible()
   })
 
   it('highlights only the hovered band', () => {

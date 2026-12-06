@@ -7,7 +7,7 @@
   --explorer-secondary: #f1f5f9;
   --explorer-pressed: #dbe7f0;
   --explorer-ink: #192435;
-  --explorer-border: #b5c4d3;
+  --explorer-border: #76869a;
   --explorer-muted: #435369;
   --explorer-focus: #075985;
   color: var(--explorer-ink);
@@ -23,7 +23,7 @@
   --explorer-secondary: #263448;
   --explorer-pressed: #394c65;
   --explorer-ink: #f1f5f9;
-  --explorer-border: #52657b;
+  --explorer-border: #8094ad;
   --explorer-muted: #cbd5e1;
   --explorer-focus: #fef08a;
 }
@@ -524,8 +524,8 @@
 
 .ward-map-explorer .color-box {
   margin-inline-end: 4px;
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
 }
 
 .ward-map-explorer .leaflet-control-zoom a {

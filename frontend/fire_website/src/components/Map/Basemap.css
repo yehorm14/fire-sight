@@ -8,8 +8,9 @@
   flex: 1 1 auto;
 }
 
-.night-mode .leaflet-container .leaflet-tile-pane {
-  filter: brightness(0.82) saturate(0.85);
+.leaflet-container .maplibregl-canvas {
+  position: absolute;
+  inset: 0;
 }
 
 .map-credits {
@@ -65,4 +66,23 @@
 
 .night-mode .map-credits a {
   color: #bae6fd;
+}
+
+.leaflet-tile-pane .leaflet-gl-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.leaflet-control-zoom.leaflet-bar a,
+.night-mode .leaflet-control-zoom.leaflet-bar a {
+  border: 1px solid currentColor;
+}
+
+.night-mode .leaflet-control-zoom.leaflet-bar a {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.night-mode .leaflet-control-zoom.leaflet-bar a:hover {
+  background: #334155;
 }

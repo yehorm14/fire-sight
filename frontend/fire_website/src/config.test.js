@@ -9,9 +9,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-it('defaults to the standard OSM HTTPS tile endpoint', async () => {
+it('defaults to the paired vector basemap styles', async () => {
   const config = await import('./config');
-  expect(config.MAP_TILE_URL).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+  expect(config.MAP_BASEMAP_ENABLED).toBe(true);
+  expect(config.MAP_TILE_URL).toBeNull();
   expect(config.MAP_TILE_CONFIG_INCOMPLETE).toBe(false);
 });
 
