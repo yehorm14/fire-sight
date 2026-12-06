@@ -174,6 +174,17 @@ def main(argv=None):
         frontend = args.frontend.rstrip("/")
         status, _, body = fetch(frontend + "/")
         check("Frontend serves the app shell", status == 200 and b'id="root"' in body, f"HTTP {status}")
+
+        if ward_ids["model"]:
+            model_periods = info.get("ward_projection_periods")
+            lead = next(
+                (period["lead"] for period in model_periods
+                 if isinstance(period, dict) and type(period.get("lead")) is int and period["lead"] > 0),
+                0,
+            ) if isinstance(model_periods, list) else 0
+            query = urlencode({"view": "map", "ward": min(ward_ids["model"]), "fy": lead, "source": "model"})
+            status, _, body = fetch(f"{frontend}/?{query}")
+            check("Frontend serves the app shell at a cold ward link", status == 200 and b'id="root"' in body, f"HTTP {status}")
         status, headers, _ = fetch(
             f"{api}/api/health",
             {"Origin": frontend, "Access-Control-Request-Method": "GET"},
