@@ -9,7 +9,9 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
-  default: ({ overlayMonths }) => <div aria-label="Map preview" data-overlay-months={overlayMonths} />,
+  default: ({ overlayMonths, overlayUntil }) => (
+    <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''} />
+  ),
 }));
 
 import App from './App';
@@ -162,8 +164,9 @@ const events = (url, periods) => ok(url.endsWith('/api/status')
   ? { model_loaded: true, ward_projection_periods: periods }
   : { features: [{ properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }] });
 const overlayMonths = () => screen.getByLabelText('Map preview').dataset.overlayMonths;
+const overlayUntil = () => screen.getByLabelText('Map preview').dataset.overlayUntil;
 
-it('widens the events window to the selected financial year in Model mode', async () => {
+it('ends the events window at the end of the selected financial year in Model mode', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
     { lead: 1, financial_years: ['2026/2027'] },
     { lead: 2, financial_years: ['2027/2028'] },
@@ -175,13 +178,30 @@ it('widens the events window to the selected financial year in Model mode', asyn
   const year = await screen.findByRole('combobox', { name: 'Forecast year' });
   await waitFor(() => expect(year).toHaveValue('1'));
 
-  expect(overlayMonths()).toBe('12');
+  expect(overlayUntil()).toBe('2027-03-31');
   await user.selectOptions(year, '2');
-  expect(overlayMonths()).toBe('24');
+  expect(overlayUntil()).toBe('2028-03-31');
   await user.selectOptions(year, '3');
-  expect(overlayMonths()).toBe('36');
+  expect(overlayUntil()).toBe('2029-03-31');
   await user.selectOptions(year, '0');
+  expect(overlayUntil()).toBe('');
   expect(overlayMonths()).toBe('1');
+});
+
+it('falls back to a lead * 12 month window when a year label cannot be read', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
+    { lead: 1, financial_years: ['2026/2027', '2027/2028'] },
+    { lead: 2, financial_years: ['soon'] },
+  ])));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  const year = await screen.findByRole('combobox', { name: 'Forecast year' });
+  await waitFor(() => expect(year).toHaveValue('1'));
+
+  expect([overlayMonths(), overlayUntil()]).toEqual(['12', '']);
+  await user.selectOptions(year, '2');
+  expect([overlayMonths(), overlayUntil()]).toEqual(['24', '']);
 });
 
 it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
@@ -197,6 +217,7 @@ it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
   for (const [lead, months] of [['6', '6'], ['12', '12'], ['18', '18']]) {
     await user.selectOptions(period, lead);
     expect(overlayMonths()).toBe(months);
+    expect(overlayUntil()).toBe('');
   }
 });
 

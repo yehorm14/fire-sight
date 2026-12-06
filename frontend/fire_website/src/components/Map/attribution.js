@@ -2,7 +2,8 @@
 // Only <a href="http(s)://...">text</a> is understood. Any other markup is dropped, so the value
 // never reaches the page as HTML.
 
-const LINK = /<a\s+(?:[^>]*?\s)?href\s*=\s*(?:"(https?:\/\/[^"\s<>]*)"|'(https?:\/\/[^'\s<>]*)')[^>]*>([\s\S]*?)<\/a\s*>/gi;
+const MAX_LENGTH = 2000;
+const LINK =/<a\s+(?:[^>]*?\s)?href\s*=\s*(?:"(https?:\/\/[^"\s<>]*)"|'(https?:\/\/[^'\s<>]*)')[^>]*>([\s\S]*?)<\/a\s*>/gi;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", copy: '©', '#39': "'", '#169': '©' };
 
 const toText = (markup) => markup
@@ -11,7 +12,8 @@ const toText = (markup) => markup
 
 /** Returns [{ text }, { text, href }, ...] with empty parts removed. */
 export function parseAttribution(value) {
-  const source = String(value ?? '');
+  // Real credits are short. The cap keeps pathological build-time values from slowing the scan.
+  const source = String(value ?? '').slice(0, MAX_LENGTH);
   const parts = [];
   let last = 0;
   for (const match of source.matchAll(LINK)) {

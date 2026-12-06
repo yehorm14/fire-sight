@@ -19,6 +19,12 @@ describe('parseAttribution', () => {
     expect(parseAttribution('<b>x</b><a href="javascript:alert(1)">j</a>&lt;i&gt;&amp;')).toEqual([{ text: 'xj<i>&' }]);
   });
 
+  it('stays fast and does not throw on very long unclosed markup', () => {
+    const start = performance.now();
+    expect(() => parseAttribution('<a href= '.repeat(20000))).not.toThrow();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
   it('handles missing values', () => {
     expect(parseAttribution(undefined)).toEqual([]);
     expect(parseAttribution('')).toEqual([]);

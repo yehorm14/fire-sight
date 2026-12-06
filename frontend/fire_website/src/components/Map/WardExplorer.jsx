@@ -105,7 +105,7 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
 }
 
 export default function WardExplorer({
-  result, dataSource, lead, periods, onSelectLead, overlayMonths, nightMode,
+  result, dataSource, lead, periods, onSelectLead, overlayMonths, overlayUntil, nightMode,
   selectedWardId, onSelectWard, pinnedWardId, onPin,
 }) {
   const [activePanel, setActivePanel] = useState(null);
@@ -281,6 +281,7 @@ export default function WardExplorer({
           lead={lead}
           forecastPeriod={showForecastBands ? selectedPeriod : null}
           overlayMonths={overlayMonths}
+          overlayUntil={overlayUntil}
           dataSource={dataSource}
           nightMode={nightMode}
           patterned={showPatterns}

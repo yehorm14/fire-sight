@@ -81,8 +81,11 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-/** `months` is the width of the events window, counted forward from now. */
-const EventLayer = ({ months = 1, onStatus, showDemoNotice = true }) => {
+/**
+ * The events window runs from now for `months` calendar months, or to the end of the local
+ * calendar date `until` ("YYYY-MM-DD") when that is given.
+ */
+const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true }) => {
   const result = useApiResource(
     EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
     'Events could not be loaded.',
@@ -105,7 +108,7 @@ const EventLayer = ({ months = 1, onStatus, showDemoNotice = true }) => {
     return () => clearInterval(timer);
   }, []);
 
-  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months));
+  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months, until));
   const layerStatus = error ? 'Could not load'
     : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
       : filteredEvents.length ? 'Available' : 'No events in this window';

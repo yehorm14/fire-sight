@@ -12,6 +12,8 @@ const SAMPLE_PERIODS = [
   { lead: 18, months: 18, label: 'Sample months 13–18' },
 ];
 
+const FINANCIAL_YEAR = /^(\d{4})\/(\d{4})$/;
+
 function isWardFeature(feature) {
   const ward = feature?.properties;
   if (typeof ward?.ward_id !== 'string' || typeof ward.ward_name !== 'string') return false;
@@ -74,15 +76,20 @@ function App() {
       && period.financial_years.every((year) => typeof year === 'string'))
     : [];
   const periods = dataSource === 'model'
-    ? modelPeriods.map(({ lead, financial_years: years }) => ({
-        lead,
-        // Model leads count financial years after the data, so lead N covers N * 12 months.
-        months: lead * 12,
-        years,
-        label: years.length === 1
-          ? `FY ${years[0]} · Year ${lead} after data`
-          : `Year ${lead} after data`,
-      }))
+    ? modelPeriods.map(({ lead, financial_years: years }) => {
+        const fy = years.length === 1 ? FINANCIAL_YEAR.exec(years[0]) : null;
+        return {
+          lead,
+          // Fallback window: model leads count financial years after the data.
+          months: lead * 12,
+          // Events run from now to the end of the selected financial year (31 March).
+          until: fy && Number(fy[2]) === Number(fy[1]) + 1 ? `${fy[2]}-03-31` : undefined,
+          years,
+          label: years.length === 1
+            ? `FY ${years[0]} · Year ${lead} after data`
+            : `Year ${lead} after data`,
+        };
+      })
     : dataSource === 'mock' ? SAMPLE_PERIODS : [];
   const chosenLead = periodSelection?.source === dataSource ? periodSelection.lead : null;
   const defaultLead = dataSource === 'model' ? periods[0]?.lead ?? 0 : 0;
@@ -92,6 +99,7 @@ function App() {
   const selectedPeriod = periods.find((period) => period.lead === lead);
   // Without a chosen period the events overlay keeps its short "current" window of one month.
   const overlayMonths = selectedPeriod?.months ?? 1;
+  const overlayUntil = selectedPeriod?.until;
 
   const selectLead = (nextLead) => {
     setPeriodSelection({ source: dataSource, lead: nextLead });
@@ -235,6 +243,7 @@ function App() {
           periods={periods}
           onSelectLead={selectLead}
           overlayMonths={overlayMonths}
+          overlayUntil={overlayUntil}
           nightMode={nightMode}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}

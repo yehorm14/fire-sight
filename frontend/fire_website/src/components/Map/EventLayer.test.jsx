@@ -172,6 +172,16 @@ describe('EventLayer feed states', () => {
     expect(screen.queryAllByTestId('marker')).toHaveLength(1)
   })
 
+  it('ends the window on the given date instead of counting months', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('soon', dayOffset(5)), ev('later', dayOffset(200))])))
+    const { rerender } = render(<EventLayer months={36} until={dayOffset(100)} />)
+    expect(await screen.findByText('Event soon')).toBeInTheDocument()
+    expect(screen.queryAllByTestId('marker')).toHaveLength(1)
+
+    rerender(<EventLayer months={1} until={dayOffset(300)} />)
+    expect(screen.queryAllByTestId('marker')).toHaveLength(2)
+  })
+
   it('defaults to a one-month window when no horizon is given', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('soon', dayOffset(5)), ev('later', dayOffset(100))])))
     render(<EventLayer />)
@@ -185,44 +195,5 @@ describe('EventLayer feed states', () => {
     render(<EventLayer months={18} />)
     expect(await screen.findByRole('note')).toHaveTextContent('Demo mode')
     expect((await screen.findAllByTestId('marker')).length).toBeGreaterThan(0)
-  })
-
-  it('applies the expanded window when the horizon widens and narrows again', async () => {
-    const future = (months) => {
-      const d = new Date()
-      d.setMonth(d.getMonth() + months)
-      d.setDate(Math.min(d.getDate(), 28))
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-    }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([
-      ev('soon', dayOffset(5)), ev('next-year', future(10)), ev('year-two', future(22)), ev('year-three', future(34)),
-    ])))
-    const names = () => screen.queryAllByTestId('marker').map((marker) => marker.textContent.slice(0, 'Event year-three'.length).trim())
-    const { rerender } = render(<EventLayer months={1} />)
-    expect(await screen.findByText('Event soon')).toBeInTheDocument()
-    expect(screen.queryAllByTestId('marker')).toHaveLength(1)
-
-    rerender(<EventLayer months={12} />)
-    expect(screen.queryAllByTestId('marker')).toHaveLength(2)
-    expect(screen.getByText('Event next-year')).toBeInTheDocument()
-
-    rerender(<EventLayer months={24} />)
-    expect(screen.queryAllByTestId('marker')).toHaveLength(3)
-    expect(screen.getByText('Event year-two')).toBeInTheDocument()
-
-    rerender(<EventLayer months={36} />)
-    expect(screen.queryAllByTestId('marker')).toHaveLength(4)
-    expect(screen.getByText('Event year-three')).toBeInTheDocument()
-
-    rerender(<EventLayer months={1} />)
-    expect(screen.queryAllByTestId('marker')).toHaveLength(1)
-    expect(names).toBeTypeOf('function')
-  })
-
-  it('defaults to a one-month window when no horizon is given', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('soon', dayOffset(5)), ev('later', dayOffset(100))])))
-    render(<EventLayer />)
-    expect(await screen.findByText('Event soon')).toBeInTheDocument()
-    expect(screen.queryByText('Event later')).not.toBeInTheDocument()
   })
 })
