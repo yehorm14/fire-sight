@@ -282,6 +282,7 @@ export default function WardExplorer({
           dataSource={dataSource}
           nightMode={nightMode}
           patterned={showPatterns}
+          showConcentration={dataSource === 'model' && !showForecastBands && layers.includes('concentration')}
           showBasemap={showBasemap}
           onUseBoundaries={useBoundaries}
           showPremises={showPremises}
@@ -387,6 +388,12 @@ export default function WardExplorer({
                     <input type="checkbox" checked={showPatterns} onChange={(event) => onChangeLayer('patterns', event.target.checked)} />
                     <span>Ward patterns</span>
                   </label>
+                  {dataSource === 'model' && (
+                    <label>
+                      <input type="checkbox" checked={layers.includes('concentration')} onChange={(event) => onChangeLayer('concentration', event.target.checked)} />
+                      <span>High DataZone concentration<small>Shown with baseline colours</small></span>
+                    </label>
+                  )}
                   <label>
                     <input type="checkbox" checked={showPremises} onChange={(event) => onChangeLayer('premises', event.target.checked)} />
                     <span>Sample premises<small>Illustrative locations{showPremises && premisesStatus && ' · ' + premisesStatus}</small></span>

@@ -1,10 +1,10 @@
 import { WARD_SCALE_DESCRIPTION } from '../../riskBands';
 import './Map.css';
-import { TextureStroke } from './WardPatterns';
+import { ConcentrationMark, TextureStroke } from './WardPatterns';
 import { patternSize, wardBands, wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
 const MapLegend = ({
-  forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false, features,
+  forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false, features, showConcentration,
 }) => {
   const forecast = Boolean(forecastPeriod);
   const bands = wardBands(forecast);
@@ -35,6 +35,14 @@ const MapLegend = ({
           </span>
         </div>
       ))}
+      {showConcentration && (
+        <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>
+          <span className="color-box" aria-hidden="true">
+            <svg viewBox="0 0 14 14"><ConcentrationMark /></svg>
+          </span>
+          <span>Has a DataZone scoring 75/100 or more</span>
+        </div>
+      )}
       <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>
         <span className="color-box color-box--selected" aria-hidden="true" />
         <span>Selected ward</span>

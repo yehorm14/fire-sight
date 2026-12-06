@@ -17,6 +17,7 @@ const RiskMap = ({
   dataSource = 'mock',
   nightMode = false,
   patterned = false,
+  showConcentration = false,
   showBasemap = true,
   onUseBoundaries,
   showPremises = false,
@@ -56,6 +57,7 @@ const RiskMap = ({
             forecastMode={measure === 'forecast'}
             nightMode={nightMode}
             patterned={patterned}
+            showConcentration={showConcentration}
             geoData={geoData}
             selectedWardId={selectedWardId}
             onSelectWard={onSelectWard}
@@ -72,6 +74,7 @@ const RiskMap = ({
         features={geoData?.features}
         forecastPeriod={forecastPeriod}
         patterned={patterned}
+        showConcentration={showConcentration}
         nightMode={nightMode}
         hoveredRiskBand={hoveredBand}
         onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}

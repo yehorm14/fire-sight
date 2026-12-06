@@ -31,8 +31,13 @@ export function getWardRiskBand(score) {
   return WARD_RISK_BANDS.findLast(({ min }) => score >= min);
 }
 
-export function highDataZoneSummary({ high_zone_count: high, zone_count: total }) {
+export function highDataZoneCount({ high_zone_count: high, zone_count: total }) {
   return Number.isInteger(high) && Number.isInteger(total) && high >= 0 && total > 0 && high <= total
-    ? `${high} of ${total} DataZones rated High`
-    : 'High DataZone count unavailable';
+    ? high
+    : null;
+}
+
+export function highDataZoneSummary(ward) {
+  const high = highDataZoneCount(ward);
+  return high === null ? 'High DataZone count unavailable' : `${high} of ${ward.zone_count} DataZones rated High`;
 }

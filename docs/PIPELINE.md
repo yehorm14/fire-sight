@@ -100,6 +100,12 @@ python data-pipeline/build_ward_lookup.py '/path/to/SIMD 2020v2 - datazone looku
 
 Each DataZone is assigned to one ward by the published lookup. The ward explorer uses the workbook’s `DZname` field with the stable 2011 DataZone code. The ward vulnerability score is the population-weighted mean of its assigned DataZone scores, with an unweighted mean when the ward has no positive population weights. Drivers use population-weighted frequency of the assigned DataZones' model drivers. The API reports unmatched zones and wards without scored zones at startup.
 
+The UI displays an absolute 0–100 ward score with a fixed five-step colour scale clipped to 20–60.
+The breakpoints are 28, 36, 44 and 52, and scores outside the displayed range share its end colours.
+The model score and the DataZone High threshold of 75/100 are preserved. Ward results also report
+how many mapped, scored DataZones meet that threshold. This count treats each scored DataZone
+equally, including DataZones with zero population weight.
+
 ## Housing evidence
 
 The [housing exposure audit](HOUSING_EXPOSURE_AUDIT.md) matches observed counts to dwelling stock, checks when each release was available, and records why the exploratory findings stay outside production forecasts.

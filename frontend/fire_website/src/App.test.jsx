@@ -10,8 +10,8 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
-  default: ({ overlayMonths, overlayUntil }) => (
-    <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''} />
+  default: ({ overlayMonths, overlayUntil, showConcentration }) => (
+    <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''} data-concentration={String(showConcentration)} />
   ),
 }));
 
@@ -457,4 +457,26 @@ it('uses an available sample ward when a healthy status response confirms there 
   await user.click(button);
   expect(new URL(clipboard.mock.calls[0][0]).searchParams.get('source')).toBe('mock');
   expect(screen.getByRole('combobox', { name: 'Sample period' })).toHaveValue('0');
+});
+
+it('restores a concentration layer URL for Model and removes it when explicitly switching to Sample', async () => {
+  window.history.replaceState(null, '', '/?view=map&source=model&layers=concentration');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const map = screen.getByLabelText('Map preview');
+  await waitFor(() => expect(map).toHaveAttribute('data-concentration', 'true'));
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  expect(screen.getByRole('checkbox', { name: /High DataZone concentration/ })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'Annual forecast count' }));
+  expect(map).toHaveAttribute('data-concentration', 'false');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('forecast,concentration');
+  await user.click(screen.getByRole('radio', { name: 'Baseline score' }));
+  expect(map).toHaveAttribute('data-concentration', 'true');
+
+  await user.click(screen.getByRole('button', { name: 'Sample' }));
+  expect(map).toHaveAttribute('data-concentration', 'false');
+  expect(new URLSearchParams(window.location.search).has('layers')).toBe(false);
+  expect(screen.queryByRole('checkbox', { name: /High DataZone concentration/ })).not.toBeInTheDocument();
 });
