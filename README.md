@@ -78,7 +78,18 @@ Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.m
 
 ## Tests
 
-Pipeline and API tests can be run with `python -m pytest -q`.
+CI runs these checks, so run the same ones locally before you open a pull request:
+
+```bash
+python backend/data_contract.py       # committed model data and manifest
+python -m pytest -q                   # pipeline and API tests
+
+cd frontend/fire_website
+npm ci --ignore-scripts
+npm run lint
+npm test
+npm run build
+```
 
 ## Team and my role
 
