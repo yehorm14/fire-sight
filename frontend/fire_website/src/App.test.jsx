@@ -117,7 +117,6 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   await user.click(button('Pin ward for comparison'));
 
   await user.click(button('Sample'));
-  await user.click(await screen.findByRole('button', { name: 'Show evidence and comparison' }));
   expect(await screen.findByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(button(/overview/i));
   await user.click(button(/open second ward on the map/i));

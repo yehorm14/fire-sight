@@ -212,7 +212,7 @@ describe('TopRiskAreas', () => {
     expect(within(southside).getByText('23 fires').parentElement).toHaveTextContent('FY 2025/2026')
     expect(within(panel).getByText('Prediction interval unavailable')).toBeVisible()
     expect(within(southside).getByText('SFRS FY2025/26 best-fit ward series')).toBeVisible()
-    expect(within(southside).getByText('Whole 2022 DataZones assigned to published electoral wards (WD24)')).toBeVisible()
+    expect(within(southside).getByText(/Whole 2022 DataZones assigned to published electoral wards \(WD24\)/)).toBeVisible()
     expect(within(southside).getByText(/Issued 2026-11-26/)).toHaveTextContent('recency_weighted_linear_trend v1')
     expect(within(southside).getByRole('link', { name: 'Forecast release and sources' })).toBeVisible()
 
