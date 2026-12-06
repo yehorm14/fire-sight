@@ -422,3 +422,39 @@ it.each([
   expect(screen.getByRole('radio', { name: 'Baseline score' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Annual forecast count' })).not.toBeChecked();
 });
+
+it('consumes a dismissed city sheet entry and keeps tweaks on the returned city view', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
+  await user.click(screen.getByRole('button', { name: 'Close layers' }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Layers' })).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Layers' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+});
+
+it('uses an available sample ward when a healthy status response confirms there is no model', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=forecast&pin=1');
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: false }
+    : { features: wardFeatures })));
+  const user = userEvent.setup();
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  render(<App />);
+
+  const button = await screen.findByRole('button', { name: 'Copy link' });
+  const query = new URLSearchParams(window.location.search);
+  expect(Object.fromEntries(query)).toEqual({ view: 'map', ward: '0', source: 'mock', pin: '1' });
+  await user.click(button);
+  expect(new URL(clipboard.mock.calls[0][0]).searchParams.get('source')).toBe('mock');
+  expect(screen.getByRole('combobox', { name: 'Sample period' })).toHaveValue('0');
+});

@@ -43,20 +43,37 @@ export function locationUrl(entry) {
   return url;
 }
 
-function writeLocation(entry, method) {
+function writeLocation(entry, method, returnTo) {
   const url = locationUrl(entry);
   const state = window.history.state;
   if (url.href === window.location.href && state?.fireSightPanel === entry.panel) return;
-  window.history[method]({ ...state, fireSightPanel: entry.panel }, '', url);
+  window.history[method]({
+    ...state,
+    fireSightPanel: entry.panel,
+    ...(method === 'pushState' ? { fireSightReturnTo: returnTo } : {}),
+  }, '', url);
 }
 
 export function useAppLocation(allowedLayers) {
   const [entry, setEntry] = useState(() => readLocation(allowedLayers));
   const current = useRef(entry);
+  const closingSheet = useRef(null);
 
   useEffect(() => {
     function restore() {
       const restored = readLocation(allowedLayers);
+      const closing = closingSheet.current;
+      closingSheet.current = null;
+      // Closing a sheet can consume an entry created over the same ward or city view.
+      // Keep its map tweaks on the entry we return to.
+      if (closing && restored.view === closing.view && restored.ward === closing.ward && restored.panel === '') {
+        restored.lead = closing.lead;
+        restored.source = closing.source;
+        restored.layers = closing.layers;
+        restored.pin = closing.pin;
+        restored.restoreFocus = false;
+        writeLocation(restored, 'replaceState');
+      }
       current.current = restored;
       setEntry(restored);
     }
@@ -72,7 +89,10 @@ export function useAppLocation(allowedLayers) {
     const moved = next.view !== expected.view || next.ward !== expected.ward || next.panel !== expected.panel;
     if (moved) next.restoreFocus = false;
 
-    writeLocation(next, moved && push ? 'pushState' : 'replaceState');
+    const returnTo = expected.view === next.view && expected.ward === next.ward && expected.panel === ''
+      ? { view: expected.view, ward: expected.ward }
+      : null;
+    writeLocation(next, moved && push ? 'pushState' : 'replaceState', returnTo);
     if (moved || next.lead !== expected.lead || next.source !== expected.source
         || next.pin !== expected.pin || next.layers.join(',') !== expected.layers.join(',')) {
       current.current = next;
@@ -80,5 +100,17 @@ export function useAppLocation(allowedLayers) {
     }
   }, [allowedLayers]);
 
-  return { entry, update };
+  function dismissPanel() {
+    if (closingSheet.current) return;
+    const currentEntry = current.current;
+    const returnTo = window.history.state?.fireSightReturnTo;
+    if (returnTo?.view === currentEntry.view && returnTo.ward === currentEntry.ward) {
+      closingSheet.current = currentEntry;
+      window.history.back();
+    } else {
+      update({ panel: '' });
+    }
+  }
+
+  return { entry, update, dismissPanel };
 }

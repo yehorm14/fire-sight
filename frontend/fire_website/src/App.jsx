@@ -31,7 +31,7 @@ function isWardFeature(feature) {
 }
 
 function App() {
-  const { entry, update } = useAppLocation(MAP_LAYERS);
+  const { entry, update, dismissPanel } = useAppLocation(MAP_LAYERS);
   const { view, ward, pin, source, panel, layers } = entry;
   const overviewHeading = useRef(null);
   const explorerHeading = useRef(null);
@@ -101,6 +101,7 @@ function App() {
 
   const hasRequestedSource = Boolean(dataSource) && requestedSource === dataSource
     && (source === 'mock' || modelStatus.status === 'ready');
+  const modelAbsent = source === 'model' && modelStatus.status === 'ready' && !modelLoaded;
   const hasPublishedPeriods = Array.isArray(publishedPeriods) && modelPeriods.length === publishedPeriods.length;
   const wardsReady = wardResult.status === 'ready';
   const availableWard = (id) => wardsReady
@@ -115,6 +116,10 @@ function App() {
 
   useEffect(() => {
     const patch = {};
+    if (modelAbsent) {
+      patch.source = 'mock';
+      patch.lead = entry.lead === 0 ? 0 : null;
+    }
     if (hasRequestedSource && wardsReady && ward && !selectedWardId) {
       patch.ward = '';
       if (panel === 'ward') patch.panel = '';
@@ -124,13 +129,13 @@ function App() {
         && (dataSource === 'mock' || hasPublishedPeriods)) {
       patch.lead = null;
     }
-    if (layers.includes('forecast') && (entry.lead === 0 || source === 'mock' || hasRequestedSource
+    if (layers.includes('forecast') && (entry.lead === 0 || source === 'mock' || modelAbsent || hasRequestedSource
         && (dataSource === 'mock' || hasPublishedPeriods && !hasSelectedPeriod))) {
       patch.layers = layers.filter((layer) => layer !== 'forecast');
     }
     update(patch, false, entry);
   }, [entry, update, wardsReady, ward, panel, pin, selectedWardId, pinnedWardId, lead, hasPublishedPeriods,
-    hasRequestedSource, dataSource, layers, source, hasSelectedPeriod]);
+    hasRequestedSource, dataSource, layers, source, hasSelectedPeriod, modelAbsent]);
 
   useEffect(() => {
     const title = view === 'overview' ? ['Glasgow fire forecasts']
@@ -297,7 +302,10 @@ function App() {
           getWardLink={() => locationUrl({
             ...entry, source: source ?? (hasRequestedSource ? requestedSource : null), lead: entry.lead ?? (hasRequestedSource ? lead : null),
           }).href}
-          onChangePanel={(nextPanel) => update({ panel: nextPanel }, Boolean(nextPanel))}
+          onChangePanel={(nextPanel) => {
+            if (nextPanel) update({ panel: nextPanel }, true);
+            else dismissPanel();
+          }}
           restoreFocus={entry.restoreFocus}
           layers={layers}
           onChangeLayer={changeLayer}
