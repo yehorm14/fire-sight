@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { describeFailure } from '../../apiError';
-import { BACKEND_URL } from '../../config';
 import { getRiskBand } from '../../riskBands';
-import { useApiResource } from '../../useApiResource';
+import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
 function Projection({ prediction, lead }) {
@@ -18,12 +16,21 @@ function Projection({ prediction, lead }) {
   );
 }
 
+function isDataZone(zone) {
+  return typeof zone?.datazone_id === 'string'
+    && (zone.name == null || typeof zone.name === 'string')
+    && (zone.risk_score == null || Number.isFinite(zone.risk_score))
+    && (zone.drivers == null
+      || (Array.isArray(zone.drivers) && zone.drivers.every((driver) => typeof driver === 'string')));
+}
+
 function WardZones({ wardId }) {
   const result = useApiResource(
     '/api/strategic/wards/' + encodeURIComponent(wardId) + '/zones',
     'Could not load the ward’s DataZones.',
+    { modelRequest: true },
   );
-  if (result.status === 'loading') return <p role="status">Loading DataZones…</p>;
+  if (result.status === 'loading') return <p role="status">{result.waking ? SERVER_WAKE_HINT : 'Loading DataZones…'}</p>;
   if (result.status === 'error') {
     return (
       <>
@@ -33,7 +40,7 @@ function WardZones({ wardId }) {
     );
   }
   const zones = result.data?.zones;
-  if (!Array.isArray(zones)) {
+  if (!Array.isArray(zones) || !zones.every(isDataZone)) {
     return (
       <>
         <p role="alert">Could not read the ward’s DataZones.</p>
@@ -56,31 +63,25 @@ function WardZones({ wardId }) {
 }
 
 function WardExplanation({ wardId, dataSource, lead }) {
-  const [explanation, setExplanation] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  async function fetchExplanation() {
-    setLoading(true);
-    setExplanation(null);
-    try {
-      const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead });
-      const response = await fetch(BACKEND_URL + '/api/explain?' + query);
-      if (!response.ok) throw new Error(await describeFailure(response, 'Could not load the explanation.'));
-      const data = await response.json();
-      setExplanation(data.text || 'No explanation returned.');
-    } catch (error) {
-      setExplanation(error instanceof TypeError ? 'Could not load the explanation.' : error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [requested, setRequested] = useState(false);
+  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead });
+  const result = useApiResource(
+    requested ? '/api/explain?' + query : null,
+    'Could not load the explanation.',
+    { modelRequest: dataSource === 'model', timeoutMs: EXPLANATION_TIMEOUT_MS },
+  );
+  const loading = result.status === 'loading';
+  const text = result.data?.text;
+  const explanation = result.status === 'ready' && (typeof text === 'string' && text
+    ? text : 'No explanation returned.');
+  const message = result.error || (result.waking ? SERVER_WAKE_HINT : explanation);
 
   return (
     <>
-      <button type="button" className="top-area-ai-btn" onClick={fetchExplanation} disabled={loading}>
-        {loading ? 'Loading explanation…' : 'Explain this ward'}
+      <button type="button" className="top-area-ai-btn" onClick={requested ? result.retry : () => setRequested(true)} disabled={loading}>
+        {loading ? 'Loading explanation…' : result.status === 'error' ? 'Retry explanation' : 'Explain this ward'}
       </button>
-      {explanation && <p role="status" className="top-area-ai-text">{explanation}</p>}
+      {message && <p role="status" className="top-area-ai-text">{message}</p>}
     </>
   );
 }
