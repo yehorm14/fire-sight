@@ -64,6 +64,7 @@ export default function Overview({
                 id="overview-period"
                 value={lead}
                 disabled={periods.length === 0}
+                aria-describedby="overview-period-note"
                 onChange={(event) => onSelectLead(Number(event.target.value))}
               >
                 <option value={0}>{!dataSource ? 'Loading forecast years…' : 'Baseline scores'}</option>
@@ -73,6 +74,10 @@ export default function Overview({
                   </option>
                 ))}
               </select>
+              <small id="overview-period-note">
+                Sets the {sample ? 'sample period' : 'forecast year'} the map explorer opens with. This page
+                keeps showing baseline scores.
+              </small>
             </div>
             {sample && <p className="overview-status">Sample data for demonstration. Financial-year forecasts are unavailable in this view.</p>}
             {dataSource === 'model' && periods.length === 0 && <p className="overview-status">Financial-year forecasts are currently unavailable.</p>}

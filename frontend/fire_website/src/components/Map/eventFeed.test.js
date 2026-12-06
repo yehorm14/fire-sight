@@ -84,3 +84,25 @@ describe('isEventInWindow', () => {
     expect(isEventInWindow({ date: '2026-12-02', endDate: '2026-12-01' }, now, 12)).toBe(false)
   })
 })
+
+describe('isEventInWindow with an end date', () => {
+  const now = at(2026, 12, 6, 12)
+  const until = '2027-03-31'
+
+  it('includes events up to and including the end date, and excludes later and earlier ones', () => {
+    expect(isEventInWindow({ date: '2026-12-20' }, now, 1, until)).toBe(true)
+    expect(isEventInWindow({ date: '2027-03-31' }, now, 1, until)).toBe(true)
+    expect(isEventInWindow({ date: '2027-04-01' }, now, 36, until)).toBe(false)
+    expect(isEventInWindow({ date: '2026-12-05' }, now, 36, until)).toBe(false)
+  })
+
+  it('shows nothing for a financial year that has already ended', () => {
+    expect(isEventInWindow({ date: '2026-03-01', endDate: '2027-01-01' }, now, 12, '2026-03-31')).toBe(false)
+  })
+
+  it('takes the end date over the month count, and ignores an unreadable one', () => {
+    expect(isEventInWindow({ date: '2028-03-31' }, now, 1, '2028-03-31')).toBe(true)
+    expect(isEventInWindow({ date: '2028-04-01' }, now, 36, '2028-03-31')).toBe(false)
+    expect(isEventInWindow({ date: '2026-12-20' }, now, 1, 'soon')).toBe(true)
+  })
+})
