@@ -1,8 +1,11 @@
 """Client identity behind a proxy, provider-failure logging and the real-SDK call shape (#91)."""
 import json
 import logging
+import os
+import subprocess
 import sys
 import types
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,6 +39,8 @@ def _reset_state(monkeypatch):
     monkeypatch.setattr(main, "_logged_import_error", False)
     monkeypatch.setattr(main, "_logged_client_errors", set())
     monkeypatch.setattr(main, "_logged_proxy_config", False)
+    monkeypatch.setattr(main, "_logged_proxy_drift", False)
+    monkeypatch.setattr(main, "_client_identity_logged", 0)
     monkeypatch.delenv("FORWARDED_ALLOW_IPS", raising=False)
     monkeypatch.delenv("RENDER", raising=False)
     monkeypatch.delenv(main.CLIENT_IDENTITY_LOG_ENV, raising=False)
@@ -105,9 +110,52 @@ def test_untrusted_peer_cannot_set_identity(monkeypatch):
     assert set(main._client_calls) == {"192.0.2.7"}
 
 
-def test_client_id_is_unknown_without_a_peer():
-    assert main._client_id(types.SimpleNamespace(client=None)) == "unknown"
-    assert main._client_id(types.SimpleNamespace(client=types.SimpleNamespace(host="1.2.3.4"))) == "1.2.3.4"
+class _FakeRequest:
+    """Just enough of a Request for _client_id: a peer and case-insensitive headers."""
+
+    def __init__(self, host, headers=()):
+        self.client = types.SimpleNamespace(host=host) if host else None
+        self.headers = _FakeHeaders(headers)
+
+
+class _FakeHeaders:
+    def __init__(self, items):
+        self._items = [(k.lower(), v) for k, v in items]
+
+    def getlist(self, name):
+        return [v for k, v in self._items if k == name]
+
+    def get(self, name, default=None):
+        values = self.getlist(name)
+        return values[0] if values else default
+
+    def __contains__(self, name):
+        return bool(self.getlist(name))
+
+
+def test_client_id_is_unknown_without_a_peer(monkeypatch):
+    _reset_state(monkeypatch)
+    assert main._client_id(_FakeRequest(None)) == "unknown"
+    assert main._client_id(_FakeRequest("1.2.3.4")) == "1.2.3.4"
+
+
+def test_ipv6_clients_share_a_bucket_per_64(monkeypatch):
+    _reset_state(monkeypatch)
+    a = main._client_id(_FakeRequest("2001:db8:1:2::1"))
+    b = main._client_id(_FakeRequest("2001:db8:1:2:ffff::9"))
+    other = main._client_id(_FakeRequest("2001:db8:1:3::1"))
+    assert a == b == "2001:db8:1:2::/64"
+    assert other != a
+    assert main._client_id(_FakeRequest("::ffff:203.0.113.5")) == "203.0.113.5"
+    assert main._client_id(_FakeRequest("testclient")) == "testclient"  # non-IP passes through
+
+
+def test_two_forwarded_for_lines_are_joined_by_uvicorn(monkeypatch):
+    """A client-sent first line cannot hide the proxy-appended last entry."""
+    _use_fake_openai(monkeypatch)
+    with _proxied_client("10.1.2.3") as c:
+        c.get(_explain_url(1), headers=[("X-Forwarded-For", "198.51.100.1"), ("X-Forwarded-For", "203.0.113.5")])
+    assert set(main._client_calls) == {"203.0.113.5"}
 
 
 def test_proxy_config_warnings(client, monkeypatch, caplog):
@@ -125,6 +173,65 @@ def test_wildcard_forwarded_allow_ips_is_warned(client, monkeypatch, caplog):
     caplog.set_level(logging.WARNING, logger=LOGGER)
     client.get(_explain_url(1))
     assert "FORWARDED_ALLOW_IPS=* lets clients spoof" in caplog.text
+
+
+def test_proxy_misconfiguration_fails_closed(client, monkeypatch):
+    _use_fake_openai(monkeypatch)
+    assert client.get(_explain_url(1)).json()["source"] == "live"  # off Render, default config
+
+    for env in ({"RENDER": "true"}, {"FORWARDED_ALLOW_IPS": "*"}, {"RENDER": "true", "FORWARDED_ALLOW_IPS": "*"}):
+        _use_fake_openai(monkeypatch)
+        for key, value in env.items():
+            monkeypatch.setenv(key, value)
+        assert main.live_explanations_enabled() is False
+        assert client.get(_explain_url(2)).json()["source"] == "fallback"
+        assert _FakeOpenAI.calls == 0
+        assert not main._global_calls
+
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    assert main.live_explanations_enabled() is True
+    assert client.get(_explain_url(3)).json()["source"] == "live"
+
+
+def test_proxy_config_warning_runs_at_startup():
+    """Import-time warning so the deploy log shows it before any request."""
+    backend = Path(main.__file__).parent
+    code = (
+        "import logging, sys; logging.basicConfig(stream=sys.stdout, level=logging.WARNING);"
+        f"sys.path.insert(0, {str(backend)!r}); import main"
+    )
+    env = {**os.environ, "RENDER": "true", "OPENAI_API_KEY": ""}
+    env.pop("FORWARDED_ALLOW_IPS", None)
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True)
+    assert "FORWARDED_ALLOW_IPS is unset on Render" in out.stdout + out.stderr
+
+
+def test_drift_warning_when_xff_is_ignored(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    with _proxied_client("192.0.2.7") as c:  # peer not trusted: middleware ignores XFF
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5"})
+        c.get(_explain_url(2), headers={"X-Forwarded-For": "203.0.113.6"})
+    assert caplog.text.count("X-Forwarded-For present but not used") == 1  # once per process
+
+
+def test_drift_warning_when_edge_header_differs(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    with _proxied_client("10.1.2.3") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "172.70.0.9", "CF-Connecting-IP": "203.0.113.5"})
+    assert "edge client-IP header differs" in caplog.text
+    assert set(main._client_calls) == {"172.70.0.9"}  # identity never taken from the edge header
+
+
+def test_no_drift_warning_when_consistent(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    with _proxied_client("10.1.2.3") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "198.51.100.1, 203.0.113.5"})
+    assert "may be shared" not in caplog.text
 
 
 def test_no_proxy_warning_when_configured_or_off_render(client, monkeypatch, caplog):
@@ -148,6 +255,23 @@ def test_client_identity_log_is_off_by_default_and_opt_in(monkeypatch, caplog):
         c.get(_explain_url(2), headers={"X-Forwarded-For": "198.51.100.9, 203.0.113.5"})
     assert "resolved='203.0.113.5'" in caplog.text
     assert "198.51.100.9" in caplog.text
+
+
+def test_client_identity_log_is_truncated_and_capped(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv(main.CLIENT_IDENTITY_LOG_ENV, "1")
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    forged = ", ".join(["198.51.100.1"] * 5 + ["x" * 200, "203.0.113.5"])
+    with _proxied_client("10.1.2.3") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": forged, "CF-Connecting-IP": "203.0.113.5"})
+        assert "x_forwarded_for_count=7" in caplog.text
+        assert "x" * 65 not in caplog.text  # entries truncated to 64 characters
+        assert "other_forwarding_headers=['cf-connecting-ip']" in caplog.text  # names only, no values
+        caplog.clear()
+        for lead in range(2, 2 + main._CLIENT_IDENTITY_LOG_CAP + 5):
+            c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5"})
+    assert caplog.text.count("explain client identity: resolved=") == main._CLIENT_IDENTITY_LOG_CAP - 1
+    assert caplog.text.count("log cap reached") == 1
 
 
 # --- provider failure logging and charging ------------------------------------

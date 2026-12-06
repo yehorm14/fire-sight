@@ -1,5 +1,6 @@
 import ast
 import hashlib
+import ipaddress
 import json
 import logging
 import math
@@ -813,6 +814,9 @@ def live_explanations_enabled() -> bool:
     return (
         os.getenv(EXPLAIN_LIVE_ENV, "").lower() in {"1", "true", "yes"}
         and bool(os.getenv("OPENAI_API_KEY"))
+        # Fail closed: with FORWARDED_ALLOW_IPS unset on Render or "*", the per-client limit is
+        # shared or spoofable, so one script could spend the daily budget.
+        and _proxy_config_problem() is None
     )
 
 
@@ -847,53 +851,126 @@ def _warn_client_error_once(exc: BaseException) -> None:
     logger.warning("explain provider failed: %s", name)
 
 
+# Deploy-time discovery aid for Render's proxy CIDR (docs/DEPLOY.md). Off by default: it logs
+# client IP addresses, which are personal data, so enable it briefly and then unset it. The
+# number of lines per process is capped so a forgotten flag cannot log every visitor.
+CLIENT_IDENTITY_LOG_ENV = "EXPLAIN_LOG_CLIENT_IDENTITY"
+_CLIENT_IDENTITY_LOG_CAP = 20
+_client_identity_logged = 0
+_logged_proxy_config = False
+_logged_proxy_drift = False
+_EDGE_IP_HEADERS = ("cf-connecting-ip", "true-client-ip", "x-real-ip", "forwarded")
+
+
+def _proxy_config_problem() -> Optional[str]:
+    """Why per-client limits cannot be trusted here, or None.
+
+    Reads only the FORWARDED_ALLOW_IPS environment variable (set it there, not via
+    --forwarded-allow-ips). "*" lets clients choose their own address; unset on Render means
+    every visitor shares the proxy's address.
+    """
+    allowed = os.getenv("FORWARDED_ALLOW_IPS", "").strip()
+    if allowed == "*":
+        return "FORWARDED_ALLOW_IPS=* lets clients spoof their address: explain per-client limits are bypassable"
+    if not allowed and os.getenv("RENDER"):
+        return "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+    return None
+
+
+def _warn_proxy_config_once() -> None:
+    """Warn once per process about an unsafe proxy configuration (also called at import)."""
+    global _logged_proxy_config
+    if _logged_proxy_config:
+        return
+    _logged_proxy_config = True
+    problem = _proxy_config_problem()
+    if problem:
+        logger.warning(problem)
+
+
+_warn_proxy_config_once()
+
+
+def _bucket_address(host: str) -> str:
+    """Normalise a resolved address: IPv4-mapped IPv6 to IPv4, IPv6 to its /64.
+
+    One subscriber normally holds a whole /64, so per-address buckets would be bypassable by
+    rotating addresses. Non-IP values (such as "unknown") pass through unchanged.
+    """
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False).network_address) + "/64"
+    return str(ip)
+
+
+def _log_client_identity(request: Request) -> None:
+    """Capped discovery log. Only the right-most entries matter (the left ones are client-controlled)."""
+    global _client_identity_logged
+    if _client_identity_logged >= _CLIENT_IDENTITY_LOG_CAP:
+        if _client_identity_logged == _CLIENT_IDENTITY_LOG_CAP:
+            _client_identity_logged += 1
+            logger.info("explain client identity: log cap reached, further requests not logged")
+        return
+    _client_identity_logged += 1
+    lines = request.headers.getlist("x-forwarded-for")
+    entries = [e.strip() for line in lines for e in line.split(",")]
+    # repr() so a forged header cannot inject extra log lines; truncated to bound the size.
+    tail = [e[:64] for e in entries[-3:]]
+    other = [h for h in _EDGE_IP_HEADERS if h in request.headers]
+    logger.info(
+        "explain client identity: resolved=%r x_forwarded_for_count=%d x_forwarded_for_tail=%r "
+        "x_forwarded_for_lines=%d other_forwarding_headers=%r",
+        request.client.host if request.client else None,
+        len(entries),
+        tail,
+        len(lines),
+        other,
+    )
+
+
+def _warn_proxy_drift_once(request: Request, resolved: Optional[str]) -> None:
+    """Diagnostic only, never used for identity: flag a request whose forwarding headers disagree.
+
+    Either X-Forwarded-For is present but uvicorn did not resolve from it (the peer is not
+    trusted: FORWARDED_ALLOW_IPS missing or stale), or an edge header names a different address
+    (an extra proxy hop whose range may also need trusting).
+    """
+    global _logged_proxy_drift
+    if _logged_proxy_drift or resolved is None:
+        return
+    entries = {e.strip() for line in request.headers.getlist("x-forwarded-for") for e in line.split(",")}
+    entries.discard("")
+    edge = request.headers.get("cf-connecting-ip") or request.headers.get("true-client-ip")
+    if entries and resolved not in entries:
+        reason = "X-Forwarded-For present but not used; the proxy peer may not be in FORWARDED_ALLOW_IPS"
+    elif edge and edge.strip() != resolved:
+        reason = "edge client-IP header differs from the resolved address; an extra proxy hop may need trusting"
+    else:
+        return
+    _logged_proxy_drift = True
+    logger.warning("explain client identity may be shared: %s", reason)
+
+
 def _client_id(request: Request) -> str:
     """Rate-limit bucket key for a request.
 
     request.client is the ASGI peer address. When the peer is trusted by uvicorn's
     proxy-headers middleware (FORWARDED_ALLOW_IPS), uvicorn has already replaced it
     with the right-most X-Forwarded-For entry that is not itself a trusted proxy.
-    Never parse X-Forwarded-For here: that would add a second, spoofable trust boundary.
+    Never parse X-Forwarded-For here for identity: that would add a second, spoofable
+    trust boundary. The headers are read only for diagnostics.
     """
     _warn_proxy_config_once()
+    host = request.client.host if request.client else None
+    _warn_proxy_drift_once(request, host)
     if os.getenv(CLIENT_IDENTITY_LOG_ENV, "").lower() in {"1", "true", "yes"}:
         _log_client_identity(request)
-    return request.client.host if request.client else "unknown"
-
-
-# Deploy-time discovery aid for Render's proxy CIDR (docs/DEPLOY.md). Off by default: it logs
-# client IP addresses, which are personal data, so enable it briefly and then unset it.
-CLIENT_IDENTITY_LOG_ENV = "EXPLAIN_LOG_CLIENT_IDENTITY"
-_logged_proxy_config = False
-
-
-def _log_client_identity(request: Request) -> None:
-    # repr() so a forged header cannot inject extra log lines.
-    logger.info(
-        "explain client identity: resolved=%r x_forwarded_for=%r",
-        request.client.host if request.client else None,
-        request.headers.getlist("x-forwarded-for"),
-    )
-
-
-def _warn_proxy_config_once() -> None:
-    """Warn once when per-client limits cannot be per real client on Render.
-
-    Only warns; it never changes behaviour or trust. Runs only on live-provider requests.
-    """
-    global _logged_proxy_config
-    if _logged_proxy_config:
-        return
-    _logged_proxy_config = True
-    allowed = os.getenv("FORWARDED_ALLOW_IPS", "").strip()
-    if allowed == "*":
-        logger.warning(
-            "FORWARDED_ALLOW_IPS=* lets clients spoof their address: explain per-client limits are bypassable"
-        )
-    elif not allowed and os.getenv("RENDER"):
-        logger.warning(
-            "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
-        )
+    return _bucket_address(host) if host else "unknown"
 
 
 def _acquire_provider_slot(client_id: str, cache_key: tuple) -> bool:
