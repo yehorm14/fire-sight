@@ -381,3 +381,44 @@ it('includes the effective source and year when copying an implicit model view',
   expect(Object.fromEntries(link.searchParams)).toEqual({ view: 'map', ward: '0', fy: '1', source: 'model' });
   expect(window.location.search).toBe('?view=map&ward=0');
 });
+
+it('retains an implicit model address through a temporary service failure and restores it on retry', async () => {
+  const search = '?view=map&ward=0&fy=2&layers=forecast&pin=1';
+  window.history.replaceState(null, '', '/' + search);
+  let modelAvailable = false;
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      if (!modelAvailable) throw new Error('offline');
+      return ok({ model_loaded: true, ward_projection_periods: releasePeriods });
+    }
+    return ok({ features: url.endsWith('source=model') ? wardFeatures : [] });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+
+  const notice = await screen.findByText(/couldn’t reach the forecast service/i);
+  await screen.findByText('No wards are available.');
+  expect(window.location.search).toBe(search);
+  modelAvailable = true;
+  await user.click(within(notice).getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeVisible();
+  expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2');
+  expect(window.location.search).toBe(search);
+});
+
+it.each([
+  ['model baseline', 'source=model&fy=0', 'Forecast year', '2'],
+  ['explicit sample', 'source=mock', 'Sample period', '12'],
+])('clears requested forecast colouring for a cold %s link', async (_label, query, periodName, nextLead) => {
+  window.history.replaceState(null, '', '/?view=map&' + query + '&layers=forecast');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await waitFor(() => expect(new URLSearchParams(window.location.search).has('layers')).toBe(false));
+
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.selectOptions(await screen.findByRole('combobox', { name: periodName }), nextLead);
+  expect(screen.getByRole('radio', { name: 'Baseline score' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Annual forecast count' })).not.toBeChecked();
+});

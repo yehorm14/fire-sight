@@ -99,7 +99,9 @@ function App() {
   const overlayMonths = selectedPeriod?.months ?? 1;
   const overlayUntil = selectedPeriod?.until;
 
-  const hasRequestedSource = Boolean(requestedSource) && requestedSource === dataSource;
+  const hasRequestedSource = Boolean(dataSource) && requestedSource === dataSource
+    && (source === 'mock' || modelStatus.status === 'ready');
+  const hasPublishedPeriods = Array.isArray(publishedPeriods) && modelPeriods.length === publishedPeriods.length;
   const wardsReady = wardResult.status === 'ready';
   const availableWard = (id) => wardsReady
     ? features.find((feature) => feature.properties.ward_id === id)?.properties
@@ -107,6 +109,7 @@ function App() {
   const currentWard = availableWard(ward);
   const selectedWardId = currentWard?.ward_id ?? '';
   const pinnedWardId = availableWard(pin)?.ward_id ?? '';
+  const hasSelectedPeriod = Boolean(selectedPeriod);
   const year = selectedPeriod?.years?.length === 1 ? FINANCIAL_YEAR.exec(selectedPeriod.years[0]) : null;
   const periodTitle = year ? `FY ${year[1]}/${year[2].slice(2)}` : selectedPeriod?.label;
 
@@ -118,12 +121,16 @@ function App() {
     }
     if (hasRequestedSource && wardsReady && pin && !pinnedWardId) patch.pin = '';
     if (entry.lead > 0 && hasRequestedSource && entry.lead !== lead
-        && (dataSource === 'mock' || Array.isArray(publishedPeriods) && modelPeriods.length === publishedPeriods.length)) {
+        && (dataSource === 'mock' || hasPublishedPeriods)) {
       patch.lead = null;
     }
+    if (layers.includes('forecast') && (entry.lead === 0 || source === 'mock' || hasRequestedSource
+        && (dataSource === 'mock' || hasPublishedPeriods && !hasSelectedPeriod))) {
+      patch.layers = layers.filter((layer) => layer !== 'forecast');
+    }
     update(patch, false, entry);
-  }, [entry, update, wardsReady, ward, panel, pin, selectedWardId, pinnedWardId, lead, modelPeriods.length,
-    publishedPeriods, hasRequestedSource, dataSource]);
+  }, [entry, update, wardsReady, ward, panel, pin, selectedWardId, pinnedWardId, lead, hasPublishedPeriods,
+    hasRequestedSource, dataSource, layers, source, hasSelectedPeriod]);
 
   useEffect(() => {
     const title = view === 'overview' ? ['Glasgow fire forecasts']
@@ -288,7 +295,7 @@ function App() {
           onSelectWard={openExplorer}
           activePanel={panel}
           getWardLink={() => locationUrl({
-            ...entry, source: requestedSource, lead: entry.lead ?? (hasRequestedSource ? lead : null),
+            ...entry, source: source ?? (hasRequestedSource ? requestedSource : null), lead: entry.lead ?? (hasRequestedSource ? lead : null),
           }).href}
           onChangePanel={(nextPanel) => update({ panel: nextPanel }, Boolean(nextPanel))}
           restoreFocus={entry.restoreFocus}
