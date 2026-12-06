@@ -12,6 +12,8 @@ mean of the risk scores of the DataZones mapped to it. If no zone in a ward has 
 positive population the plain mean is used.
 """
 import csv
+import math
+import numbers
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
@@ -28,19 +30,31 @@ def load_lookup(path: Path) -> Optional[Dict[str, Any]]:
     """Read the ward mapping, boundary vintages and any official DataZone names."""
     if not path.exists():
         return None
-    with path.open(newline="") as handle:
-        reader = csv.DictReader(handle)
-        missing = LOOKUP_COLUMNS - set(reader.fieldnames or [])
-        if missing:
-            raise LookupFormatError(f"lookup is missing columns: {sorted(missing)}")
-        rows = list(reader)
+    try:
+        # utf-8-sig: a spreadsheet-exported BOM must not rename the first column.
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            missing = LOOKUP_COLUMNS - set(reader.fieldnames or [])
+            if missing:
+                raise LookupFormatError(f"lookup is missing columns: {sorted(missing)}")
+            rows = list(reader)
+    except (csv.Error, UnicodeDecodeError) as exc:
+        raise LookupFormatError(f"lookup is not readable as CSV: {type(exc).__name__}") from exc
+    if not rows:
+        raise LookupFormatError("lookup has no rows")
     mapping: Dict[str, str] = {}
     names: Dict[str, str] = {}
-    for row in rows:
+    for number, row in enumerate(rows, start=2):
+        # DictReader pads short rows with None values and files extras under a None key.
+        if None in row or any(value is None for value in row.values()):
+            raise LookupFormatError(f"lookup row {number} has the wrong number of fields")
         zone = row["datazone_id"].strip()
+        ward = row["ward_id"].strip()
+        if not zone or not ward:
+            raise LookupFormatError(f"lookup row {number} has an empty datazone_id or ward_id")
         if zone in mapping:
             raise LookupFormatError(f"DataZone {zone} appears more than once in the lookup")
-        mapping[zone] = row["ward_id"].strip()
+        mapping[zone] = ward
         name = (row.get("datazone_name") or "").strip()
         if name:
             names[zone] = name
@@ -54,6 +68,14 @@ def load_lookup(path: Path) -> Optional[Dict[str, Any]]:
         "datazone_vintage": dz_vintages.pop(),
         "ward_vintage": ward_vintages.pop(),
     }
+
+
+def _finite_number(value: Any) -> Optional[float]:
+    """The value as a finite float, or None for bool, text, NaN and infinities."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
 
 
 def aggregate_wards(
@@ -70,22 +92,28 @@ def aggregate_wards(
     known = set(ward_ids)
     by_ward: Dict[str, List[Dict[str, Any]]] = {w: [] for w in ward_ids}
     unmatched: List[str] = []
+    scores: Dict[int, float] = {}
     for zone in zones:
-        ward = mapping.get(zone["zoneid"])
-        if ward is None or ward not in known or zone.get("riskscore") is None:
-            unmatched.append(zone["zoneid"])
+        zone_id = zone.get("zoneid")
+        if zone_id is None:
+            continue
+        ward = mapping.get(zone_id)
+        score = _finite_number(zone.get("riskscore"))
+        if ward is None or ward not in known or score is None:
+            unmatched.append(zone_id)
         else:
             by_ward[ward].append(zone)
+            scores[id(zone)] = score
 
     wards: Dict[str, Dict[str, Any]] = {}
     for ward, members in by_ward.items():
         if not members:
             continue
-        weights = [max(float(z.get("population") or 0), 0.0) for z in members]
+        weights = [max(_finite_number(z.get("population")) or 0.0, 0.0) for z in members]
         if sum(weights) <= 0:
             weights = [1.0] * len(members)
         total = sum(weights)
-        score = sum(w * float(z["riskscore"]) for w, z in zip(weights, members)) / total
+        score = sum(w * scores[id(z)] for w, z in zip(weights, members)) / total
         driver_weight: Counter = Counter()
         for w, z in zip(weights, members):
             if not w:
@@ -99,6 +127,6 @@ def aggregate_wards(
         }
     return {
         "wards": wards,
-        "unmatched_zones": sorted(unmatched),
+        "unmatched_zones": sorted(str(z) for z in unmatched),
         "wards_without_zones": sorted(w for w in ward_ids if w not in wards),
     }
