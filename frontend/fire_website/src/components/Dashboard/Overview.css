@@ -92,6 +92,13 @@
   color: var(--overview-muted);
 }
 
+.overview-period small {
+  max-width: 34ch;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--overview-muted);
+}
+
 .overview-period select {
   min-width: 160px;
   min-height: 44px;

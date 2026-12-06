@@ -3,6 +3,15 @@ import { GeoJSON, useMap } from 'react-leaflet';
 import WardPatterns from './WardPatterns';
 import { wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
+// react-leaflet's <GeoJSON> builds its layers once, so new geometry needs a new key to rebuild
+// polygons and their event bindings (for example after the ward request is retried).
+const geoDataIds = new WeakMap();
+let nextGeoDataId = 0;
+function geoDataKey(geoData) {
+  if (!geoDataIds.has(geoData)) geoDataIds.set(geoData, nextGeoDataId++);
+  return geoDataIds.get(geoData);
+}
+
 export default function RiskLayer({
   lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, selectedWardId, onSelectWard, frameRevision,
 }) {
@@ -48,24 +57,26 @@ export default function RiskLayer({
     });
   }, [geoData, selectedWardId]);
 
+  // Resizing the container (side panel, browser window) only refreshes Leaflet's size. It must not
+  // move the viewport, so a user who has panned or zoomed keeps their place.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false, debounceMoveend: true }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  // Framing happens only for intentional changes: new geometry, a ward choice or "Show all Glasgow".
   useEffect(() => {
     const regions = geoJsonRef.current;
     if (!regions) return;
     const selected = regions.getLayers().find((layer) => layer.feature.properties.ward_id === selectedWardId);
     selected?.bringToFront();
 
-    function frame() {
-      map.invalidateSize({ pan: false, debounceMoveend: true });
-      const bounds = (selected || regions).getBounds();
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [48, 24], maxZoom: selected ? 14 : 12, animate: false });
-      }
+    map.invalidateSize({ pan: false, debounceMoveend: true });
+    const bounds = (selected || regions).getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [48, 24], maxZoom: selected ? 14 : 12, animate: false });
     }
-
-    frame();
-    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
   }, [geoData, map, selectedWardId, frameRevision]);
 
   function onEachFeature(feature, layer) {
@@ -112,7 +123,7 @@ export default function RiskLayer({
   return (
     <>
       {selectedFeature && <GeoJSON key={selectedWardId} data={selectedFeature} style={selectionHalo} />}
-      <GeoJSON ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
+      <GeoJSON key={geoDataKey(geoData)} ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
       {patterned && <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode} />}
     </>
   );

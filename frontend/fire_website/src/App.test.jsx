@@ -8,7 +8,11 @@ const config = vi.hoisted(() => ({
   EVENTS_DEMO_MODE: false,
 }));
 vi.mock('./config', () => config);
-vi.mock('./components/Map/RiskMap', () => ({ default: () => <div aria-label="Map preview" /> }));
+vi.mock('./components/Map/RiskMap', () => ({
+  default: ({ overlayMonths, overlayUntil }) => (
+    <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''} />
+  ),
+}));
 
 import App from './App';
 
@@ -154,4 +158,72 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await openWard('First ward');
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
+});
+
+const events = (url, periods) => ok(url.endsWith('/api/status')
+  ? { model_loaded: true, ward_projection_periods: periods }
+  : { features: [{ properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }] });
+const overlayMonths = () => screen.getByLabelText('Map preview').dataset.overlayMonths;
+const overlayUntil = () => screen.getByLabelText('Map preview').dataset.overlayUntil;
+
+it('ends the events window at the end of the selected financial year in Model mode', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
+    { lead: 1, financial_years: ['2026/2027'] },
+    { lead: 2, financial_years: ['2027/2028'] },
+    { lead: 3, financial_years: ['2028/2029'] },
+  ])));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  const year = await screen.findByRole('combobox', { name: 'Forecast year' });
+  await waitFor(() => expect(year).toHaveValue('1'));
+
+  expect(overlayUntil()).toBe('2027-03-31');
+  await user.selectOptions(year, '2');
+  expect(overlayUntil()).toBe('2028-03-31');
+  await user.selectOptions(year, '3');
+  expect(overlayUntil()).toBe('2029-03-31');
+  await user.selectOptions(year, '0');
+  expect(overlayUntil()).toBe('');
+  expect(overlayMonths()).toBe('1');
+});
+
+it('falls back to a lead * 12 month window when a year label cannot be read', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
+    { lead: 1, financial_years: ['2026/2027', '2027/2028'] },
+    { lead: 2, financial_years: ['soon'] },
+  ])));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  const year = await screen.findByRole('combobox', { name: 'Forecast year' });
+  await waitFor(() => expect(year).toHaveValue('1'));
+
+  expect([overlayMonths(), overlayUntil()]).toEqual(['12', '']);
+  await user.selectOptions(year, '2');
+  expect([overlayMonths(), overlayUntil()]).toEqual(['24', '']);
+});
+
+it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: false }
+    : { features: [] })));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  const period = await screen.findByRole('combobox', { name: 'Sample period' });
+
+  expect(overlayMonths()).toBe('1');
+  for (const [lead, months] of [['6', '6'], ['12', '12'], ['18', '18']]) {
+    await user.selectOptions(period, lead);
+    expect(overlayMonths()).toBe(months);
+    expect(overlayUntil()).toBe('');
+  }
+});
+
+it('explains that the overview period chooses the year the explorer opens with', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [{ lead: 1, financial_years: ['2026/2027'] }])));
+  render(<App />);
+  const select = await screen.findByRole('combobox', { name: 'Forecast period' });
+  expect(select).toHaveAccessibleDescription(/forecast year the map explorer opens with/i);
 });

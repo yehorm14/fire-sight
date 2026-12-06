@@ -105,7 +105,7 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
 }
 
 export default function WardExplorer({
-  result, dataSource, lead, periods, onSelectLead, overlayTimeFrame, nightMode,
+  result, dataSource, lead, periods, onSelectLead, overlayMonths, overlayUntil, nightMode,
   selectedWardId, onSelectWard, pinnedWardId, onPin,
 }) {
   const [activePanel, setActivePanel] = useState(null);
@@ -134,6 +134,10 @@ export default function WardExplorer({
   const selected = wards.find((ward) => ward.ward_id === selectedWardId);
   const pinned = wards.find((ward) => ward.ward_id === (pinnedWardId ?? localPin));
   const selectedPeriod = periods.find((period) => period.lead === lead);
+  if (forecastMap && !selectedPeriod) {
+    // Choosing "Choose a period" must not leave the forecast colouring armed for the next year picked.
+    setForecastMap(false);
+  }
   const panel = activePanel ?? (selected ? 'ward' : '');
   const eventAvailability = EVENTS_DEMO_MODE ? 'Illustrative sample events'
     : EVENTS_API_URL ? 'Configured event feed' : 'Unavailable in this deployment';
@@ -276,7 +280,8 @@ export default function WardExplorer({
         <RiskMap
           lead={lead}
           forecastPeriod={showForecastBands ? selectedPeriod : null}
-          overlayTimeFrame={overlayTimeFrame}
+          overlayMonths={overlayMonths}
+          overlayUntil={overlayUntil}
           dataSource={dataSource}
           nightMode={nightMode}
           patterned={showPatterns}
