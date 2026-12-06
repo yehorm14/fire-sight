@@ -104,13 +104,19 @@ Example:
   "wards_loaded": 23,
   "premises_loaded": 14,
   "zones_loaded": 746,
-  "prediction_model": "linear_trend_forecast"
+  "prediction_model": "recency_weighted_linear_trend",
+  "prediction_models": {
+    "mock": "linear_trend_forecast",
+    "model": "recency_weighted_linear_trend"
+  }
 }
 ```
 
+`prediction_model` is the model behind the annual ward forecasts (`?source=model`); it falls back to `linear_trend_forecast` when no ward forecasts loaded. `prediction_models` lists both, selected per request by `?source=`. Liveness never depends on data files: a malformed ward, premises, zone or lookup file is recorded at startup and reported by `/api/ready` instead.
+
 ### `GET /api/ready`
 
-Model-data readiness, separate from `/api/health`. Returns 200 `{"ready": true, "mode": "model", "mock_mode_enabled": false, "problems": []}` when the committed CSVs pass `data_contract.py`, or 503 with `mode: "degraded"` and the problems. With `FIRE_SIGHT_MOCK_MODE=1` it returns 200 with `mode: "mock"`.
+Model-data readiness, separate from `/api/health`. Returns 200 `{"ready": true, "mode": "model", "mock_mode_enabled": false, "problems": []}` when the committed CSVs pass `data_contract.py`, or 503 with `mode: "degraded"` and the problems (file names and fault kind only; parser detail goes to the server log). The report is computed once at startup, so fix the file and restart to clear it. With `FIRE_SIGHT_MOCK_MODE=1` it returns 200 with `mode: "mock"`.
 
 ### `GET /api/modes`
 
