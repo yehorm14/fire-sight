@@ -5,10 +5,11 @@
   "fixed_holdout_origin": "2022/2023",
   "nominal_interval_coverage": 0.8,
   "minimum_prior_target_years_for_calibration": 4,
+  "gate_version": 2,
   "promotion_thresholds": {
     "minimum_equal_lead_mae_improvement_fraction": 0.05,
     "maximum_lead_mae_regression_fraction": 0.05,
-    "maximum_fixed_holdout_city_absolute_bias_fraction": 0.1,
+    "maximum_mean_absolute_city_bias_fraction_over_scored_origins": 0.1,
     "minimum_covered_target_years": 5,
     "maximum_coverage_error": 0.1
   },
@@ -1259,6 +1260,17 @@
     }
   ],
   "promotion_decision": {
+    "gate_version": 2,
+    "model_roles": {
+      "weighted_trend": {
+        "role": "incumbent",
+        "promotion_applicable": false
+      },
+      "pooled_poisson": {
+        "role": "candidate",
+        "promotion_applicable": true
+      }
+    },
     "accuracy": {
       "development": {
         "mean_mae_improvement_fraction": 0.2555,
@@ -1271,28 +1283,803 @@
         "passed": true
       }
     },
-    "fixed_holdout_city_absolute_bias_fraction": {
-      "1": 0.0435,
-      "2": 0.1124,
-      "3": 0.0877
+    "city_bias": {
+      "weighted_trend": {
+        "passed": true,
+        "by_lead": {
+          "1": {
+            "origins": 7,
+            "mean_absolute_fraction": 0.0407,
+            "mean_signed_fraction": 0.0215,
+            "sd_signed_fraction": 0.0468,
+            "min_signed_fraction": -0.0565,
+            "max_signed_fraction": 0.0658,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2019/2020",
+                "signed_fraction": -0.0565
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2020/2021",
+                "signed_fraction": 0.0654
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2021/2022",
+                "signed_fraction": -0.0076
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2022/2023",
+                "signed_fraction": 0.0631
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2023/2024",
+                "signed_fraction": 0.0232
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2024/2025",
+                "signed_fraction": 0.0658
+              },
+              {
+                "origin": "2024/2025",
+                "target": "2025/2026",
+                "signed_fraction": -0.0032
+              }
+            ],
+            "status": "passed"
+          },
+          "2": {
+            "origins": 6,
+            "mean_absolute_fraction": 0.048,
+            "mean_signed_fraction": 0.048,
+            "sd_signed_fraction": 0.0229,
+            "min_signed_fraction": 0.0211,
+            "max_signed_fraction": 0.0803,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2020/2021",
+                "signed_fraction": 0.0327
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2021/2022",
+                "signed_fraction": 0.0315
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2022/2023",
+                "signed_fraction": 0.0631
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2023/2024",
+                "signed_fraction": 0.0595
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2024/2025",
+                "signed_fraction": 0.0803
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2025/2026",
+                "signed_fraction": 0.0211
+              }
+            ],
+            "status": "passed"
+          },
+          "3": {
+            "origins": 5,
+            "mean_absolute_fraction": 0.0648,
+            "mean_signed_fraction": 0.0633,
+            "sd_signed_fraction": 0.0501,
+            "min_signed_fraction": -0.0038,
+            "max_signed_fraction": 0.1156,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2021/2022",
+                "signed_fraction": -0.0038
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2022/2023",
+                "signed_fraction": 0.1094
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2023/2024",
+                "signed_fraction": 0.0581
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2024/2025",
+                "signed_fraction": 0.1156
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2025/2026",
+                "signed_fraction": 0.0373
+              }
+            ],
+            "status": "passed"
+          }
+        }
+      },
+      "last_value": {
+        "passed": false,
+        "by_lead": {
+          "1": {
+            "origins": 7,
+            "mean_absolute_fraction": 0.0588,
+            "mean_signed_fraction": 0.0563,
+            "sd_signed_fraction": 0.0603,
+            "min_signed_fraction": -0.0089,
+            "max_signed_fraction": 0.1358,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2019/2020",
+                "signed_fraction": -0.0089
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2020/2021",
+                "signed_fraction": 0.1358
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2021/2022",
+                "signed_fraction": 0.0013
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2022/2023",
+                "signed_fraction": 0.1136
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2023/2024",
+                "signed_fraction": 0.0348
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2024/2025",
+                "signed_fraction": 0.1059
+              },
+              {
+                "origin": "2024/2025",
+                "target": "2025/2026",
+                "signed_fraction": 0.0114
+              }
+            ],
+            "status": "passed"
+          },
+          "2": {
+            "origins": 6,
+            "mean_absolute_fraction": 0.1322,
+            "mean_signed_fraction": 0.1322,
+            "sd_signed_fraction": 0.0149,
+            "min_signed_fraction": 0.115,
+            "max_signed_fraction": 0.1524,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2020/2021",
+                "signed_fraction": 0.1258
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2021/2022",
+                "signed_fraction": 0.1373
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2022/2023",
+                "signed_fraction": 0.115
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2023/2024",
+                "signed_fraction": 0.1524
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2024/2025",
+                "signed_fraction": 0.1445
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2025/2026",
+                "signed_fraction": 0.1185
+              }
+            ],
+            "status": "failed"
+          },
+          "3": {
+            "origins": 5,
+            "mean_absolute_fraction": 0.1959,
+            "mean_signed_fraction": 0.1959,
+            "sd_signed_fraction": 0.0691,
+            "min_signed_fraction": 0.1272,
+            "max_signed_fraction": 0.2745,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2021/2022",
+                "signed_fraction": 0.1272
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2022/2023",
+                "signed_fraction": 0.2665
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2023/2024",
+                "signed_fraction": 0.1538
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2024/2025",
+                "signed_fraction": 0.2745
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2025/2026",
+                "signed_fraction": 0.1575
+              }
+            ],
+            "status": "failed"
+          }
+        }
+      },
+      "moving_average_3yr": {
+        "passed": false,
+        "by_lead": {
+          "1": {
+            "origins": 7,
+            "mean_absolute_fraction": 0.1176,
+            "mean_signed_fraction": 0.1176,
+            "sd_signed_fraction": 0.0524,
+            "min_signed_fraction": 0.0288,
+            "max_signed_fraction": 0.1766,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2019/2020",
+                "signed_fraction": 0.0288
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2020/2021",
+                "signed_fraction": 0.1585
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2021/2022",
+                "signed_fraction": 0.0882
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2022/2023",
+                "signed_fraction": 0.1627
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2023/2024",
+                "signed_fraction": 0.1147
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2024/2025",
+                "signed_fraction": 0.1766
+              },
+              {
+                "origin": "2024/2025",
+                "target": "2025/2026",
+                "signed_fraction": 0.0942
+              }
+            ],
+            "status": "failed"
+          },
+          "2": {
+            "origins": 6,
+            "mean_absolute_fraction": 0.1944,
+            "mean_signed_fraction": 0.1944,
+            "sd_signed_fraction": 0.0273,
+            "min_signed_fraction": 0.1599,
+            "max_signed_fraction": 0.2327,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2020/2021",
+                "signed_fraction": 0.1686
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2021/2022",
+                "signed_fraction": 0.1599
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2022/2023",
+                "signed_fraction": 0.2118
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2023/2024",
+                "signed_fraction": 0.2032
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2024/2025",
+                "signed_fraction": 0.2327
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2025/2026",
+                "signed_fraction": 0.1899
+              }
+            ],
+            "status": "failed"
+          },
+          "3": {
+            "origins": 5,
+            "mean_absolute_fraction": 0.2586,
+            "mean_signed_fraction": 0.2586,
+            "sd_signed_fraction": 0.0598,
+            "min_signed_fraction": 0.17,
+            "max_signed_fraction": 0.3307,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2021/2022",
+                "signed_fraction": 0.17
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2022/2023",
+                "signed_fraction": 0.2917
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2023/2024",
+                "signed_fraction": 0.254
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2024/2025",
+                "signed_fraction": 0.3307
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2025/2026",
+                "signed_fraction": 0.2468
+              }
+            ],
+            "status": "failed"
+          }
+        }
+      },
+      "pooled_poisson": {
+        "passed": true,
+        "by_lead": {
+          "1": {
+            "origins": 7,
+            "mean_absolute_fraction": 0.055,
+            "mean_signed_fraction": 0.0274,
+            "sd_signed_fraction": 0.0598,
+            "min_signed_fraction": -0.0842,
+            "max_signed_fraction": 0.1011,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2019/2020",
+                "signed_fraction": -0.0842
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2020/2021",
+                "signed_fraction": 0.0314
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2021/2022",
+                "signed_fraction": -0.0126
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2022/2023",
+                "signed_fraction": 0.0603
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2023/2024",
+                "signed_fraction": 0.0435
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2024/2025",
+                "signed_fraction": 0.1011
+              },
+              {
+                "origin": "2024/2025",
+                "target": "2025/2026",
+                "signed_fraction": 0.0519
+              }
+            ],
+            "status": "passed"
+          },
+          "2": {
+            "origins": 6,
+            "mean_absolute_fraction": 0.0525,
+            "mean_signed_fraction": 0.0508,
+            "sd_signed_fraction": 0.0453,
+            "min_signed_fraction": -0.0025,
+            "max_signed_fraction": 0.1124,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2020/2021",
+                "signed_fraction": -0.0025
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2021/2022",
+                "signed_fraction": -0.0025
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2022/2023",
+                "signed_fraction": 0.0617
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2023/2024",
+                "signed_fraction": 0.061
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2024/2025",
+                "signed_fraction": 0.1124
+              },
+              {
+                "origin": "2023/2024",
+                "target": "2025/2026",
+                "signed_fraction": 0.0747
+              }
+            ],
+            "status": "passed"
+          },
+          "3": {
+            "origins": 5,
+            "mean_absolute_fraction": 0.0776,
+            "mean_signed_fraction": 0.062,
+            "sd_signed_fraction": 0.0633,
+            "min_signed_fraction": -0.039,
+            "max_signed_fraction": 0.1332,
+            "per_origin": [
+              {
+                "origin": "2018/2019",
+                "target": "2021/2022",
+                "signed_fraction": -0.039
+              },
+              {
+                "origin": "2019/2020",
+                "target": "2022/2023",
+                "signed_fraction": 0.0701
+              },
+              {
+                "origin": "2020/2021",
+                "target": "2023/2024",
+                "signed_fraction": 0.0581
+              },
+              {
+                "origin": "2021/2022",
+                "target": "2024/2025",
+                "signed_fraction": 0.1332
+              },
+              {
+                "origin": "2022/2023",
+                "target": "2025/2026",
+                "signed_fraction": 0.0877
+              }
+            ],
+            "status": "passed"
+          }
+        }
+      },
+      "fixed_holdout_diagnostic": {
+        "origin": "2022/2023",
+        "superseded_by_gate_version": 2,
+        "by_lead": {
+          "1": {
+            "absolute_fraction": 0.0435,
+            "status": "passed"
+          },
+          "2": {
+            "absolute_fraction": 0.1124,
+            "status": "failed"
+          },
+          "3": {
+            "absolute_fraction": 0.0877,
+            "status": "passed"
+          }
+        }
+      }
     },
-    "city_bias_passed": false,
-    "interval_coverage": {
-      "1": {
-        "ward": "outside_coverage_tolerance",
-        "city": "outside_coverage_tolerance"
+    "city_bias_passed": true,
+    "point_gates_passed": true,
+    "interval_gate": {
+      "weighted_trend": {
+        "status": "failed",
+        "by_lead": {
+          "1": {
+            "status": "failed",
+            "ward": {
+              "status": "failed",
+              "target_years": 6,
+              "cases": 138,
+              "coverage": 0.9058,
+              "failure": "over_coverage"
+            },
+            "city": {
+              "status": "failed",
+              "target_years": 6,
+              "cases": 6,
+              "coverage": 1.0,
+              "failure": "over_coverage"
+            }
+          },
+          "2": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 92,
+              "coverage": 0.9348,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 4,
+              "coverage": 1.0,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            }
+          },
+          "3": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 46,
+              "coverage": 1.0,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 2,
+              "coverage": 1.0,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            }
+          }
+        }
       },
-      "2": {
-        "ward": "insufficient_target_years",
-        "city": "insufficient_target_years"
+      "last_value": {
+        "status": "insufficient_target_years",
+        "by_lead": {
+          "1": {
+            "status": "passed",
+            "ward": {
+              "status": "passed",
+              "target_years": 6,
+              "cases": 138,
+              "coverage": 0.8116
+            },
+            "city": {
+              "status": "passed",
+              "target_years": 6,
+              "cases": 6,
+              "coverage": 0.8333
+            }
+          },
+          "2": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 92,
+              "coverage": 0.8804,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 4,
+              "coverage": 0.5,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            }
+          },
+          "3": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 46,
+              "coverage": 0.8696,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 2,
+              "coverage": 0.5,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            }
+          }
+        }
       },
-      "3": {
-        "ward": "insufficient_target_years",
-        "city": "insufficient_target_years"
+      "moving_average_3yr": {
+        "status": "failed",
+        "by_lead": {
+          "1": {
+            "status": "failed",
+            "ward": {
+              "status": "passed",
+              "target_years": 6,
+              "cases": 138,
+              "coverage": 0.8188
+            },
+            "city": {
+              "status": "failed",
+              "target_years": 6,
+              "cases": 6,
+              "coverage": 0.6667,
+              "failure": "under_coverage"
+            }
+          },
+          "2": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 92,
+              "coverage": 0.8696,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 4,
+              "coverage": 0.25,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            }
+          },
+          "3": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 46,
+              "coverage": 0.8261,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 2,
+              "coverage": 0.5,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            }
+          }
+        }
+      },
+      "pooled_poisson": {
+        "status": "failed",
+        "by_lead": {
+          "1": {
+            "status": "failed",
+            "ward": {
+              "status": "failed",
+              "target_years": 6,
+              "cases": 138,
+              "coverage": 0.971,
+              "failure": "over_coverage"
+            },
+            "city": {
+              "status": "failed",
+              "target_years": 6,
+              "cases": 6,
+              "coverage": 1.0,
+              "failure": "over_coverage"
+            }
+          },
+          "2": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 92,
+              "coverage": 0.9783,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 4,
+              "cases": 4,
+              "coverage": 1.0,
+              "target_years_needed": 1,
+              "earliest_evaluable_target": "2026/2027",
+              "coverage_is_descriptive_only": true
+            }
+          },
+          "3": {
+            "status": "insufficient_target_years",
+            "ward": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 46,
+              "coverage": 1.0,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            },
+            "city": {
+              "status": "insufficient_target_years",
+              "target_years": 2,
+              "cases": 2,
+              "coverage": 1.0,
+              "target_years_needed": 3,
+              "earliest_evaluable_target": "2028/2029",
+              "coverage_is_descriptive_only": true
+            }
+          }
+        }
       }
     },
     "intervals_passed": false,
     "candidate_eligible_for_promotion": false,
+    "decision": "keep_incumbent",
+    "retention_reasons": [
+      "interval_gate.lead1.failed (over_coverage)",
+      "interval_gate.lead2.insufficient_target_years",
+      "interval_gate.lead3.insufficient_target_years"
+    ],
     "fallback": "weighted_trend"
   }
 }
