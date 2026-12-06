@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fixture = vi.hoisted(() => ({
   map: null,
   geoJsonMounts: [],
+  wardStyle: null,
   observers: [],
 }));
 
@@ -11,8 +12,9 @@ vi.mock('react-leaflet', async () => {
   const { forwardRef, useEffect, useImperativeHandle } = await import('react');
   return {
     useMap: () => fixture.map,
-    GeoJSON: forwardRef(function GeoJSON({ data }, ref) {
+    GeoJSON: forwardRef(function GeoJSON({ data, style }, ref) {
       const isWards = Array.isArray(data.features);
+      if (isWards) fixture.wardStyle = style;
       useImperativeHandle(ref, () => ({
         eachLayer: () => {},
         getLayers: () => [],
@@ -94,6 +96,18 @@ describe('RiskLayer framing', () => {
     expect(fixture.map.fitBounds).toHaveBeenCalledTimes(2);
     rerender(<RiskLayer {...initial} selectedWardId="w1" frameRevision={1} />);
     expect(fixture.map.fitBounds).toHaveBeenCalledTimes(3);
+  });
+
+  it('marks positive model counts and leaves measured zero and unavailable wards unmarked', () => {
+    const ward = (high, total) => ({
+      properties: { ward_id: 'w1', risk_score: 58, high_zone_count: high, zone_count: total },
+    });
+    render(<RiskLayer {...props({ showConcentration: true, selectedWardId: 'w1' })} />);
+    const positive = fixture.wardStyle(ward(3, 20));
+    expect(positive.fillColor).toMatch(/-concentration\)$/);
+    expect(positive.weight).toBe(4.5);
+    expect(fixture.wardStyle(ward(0, 20)).fillColor).toBe('#871b46');
+    expect(fixture.wardStyle(ward(null, null)).fillColor).toBe('#871b46');
   });
 
   it('stops observing the container on unmount', () => {

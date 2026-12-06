@@ -14,7 +14,7 @@ const SAMPLE_PERIODS = [
 ];
 
 const MAP_LAYERS = ['premises', ...(EVENTS_DEMO_MODE || EVENTS_API_URL ? ['events'] : []),
-  'patterns', ...(MAP_BASEMAP_ENABLED ? ['boundaries'] : []), 'forecast'];
+  'patterns', ...(MAP_BASEMAP_ENABLED ? ['boundaries'] : []), 'forecast', 'concentration'];
 
 const FINANCIAL_YEAR = /^(\d{4})\/(\d{4})$/;
 
@@ -129,9 +129,12 @@ function App() {
         && (dataSource === 'mock' || hasPublishedPeriods)) {
       patch.lead = null;
     }
-    if (layers.includes('forecast') && (entry.lead === 0 || source === 'mock' || modelAbsent || hasRequestedSource
-        && (dataSource === 'mock' || hasPublishedPeriods && !hasSelectedPeriod))) {
-      patch.layers = layers.filter((layer) => layer !== 'forecast');
+    const sampleSource = source === 'mock' || modelAbsent || hasRequestedSource && dataSource === 'mock';
+    const noForecast = entry.lead === 0 || sampleSource || hasRequestedSource
+      && hasPublishedPeriods && !hasSelectedPeriod;
+    if (noForecast || sampleSource) {
+      patch.layers = layers.filter((layer) => !(noForecast && layer === 'forecast')
+        && !(sampleSource && layer === 'concentration'));
     }
     update(patch, false, entry);
   }, [entry, update, wardsReady, ward, panel, pin, selectedWardId, pinnedWardId, lead, hasPublishedPeriods,
@@ -158,7 +161,11 @@ function App() {
 
   const selectSource = (nextSource) => {
     if (nextSource !== requestedSource) {
-      update({ source: nextSource, lead: null, layers: layers.filter((layer) => layer !== 'forecast') });
+      update({
+        source: nextSource,
+        lead: null,
+        layers: layers.filter((layer) => layer !== 'forecast' && !(nextSource === 'mock' && layer === 'concentration')),
+      });
     }
   };
 
