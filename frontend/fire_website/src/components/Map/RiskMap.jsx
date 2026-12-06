@@ -54,8 +54,10 @@ const RiskMap = ({
             frameRevision={frameRevision}
           />
         )}
-        {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
-        {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} showDemoNotice={false} />}
+        <div className="map-feed-notices">
+          {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
+          {showEvents && <EventLayer timeFrame={overlayTimeFrame} onStatus={onEventsStatus} showDemoNotice={false} />}
+        </div>
         <ZoomControl position="bottomleft" />
       </MapContainer>
       <MapLegend

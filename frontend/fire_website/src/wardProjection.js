@@ -1,15 +1,16 @@
 export function projectionSummary(prediction, lead) {
-  const step = prediction?.projections?.find((candidate) => candidate.lead === lead);
+  if (!Array.isArray(prediction?.projections)) return null;
+  const step = prediction.projections.find((candidate) => candidate?.lead === lead);
   if (!step || !Number.isInteger(step.forecast) || step.forecast < 0) return null;
 
   const annual = prediction.period_unit === 'financial_year';
-  const period = annual && step.financial_year
+  const period = annual && typeof step.financial_year === 'string' && step.financial_year
     ? 'FY ' + step.financial_year
     : annual ? 'Financial-year step ' + lead : 'Sample months ' + (lead - 5) + '–' + lead;
   const units = annual ? 'dwelling fires' : 'sample incidents';
   const uncertainty = prediction.interval_status === 'withheld_after_evaluation'
     ? 'Prediction interval unavailable'
-    : step.lower != null && step.upper != null
+    : Number.isFinite(step.lower) && Number.isFinite(step.upper)
       ? 'Residual range ' + step.lower + '–' + step.upper
       : '';
   return { step, period, units, uncertainty };
@@ -19,6 +20,8 @@ export function forecastReleaseDescription(prediction) {
   const release = prediction?.forecast_release;
   if (!release) return '';
   const { observation_source: source, boundary, model, issue_date } = release;
+  if (![source?.label, source?.method, source?.last_financial_year, boundary?.edition,
+    model?.id, model?.version, issue_date].every((value) => typeof value === 'string' || typeof value === 'number')) return '';
   return source.label + ' · ' + source.method + ' (' + boundary.edition + ')'
     + ' · Observations through FY ' + source.last_financial_year
     + ' · Model ' + model.id + ' v' + model.version + ' · Issued ' + issue_date;

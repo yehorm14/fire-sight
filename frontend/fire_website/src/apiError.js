@@ -6,7 +6,9 @@ export async function describeFailure(response, fallback) {
     let reasons = [];
     try {
       const body = await response.json();
-      reasons = body?.detail?.reasons ?? [];
+      if (Array.isArray(body?.detail?.reasons)) {
+        reasons = body.detail.reasons.filter((reason) => typeof reason === 'string');
+      }
     } catch {
       // body is optional
     }

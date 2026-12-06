@@ -88,6 +88,41 @@ describe('EventLayer feed states', () => {
     expect(screen.queryAllByTestId('marker')).toHaveLength(0)
   })
 
+  it('renders object text fields and keeps markers with shared feed IDs', async () => {
+    const base = ev('shared', dayOffset(2))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([
+        { ...base, name: { title: 'Object event' }, location: { area: 'Glasgow' } },
+        { ...base, name: 'Other event' },
+      ])))
+      render(<EventLayer timeFrame="Current" />)
+      expect(await screen.findByRole('heading', { name: '[object Object]' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Other event' })).toBeInTheDocument()
+      expect(screen.getAllByTestId('marker')).toHaveLength(2)
+      expect(log).not.toHaveBeenCalled()
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('updates the time window during a long-running session', async () => {
+    vi.useFakeTimers()
+    try {
+      const now = new Date()
+      vi.setSystemTime(now)
+      const end = new Date(now.getTime() + 30_000).toISOString()
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('ending', end)])))
+      await act(async () => render(<EventLayer timeFrame="Current" />))
+      expect(screen.getByRole('heading', { name: 'Event ending' })).toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(screen.queryByRole('heading', { name: 'Event ending' })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps valid events when the feed also contains invalid rows', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       ok({ events: [null, ev('bad', '2026-02-31T12:00:00Z'), ev('good', dayOffset(1))] })))
