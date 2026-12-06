@@ -24,6 +24,8 @@ def forecast_ward(counts):
                 for h in horizons} | {"trendpct": 0.0, "data_quality": "insufficient"}
 
     x = np.arange(n, dtype=float)
+    # polyfit applies w to the residual before squaring, so the released fit
+    # uses an effective squared-error weight ratio of e² from last to first.
     weights = np.exp(np.linspace(0.0, 1.0, n))
     slope, intercept = np.polyfit(x, counts, 1, w=weights)
 
@@ -86,9 +88,12 @@ def ward_observations(fire_records, ward_codes):
     rows["end_year"] = dates[1].astype(int)
     if not rows["end_year"].eq(rows["start_year"] + 1).all():
         raise ValueError("Each financial year must span consecutive calendar years")
+    observed_years = tuple(sorted(rows["start_year"].unique()))
     for ward_code, annual in rows.groupby("FeatureCode"):
         if not (np.diff(annual["start_year"]) == 1).all():
             raise ValueError(f"{ward_code}: financial years must be consecutive and unique")
+        if tuple(annual["start_year"]) != observed_years:
+            raise ValueError(f"{ward_code}: all wards must share the same observed financial years")
     return rows
 
 
