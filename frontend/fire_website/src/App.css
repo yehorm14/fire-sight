@@ -4,6 +4,7 @@ body, html {
   padding: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: #f4f7fb;
@@ -16,6 +17,7 @@ body, html {
 
 .app-container {
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   display: flex;
   flex-direction: column;
@@ -35,23 +37,27 @@ body, html {
   padding: 6px 22px;
   font-size: 0.78rem;
   line-height: 1.35;
-  background: #fef3c7;
-  color: #78350f;
-  border-bottom: 1px solid #fcd34d;
+  background: #edf2ed;
+  color: #284432;
+  border-bottom: 1px solid #bccbbf;
 }
 
 .app-container.night-mode .source-notice {
-  background: #2a2110;
-  color: #fcd34d;
-  border-bottom-color: #5c4a14;
+  background: #20332b;
+  color: #d8ebdc;
+  border-bottom-color: #42614e;
+}
+
+.source-notice .overview-link-button {
+  color: inherit;
+  font: inherit;
 }
 
 /* ── Header ── */
 .app-header {
   padding: 14px 22px;
-  background: linear-gradient(90deg, #7f1d1d 0%, #b91c1c 100%);
+  background: #1d372b;
   color: white;
-  box-shadow: 0 10px 24px rgba(127, 29, 29, 0.24);
   z-index: 1001;
   display: flex;
   align-items: center;
@@ -87,16 +93,6 @@ body, html {
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-}
-
-.app-header-badge {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  border-radius: 999px;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.16);
 }
 
 .app-main {
@@ -280,7 +276,7 @@ body, html {
   accent-color: #f87171;
 }
 
-/* ── Data source toggle (header — always on red bg, no theme change needed) ── */
+/* ── Header data source toggle ── */
 .app-header-controls {
   display: flex;
   align-items: center;
@@ -346,7 +342,7 @@ body, html {
 
 .ds-btn--active {
   background: rgba(255, 255, 255, 0.92) !important;
-  color: #7f1d1d !important;
+  color: #1d372b !important;
 }
 
 .ds-btn:disabled {
@@ -357,10 +353,6 @@ body, html {
 @media (max-width: 720px) {
   .app-header {
     padding: 12px 14px;
-  }
-
-  .app-header-badge {
-    display: none;
   }
 
   .app-header h1 {
@@ -411,6 +403,11 @@ body, html {
   .app-header-controls {
     flex-wrap: wrap;
     gap: 6px 12px;
+    max-width: 100%;
+  }
+
+  .data-source-toggle {
+    flex-wrap: wrap;
   }
 
   .source-notice {
@@ -448,4 +445,10 @@ body, html {
     left: auto;
     margin-inline: 12px;
   }
+}
+
+.app-recovery {
+  max-width: 42rem;
+  margin: 4rem auto;
+  padding: 1.5rem;
 }

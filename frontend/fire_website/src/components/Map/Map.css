@@ -727,13 +727,20 @@
   background: #202a37;
 }
 
-/* ── Event feed status (demo label / load failure) ── */
-.event-feed-status {
+/* ── Overlay loading and recovery notices ── */
+.map-feed-notices {
   position: absolute;
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.event-feed-status {
+  pointer-events: auto;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 0.85rem;

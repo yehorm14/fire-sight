@@ -6,21 +6,21 @@ The processed output is committed in `data-pipeline/output/`, so the API runs wi
 
 ## Regenerate the output
 
-Install the pinned pipeline dependencies, then fetch the raw inputs and run the pipeline. The downloader skips files already in `data-pipeline/raw/` and exits non-zero if a required download fails.
+Install the pinned pipeline dependencies, then fetch the raw inputs and run the pipeline. The downloader reuses SIMD files in `data-pipeline/raw/` if their SHA-256 digests match the pins below. It verifies new downloads before installing them atomically and exits non-zero if a required download fails. The model checks the same digests before reading the inputs.
 
 ```bash
 python -m pip install -r data-pipeline/requirements.txt
-python data-pipeline/download_datasets.py --zones-only
+python data-pipeline/download_datasets.py
 python data-pipeline/run_model.py
 python backend/data_contract.py --write-manifest
 ```
 
-The downloader fetches the [SIMD 2020v2 population-weighted deciles](https://www.opendata.nhs.scot/dataset/scottish-index-of-multiple-deprivation/resource/acade396-8430-4b34-895a-b3e757fa346e) as `raw/simd2020.csv` and the [SIMD 2020v2 indicators](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/) as `raw/simd2020_indicators.xlsx`. The population-weighted deciles are the ones used for the original score. `--boundaries` also downloads DataZone boundaries and needs GeoPandas.
+The downloader fetches the [SIMD 2020v2 population-weighted deciles](https://www.opendata.nhs.scot/dataset/scottish-index-of-multiple-deprivation/resource/acade396-8430-4b34-895a-b3e757fa346e) as `raw/simd2020.csv` and the [SIMD 2020v2 indicators](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/) as `raw/simd2020_indicators.xlsx`. The population-weighted deciles are the ones used for the original score. `--boundaries` also downloads DataZone boundaries and needs GeoPandas. Use `--legacy-fire-csv` to fetch the historical fire-statistics CSV. The model uses the committed ward observation panel.
 
 To rebuild just the DataZone scores and refresh the manifest:
 
 ```bash
-python data-pipeline/download_datasets.py --zones-only
+python data-pipeline/download_datasets.py
 python data-pipeline/run_model.py --zones-only
 python backend/data_contract.py --write-manifest
 ```
@@ -32,13 +32,13 @@ python data-pipeline/ward_forecasts.py
 python backend/data_contract.py --write-manifest
 ```
 
-Both pipeline commands use the same digest-pinned observation panel and model. `--fire-csv PATH` accepts another copy of that pinned panel. Each ward must have consecutive, unique financial-year observations.
+Both pipeline commands use the same digest-pinned observation panel and model. `--fire-csv PATH` accepts another copy of that pinned panel. Each ward must cover the same consecutive financial years, with one observation per year.
 
 Run `python data-pipeline/evaluate_candidate_forecasts.py` to reproduce the [release model comparison](CANDIDATE_FORECAST_EVALUATION.md). Run `python data-pipeline/evaluate_ward_forecasts.py` for the historical direct-series comparison against last-value and three-year mean baselines. See the [forecast evaluation](FORECAST_EVALUATION.md) for the source audit, out-of-sample errors and residual range coverage.
 
 ## Glasgow ward forecast release
 
-The [26 November 2026 release definition](../data-pipeline/reference/ward_forecast_release.json) pins the observation panel, evaluation and WD24 map boundaries. It refits the recency-weighted linear trend on 17 financial years of SFRS-attended dwelling-fire observations from FY2009/10 through FY2025/26. The [best-fit series](BEST_FIT_WARD_SERIES.md) assigns each whole 2022 DataZone to a published electoral ward. A DataZone that spans wards can contribute fires to a different ward than a location-level assignment would.
+The [26 November 2026 release definition](../data-pipeline/reference/ward_forecast_release.json) pins the observation panel, evaluation and WD24 map boundaries. It refits the recency-weighted linear trend on 17 financial years of SFRS-attended dwelling-fire observations from FY2009/10 through FY2025/26. NumPy applies the recency weights to residuals before squaring, so the final observation has `e²` times the squared-error weight of the first. The [best-fit series](BEST_FIT_WARD_SERIES.md) assigns each whole 2022 DataZone to a published electoral ward. A DataZone that spans wards can contribute fires to a different ward than a location-level assignment would.
 
 The [candidate evaluation](CANDIDATE_FORECAST_EVALUATION.md) retained the weighted trend after the pooled Poisson model exceeded the city error limit at lead two. Neither model's prediction intervals met the coverage criteria. The release therefore provides point estimates for FY2026/27, FY2027/28 and FY2028/29 with `withheld_after_evaluation` and paired null bounds. The [housing audit](HOUSING_EXPOSURE_AUDIT.md) supported retaining the counts-only model. The assessment used revised historical data, so its errors describe retrospective performance.
 
@@ -55,6 +55,8 @@ When upstream inputs change:
 ## DataZone score version 2
 
 The Scottish Government defines the Comparative Illness Factor (CIF) as an age- and sex-standardised ratio of observed to expected benefit claims. Version 2 stores the workbook's value on its published scale as `cif_ratio`. It removes the previous division by population. The existing percentile clipping, component weights and rounding still apply. Suppressed or missing measurements are omitted and the available weights are rescaled. `n_score_components` gives the number of inputs used for each zone. [SIMD technical notes, page 31](https://www.gov.scot/publications/simd-2020-technical-notes/)
+
+The exported `crime_rate_norm` is the Glasgow DataZone crime-rate component used in the score, clipped at the 2nd and 98th percentiles and scaled to [0, 1]. Missing or non-finite rates produce a blank component.
 
 The version 2 inputs used for the checked-in CSV had these SHA-256 hashes:
 
