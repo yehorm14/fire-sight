@@ -52,3 +52,21 @@ it('keeps a failed visible tile reported until recovery or a new viewport', asyn
   expect(events.size).toBe(0);
   expect(layer.remove).toHaveBeenCalledOnce();
 });
+
+it('ignores a renderer callback after Leaflet removes it first and unregisters the original listener', async () => {
+  const renderer = { getZoom: vi.fn(), on: vi.fn(), off: vi.fn() };
+  const getMaplibreMap = vi.fn(() => renderer);
+  const layer = { addTo: vi.fn(), remove: vi.fn(), getMaplibreMap };
+  fixture.makeLayer.mockResolvedValue(layer);
+  const onStatus = vi.fn();
+  const view = render(<VectorBasemap onStatus={onStatus} />);
+  await waitFor(() => expect(renderer.on).toHaveBeenCalledWith('idle', expect.any(Function)));
+  const report = renderer.on.mock.calls.find(([event]) => event === 'idle')[1];
+
+  getMaplibreMap.mockReturnValue(null);
+  act(() => report());
+  expect(onStatus).not.toHaveBeenCalled();
+  expect(renderer.getZoom).not.toHaveBeenCalled();
+  view.unmount();
+  expect(renderer.off).toHaveBeenCalledWith('idle', report);
+});
