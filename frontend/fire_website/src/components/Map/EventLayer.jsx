@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import PointMarker from './PointMarker';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
+import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { isEventInWindow, parseEventRange } from './eventFeed';
 
 /** Only show “big” events (major crowd / demand signal). */
@@ -49,11 +50,23 @@ const TIMEFRAME_TO_MONTHS = {
   'In 1.5 years': 18
 };
 
+function eventText(value) {
+  try {
+    return String(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
+function eventNumber(value) {
+  return typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+}
+
 const normalizeEvent = (event, idx) => {
   if (event === null || typeof event !== 'object' || Array.isArray(event)) return null;
 
-  const lat = Number(event.lat ?? event.latitude ?? event.coordinates?.lat);
-  const lng = Number(event.lng ?? event.longitude ?? event.coordinates?.lng);
+  const lat = eventNumber(event.lat ?? event.latitude ?? event.coordinates?.lat);
+  const lng = eventNumber(event.lng ?? event.longitude ?? event.coordinates?.lng);
   const date = event.date ?? event.eventDate ?? event.startDate;
 
   if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180 || !date) {
@@ -61,12 +74,13 @@ const normalizeEvent = (event, idx) => {
   }
 
   return {
-    id: event.id ?? `event-${idx}`,
-    name: event.name ?? event.title ?? 'Unnamed event',
-    location: event.location ?? event.venue ?? 'Location pending',
+    id: eventText(event.id ?? `event-${idx}`),
+    feedIndex: idx,
+    name: eventText(event.name ?? event.title ?? 'Unnamed event'),
+    location: eventText(event.location ?? event.venue ?? 'Location pending'),
     date,
     endDate: event.endDate ?? event.end_date ?? undefined,
-    estimatedAttendance: Number(
+    estimatedAttendance: eventNumber(
       event.estimatedAttendance ?? event.attendance ?? event.expectedAttendance ?? 0
     ),
     lat,
@@ -75,73 +89,37 @@ const normalizeEvent = (event, idx) => {
 };
 
 const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
-  const [events, setEvents] = useState([]);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [attempt, setAttempt] = useState(0);
+  const result = useApiResource(
+    EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
+    'Events could not be loaded.',
+    { external: true },
+  );
+  const [now, setNow] = useState(() => new Date());
+  const rawEvents = Array.isArray(result.data) ? result.data : result.data?.events;
+  const invalidFeed = result.status === 'ready' && !Array.isArray(rawEvents);
+  const error = invalidFeed ? 'The events feed returned an unreadable response.' : result.error;
+  const events = useMemo(() => {
+    if (EVENTS_DEMO_MODE) return bigEvents(buildFallbackEvents());
+    if (!Array.isArray(rawEvents)) return [];
+    return bigEvents(rawEvents.map(normalizeEvent).filter((event) =>
+      event && parseEventRange(event.date, event.endDate)
+    ));
+  }, [rawEvents]);
 
   useEffect(() => {
-    let cancelled = false;
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
-    const fetchEvents = async () => {
-      if (EVENTS_DEMO_MODE) {
-        setEvents(bigEvents(buildFallbackEvents()));
-        setStatus('ready');
-        return;
-      }
-      if (!EVENTS_API_URL) {
-        // No feed configured and not in demo mode: show nothing rather than invented events.
-        setEvents([]);
-        setStatus('ready');
-        return;
-      }
-      setStatus('loading');
-      try {
-        const response = await fetch(EVENTS_API_URL);
-        if (!response.ok) {
-          throw new Error('Failed to fetch events');
-        }
-
-        const payload = await response.json();
-        const rawEvents = Array.isArray(payload) ? payload : payload?.events;
-        if (!Array.isArray(rawEvents)) {
-          throw new Error('Unexpected events payload');
-        }
-        const parsedEvents = bigEvents(
-          rawEvents
-            .map((event, idx) => normalizeEvent(event, idx))
-            .filter((event) => event && parseEventRange(event.date, event.endDate))
-        );
-
-        if (!cancelled) {
-          // A successful empty feed stays empty.
-          setEvents(parsedEvents);
-          setStatus('ready');
-        }
-      } catch {
-        if (!cancelled) {
-          setEvents([]);
-          setStatus('error');
-        }
-      }
-    };
-
-    fetchEvents();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  const filteredEvents = useMemo(() => {
-    const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
-    const now = new Date();
-    return events.filter((event) => isEventInWindow(event, now, months));
-  }, [events, timeFrame]);
+  const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
+  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months));
+  const layerStatus = error ? 'Could not load'
+    : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
+      : filteredEvents.length ? 'Available' : 'No events in this window';
 
   useEffect(() => {
-    onStatus?.(status === 'error' ? 'Could not load' : status === 'loading' ? 'Loading…'
-      : filteredEvents.length ? 'Available' : 'No events in this window');
-  }, [filteredEvents.length, onStatus, status]);
+    onStatus?.(layerStatus);
+  }, [layerStatus, onStatus]);
 
   return (
     <>
@@ -150,10 +128,11 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
           Demo mode: sample events, not real data
         </div>
       )}
-      {status === 'error' && (
+      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      {error && (
         <div className="event-feed-status event-feed-error" role="alert">
-          Events could not be loaded.{' '}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+          {error}{' '}
+          <button type="button" onClick={result.retry}>
             Retry
           </button>
         </div>
@@ -161,7 +140,7 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
     <Pane name="eventMarkersPane" style={{ zIndex: 550 }}>
       {filteredEvents.map((event) => (
         <PointMarker
-          key={event.id}
+          key={JSON.stringify([event.id, event.feedIndex])}
           position={[event.lat, event.lng]}
           icon={eventAlertIcon}
           label={(EVENTS_DEMO_MODE ? 'Sample event: ' : 'Event: ') + event.name}

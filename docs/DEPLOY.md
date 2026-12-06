@@ -4,7 +4,7 @@
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `VITE_BACKEND_URL` | frontend `.env.local` | API base URL, default `http://localhost:8000` |
+| `VITE_BACKEND_URL` | frontend `.env.local` | API base URL. Local development defaults to `http://localhost:8000`. Production displays a configuration error if unset. |
 | `VITE_MAP_BASEMAP` | frontend, optional | Set to `boundaries` to use ward geometry without external tiles |
 | `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Browser tile URL template and required provider attribution. Set both to override the default OpenStreetMap service |
 | `VITE_EVENTS_API_URL` | frontend, optional | External events feed. Leave unset to hide events |

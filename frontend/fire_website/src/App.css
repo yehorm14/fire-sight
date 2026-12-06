@@ -4,6 +4,7 @@ body, html {
   padding: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: #f4f7fb;
@@ -16,6 +17,7 @@ body, html {
 
 .app-container {
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   display: flex;
   flex-direction: column;
@@ -44,6 +46,11 @@ body, html {
   background: #2a2110;
   color: #fcd34d;
   border-bottom-color: #5c4a14;
+}
+
+.source-notice .overview-link-button {
+  color: inherit;
+  font: inherit;
 }
 
 /* ── Header ── */
@@ -448,4 +455,10 @@ body, html {
     left: auto;
     margin-inline: 12px;
   }
+}
+
+.app-recovery {
+  max-width: 42rem;
+  margin: 4rem auto;
+  padding: 1.5rem;
 }
