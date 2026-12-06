@@ -13,12 +13,15 @@ import ast
 import csv
 import hashlib
 import json
+import logging
 import math
 import re
 import sys
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger("uvicorn.error")
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR.parent / "data-pipeline" / "output"
@@ -200,8 +203,9 @@ def _read_csv(path: Path, problems: List[str]):
         return None
     try:
         df = pd.read_csv(path, keep_default_na=False, na_values=[""], encoding=ENCODING)
-    except Exception as exc:  # malformed CSV
-        problems.append(f"{path.name} is not readable as CSV: {exc}")
+    except Exception:  # malformed CSV; the parser's message stays in the server log
+        logger.warning("Could not read %s as CSV", path, exc_info=True)
+        problems.append(f"{path.name} is not readable as CSV")
         return None
     if df.empty:
         problems.append(f"{path.name} has no rows")
@@ -407,10 +411,12 @@ def check_manifest(
         return [f"missing provenance manifest: {manifest_path.name}"]
     try:
         manifest = json.loads(manifest_path.read_text(encoding=ENCODING))
-    except OSError as exc:
-        return [f"cannot read provenance manifest {manifest_path.name}: {exc}"]
-    except ValueError as exc:
-        return [f"{manifest_path.name} is not valid JSON: {exc}"]
+    except OSError:
+        logger.warning("Cannot read provenance manifest %s", manifest_path, exc_info=True)
+        return [f"cannot read provenance manifest {manifest_path.name}"]
+    except ValueError:
+        logger.warning("Provenance manifest %s is not valid JSON", manifest_path, exc_info=True)
+        return [f"{manifest_path.name} is not valid JSON"]
     if not isinstance(manifest, dict):
         return [f"{manifest_path.name} must contain a JSON object"]
     if manifest.get("period_unit") != "financial_year":
