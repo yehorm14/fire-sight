@@ -15,7 +15,6 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 try:
     from dotenv import load_dotenv
@@ -1252,7 +1251,6 @@ def create_app(
         allow_methods=["GET"],
         allow_headers=["*"],
     )
-    app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
     app.include_router(router)
     return app
 
