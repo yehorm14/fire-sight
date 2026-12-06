@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
+import { BACKEND_URL } from './config';
+import ForecastStatusNotice from './ForecastStatusNotice';
 import { useApiResource } from './useApiResource';
 
 const SAMPLE_PERIODS = [
@@ -10,24 +12,44 @@ const SAMPLE_PERIODS = [
   { lead: 18, label: 'Sample months 13–18', overlay: 'In 1.5 years' },
 ];
 
+function isWardFeature(feature) {
+  const ward = feature?.properties;
+  if (typeof ward?.ward_id !== 'string' || typeof ward.ward_name !== 'string') return false;
+
+  const { drivers, score_method_note: scoreNote, zone_count: zoneCount, prediction } = ward;
+  const displayStrings = [scoreNote, prediction?.first_financial_year, prediction?.last_financial_year];
+  const displayNumbers = [zoneCount, prediction?.last_observed_count];
+  return (drivers == null || (Array.isArray(drivers) && drivers.every((driver) => typeof driver === 'string')))
+    && displayStrings.every((value) => value == null || typeof value === 'string')
+    && displayNumbers.every((value) => value == null || Number.isFinite(value));
+}
+
 function App() {
   const [view, setView] = useState('overview');
   const [periodSelection, setPeriodSelection] = useState(null);
   const [chosenSource, setDataSource] = useState(null);
   const [selectedWardId, setSelectedWardId] = useState('');
+  const [pinnedWardId, setPinnedWardId] = useState('');
   const overviewHeading = useRef(null);
   const explorerHeading = useRef(null);
   const navigated = useRef(false);
-  const modelStatus = useApiResource('/api/status', 'Could not check forecast availability.');
+  const statusLoad = useApiResource('/api/status', 'Could not check forecast availability.');
+  const modelStatus = statusLoad.status === 'ready' && typeof statusLoad.data?.model_loaded !== 'boolean'
+    ? { ...statusLoad, status: 'error', data: null }
+    : statusLoad;
   const modelLoaded = modelStatus.data?.model_loaded === true;
   const dataSource = chosenSource ?? (modelLoaded ? 'model' : modelStatus.status === 'loading' ? null : 'mock');
   const wardLoad = useApiResource(
     dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
     'Could not load Glasgow wards.',
+    { modelRequest: dataSource === 'model' },
   );
-  const wardResult = wardLoad.status === 'ready' && !Array.isArray(wardLoad.data?.features)
+  const features = wardLoad.data?.features;
+  const invalidWards = wardLoad.status === 'ready'
+    && (!Array.isArray(features) || !features.every(isWardFeature));
+  const wardResult = invalidWards
     ? { ...wardLoad, data: null, status: 'error', error: 'Could not read Glasgow ward data.' }
-    : wardLoad;
+    : wardLoad.status === 'idle' ? { ...wardLoad, status: 'loading' } : wardLoad;
   const [nightMode, setNightMode] = useState(() => {
     try {
       const stored = window.localStorage.getItem('fireSightNightMode');
@@ -44,8 +66,14 @@ function App() {
     }
   }, [view]);
 
+  const publishedPeriods = modelStatus.data?.ward_projection_periods;
+  const modelPeriods = Array.isArray(publishedPeriods)
+    ? publishedPeriods.filter((period) => Number.isInteger(period?.lead)
+      && Array.isArray(period.financial_years)
+      && period.financial_years.every((year) => typeof year === 'string'))
+    : [];
   const periods = dataSource === 'model'
-    ? (modelStatus.data?.ward_projection_periods ?? []).map(({ lead, financial_years: years }) => ({
+    ? modelPeriods.map(({ lead, financial_years: years }) => ({
         lead,
         years,
         label: years.length === 1
@@ -77,6 +105,15 @@ function App() {
     setSelectedWardId(wardId);
     setView('explorer');
   };
+
+  if (BACKEND_URL === null) {
+    return (
+      <main className="app-recovery" role="alert">
+        <h1>Fire Sight is misconfigured</h1>
+        <p>The forecast service address is missing. The site operator must set VITE_BACKEND_URL.</p>
+      </main>
+    );
+  }
 
   if (view === 'overview') {
     return (
@@ -164,7 +201,9 @@ function App() {
                 onClick={() => selectSource('model')}
                 aria-pressed={dataSource === 'model'}
                 disabled={!modelLoaded}
-                title={!modelLoaded ? 'Run the data pipeline first' : 'Switch to linear model output'}
+                title={modelLoaded ? 'Switch to linear model output'
+                  : modelStatus.status === 'error' ? 'Forecast service unreachable'
+                    : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
               >
                 Model
               </button>
@@ -181,6 +220,8 @@ function App() {
             : 'Checking forecast availability…'}
       </p>
 
+      <ForecastStatusNotice result={modelStatus} className="source-notice" />
+
       <main className="app-main explorer-main">
         <WardExplorer
           key={dataSource}
@@ -193,6 +234,8 @@ function App() {
           nightMode={nightMode}
           selectedWardId={selectedWardId}
           onSelectWard={setSelectedWardId}
+          pinnedWardId={pinnedWardId}
+          onPin={(id) => setPinnedWardId((current) => current === id ? '' : id)}
         />
       </main>
     </div>

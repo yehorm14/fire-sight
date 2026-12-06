@@ -1,3 +1,4 @@
+import { SERVER_WAKE_HINT } from '../../useApiResource';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { getRiskBand } from '../../riskBands';
@@ -206,7 +207,7 @@ export default function WardExplorer({
     setYearUpdate(selected.ward_name + ', ' + period + ', ' + estimate + '.');
   }
 
-  const wardStatus = result.status === 'loading' ? 'Loading Glasgow wards…'
+  const wardStatus = result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading Glasgow wards…')
     : result.status === 'ready' ? (wards.length ? wards.length + ' Glasgow wards available.' : 'No wards are available.')
       : '';
   const ranked = panel === 'ranking' ? topBaselineWards(wards) : [];

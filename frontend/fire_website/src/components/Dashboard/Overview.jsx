@@ -1,3 +1,5 @@
+import ForecastStatusNotice from '../../ForecastStatusNotice';
+import { SERVER_WAKE_HINT } from '../../useApiResource';
 import { getRiskBand, RISK_BANDS } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import wardPaths from './overviewWardPaths.json';
@@ -74,12 +76,7 @@ export default function Overview({
             </div>
             {sample && <p className="overview-status">Sample data for demonstration. Financial-year forecasts are unavailable in this view.</p>}
             {dataSource === 'model' && periods.length === 0 && <p className="overview-status">Financial-year forecasts are currently unavailable.</p>}
-            {modelStatus.status === 'error' && (
-              <p className="overview-status" role="status">
-                Forecast availability could not be checked.{' '}
-                <button type="button" className="overview-link-button" onClick={modelStatus.retry}>Retry</button>
-              </p>
-            )}
+            <ForecastStatusNotice result={modelStatus} className="overview-status" />
             <button type="button" className="overview-primary" onClick={() => onExplore()}>
               Explore the map <span aria-hidden="true">→</span>
             </button>
@@ -91,7 +88,9 @@ export default function Overview({
             <h2 id="overview-ranking-title">Top five wards</h2>
             <p>{!dataSource ? 'Baseline scores' : sample ? 'Baseline sample score' : 'SIMD 2020 baseline vulnerability index'} · out of 100</p>
           </div>
-          {wardResult.status === 'loading' && <p className="overview-status" role="status">Loading Glasgow ward scores…</p>}
+          {wardResult.status === 'loading' && (
+            <p className="overview-status" role="status">{wardResult.waking ? SERVER_WAKE_HINT : 'Loading Glasgow ward scores…'}</p>
+          )}
           {wardResult.status === 'error' && (
             <div className="overview-load-error">
               <p className="overview-status" role="alert">{wardResult.error}</p>
