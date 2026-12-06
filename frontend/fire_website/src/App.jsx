@@ -209,15 +209,12 @@ function App() {
               </button>
             </div>
           </div>
-          <span className="app-header-badge">
-            {dataSource === 'model' ? 'Linear model' : dataSource === 'mock' ? 'Sample data' : 'Checking data'}
-          </span>
         </div>
       </header>
 
       <p className="source-notice" role="note">
         {dataSource === 'model'
-          ? 'SIMD 2020 baseline scores and annual SFRS dwelling-fire estimates.'
+          ? 'Fire Sight forecasts use SFRS observations. Baseline scores use SIMD 2020.'
           : dataSource === 'mock'
             ? 'Sample data for demonstration.'
             : 'Checking forecast availability…'}

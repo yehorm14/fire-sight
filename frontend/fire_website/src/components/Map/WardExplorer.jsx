@@ -4,9 +4,9 @@ import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { getRiskBand } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary } from '../../wardProjection';
-import WardEvidence from '../Dashboard/WardEvidence';
 import '../Dashboard/TopRiskAreas.css';
 import RiskMap from './RiskMap';
+import WardForecastDetails from './WardForecastDetails';
 import './WardExplorer.css';
 
 function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
@@ -103,65 +103,6 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
   );
 }
 
-function WardSummary({ ward, dataSource, lead, selectedPeriod, pinned, onPin }) {
-  const [showEvidence, setShowEvidence] = useState(false);
-  const evidenceToggle = useRef(null);
-  const band = getRiskBand(ward.risk_score);
-  const projection = projectionSummary(ward.prediction, lead);
-  const forecastLabel = selectedPeriod?.years?.map((year) => 'FY ' + year).join(' / ')
-    || selectedPeriod?.label;
-  const comparison = projectionSummary(pinned?.prediction, lead);
-
-  return (
-    <>
-      <dl className="explorer-metrics">
-        <div>
-          <dt>{dataSource === 'model' ? 'Baseline vulnerability' : 'Baseline sample score'}</dt>
-          <dd>
-            {band && <span className="explorer-swatch" style={{ backgroundColor: band.color }} aria-hidden="true" />}
-            {band ? band.label + ' · ' + ward.risk_score + '/100' : 'Unavailable'}
-          </dd>
-        </div>
-        <div>
-          <dt>{dataSource === 'model' ? 'Estimated dwelling fires' : 'Sample incident estimate'}{forecastLabel && ' · ' + forecastLabel}</dt>
-          <dd>{projection ? projection.step.forecast + ' ' + projection.units : lead ? 'Estimate unavailable' : 'Choose a forecast period'}</dd>
-          {projection?.uncertainty && <dd className="explorer-note">{projection.uncertainty}</dd>}
-        </div>
-      </dl>
-      <p className="explorer-note">
-        {dataSource === 'model'
-          ? 'SIMD 2020 baseline · Fire Sight model estimates based on SFRS dwelling-fire observations'
-          : 'Illustrative sample data'}
-      </p>
-      {pinned && pinned.ward_id !== ward.ward_id && (
-        <div className="explorer-comparison">
-          <strong>Pinned for comparison</strong>
-          <p>{pinned.ward_name} · {getRiskBand(pinned.risk_score) ? pinned.risk_score + '/100 baseline' : 'Baseline unavailable'}</p>
-          {lead > 0 && <p>{forecastLabel} · {comparison ? comparison.step.forecast + ' ' + comparison.units : 'Estimate unavailable'}</p>}
-          <button type="button" onClick={() => {
-            onPin(pinned.ward_id);
-            evidenceToggle.current?.focus();
-          }}>Clear pin</button>
-        </div>
-      )}
-      <button
-        type="button"
-        ref={evidenceToggle}
-        aria-expanded={showEvidence}
-        aria-controls="explorer-ward-evidence"
-        onClick={() => setShowEvidence((shown) => !shown)}
-      >
-        {showEvidence ? 'Hide evidence' : 'Show evidence and comparison'}
-      </button>
-      <div id="explorer-ward-evidence" hidden={!showEvidence}>
-        {showEvidence && (
-          <WardEvidence ward={ward} dataSource={dataSource} lead={lead} onPin={onPin} pinned={pinned?.ward_id === ward.ward_id} />
-        )}
-      </div>
-    </>
-  );
-}
-
 export default function WardExplorer({
   result, dataSource, lead, periods, onSelectLead, overlayTimeFrame, nightMode,
   selectedWardId, onSelectWard, pinnedWardId, onPin,
@@ -211,7 +152,7 @@ export default function WardExplorer({
     close.current.focus({ preventScroll: true });
     const closeBounds = close.current.getBoundingClientRect();
     if (closeBounds.bottom > window.innerHeight || closeBounds.top < 0) {
-      close.current.scrollIntoView({ block: 'nearest' });
+      sheet.scrollIntoView({ block: 'nearest' });
     }
   }, [panel, selectedWardId]);
 
@@ -345,7 +286,16 @@ export default function WardExplorer({
               <button ref={close} type="button" aria-describedby="explorer-panel-title" aria-label={'Close ' + (panel === 'ward' ? 'ward details' : panel)} onClick={dismissPanel}>Close</button>
             </div>
             {panel === 'ward' && (
-              <WardSummary key={selected.ward_id} ward={selected} dataSource={dataSource} lead={lead} selectedPeriod={selectedPeriod} pinned={pinned} onPin={togglePin} />
+              <WardForecastDetails
+                key={selected.ward_id}
+                ward={selected}
+                dataSource={dataSource}
+                lead={lead}
+                periods={periods}
+                selectedPeriod={selectedPeriod}
+                pinned={pinned}
+                onPin={togglePin}
+              />
             )}
             {panel === 'ranking' && (
               <>
