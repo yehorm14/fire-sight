@@ -855,7 +855,45 @@ def _client_id(request: Request) -> str:
     with the right-most X-Forwarded-For entry that is not itself a trusted proxy.
     Never parse X-Forwarded-For here: that would add a second, spoofable trust boundary.
     """
+    _warn_proxy_config_once()
+    if os.getenv(CLIENT_IDENTITY_LOG_ENV, "").lower() in {"1", "true", "yes"}:
+        _log_client_identity(request)
     return request.client.host if request.client else "unknown"
+
+
+# Deploy-time discovery aid for Render's proxy CIDR (docs/DEPLOY.md). Off by default: it logs
+# client IP addresses, which are personal data, so enable it briefly and then unset it.
+CLIENT_IDENTITY_LOG_ENV = "EXPLAIN_LOG_CLIENT_IDENTITY"
+_logged_proxy_config = False
+
+
+def _log_client_identity(request: Request) -> None:
+    # repr() so a forged header cannot inject extra log lines.
+    logger.info(
+        "explain client identity: resolved=%r x_forwarded_for=%r",
+        request.client.host if request.client else None,
+        request.headers.getlist("x-forwarded-for"),
+    )
+
+
+def _warn_proxy_config_once() -> None:
+    """Warn once when per-client limits cannot be per real client on Render.
+
+    Only warns; it never changes behaviour or trust. Runs only on live-provider requests.
+    """
+    global _logged_proxy_config
+    if _logged_proxy_config:
+        return
+    _logged_proxy_config = True
+    allowed = os.getenv("FORWARDED_ALLOW_IPS", "").strip()
+    if allowed == "*":
+        logger.warning(
+            "FORWARDED_ALLOW_IPS=* lets clients spoof their address: explain per-client limits are bypassable"
+        )
+    elif not allowed and os.getenv("RENDER"):
+        logger.warning(
+            "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+        )
 
 
 def _acquire_provider_slot(client_id: str, cache_key: tuple) -> bool:

@@ -35,6 +35,10 @@ def _reset_state(monkeypatch):
     monkeypatch.setattr(main, "_inflight_keys", set())
     monkeypatch.setattr(main, "_logged_import_error", False)
     monkeypatch.setattr(main, "_logged_client_errors", set())
+    monkeypatch.setattr(main, "_logged_proxy_config", False)
+    monkeypatch.delenv("FORWARDED_ALLOW_IPS", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv(main.CLIENT_IDENTITY_LOG_ENV, raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
 
@@ -49,21 +53,10 @@ def _explain_url(lead):
     return f"/api/explain?mode=ward&id={GOVAN}&source=model&lead={lead}"
 
 
-def _with_peer(app, host):
-    """Set the ASGI peer address (Starlette 0.38's TestClient hardcodes it)."""
-
-    async def wrapped(scope, receive, send):
-        if scope["type"] in ("http", "websocket"):
-            scope = {**scope, "client": (host, 50000)}
-        await app(scope, receive, send)
-
-    return wrapped
-
-
 def _proxied_client(peer, trusted="10.0.0.0/8"):
     """The real app behind uvicorn's real proxy-headers middleware, as on Render."""
-    app = _with_peer(ProxyHeadersMiddleware(main.create_app(), trusted_hosts=trusted), peer)
-    return TestClient(app)
+    app = ProxyHeadersMiddleware(main.create_app(), trusted_hosts=trusted)
+    return TestClient(app, client=(peer, 50000))
 
 
 # --- client identity ---------------------------------------------------------
@@ -115,6 +108,46 @@ def test_untrusted_peer_cannot_set_identity(monkeypatch):
 def test_client_id_is_unknown_without_a_peer():
     assert main._client_id(types.SimpleNamespace(client=None)) == "unknown"
     assert main._client_id(types.SimpleNamespace(client=types.SimpleNamespace(host="1.2.3.4"))) == "1.2.3.4"
+
+
+def test_proxy_config_warnings(client, monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    client.get(_explain_url(1))
+    client.get(_explain_url(2))
+    assert caplog.text.count("FORWARDED_ALLOW_IPS is unset on Render") == 1  # once per process
+
+
+def test_wildcard_forwarded_allow_ips_is_warned(client, monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "*")
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    client.get(_explain_url(1))
+    assert "FORWARDED_ALLOW_IPS=* lets clients spoof" in caplog.text
+
+
+def test_no_proxy_warning_when_configured_or_off_render(client, monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    client.get(_explain_url(1))  # not on Render, unset: nothing to warn about
+    monkeypatch.setattr(main, "_logged_proxy_config", False)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    client.get(_explain_url(2))
+    assert "FORWARDED_ALLOW_IPS" not in caplog.text
+
+
+def test_client_identity_log_is_off_by_default_and_opt_in(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    with _proxied_client("10.1.2.3") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5"})
+        assert "explain client identity" not in caplog.text
+        monkeypatch.setenv(main.CLIENT_IDENTITY_LOG_ENV, "1")
+        c.get(_explain_url(2), headers={"X-Forwarded-For": "198.51.100.9, 203.0.113.5"})
+    assert "resolved='203.0.113.5'" in caplog.text
+    assert "198.51.100.9" in caplog.text
 
 
 # --- provider failure logging and charging ------------------------------------
@@ -250,3 +283,14 @@ def test_openai_sdk_rate_limit_falls_back_and_logs(client, mocked_sdk, caplog):
     assert "explain provider failed: RateLimitError" in caplog.text
     assert "slow down" not in caplog.text
     assert main._global_calls  # dispatched requests are charged
+
+
+def test_client_identity_log_works_while_live_calls_are_disabled(client, monkeypatch, caplog):
+    """The discovery step in docs/DEPLOY.md runs with EXPLAIN_LIVE_ENABLED=0."""
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "0")
+    monkeypatch.setenv(main.CLIENT_IDENTITY_LOG_ENV, "1")
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    assert client.get(_explain_url(1)).json()["source"] == "fallback"
+    assert "explain client identity" in caplog.text
+    assert _FakeOpenAI.calls == 0
