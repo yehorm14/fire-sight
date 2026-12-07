@@ -18,7 +18,10 @@ def smoke_fetch(client, monkeypatch):
         if (method, url) in overrides:
             return overrides[method, url]
         if url == f"{FRONTEND}/" or url.startswith(f"{FRONTEND}/?view=map&ward="):
-            return 200, {}, b'<div id="root"></div>'
+            return 200, {
+                "content-SECURITY-policy": "default-src 'self'",
+                "X-Content-Type-Options": "nosniff",
+            }, b'<div id="root"></div>'
 
         parsed = urlsplit(url)
         target = f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
@@ -75,3 +78,19 @@ def test_release_smoke_checks_cold_ward_link(smoke_fetch, client, capsys):
 
     assert smoke_check.main(["--api", API, "--frontend", FRONTEND]) == 1
     assert "FAIL  Frontend serves the app shell at a cold ward link - HTTP 404" in capsys.readouterr().out
+
+
+def test_release_smoke_requires_security_headers_on_both_frontend_links(smoke_fetch, client, capsys):
+    ward_map = client.get("/api/strategic/wards.geojson?source=model").json()
+    ward = min(feature["properties"]["ward_id"] for feature in ward_map["features"])
+    lead = client.get("/api/status").json()["ward_projection_periods"][0]["lead"]
+    fixture_body = b'<div id="root"></div>'
+    smoke_fetch["GET", f"{FRONTEND}/"] = (200, {"Content-Security-Policy": "default-src 'self'"}, fixture_body)
+    smoke_fetch["GET", f"{FRONTEND}/?view=map&ward={ward}&fy={lead}&source=model"] = (
+        200, {"X-Content-Type-Options": "nosniff"}, fixture_body
+    )
+
+    assert smoke_check.main(["--api", API, "--frontend", FRONTEND]) == 1
+    output = capsys.readouterr().out
+    assert "FAIL  Frontend sends CSP and nosniff\n" in output
+    assert "FAIL  Frontend sends CSP and nosniff at a cold ward link" in output

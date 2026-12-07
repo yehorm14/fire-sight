@@ -172,8 +172,15 @@ def main(argv=None):
 
     if args.frontend:
         frontend = args.frontend.rstrip("/")
-        status, _, body = fetch(frontend + "/")
-        check("Frontend serves the app shell", status == 200 and b'id="root"' in body, f"HTTP {status}")
+        def check_frontend_shell(path, description=""):
+            status, headers, body = fetch(frontend + path)
+            check(f"Frontend serves the app shell{description}", status == 200 and b'id="root"' in body, f"HTTP {status}")
+            headers = {name.lower(): value for name, value in headers.items()}
+            check(f"Frontend sends CSP and nosniff{description}",
+                  status == 200 and bool(headers.get("content-security-policy", "").strip())
+                  and headers.get("x-content-type-options", "").strip().lower() == "nosniff")
+
+        check_frontend_shell("/")
 
         if ward_ids["model"]:
             model_periods = info.get("ward_projection_periods")
@@ -183,8 +190,7 @@ def main(argv=None):
                 0,
             ) if isinstance(model_periods, list) else 0
             query = urlencode({"view": "map", "ward": min(ward_ids["model"]), "fy": lead, "source": "model"})
-            status, _, body = fetch(f"{frontend}/?{query}")
-            check("Frontend serves the app shell at a cold ward link", status == 200 and b'id="root"' in body, f"HTTP {status}")
+            check_frontend_shell(f"/?{query}", " at a cold ward link")
         status, headers, _ = fetch(
             f"{api}/api/health",
             {"Origin": frontend, "Access-Control-Request-Method": "GET"},
