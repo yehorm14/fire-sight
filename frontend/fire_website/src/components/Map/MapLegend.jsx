@@ -4,24 +4,39 @@ import { ConcentrationMark, TextureStroke } from './WardPatterns';
 import { patternSize, wardBands, wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
 const MapLegend = ({
-  forecastPeriod, hoveredRiskBand, onRiskBandHover, patterned = false, nightMode = false, features, showConcentration,
+  forecastPeriod, lead, activeBand, pressedBand, onPreviewBand, onToggleBand,
+  patterned = false, nightMode = false, features, showConcentration,
 }) => {
   const forecast = Boolean(forecastPeriod);
   const bands = wardBands(forecast);
-  const represented = !forecast && features && new Set(features.map(({ properties }) => wardMeasure(properties, false).band.id));
+  const counts = features && new Map();
+  for (const { properties } of features ?? []) {
+    const id = wardMeasure(properties, forecast, lead).band.id;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const selected = bands.find(({ id }) => id === pressedBand);
+  const count = selected && counts ? counts.get(selected.id) ?? 0 : null;
   const period = forecastPeriod?.years?.map((year) => 'FY ' + year).join(' / ');
 
   return (
-    <section className="map-legend" aria-label="Map legend" onMouseLeave={() => onRiskBandHover(null)}>
+    <section className="map-legend" aria-label="Map legend">
       <h4>{forecast ? 'Dwelling-fire forecast' : 'Baseline Ward Risk'}</h4>
       <p className="legend-subtitle" aria-live="polite">
         {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward' : WARD_SCALE_DESCRIPTION}
       </p>
       {bands.map((band) => (
-        <div
+        <button
           key={band.id}
-          className={`legend-item ${hoveredRiskBand === band.id ? 'active' : ''}`}
-          onMouseEnter={() => onRiskBandHover(band.id)}
+          type="button"
+          className={`legend-item legend-band${activeBand === band.id ? ' active' : ''}`}
+          aria-pressed={pressedBand === band.id}
+          onClick={() => onToggleBand(band.id)}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') onPreviewBand(band.id);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') onPreviewBand(null);
+          }}
         >
           <span className={`color-box${band.dashed ? ' color-box--unavailable' : ''}`} aria-hidden="true">
             <svg viewBox={`0 0 ${patternSize} ${patternSize}`}>
@@ -31,22 +46,26 @@ const MapLegend = ({
           </span>
           <span>
             {band.label}
-            {represented && !represented.has(band.id) && ' · No wards'}
+            {counts && !counts.has(band.id) && ' · No wards'}
           </span>
-        </div>
+        </button>
       ))}
       {showConcentration && (
-        <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>
+        <div className="legend-item">
           <span className="color-box" aria-hidden="true">
             <svg viewBox="0 0 14 14"><ConcentrationMark /></svg>
           </span>
           <span>Has a DataZone scoring 75/100 or more</span>
         </div>
       )}
-      <div className="legend-item" onMouseEnter={() => onRiskBandHover(null)}>
+      <div className="legend-item">
         <span className="color-box color-box--selected" aria-hidden="true" />
         <span>Selected ward</span>
       </div>
+      <p className="sr-only" role="status">
+        {selected && (count === null ? `Highlighted ${selected.label}. Activate again to clear.`
+          : `${count} ${count === 1 ? 'ward' : 'wards'} in ${selected.label}. Activate again to clear.`)}
+      </p>
     </section>
   );
 };
