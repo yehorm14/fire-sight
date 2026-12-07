@@ -14,7 +14,7 @@ function geoDataKey(geoData) {
 }
 
 export default function RiskLayer({
-  lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision,
+  lead, highlightedBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision,
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
@@ -32,17 +32,18 @@ export default function RiskLayer({
     const concentrated = showConcentration && highDataZoneCount(feature.properties) > 0;
     const usesPattern = patterned || concentrated;
     const stroke = nightMode ? '#f8fafc' : '#172334';
-    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
+    const isBandMatch = highlightedBand === band.id;
+    const dimFill = highlightedBand && !isBandMatch && !selected;
 
     return {
       fillColor: usesPattern ? `url(#${patternId}${band.id}${concentrated ? '-concentration' : ''})` : wardFill(band, nightMode),
-      weight: selected ? 4.5 : 1.4,
+      weight: selected ? 4.5 : isBandMatch ? 3.2 : 1.4,
       opacity: 1,
       color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
       dashArray: band.dashed ? '5 4' : null,
-      fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (isBandMatch ? 1 : 0.38),
+      fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (dimFill ? 0.38 : 1),
     };
-  }, [forecastMode, hoveredRiskBand, lead, nightMode, patterned, patternId, selectedWardId, showConcentration]);
+  }, [forecastMode, highlightedBand, lead, nightMode, patterned, patternId, selectedWardId, showConcentration]);
   const currentStyle = useRef(styleRegion);
 
   useEffect(() => {
@@ -104,7 +105,7 @@ export default function RiskLayer({
       click: () => selectWard.current(ward.ward_id, layer.getElement()),
       mouseover: () => {
         const style = currentStyle.current(feature);
-        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), fillOpacity: style.fillColor.startsWith('url(') ? 1 : wardFillOpacity });
+        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6) });
       },
       mouseout: () => layer.setStyle(currentStyle.current(feature)),
     });

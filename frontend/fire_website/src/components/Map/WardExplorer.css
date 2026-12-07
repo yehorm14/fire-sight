@@ -540,6 +540,17 @@
   box-shadow: none;
 }
 
+.ward-map-explorer .map-legend .legend-band {
+  min-block-size: 28px;
+  padding-inline: 5px;
+}
+
+@media (pointer: coarse) {
+  .ward-map-explorer .map-legend .legend-band {
+    min-block-size: 44px;
+  }
+}
+
 .ward-map-explorer .color-box {
   margin-inline-end: 4px;
   width: 14px;

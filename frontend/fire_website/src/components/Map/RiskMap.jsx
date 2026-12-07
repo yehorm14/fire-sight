@@ -29,11 +29,22 @@ const RiskMap = ({
   onPremisesStatus,
   onEventsStatus,
 }) => {
-  const [highlight, setHighlight] = useState(null);
   const measure = forecastPeriod ? 'forecast' : 'baseline';
-  const hoveredBand = highlight?.measure === measure ? highlight.band : null;
+  const scope = dataSource + ':' + measure;
+  const [highlight, setHighlight] = useState({ scope, pressed: null, preview: null });
+  if (highlight.scope !== scope) {
+    setHighlight({ scope, pressed: null, preview: null });
+  }
+  const activeBand = highlight.pressed ?? highlight.preview;
   const glasgowCenter = [55.8642, -4.2518];
 
+  function previewBand(band) {
+    setHighlight((current) => current.pressed || current.preview === band ? current : { ...current, preview: band });
+  }
+
+  function toggleBand(band) {
+    setHighlight((current) => ({ ...current, pressed: current.pressed === band ? null : band, preview: null }));
+  }
 
   return (
     <div className={`risk-map-container risk-map-shell ${nightMode ? 'night-mode' : ''}`}>
@@ -53,7 +64,7 @@ const RiskMap = ({
           <RiskLayer
             key={dataSource}
             lead={lead}
-            hoveredRiskBand={hoveredBand}
+            highlightedBand={activeBand}
             forecastMode={measure === 'forecast'}
             nightMode={nightMode}
             patterned={patterned}
@@ -73,11 +84,14 @@ const RiskMap = ({
       <MapLegend
         features={geoData?.features}
         forecastPeriod={forecastPeriod}
+        lead={lead}
         patterned={patterned}
         showConcentration={showConcentration}
         nightMode={nightMode}
-        hoveredRiskBand={hoveredBand}
-        onRiskBandHover={(band) => setHighlight(band ? { measure, band } : null)}
+        activeBand={activeBand}
+        pressedBand={highlight.pressed}
+        onPreviewBand={previewBand}
+        onToggleBand={toggleBand}
       />
       <MapCredits nightMode={nightMode} showBasemap={showBasemap} showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
     </div>
