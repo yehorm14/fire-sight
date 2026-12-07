@@ -223,11 +223,11 @@ it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
   }
 });
 
-it('explains that the overview period chooses the year the explorer opens with', async () => {
+it('explains that the period updates the overview and carries into the explorer', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [{ lead: 1, financial_years: ['2026/2027'] }])));
   render(<App />);
   const select = await screen.findByRole('combobox', { name: 'Forecast period' });
-  expect(select).toHaveAccessibleDescription(/forecast year the map explorer opens with/i);
+  expect(select).toHaveAccessibleDescription(/changes the map preview and ranking and sets the year for the explorer/i);
 });
 
 const releasePeriods = [
@@ -479,4 +479,34 @@ it('restores a concentration layer URL for Model and removes it when explicitly 
   expect(map).toHaveAttribute('data-concentration', 'false');
   expect(new URLSearchParams(window.location.search).has('layers')).toBe(false);
   expect(screen.queryByRole('checkbox', { name: /High DataZone concentration/ })).not.toBeInTheDocument();
+});
+
+it('keeps the selected year and the saved theme when returning to the overview', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+
+  const toggle = screen.getByRole('checkbox', { name: 'Night mode' });
+  await user.click(toggle);
+  expect(toggle).toBeChecked();
+  expect(screen.getByText(/Fire Sight forecasts use SFRS observations/)).not.toHaveClass('source-notice-warning');
+  await user.click(screen.getByRole('button', { name: /overview/i }));
+  expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  expect(screen.getByRole('main')).toHaveClass('night-mode');
+  expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
+  expect(localStorage.getItem('fireSightNightMode')).toBe('true');
+});
+
+it('emphasizes the sample notice only when sample data are shown', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  const model = screen.getByText(/Fire Sight forecasts use SFRS observations/);
+  expect(model).not.toHaveClass('source-notice-warning');
+
+  await user.click(screen.getByRole('button', { name: 'Sample' }));
+  expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
 });
