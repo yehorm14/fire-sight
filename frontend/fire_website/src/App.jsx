@@ -192,6 +192,9 @@ function App() {
         dataSource={dataSource}
         lead={lead}
         periods={periods}
+        selectedPeriod={selectedPeriod}
+        periodTitle={periodTitle}
+        nightMode={nightMode}
         onSelectLead={selectLead}
         wardResult={wardResult}
         modelStatus={modelStatus}
@@ -283,7 +286,7 @@ function App() {
         </div>
       </header>
 
-      <p className="source-notice" role="note">
+      <p className={`source-notice${dataSource === 'mock' ? ' source-notice-warning' : ''}`} role="note">
         {dataSource === 'model'
           ? 'Fire Sight forecasts use SFRS observations. Baseline scores use SIMD 2020.'
           : dataSource === 'mock'
@@ -291,7 +294,8 @@ function App() {
             : 'Checking forecast availability…'}
       </p>
 
-      <ForecastStatusNotice result={modelStatus} className="source-notice" />
+      <ForecastStatusNotice result={modelStatus}
+        className={modelStatus.status === 'error' ? 'source-notice source-notice-warning' : 'source-notice'} />
 
       <main className="app-main explorer-main">
         <WardExplorer

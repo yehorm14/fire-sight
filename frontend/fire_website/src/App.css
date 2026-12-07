@@ -48,6 +48,18 @@ body, html {
   border-bottom-color: #42614e;
 }
 
+.source-notice.source-notice-warning {
+  background: #fff2d5;
+  color: #633b04;
+  border-bottom-color: #c19b64;
+}
+
+.app-container.night-mode .source-notice.source-notice-warning {
+  background: #382817;
+  color: #ffe2ac;
+  border-bottom-color: #916332;
+}
+
 .source-notice .overview-link-button {
   color: inherit;
   font: inherit;

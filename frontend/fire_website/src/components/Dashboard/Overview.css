@@ -3,11 +3,41 @@
   --overview-muted: #4d5a50;
   --overview-line: #d3dacd;
   --overview-accent: #244c39;
+  --overview-action: #244c39;
+  --overview-action-hover: #163a29;
+  --overview-focus: #075985;
+  --overview-surface: #f8f9f4;
+  --overview-control: #fff;
+  --overview-map: #e8eee3;
+  --overview-boundary: #3e5147;
+  --overview-unavailable: #c6cfc6;
+  --overview-warning: #fff2d5;
+  --overview-warning-text: #633b04;
+  --overview-warning-border: #9f6622;
   height: 100vh;
   height: 100dvh;
   overflow: auto;
-  background: #f8f9f4;
+  background: var(--overview-surface);
   color: var(--overview-text);
+}
+
+.overview.night-mode {
+  color-scheme: dark;
+  --overview-text: #f1f5f9;
+  --overview-muted: #cbd5e1;
+  --overview-line: #526277;
+  --overview-accent: #b3e2c4;
+  --overview-action: #295543;
+  --overview-action-hover: #35634e;
+  --overview-focus: #fef08a;
+  --overview-surface: #151e2b;
+  --overview-control: #202c3a;
+  --overview-map: #202d38;
+  --overview-boundary: #cbd5e1;
+  --overview-unavailable: #435363;
+  --overview-warning: #382817;
+  --overview-warning-text: #ffe2ac;
+  --overview-warning-border: #d8a25a;
 }
 
 .overview a,
@@ -22,8 +52,8 @@
   font: inherit;
 }
 
-.overview :is(a, button, select):focus-visible {
-  outline: 3px solid #27649a;
+.overview :is(a, button, select, summary):focus-visible {
+  outline: 3px solid var(--overview-focus);
   outline-offset: 3px;
 }
 
@@ -46,11 +76,6 @@
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.04em;
-}
-
-.overview-header a {
-  font-size: 0.9rem;
-  font-weight: 600;
 }
 
 .overview-hero {
@@ -103,9 +128,9 @@
   min-width: 160px;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #a8b6a6;
+  border: 1px solid var(--overview-boundary);
   border-radius: 8px;
-  background: white;
+  background: var(--overview-control);
   color: var(--overview-text);
 }
 
@@ -123,14 +148,44 @@
   padding: 12px 18px;
   border: 0;
   border-radius: 8px;
-  background: var(--overview-accent);
+  background: var(--overview-action);
   color: white;
   font-weight: 680;
   cursor: pointer;
 }
 
-.overview-primary:hover {
-  background: #163a29;
+.overview button.overview-primary:hover {
+  background: var(--overview-action-hover);
+}
+
+.overview-status.overview-status-warning {
+  max-width: 100%;
+  padding: .5rem .65rem;
+  border-inline-start: 3px solid var(--overview-warning-border);
+  background: var(--overview-warning);
+  color: var(--overview-warning-text);
+}
+
+.overview-status-warning button {
+  color: inherit;
+}
+
+.overview-methodology {
+  margin-top: 1rem;
+  font-size: .9rem;
+  line-height: 1.45;
+}
+
+.overview-methodology summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--overview-accent);
+  font-weight: 650;
+}
+
+.overview-methodology p {
+  margin: .65rem 0;
+  color: var(--overview-muted);
 }
 
 .overview-map {
@@ -139,7 +194,7 @@
   overflow: hidden;
   border: 1px solid var(--overview-line);
   border-radius: 18px;
-  background: #e8eee3;
+  background: var(--overview-map);
 }
 
 .overview-map-heading {
@@ -166,16 +221,49 @@
 }
 
 .overview-map path {
-  stroke: #f8f9f4;
-  stroke-width: 1.4;
+  stroke: var(--overview-boundary);
+  stroke-width: 1;
 }
 
-.overview-map path:not([fill]) {
-  fill: #93a492;
+.overview-map path[role='button'] {
+  cursor: pointer;
+}
+
+.overview-map path.overview-ward-unavailable {
+  fill: var(--overview-unavailable);
+  stroke-dasharray: 5 3;
+}
+
+.overview-map path[role='button']:focus-visible {
+  outline: none;
+}
+
+.overview-map path.overview-ward-outline {
+  fill: none;
+  stroke: var(--overview-focus);
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .overview-map path.overview-ward-outline {
+    forced-color-adjust: none;
+    stroke: Highlight;
+  }
+
+  .overview :is(a, button, select, summary):focus-visible {
+    outline-color: Highlight;
+  }
 }
 
 .overview-map-footer {
   padding: 0 22px 14px;
+}
+
+.overview-ward-readout {
+  min-height: 1.5em;
+  margin: 0 0 .35rem;
+  font-size: .85rem;
 }
 
 .overview-scale-note,
@@ -216,8 +304,13 @@
 .overview-swatch {
   width: 11px;
   height: 11px;
-  border: 1px solid #0003;
+  border: 1px solid var(--overview-boundary);
   border-radius: 50%;
+}
+
+.overview-swatch-unavailable {
+  background: var(--overview-unavailable);
+  border-style: dashed;
 }
 
 .overview-ranking {
@@ -265,7 +358,7 @@
 }
 
 .overview-wards button:hover {
-  background: #e8eee3;
+  background: var(--overview-map);
 }
 
 .overview-score {
