@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
+import ExplanationResult from '../ExplanationResult';
+import './TopRiskAreas.css';
+import { getRiskBand, getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
@@ -49,16 +51,32 @@ export function WardZones({ wardId }) {
     );
   }
   if (!zones.length) return <p role="status">No scored DataZones are assigned to this ward.</p>;
+  const rows = zones.map((zone) => ({ zone, band: getRiskBand(zone.risk_score) }));
+  const totals = { high: 0, medium: 0, low: 0, unavailable: 0 };
+  for (const { band } of rows) totals[band?.id ?? 'unavailable']++;
+
   return (
-    <ul className="zone-list" aria-label="DataZones in this ward">
-      {zones.map((zone) => (
-        <li key={zone.datazone_id}>
-          <strong>{zone.name || 'DataZone'} · {zone.risk_score}/100</strong>
-          <p>{zone.datazone_id}</p>
-          {!!zone.drivers?.length && <p>{zone.drivers.join(' · ')}</p>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="zone-summary">
+        {zones.length} {zones.length === 1 ? 'DataZone' : 'DataZones'} · {totals.high} High · {totals.medium} Medium · {totals.low} Low
+        {totals.unavailable > 0 && ` · ${totals.unavailable} unavailable`}
+      </p>
+      <ul className="zone-list" role="list" aria-label="DataZones in this ward">
+        {rows.map(({ zone, band }) => (
+          <li key={zone.datazone_id}>
+            <strong>{zone.name || 'DataZone'} · {band ? `${zone.risk_score}/100` : 'Score unavailable'}</strong>
+            {band && (
+              <span className="zone-band">
+                <span aria-hidden="true" style={{ backgroundColor: band.color }} />
+                {band.label}
+              </span>
+            )}
+            <p>{zone.datazone_id}</p>
+            {!!zone.drivers?.length && <p>{zone.drivers.join(' · ')}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -71,17 +89,13 @@ export function WardExplanation({ wardId, dataSource, lead }) {
     { modelRequest: dataSource === 'model', timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
-  const text = result.data?.text;
-  const explanation = result.status === 'ready' && (typeof text === 'string' && text
-    ? text : 'No explanation returned.');
-  const message = result.error || (result.waking ? SERVER_WAKE_HINT : explanation);
 
   return (
     <>
       <button type="button" className="top-area-ai-btn" onClick={requested ? result.retry : () => setRequested(true)} disabled={loading}>
         {loading ? 'Loading explanation…' : result.status === 'error' ? 'Retry explanation' : 'Explain this ward'}
       </button>
-      {message && <p role="status" className="top-area-ai-text">{message}</p>}
+      <ExplanationResult result={result} className="top-area-ai-text" />
     </>
   );
 }

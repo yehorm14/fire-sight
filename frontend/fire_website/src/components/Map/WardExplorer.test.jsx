@@ -68,3 +68,43 @@ describe('WardExplorer forecast colouring', () => {
     expect(forecast).not.toBeChecked();
   });
 });
+
+it('navigates matching wards without moving focus into the popup', async () => {
+  const user = userEvent.setup();
+  const choose = vi.fn();
+  const data = { status: 'ready', data: { features: ['Calton', 'Linn', 'Maryhill'].map((ward_name, index) => ({
+    properties: { ward_id: 'w' + index, ward_name, risk_score: 42 + index },
+  })) } };
+  render(<WardExplorer result={data} periods={periods} lead={1} onSelectWard={choose} />);
+  const input = screen.getByRole('combobox', { name: 'Find a ward' });
+  await user.click(screen.getByRole('button', { name: 'Browse wards' }));
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getAllByRole('option').filter((option) => option.id.startsWith('ward-option-'))).toHaveLength(3);
+
+  await user.keyboard('{ArrowDown}{ArrowDown}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w1');
+  await user.keyboard('{ArrowUp}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w0');
+  await user.keyboard('{End}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w2');
+  await user.keyboard('{Home}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w0');
+  expect(input).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+
+  await user.type(input, 'lin');
+  await user.keyboard('{ArrowDown}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w1');
+  await user.keyboard('{Enter}');
+  expect(choose).toHaveBeenCalledWith('w1');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  await user.keyboard('{ArrowUp}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w2');
+  await user.tab();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'Browse wards' })).toHaveFocus();
+});
