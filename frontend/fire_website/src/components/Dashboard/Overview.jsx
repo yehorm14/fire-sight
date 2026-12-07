@@ -17,7 +17,7 @@ function WardPreview({ rows, sample, annual, periodTitle, nightMode, onExplore }
   const [focused, setFocused] = useState('');
   const byId = new Map(rows.map((row) => [row.ward.ward_id, row]));
   const details = byId.get(focused || hovered);
-  const represented = new Set(rows.map(({ band }) => band.id));
+  const represented = new Set(Object.keys(wardPaths).map((wardId) => byId.get(wardId)?.band.id ?? 'unavailable'));
   const caption = annual ? `Estimated dwelling fires · ${periodTitle}`
     : sample ? 'Sample baseline scores' : 'Baseline vulnerability';
 

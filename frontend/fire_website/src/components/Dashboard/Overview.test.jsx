@@ -78,3 +78,20 @@ it('explains sample preview limits and opens methodology in place', async () => 
   expect(screen.getByText(/prediction intervals were withheld/i)).toBeVisible();
   expect(screen.getByRole('link', { name: /forecast release and sources on GitHub/i })).toHaveAttribute('rel', 'noopener noreferrer');
 });
+
+it('keys the legend to displayed polygons, including an omitted ward', () => {
+  const features = Object.keys(wardPaths).slice(0, -1).map((wardId) => ({
+    properties: { ward_id: wardId, ward_name: wardId, risk_score: 45 },
+  }));
+  features.push({ properties: { ward_id: 'no-boundary', ward_name: 'Unknown geometry', risk_score: 99 } });
+  const { container } = render(<Overview {...props} lead={0}
+    wardResult={{ status: 'ready', data: { features } }} />);
+
+  const legend = within(screen.getByRole('list', { name: 'Ward baseline score bands' }));
+  expect(legend.getByText('Unavailable', { exact: true })).toBeVisible();
+  expect(legend.getByText('52–100 · No wards', { exact: true })).toBeVisible();
+  const missingShape = container.querySelector('svg path.overview-ward-unavailable');
+  expect(missingShape).toHaveAttribute('aria-hidden', 'true');
+  expect(missingShape).not.toHaveAttribute('tabindex');
+  expect(container.querySelectorAll('svg path[role="button"]')).toHaveLength(22);
+});
