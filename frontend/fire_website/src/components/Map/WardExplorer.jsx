@@ -11,19 +11,56 @@ import WardLink from './WardLink';
 import { wardFill, wardMeasure } from './wardAppearance';
 import './WardExplorer.css';
 
+function wardOptionId(wardId) {
+  return 'ward-option-' + encodeURIComponent(wardId);
+}
+
 function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [activeId, setActiveId] = useState('');
+  const expanded = open && wards.length > 0;
   const terms = query.toLowerCase().trim().split(/\s+/);
   const results = wards.filter((ward) => {
     const name = ward.ward_name.toLowerCase();
     return terms.every((term) => name.includes(term));
   });
+  const activeIndex = expanded ? results.findIndex((ward) => ward.ward_id === activeId) : -1;
+  const activeWard = results[activeIndex];
+  const activeOption = activeWard ? wardOptionId(activeWard.ward_id) : undefined;
+
+  useLayoutEffect(() => {
+    if (activeOption) document.getElementById(activeOption)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeOption]);
+
+  function closeSearch() {
+    setOpen(false);
+    setActiveId('');
+  }
 
   function choose(ward) {
     setQuery('');
-    setOpen(false);
+    closeSearch();
     onChoose(ward.ward_id, inputRef.current);
+  }
+
+  function handleSearchKey(event) {
+    if (event.key === 'Tab') {
+      closeSearch();
+      return;
+    }
+    const move = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const edge = expanded && (event.key === 'Home' || event.key === 'End');
+    if (!move && !edge) return;
+
+    if (!wards.length) return;
+    event.preventDefault();
+    setOpen(true);
+    const last = results.length - 1;
+    const index = edge ? (event.key === 'Home' ? 0 : last)
+      : activeIndex < 0 ? (move > 0 ? 0 : last)
+        : Math.max(0, Math.min(last, activeIndex + move));
+    setActiveId(results[index]?.ward_id ?? '');
   }
 
   return (
@@ -32,19 +69,20 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
       role="search"
       aria-label="Glasgow wards"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) closeSearch();
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
+        if (event.key === 'Escape' && expanded) {
+          event.preventDefault();
           event.stopPropagation();
-          setOpen(false);
+          closeSearch();
           inputRef.current?.focus();
         }
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (open && results.length) choose(results[0]);
-        else setOpen(wards.length > 0);
+        if (expanded && results.length) choose(activeWard ?? results[0]);
+        else if (wards.length) setOpen(true);
       }}
     >
       <label htmlFor="find-ward">Find a ward</label>
@@ -53,53 +91,59 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
           ref={inputRef}
           id="find-ward"
           type="search"
+          role="combobox"
           placeholder="Search Glasgow wards"
           autoComplete="off"
-          aria-controls="ward-search-results"
+          aria-expanded={expanded}
+          aria-autocomplete="list"
+          aria-controls="ward-search-options"
+          aria-activedescendant={activeOption}
           value={query}
           onClick={() => setOpen(wards.length > 0)}
           onChange={(event) => {
             setQuery(event.target.value);
+            setActiveId('');
             setOpen(wards.length > 0);
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              const list = event.currentTarget.form?.querySelector('ul');
-              if (open) list?.querySelector('button')?.focus();
-              else setOpen(wards.length > 0);
-            }
-          }}
+          onKeyDown={handleSearchKey}
         />
         <button
           type="button"
-          aria-expanded={open}
+          aria-expanded={expanded}
           disabled={!wards.length}
-          aria-controls="ward-search-results"
-          onClick={() => setOpen((shown) => !shown)}
+          aria-controls="ward-search-options"
+          onClick={() => {
+            if (expanded) closeSearch();
+            else setOpen(true);
+            inputRef.current?.focus();
+          }}
         >
           Browse wards
         </button>
       </div>
-      <div id="ward-search-results" className="ward-search-results" hidden={!open}>
+      <div className="ward-search-results" hidden={!expanded}>
         <p className={results.length ? 'sr-only' : ''} role="status">
           {results.length ? results.length + ' wards found.' : 'No matching wards.'}
         </p>
-        {!!results.length && (
-          <ul aria-label="Matching wards">
-            {results.map((ward) => (
-              <li key={ward.ward_id}>
-                <button
-                  type="button"
-                  aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
-                  onClick={() => choose(ward)}
-                >
-                  {ward.ward_name}
-                </button>
+        <ul id="ward-search-options" role="listbox" aria-label="Matching wards">
+          {results.map((ward) => {
+            const band = getWardRiskBand(ward.risk_score);
+            return (
+              <li
+                id={wardOptionId(ward.ward_id)}
+                key={ward.ward_id}
+                role="option"
+                aria-selected={ward.ward_id === activeWard?.ward_id}
+                aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => choose(ward)}
+              >
+                <span>{ward.ward_name}</span>
+                <small>{band ? `${ward.risk_score}/100 · band ${band.label}` : 'Score unavailable'}</small>
               </li>
-            ))}
-          </ul>
-        )}
+            );
+          })}
+        </ul>
       </div>
     </form>
   );

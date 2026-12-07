@@ -1,6 +1,7 @@
 import { Pane } from 'react-leaflet';
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
+import ExplanationResult from '../ExplanationResult';
 import PointMarker from './PointMarker';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
@@ -23,13 +24,10 @@ function PremisesExplanation({ premisesId }) {
   const [requested, setRequested] = useState(false);
   const result = useApiResource(
     requested ? '/api/explain?mode=premises&id=' + encodeURIComponent(premisesId) : null,
-    'Could not load the AI overview right now. Please try again.',
+    'Could not load the recommended actions.',
     { timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
-  const explanation = result.data;
-  const text = typeof explanation?.text === 'string' ? explanation.text : '';
-  const source = typeof explanation?.source === 'string' ? explanation.source : '';
 
   return (
     <div className="popup-ai">
@@ -40,14 +38,14 @@ function PremisesExplanation({ premisesId }) {
           onClick={requested ? result.retry : () => setRequested(true)}
           disabled={loading || !premisesId}
         >
-          {loading ? 'Generating…' : 'AI Actionable Next Steps'}
+          {loading ? 'Loading guidance…' : result.status === 'error' ? 'Retry guidance' : 'Recommended actions'}
         </button>
-        <span className="popup-ai-meta">{source && `Source: ${source}`}</span>
       </div>
-      <div className="popup-ai-text" role="status">
-        {result.error || (result.waking ? SERVER_WAKE_HINT : text)
-          || 'Click for AI-powered protection and capacity planning recommendations.'}
-      </div>
+      <ExplanationResult
+        result={result}
+        className="popup-ai-text"
+        idleText="View protection and capacity planning guidance."
+      />
     </div>
   );
 }
