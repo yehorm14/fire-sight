@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createVercelConfig } from './vercel.mjs';
+import { createVercelConfig } from './csp-config.mjs';
 
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);
@@ -63,6 +63,9 @@ it.each([
 it.each([
   'http://localhost:8000', 'http://api.example.test', 'https://*.example.test',
   'https://user:fixture@example.test', 'not a url', '//api.example.test',
+  'https://wrong!host.example', 'https://underscored_label.example', 'https://abc.example:0',
+  'https://93.184.215.14',
+
 ])('rejects an invalid production backend value without repeating it', (value) => {
   expect(() => directives({ VITE_BACKEND_URL: value })).toThrow(/^VITE_BACKEND_URL must/);
   expect(() => directives({ VITE_BACKEND_URL: value })).not.toThrow(value);
@@ -87,4 +90,14 @@ it('preserves the Vite build and sends all four headers on every route', () => {
       { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
     ]),
   });
+});
+
+
+it('uses canonical punycode hostnames in CSP', () => {
+  const rules = directives({
+    VITE_BACKEND_URL: 'https://bücher.example/api',
+    VITE_EVENTS_API_URL: 'https://events.example./feed',
+  });
+  expect(rules.get('connect-src')).toContain('https://xn--bcher-kva.example');
+  expect(rules.get('connect-src')).toContain('https://events.example.');
 });
