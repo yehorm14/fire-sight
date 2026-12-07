@@ -1,0 +1,30 @@
+.explanation-result p {
+  margin: 0;
+}
+
+.explanation-result .explanation-source {
+  margin-block-end: .35em;
+  font-weight: 700;
+}
+
+.explanation-result ul {
+  display: block;
+  list-style: disc;
+  margin: .35em 0;
+  padding-inline-start: 1.35em;
+}
+
+.explanation-result li + li {
+  margin-block-start: .25em;
+}
+
+.explanation-error {
+  border-inline-start: 3px solid currentColor;
+  margin: 0;
+  padding-inline-start: .5em;
+  color: #991b1b;
+}
+
+.night-mode .explanation-error {
+  color: #fecaca;
+}

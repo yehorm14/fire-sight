@@ -140,7 +140,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   }
   async function openWard(name) {
     await user.click(button('Browse wards'));
-    await user.click(within(screen.getByRole('list', { name: 'Matching wards' })).getByRole('button', { name }));
+    await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: new RegExp(name) }));
   }
 
   await user.click(await screen.findByRole('button', { name: /open first ward on the map/i }));
@@ -278,7 +278,7 @@ it('pushes the map, ward and sheet while replacing year, layer and pin changes',
 
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
   await user.click(screen.getByRole('button', { name: 'Browse wards' }));
-  await user.click(within(screen.getByRole('list', { name: 'Matching wards' })).getByRole('button', { name: 'First ward' }));
+  await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /First ward/ }));
   await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '2');
   await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }));
   expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
