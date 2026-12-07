@@ -7,7 +7,7 @@ export const BACKEND_URL = configuredBackend
   : import.meta.env.PROD ? null : 'http://localhost:8000';
 
 // Optional external events feed. When unset, the map shows no events.
-export const EVENTS_API_URL = import.meta.env.VITE_EVENTS_API_URL || '';
+export const EVENTS_API_URL = import.meta.env.VITE_EVENTS_API_URL?.trim() || '';
 // Explicit demo mode: show labelled, invented sample events instead of a feed.
 export const EVENTS_DEMO_MODE = import.meta.env.VITE_EVENTS_DEMO === 'true';
 
