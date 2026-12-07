@@ -52,15 +52,21 @@ Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO t
 
 `render.yaml` defines the service. Set `CORS_ORIGINS` to your frontend URL, for example `https://<your-frontend-host>` (the exact origin, no trailing slash). If it is unset, the API only accepts requests from localhost, the browser blocks the deployed frontend, and the API logs a startup warning.
 
+The API adds `X-Content-Type-Options: nosniff`. Successful GET responses for the public ward, DataZone and premises lists, ward GeoJSON and map modes are cacheable for five minutes, with `Vary: Origin` on every cacheable response. Other API responses, including explanations, health/readiness, status, request errors and CORS preflight, are marked `no-store`.
+
 ## Frontend on Vercel
 
-Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Render URL, then redeploy.
+Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Render URL, then redeploy. Configure the frontend values in the Vercel build environment so Vite and `vercel.mjs` receive the same settings.
+
+**Every `VITE_*` value is public.** Vite includes exposed values in the downloaded browser build. Keep provider secrets on the backend. Restrict a token intended for browser tile use to your deployed domain, or proxy it where the provider permits.
+
+The Vercel configuration adds a Content Security Policy, nosniff, a referrer policy and a permissions policy to every frontend path. The policy allows the configured backend and active event feed, and the tile origins needed by the configured basemap. Supply HTTPS URLs or site-relative paths for same-origin services. If a provider redirects browser requests to a different origin, choose its direct endpoint or serve it through an approved same-origin proxy. The bundled MapLibre worker is served by the frontend origin. [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-ts) · [MapLibre CSP directives](https://maplibre.org/maplibre-gl-js/docs/#csp-directives)
 
 ### Street basemap
 
 The default uses OpenFreeMap Liberty in the light theme and OpenFreeMap Dark in the night theme. The styles use OpenStreetMap vector data through MapLibre's Leaflet adapter. Night mode increases street-label contrast and distinguishes water from land. OpenFreeMap's public service requires no account or key. Review its [FAQ](https://openfreemap.org/) and keep the linked map credits visible. The service is best effort and the vector renderer requires WebGL 2.
 
-To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. The attribution is shown as plain text. Write each link as `<a href="https://example.com/credit">Provider</a>`; only `http(s)` links are kept, and any other markup is dropped rather than rendered as HTML. Values prefixed with `VITE_` are included in the browser build. Use only public or origin-restricted credentials intended for browser use.
+To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. The attribution is shown as plain text. Write each link as `<a href="https://example.com/credit">Provider</a>`; only `http(s)` links are kept, and any other markup is dropped rather than rendered as HTML.
 
 Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail or the browser lacks WebGL support, the ward geometry and forecasts remain usable. The map offers a retry or a switch to ward boundaries. Visitors can also turn the street map on or off under Layers.
 
@@ -82,7 +88,7 @@ The free Render tier sleeps when idle, so the first request can take about a min
 python scripts/smoke_check.py --api https://<api-host> --frontend https://<frontend-host>
 ```
 
-The check uses GET and OPTIONS requests and needs no credentials. It verifies API liveness and model readiness, the same 23 correctly labelled wards in Model and Mock, and a working ward explanation. With `--frontend`, it also checks the app shell and CORS for that origin. The script exits non-zero on failure. The explanation request uses the built-in template when live explanations are disabled. With live explanations disabled, add `--require-forecast-release` to verify that the selected ward's point forecast and release agree across the map data, ward detail and built-in explanation. The check also verifies that the release has paired null interval bounds.
+The check uses GET and OPTIONS requests and needs no credentials. It verifies API liveness and model readiness, the same 23 correctly labelled wards in Model and Mock, and a working ward explanation. With `--frontend`, it checks the app shell, CSP and nosniff on both the root page and a cold ward link, plus CORS for that origin. To check the headers locally, serve the production build with the policy generated by `vercel.mjs`. Vite's regular development server does not serve the Vercel response headers. The script exits non-zero on failure. The explanation request uses the built-in template when live explanations are disabled. With live explanations disabled, add `--require-forecast-release` to verify that the selected ward's point forecast and release agree across the map data, ward detail and built-in explanation. The check also verifies that the release has paired null interval bounds.
 
 ## Liveness and model-data readiness
 

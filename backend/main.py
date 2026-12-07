@@ -18,6 +18,8 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BeforeValidator
 
+from response_headers import ResponseHeadersMiddleware, unhandled_server_error
+
 try:
     from dotenv import load_dotenv
 except ImportError:
@@ -1459,6 +1461,8 @@ def create_app(
         allow_methods=["GET"],
         allow_headers=["*"],
     )
+    app.add_middleware(ResponseHeadersMiddleware)
+    app.add_exception_handler(500, unhandled_server_error)
     app.include_router(router)
     return app
 
