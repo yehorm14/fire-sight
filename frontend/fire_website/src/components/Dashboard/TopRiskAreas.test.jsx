@@ -29,7 +29,10 @@ const ward = (id, name, score) => ({
       model: { id: 'recency_weighted_linear_trend', version: 1 },
       issue_date: '2026-11-26',
     },
-    projections: [{ lead: 1, financial_year: '2026/2027', forecast: 31, lower: null, upper: null }],
+    projections: [
+      { lead: 1, financial_year: '2026/2027', forecast: 31, lower: null, upper: null },
+      { lead: 2, financial_year: '2027/2028', forecast: 29, lower: null, upper: null },
+    ],
   },
 })
 const geography = (wards) => ({ features: wards.map((properties) => ({ properties })) })
@@ -160,11 +163,11 @@ describe('TopRiskAreas', () => {
     })
     vi.stubGlobal('fetch', fetcher)
     render(<App />)
-    const rankedWard = await screen.findByRole('button', { name: 'Open Linn on the map, 68 out of 100' })
+    await screen.findByRole('button', { name: 'Open Linn on the map, 31 dwelling fires' })
     const overviewPeriod = screen.getByRole('combobox', { name: 'Forecast period' })
     expect(overviewPeriod).toHaveValue('1')
     await user.selectOptions(overviewPeriod, '2')
-    await user.click(rankedWard)
+    await user.click(screen.getByRole('button', { name: 'Open Linn on the map, 29 dwelling fires' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
     expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2')
