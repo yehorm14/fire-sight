@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import WardEvidence from './WardEvidence';
+import WardEvidence, { WardExplanation, WardZones } from './WardEvidence';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -25,4 +25,53 @@ it('allows a local explanation fallback after the provider times out', async () 
 
   expect(screen.getByText('Local ward explanation')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Explain this ward' })).toBeEnabled();
+});
+
+it.each(['explorer-evidence', 'top-areas'])('lists absolute DataZone bands inside %s', async (className) => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    json: async () => ({ zones: [
+      { datazone_id: '1', name: 'First', risk_score: 75 },
+      { datazone_id: '2', name: 'Second', risk_score: 74 },
+      { datazone_id: '3', name: 'Third', risk_score: 0 },
+      { datazone_id: '4', name: 'Fourth', risk_score: null },
+    ] }),
+  })));
+  render(<div className={className}><WardZones wardId="W1" /></div>);
+
+  const list = await screen.findByRole('list', { name: 'DataZones in this ward' });
+  expect(list).toHaveClass('zone-list');
+  expect(screen.getByText('4 DataZones · 1 High · 1 Medium · 1 Low · 1 unavailable')).toBeInTheDocument();
+  const rows = within(list).getAllByRole('listitem');
+  expect(rows[0]).toHaveTextContent('75/100High Risk');
+  expect(rows[1]).toHaveTextContent('74/100Medium Risk');
+  expect(rows[2]).toHaveTextContent('0/100Low Risk');
+  expect(rows[3]).toHaveTextContent('Score unavailable');
+});
+
+it('announces request failure, retries, and labels semantic explanation text using actual provenance', async () => {
+  const fetch = vi.fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      source: 'fallback', text: 'Summary\n• Prevention\n• Capacity planning\nMore context',
+    }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      source: 'live', text: 'Advice • First action • Second action',
+    }) });
+  vi.stubGlobal('fetch', fetch);
+  render(<WardExplanation wardId="W1" dataSource="model" lead={1} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the explanation.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry explanation' }));
+  expect(await screen.findByText('Built-in template')).toBeInTheDocument();
+  expect(screen.getByText('Summary')).toBeInTheDocument();
+  expect(screen.getByText('More context')).toBeInTheDocument();
+  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByText('AI-generated')).toBeInTheDocument();
+  expect(screen.getByText('Advice')).toBeInTheDocument();
+  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
