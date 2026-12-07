@@ -6,8 +6,8 @@ import MapLegend from './MapLegend'
 describe('MapLegend', () => {
   it('shows the five fixed absolute bands and labels empty classes', () => {
     render(<MapLegend
-      hoveredRiskBand={null}
-      onRiskBandHover={() => {}}
+      activeBand={null}
+      onPreviewBand={() => {}}
       features={[21, 36, 44, 52].map((risk_score) => ({ properties: { risk_score } }))}
     />)
 
@@ -25,7 +25,7 @@ describe('MapLegend', () => {
   })
 
   it('labels the active financial year and keeps zero separate from an unavailable forecast', () => {
-    const props = { hoveredRiskBand: null, onRiskBandHover: () => {} }
+    const props = { activeBand: null, onPreviewBand: () => {} }
     const { rerender } = render(<MapLegend {...props} forecastPeriod={{ years: ['2026/2027'] }} />)
     expect(screen.getByRole('heading', { name: 'Dwelling-fire forecast' })).toBeVisible()
     expect(screen.getByText('FY 2026/2027 · dwelling fires per ward')).toBeVisible()
@@ -37,14 +37,14 @@ describe('MapLegend', () => {
   })
 
   it('uses matching SVG textures and a selection key when patterns are enabled', () => {
-    const { container } = render(<MapLegend patterned nightMode onRiskBandHover={() => {}} />)
+    const { container } = render(<MapLegend patterned nightMode onPreviewBand={() => {}} />)
     const textures = [...container.querySelectorAll('.color-box svg g path:first-child')]
     expect(new Set(textures.map((path) => path.getAttribute('d'))).size).toBe(6)
     expect(screen.getByText('Selected ward')).toBeVisible()
   })
 
-  it('highlights only the hovered band', () => {
-    const { container } = render(<MapLegend hoveredRiskBand="ward-3" onRiskBandHover={() => {}} />)
+  it('highlights only the active band', () => {
+    const { container } = render(<MapLegend activeBand="ward-3" onPreviewBand={() => {}} />)
     const active = container.querySelectorAll('.legend-item.active')
     expect(active).toHaveLength(1)
     expect(active[0]).toHaveTextContent('36–43')
@@ -52,13 +52,28 @@ describe('MapLegend', () => {
 
   it('reports hovered bands and clears on mouse leave', async () => {
     const onHover = vi.fn()
-    const { container } = render(<MapLegend hoveredRiskBand={null} onRiskBandHover={onHover} />)
+    render(<MapLegend activeBand={null} onPreviewBand={onHover} />)
     const user = userEvent.setup()
 
     await user.hover(screen.getByText('52–100'))
     expect(onHover).toHaveBeenLastCalledWith('ward-5')
 
-    await user.unhover(container.querySelector('.map-legend'))
+    await user.unhover(screen.getByRole('button', { name: '52–100' }))
     expect(onHover).toHaveBeenLastCalledWith(null)
   })
+
+  it('announces the matching number without turning the static keys into controls', () => {
+    render(<MapLegend lead={2} forecastPeriod={{ years: ['2027/2028'] }} pressedBand="zero"
+      showConcentration features={[
+        { properties: { prediction: { projections: [{ lead: 2, forecast: 0 }] } } },
+        { properties: {} },
+      ]} />)
+
+    expect(screen.getByRole('button', { name: '0' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Unavailable' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('status')).toHaveTextContent('1 ward in 0.')
+    expect(screen.queryByRole('button', { name: 'Selected ward' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Has a DataZone/ })).not.toBeInTheDocument()
+  })
+
 })

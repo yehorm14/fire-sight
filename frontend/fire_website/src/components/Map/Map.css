@@ -216,6 +216,49 @@
   box-shadow: 0 4px 10px rgba(15, 23, 42, 0.09);
 }
 
+.map-legend .legend-band {
+  border: 1px solid #76869a;
+  background: #fff;
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.map-legend .legend-band[aria-pressed='true'] {
+  border-color: #075985;
+  background: #dbe7f0;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 700;
+  transform: none;
+}
+
+.map-legend .legend-band:focus-visible {
+  outline: 3px solid var(--explorer-focus, #075985);
+  outline-offset: 1px;
+}
+
+.night-mode .map-legend .legend-band {
+  border-color: #8094ad;
+  background: #151e2b;
+  color: #f1f5f9;
+}
+
+.night-mode .map-legend .legend-band[aria-pressed='true'] {
+  border-color: #fef08a;
+  background: #394c65;
+}
+
+@media (forced-colors: active) {
+  .map-legend .legend-band:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .map-legend .legend-band[aria-pressed='true'] {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}
+
 .color-box {
   width: 14px;
   height: 14px;

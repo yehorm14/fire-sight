@@ -110,6 +110,21 @@ describe('RiskLayer framing', () => {
     expect(fixture.wardStyle(ward(null, null)).fillColor).toBe('#871b46');
   });
 
+  it('distinguishes matching outlines while retaining the selected ward and missing dash', () => {
+    const ward = (id, score) => ({ properties: { ward_id: id, risk_score: score } });
+    const initial = props({ highlightedBand: 'ward-5', selectedWardId: 'selected' });
+    const { rerender } = render(<RiskLayer {...initial} />);
+    expect(fixture.wardStyle(ward('matching', 52))).toMatchObject({ weight: 3.2, fillOpacity: 0.46 });
+    expect(fixture.wardStyle(ward('selected', 21))).toMatchObject({ weight: 4.5, fillOpacity: 0.46 });
+    expect(fixture.wardStyle(ward('other', 21)).fillOpacity).toBeLessThan(0.46);
+    expect(fixture.wardStyle(ward('missing', null)).dashArray).toBe('5 4');
+    expect(fixture.map.fitBounds).toHaveBeenCalledOnce();
+
+    rerender(<RiskLayer {...initial} highlightedBand="unavailable" />);
+    expect(fixture.wardStyle(ward('missing', null))).toMatchObject({ weight: 3.2, dashArray: '5 4' });
+    expect(fixture.map.fitBounds).toHaveBeenCalledOnce();
+  });
+
   it('stops observing the container on unmount', () => {
     const { unmount } = render(<RiskLayer {...props()} />);
     unmount();
