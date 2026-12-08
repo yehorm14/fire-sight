@@ -1,3 +1,9 @@
+export function shortPeriodLabel(period) {
+  if (!period) return 'Baseline';
+  const year = period.years?.length === 1 && /^(\d{4})\/(\d{2})(\d{2})$/.exec(period.years[0]);
+  return year ? `FY ${year[1]}/${year[3]}` : period.label;
+}
+
 export function projectionSummary(prediction, lead) {
   if (!Array.isArray(prediction?.projections)) return null;
   const step = prediction.projections.find((candidate) => candidate?.lead === lead);

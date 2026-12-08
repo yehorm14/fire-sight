@@ -77,7 +77,15 @@ export default function RiskLayer({
     map.invalidateSize({ pan: false, debounceMoveend: true });
     const bounds = (selected || regions).getBounds();
     if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [48, 24], maxZoom: selected ? 14 : 12, animate: false });
+      const container = map.getContainer();
+      const explorer = container.closest('.ward-map-explorer');
+      const sidebar = explorer?.querySelector('.explorer-side')?.getBoundingClientRect();
+      const canvas = container.getBoundingClientRect();
+      const rightPadding = sidebar?.width ? Math.max(48, canvas.right - sidebar.left + 16) : 48;
+      map.fitBounds(bounds, {
+        paddingTopLeft: [48, 24], paddingBottomRight: [rightPadding, 24],
+        maxZoom: selected ? 14 : 12, animate: false,
+      });
     }
   }, [geoData, map, selectedWardId, frameRevision]);
 
