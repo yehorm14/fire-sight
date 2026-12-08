@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
 import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
-import { projectionSummary } from '../../wardProjection';
+import { projectionSummary, shortPeriodLabel } from '../../wardProjection';
 import '../Dashboard/TopRiskAreas.css';
 import ForecastTimeline from './ForecastTimeline';
 import MapOptionsCard from './MapOptionsCard';
@@ -185,10 +185,11 @@ export default function WardExplorer({
   const search = useRef(null);
   const close = useRef(null);
   const panelHeading = useRef(null);
-  const wardOpener = useRef(null);
-  const optionsOpener = useRef(null);
+  const cardOpener = useRef(null);
+  const optionsButton = useRef(null);
   const previousPanel = useRef('');
   const pendingRestore = useRef(false);
+  const pendingWard = useRef(null);
   const retrying = useRef(false);
   const retryButton = useRef(null);
   const wards = (result.data?.features ?? [])
@@ -216,7 +217,10 @@ export default function WardExplorer({
       }
       return;
     }
-    if (restoreFocus) panelHeading.current?.focus({ preventScroll: true });
+    if (panel === 'ward' && selectedWardId && pendingWard.current === selectedWardId) {
+      pendingWard.current = null;
+      close.current?.focus({ preventScroll: true });
+    } else if (restoreFocus) panelHeading.current?.focus({ preventScroll: true });
     else if (!previous) close.current?.focus({ preventScroll: true });
   }, [panel, selectedWardId, restoreFocus]);
 
@@ -231,31 +235,32 @@ export default function WardExplorer({
   function chooseWard(id, opener) {
     setYearUpdate('');
     setSheetSize(null);
-    wardOpener.current = opener;
-    onSelectWard(id);
+    if (opener) cardOpener.current = opener;
     if (panel === 'ward' && id === selectedWardId) {
-      close.current?.focus();
-    } else if (panel && opener !== search.current) {
       close.current?.focus({ preventScroll: true });
+    } else {
+      pendingWard.current = id;
     }
+    onSelectWard(id);
   }
 
   function dismissPanel() {
-    pendingRestore.current = (panel === 'ward' ? wardOpener.current : optionsOpener.current) ?? search.current;
+    pendingWard.current = null;
+    pendingRestore.current = cardOpener.current ?? search.current;
+    cardOpener.current = null;
     setSheetSize(null);
     onChangePanel('');
   }
 
   function openOptions(event, tab = selected ? 'ward' : 'layers') {
-    optionsOpener.current = event.currentTarget;
-    wardOpener.current = event.currentTarget;
+    if (!panel) cardOpener.current = event.currentTarget;
     setSheetSize('half');
     onChangePanel(tab);
   }
 
   function useBoundaries() {
     onChangeLayer('boundaries', true);
-    optionsOpener.current?.focus({ preventScroll: true });
+    optionsButton.current?.focus({ preventScroll: true });
   }
 
   function togglePin(id) {
@@ -292,10 +297,14 @@ export default function WardExplorer({
   const panelTitle = panel === 'ward' ? selected?.ward_name ?? 'Ward details' : panel === 'layers' ? 'Map options' : 'Ward ranking';
   const currentMeasure = selected ? wardMeasure(selected, showForecastBands, lead) : null;
   const estimate = selectedPeriod && projectionSummary(selected?.prediction, lead);
-  const summary = selected && (currentMeasure.value == null ? 'Map value unavailable'
-    : showForecastBands ? `${currentMeasure.value} dwelling fires · ${currentMeasure.band.label}`
-      : `${currentMeasure.value}/100 · band ${currentMeasure.band.label}`
-        + (estimate ? ` · ${estimate.step.forecast} estimated fires` : ''));
+  const baselineDetail = currentMeasure?.value == null ? 'Baseline unavailable'
+    : `${currentMeasure.value}/100 · band ${currentMeasure.band.label}`;
+  const estimateDetail = selectedPeriod && `${shortPeriodLabel(selectedPeriod)} · ${
+    estimate ? `${estimate.step.forecast} ${estimate.units}` : 'Estimate unavailable'}`;
+  const summary = selected && [
+    showForecastBands ? (currentMeasure.value != null && `Band ${currentMeasure.band.label}`) : baselineDetail,
+    estimateDetail,
+  ].filter(Boolean).join(' · ');
   const overlayCount = Number(showPremises) + Number(showEvents);
 
   const options = panel && (
@@ -335,7 +344,7 @@ export default function WardExplorer({
                     aria-current={ward.ward_id === selectedWardId ? 'true' : undefined}
                     aria-label={ward.ward_name + ', ' + ward.risk_score + ' out of 100, score band ' + band.label}
                     aria-describedby={dataSource === 'model' ? `explorer-high-zones-${ward.ward_id}` : undefined}
-                    onClick={() => chooseWard(ward.ward_id, optionsOpener.current)}
+                    onClick={() => chooseWard(ward.ward_id)}
                   >
                     <strong>{ward.ward_name}</strong>
                     <span>
@@ -414,7 +423,7 @@ export default function WardExplorer({
       <div className="explorer-top">
         {header}
         <WardSearch wards={wards} onChoose={chooseWard} inputRef={search} selectedWardId={selectedWardId} />
-        <button className="map-options-opener" type="button" aria-expanded={Boolean(panel)}
+        <button className="map-options-opener" ref={optionsButton} type="button" aria-expanded={Boolean(panel)}
           aria-controls={panel ? 'map-options' : undefined}
           aria-label={overlayCount ? `Map options · ${overlayCount} on` : 'Map options'}
           onClick={(event) => panel ? dismissPanel() : openOptions(event)}>

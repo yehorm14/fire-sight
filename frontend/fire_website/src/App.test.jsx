@@ -10,11 +10,13 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
-  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, onOpenLayers }) => (
+  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, onOpenLayers, onUseBoundaries, onSelectWard }) => (
     <>
       <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''}
         data-concentration={String(showConcentration)} data-forecast={forecastPeriod?.lead ?? ''} />
       <button type="button" onClick={onOpenLayers}>Layers</button>
+      <button type="button" onClick={(event) => onSelectWard('0', event.currentTarget)}>Select First ward on map</button>
+      <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>
       {options}
       {sourceControls}
     </>
@@ -167,6 +169,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await openWard('First ward');
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
+  expect(button('Close map options')).toHaveFocus();
 });
 
 const events = (url, periods) => ok(url.endsWith('/api/status')
@@ -550,4 +553,45 @@ it('links a direct ward to the overview while preserving its previous history en
   window.history.forward();
   await screen.findByRole('heading', { name: 'Glasgow fire forecasts' });
   expect(window.location.href).toBe(overviewUrl.href);
+});
+
+
+it('identifies a zero sample estimate and its period in the ward peek', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&source=mock&fy=6');
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true }
+    : { features: [{ properties: {
+        ...wardFeatures[0].properties,
+        prediction: { period_unit: 'months', projections: [{ lead: 6, forecast: 0 }] },
+      } }] })));
+  render(<App />);
+
+  const peek = await screen.findByText(/sample months 1–6 · 0 sample incidents/i);
+  expect(peek).toHaveClass('explorer-peek-summary');
+  expect(peek).not.toHaveTextContent('dwelling fires');
+});
+
+
+it('returns focus to a map opener after dismissing the options from another tab', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  const opener = screen.getByRole('button', { name: 'Select First ward on map' });
+  await user.click(opener);
+  await user.click(await screen.findByRole('tab', { name: 'Layers' }));
+  await user.keyboard('{Escape}');
+  expect(opener).toHaveFocus();
+});
+
+it('keeps keyboard focus on a persistent control when the street map is removed', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Use ward boundaries only' }));
+  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries');
 });

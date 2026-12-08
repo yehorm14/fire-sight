@@ -612,8 +612,13 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-top .site-header h1:focus-visible {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  border-radius: 4px;
+  background: var(--explorer-surface);
   font-size: 1rem;
-  padding-inline: 4px;
+  padding: 4px;
 }
 
 .explorer-top .ward-search label {
@@ -797,10 +802,6 @@ body:has(.ward-map-explorer) {
     font-size: 1rem;
   }
 
-  .explorer-top .site-header h1:focus-visible {
-    max-width: 12ch;
-  }
-
   .explorer-top .ward-search {
     max-width: min(100%, 28rem);
   }
@@ -907,15 +908,6 @@ body:has(.ward-map-explorer) {
   .explorer-top .ward-search {
     flex-basis: 100%;
     order: 2;
-  }
-
-  .explorer-top .site-header h1:focus-visible {
-    position: absolute;
-    left: 0;
-    top: calc(100% + 4px);
-    max-width: none;
-    border-radius: 4px;
-    background: var(--explorer-surface);
   }
 
   .explorer-top .site-header .site-brand {
@@ -1087,4 +1079,8 @@ body:has(.ward-map-explorer) {
   .map-options-opener::first-letter {
     text-transform: uppercase;
   }
+}
+
+.ward-map-explorer .risk-map-shell:not(.night-mode) .leaflet-tile-pane {
+  filter: saturate(.25);
 }
