@@ -147,8 +147,8 @@
 
 .ward-search label,
 .explorer-year span {
-  font-size: .82rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .ward-search-results {
@@ -640,12 +640,8 @@
     min-height: 390px;
   }
 
-  .app-container:has(.ward-map-explorer) .app-header {
-    padding-block: 8px;
-  }
-
-  .app-container:has(.ward-map-explorer) .app-header-text p {
-    display: none;
+  .site-header-map .site-header-inner {
+    padding-block: 5px;
   }
 
   .ward-map-explorer .explorer-toolbar {

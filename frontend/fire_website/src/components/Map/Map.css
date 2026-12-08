@@ -10,6 +10,10 @@
   isolation: isolate;  /* belt-and-braces: prevents any child from escaping */
 }
 
+.leaflet-container {
+  font-family: var(--font-interface);
+}
+
 /* ── Leaflet Popup shell — light default ── */
 .leaflet-popup-content-wrapper {
   background: #ffffff !important;
@@ -53,7 +57,7 @@
 
 /* ── Custom Popup content — light default ── */
 .custom-popup {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   font-size: 13px;
   color: #0f172a;
 }
@@ -497,7 +501,7 @@
   font-weight: 800;
   color: #b91c1c;
   line-height: 1;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   letter-spacing: -0.02em;
 }
 
@@ -597,7 +601,7 @@
 /* ── Event popup — light default ── */
 .event-popup {
   min-width: 245px;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   color: #0f172a;
 }
 

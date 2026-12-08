@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SiteHeader from '../SiteHeader';
 import ForecastStatusNotice from '../../ForecastStatusNotice';
 import { SERVER_WAKE_HINT } from '../../useApiResource';
 import { highDataZoneSummary, WARD_SCALE_DESCRIPTION } from '../../riskBands';
@@ -98,7 +99,7 @@ function ForecastMethodology() {
 }
 
 export default function Overview({
-  dataSource, lead, periods, selectedPeriod, periodTitle, nightMode, onSelectLead, wardResult, modelStatus, onExplore, focusRef,
+  dataSource, lead, periods, selectedPeriod, periodTitle, nightMode, onNightModeChange, onSelectLead, wardResult, modelStatus, onExplore, focusRef,
 }) {
   const sample = dataSource === 'mock';
   const annual = dataSource === 'model' && Boolean(selectedPeriod);
@@ -110,9 +111,7 @@ export default function Overview({
 
   return (
     <main className={`overview${nightMode ? ' night-mode' : ''}`}>
-      <header className="overview-header">
-        <span className="overview-brand">Fire Sight</span>
-      </header>
+      <SiteHeader nightMode={nightMode} onNightModeChange={onNightModeChange} />
       <div className="overview-content">
         <section className="overview-hero" aria-labelledby="overview-title">
           <div className="overview-intro">
