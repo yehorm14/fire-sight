@@ -41,6 +41,10 @@ it('redraws the preview and ranking with actual counts, deterministic ties and m
   expect(screen.getByRole('button', { name: /First ward: 20 dwelling fires/ })).toHaveAttribute('fill', '#3987bc');
   expect(screen.getByRole('button', { name: /Unreported ward: Estimate unavailable/ })).toHaveClass('overview-ward-unavailable');
   expect(screen.getByRole('button', { name: /Measured zero: 0 dwelling fires/ })).toHaveAttribute('fill', '#c6d9e8');
+  const bands = within(screen.getByRole('list', { name: 'Forecast count bands' })).getAllByRole('listitem');
+  expect(bands.map((band) => band.textContent.replace(/ · No wards$/, ''))).toEqual([
+    '0', '1–14', '15–29', '30 or more', 'Unavailable',
+  ]);
 
   rerender(<Overview {...props} lead={2} selectedPeriod={periods[1]} periodTitle="FY 2027/28" />);
   expect(ranking().map((button) => button.textContent)).toEqual([

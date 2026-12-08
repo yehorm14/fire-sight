@@ -3,9 +3,10 @@ import { WARD_RISK_BANDS, getWardRiskBand } from '../../riskBands';
 import { projectionSummary } from '../../wardProjection';
 
 const unavailable = FORECAST_BANDS.at(-1);
+const forecastLegendBands = [...FORECAST_BANDS.slice(0, -1).reverse(), unavailable];
 
 export function wardBands(forecast) {
-  return forecast ? FORECAST_BANDS : [...WARD_RISK_BANDS, unavailable];
+  return forecast ? forecastLegendBands : [...WARD_RISK_BANDS, unavailable];
 }
 
 export function wardMeasure(ward, forecast, lead) {

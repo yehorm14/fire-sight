@@ -918,9 +918,14 @@
 
 .ward-map-explorer .map-feed-notices {
   inset: auto calc(var(--right) + var(--card-width) + 8px) calc(var(--bottom) + 6px) calc(var(--left) + 52px);
+  z-index: 5;
   width: max-content;
   max-width: calc(100% - var(--card-width) - var(--left) - var(--right) - 60px);
   transform: none;
+}
+
+.ward-map-explorer .map-feed-notices:empty {
+  display: none;
 }
 
 .ward-map-explorer .map-feed-notices :is(.event-feed-status, .basemap-status) {
@@ -942,14 +947,39 @@
 
 @media (max-width: 899px), (max-height: 680px) {
   .ward-map-explorer .map-feed-notices {
-    inset: auto auto calc(var(--sheet-height) + var(--bottom) + 68px) var(--left);
-    max-width: min(24rem, calc(100% - var(--left) - var(--right) - 54px));
-    max-height: max(4rem, calc(100dvh - var(--sheet-height) - var(--bottom) - 12rem));
+    inset: calc(var(--chrome-end, 104px) + 4px) var(--right) auto var(--left);
+    width: auto;
+    max-width: none;
+    max-height: 9rem;
+    overflow: auto;
+    pointer-events: auto;
+  }
+
+  .ward-map-explorer .map-feed-notices > * {
+    margin: 2px;
+  }
+
+  .ward-map-explorer .legend-card {
+    --legend-bottom: calc(var(--sheet-height) + var(--bottom) + 6px);
+  }
+
+  .ward-map-explorer[data-snap='full'] .legend-card {
+    --legend-bottom: var(--bottom);
+  }
+
+  .ward-map-explorer .legend-card[data-expanded='true'] {
+    max-height: max(50px, calc(100dvh - var(--legend-bottom) - var(--notice-end, 0px) - 6px));
     overflow: auto;
   }
 
-  .ward-map-explorer .map-feed-notices > :not(:empty) {
-    margin: 2px;
+  .ward-map-explorer .legend-card[data-expanded='true'] .legend-card-content {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ward-map-explorer[data-snap='full'] .explorer-panel {
+    --panel-top: calc(100dvh - var(--sheet-height) - var(--bottom));
+    padding-block-start: max(0px, calc(var(--notice-end, 0px) + 4px - var(--panel-top)));
   }
 
   .ward-map-explorer .map-feed-notices button,
@@ -985,4 +1015,8 @@
 .ward-map-explorer .forecast-timeline input,
 .ward-map-explorer .ward-search-results [role='option'] {
   min-block-size: 44px;
+}
+
+.ward-map-explorer .explorer-top:has(.ward-search [aria-expanded='true']) {
+  z-index: 6;
 }
