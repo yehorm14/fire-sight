@@ -10,22 +10,26 @@ const { chromium, devices } = await import(playwrightModule ? pathToFileURL(reso
 const viewport = { width: 375, height: 812 };
 
 async function centerHit(locator) {
-  await locator.waitFor({state:'visible'});
-  assert(await locator.evaluate(node=>{
-   const r=node.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-   return node.contains(hit);
-  }),await locator.textContent());
+  await locator.waitFor({ state: 'visible' });
+  await locator.page().waitForFunction((node) => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return node.contains(hit);
+  }, await locator.elementHandle());
 }
 async function target(locator,min=24){
  const r=await locator.boundingBox();
  assert(r && r.width + .01 >= min && r.height + .01 >= min,JSON.stringify({size:r,min,element:await locator.evaluate(n=>n.outerHTML)}));
 }
 async function displayedControls(page, selector) {
- const nodes=page.locator(selector);
- for(const loc of await nodes.all()){
-   if(!await loc.isVisible())continue;
-   await target(loc);
- }
+  const undersized = await page.locator(selector).evaluateAll((nodes) => nodes.flatMap((node) => {
+    const { width, height } = node.getBoundingClientRect();
+    if (!width || !height || getComputedStyle(node).visibility === 'hidden') return [];
+    return width + .01 < 24 || height + .01 < 24
+      ? [{ name: node.getAttribute('aria-label') ?? node.textContent, width, height }]
+      : [];
+  }));
+  assert.deepEqual(undersized, []);
 }
 async function visibleMarker(page,cls){
  const nodes=page.locator(cls);
