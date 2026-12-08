@@ -320,13 +320,6 @@
     grid-column: 1 / -1;
   }
 
-  .risk-map-container .leaflet-popup-content {
-    max-width: 230px;
-    /* Keep the cap during Leaflet's layout checks, which toggle its scroll class. */
-    max-height: 180px;
-    overflow-y: auto;
-  }
-
   .risk-map-container .event-popup {
     min-width: 0;
   }
@@ -875,4 +868,121 @@
   .leaflet-control-zoom a {
     border: 1px solid ButtonText;
   }
+}
+
+.risk-map-container .map-point-popup .leaflet-popup-content {
+  box-sizing: border-box;
+  max-width: min(18rem, calc(100vw - 64px));
+  max-height: min(24rem, 52dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px;
+}
+
+.map-point-popup .event-popup-grid {
+  display: block;
+}
+
+.map-point-popup .event-popup-grid > p {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: .35rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 5px 0;
+  background: transparent;
+}
+
+.map-point-popup .event-popup-grid > p + p {
+  border-top: 1px solid currentColor;
+  border-top-color: #8291a050;
+}
+
+.map-point-popup .event-popup-grid strong {
+  overflow-wrap: anywhere;
+}
+
+.risk-map-container .map-point-popup .leaflet-popup-close-button,
+.map-point-popup :is(.popup-ai-button, .popup-ward-link) {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+.risk-map-container .map-point-popup .popup-ward-link {
+  min-height: 44px;
+  margin: 2px 0 6px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.ward-map-explorer .map-feed-notices {
+  inset: auto calc(var(--right) + var(--card-width) + 8px) calc(var(--bottom) + 6px) calc(var(--left) + 52px);
+  width: max-content;
+  max-width: calc(100% - var(--card-width) - var(--left) - var(--right) - 60px);
+  transform: none;
+}
+
+.ward-map-explorer .map-feed-notices :is(.event-feed-status, .basemap-status) {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  transform: none;
+  pointer-events: auto;
+}
+
+.ward-map-explorer .map-feed-notices button {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+.ward-map-explorer .map-credits a {
+  min-inline-size: 24px;
+}
+
+@media (max-width: 899px), (max-height: 680px) {
+  .ward-map-explorer .map-feed-notices {
+    inset: auto auto calc(var(--sheet-height) + var(--bottom) + 68px) var(--left);
+    max-width: min(24rem, calc(100% - var(--left) - var(--right) - 54px));
+    max-height: max(4rem, calc(100dvh - var(--sheet-height) - var(--bottom) - 12rem));
+    overflow: auto;
+  }
+
+  .ward-map-explorer .map-feed-notices > :not(:empty) {
+    margin: 2px;
+  }
+
+  .ward-map-explorer .map-feed-notices button,
+  .map-point-popup .popup-ai-button {
+    min-block-size: 44px;
+  }
+
+  .risk-map-container .map-point-popup .leaflet-popup-content {
+    max-height: clamp(8rem, calc(100dvh - var(--sheet-height) - var(--bottom) - 9rem), 21rem);
+  }
+}
+
+@media (max-width: 720px) {
+  .ward-map-explorer .map-legend .legend-band {
+    min-height: 44px;
+  }
+
+  .ward-map-explorer :is(.premises-marker-icon-root, .event-marker-icon-root) {
+    touch-action: manipulation;
+  }
+}
+
+.ward-map-explorer :is(.explorer-panel summary, .explorer-evidence a) {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.ward-map-explorer .explorer-evidence a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ward-map-explorer .forecast-timeline input,
+.ward-map-explorer .ward-search-results [role='option'] {
+  min-block-size: 44px;
 }
