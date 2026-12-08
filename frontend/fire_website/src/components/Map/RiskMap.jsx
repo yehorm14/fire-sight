@@ -29,7 +29,7 @@ const RiskMap = ({
   frameRevision,
   onPremisesStatus,
   onEventsStatus,
-  onShowCity, onOpenLayers, sourceControls, options,
+  onShowCity, onOpenLayers, sourceControls, options, recovery,
 }) => {
   const [map, setMap] = useState(null);
   const [notices, setNotices] = useState(null);
@@ -139,7 +139,7 @@ const RiskMap = ({
         />
         </LegendCard>
       </div>
-      <div ref={setNotices} className="map-feed-notices" />
+      <div ref={setNotices} className="map-feed-notices">{recovery}</div>
       <MapCredits containerRef={setCredits} nightMode={nightMode} showBasemap={showBasemap} showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
     </>
   );

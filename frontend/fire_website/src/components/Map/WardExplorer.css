@@ -209,10 +209,6 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-recovery {
-  position: absolute;
-  inset: calc(var(--top) + 5rem) auto auto var(--left);
-  z-index: 3;
-  max-width: min(calc(100vw - 2 * var(--edge)), 24rem);
   display: grid;
   gap: 4px;
 }
@@ -981,10 +977,6 @@ body:has(.ward-map-explorer) {
 }
 
 @media (max-width: 560px) {
-  .explorer-recovery {
-    inset-block-start: calc(var(--top) + 6.25rem);
-  }
-
   .ward-map-explorer .legend-band {
     min-block-size: 44px;
   }

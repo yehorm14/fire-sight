@@ -408,6 +408,23 @@ export default function WardExplorer({
     </MapOptionsCard>
   );
 
+  const recovery = (
+    <div className="explorer-recovery">
+      {modelNotice}
+      {result.status === 'error' && (
+        <div className="explorer-status">
+          <span role="alert">{result.error}</span>
+          <button ref={retryButton} type="button" onClick={() => {
+            retrying.current = true;
+            result.retry();
+          }}>Retry wards</button>
+        </div>
+      )}
+      <p className="sr-only" role="status">{yearUpdate}</p>
+      <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
+    </div>
+  );
+
   return (
     <section
       className="ward-map-explorer"
@@ -431,20 +448,6 @@ export default function WardExplorer({
         </button>
       </div>
 
-      <div className="explorer-recovery">
-        {modelNotice}
-        {result.status === 'error' && (
-          <div className="explorer-status">
-            <span role="alert">{result.error}</span>
-            <button ref={retryButton} type="button" onClick={() => {
-              retrying.current = true;
-              result.retry();
-            }}>Retry wards</button>
-          </div>
-        )}
-        <p className="sr-only" role="status">{yearUpdate}</p>
-        <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
-      </div>
 
       <RiskMap
         lead={lead}
@@ -469,6 +472,7 @@ export default function WardExplorer({
         onOpenLayers={(event) => openOptions(event, 'layers')}
         sourceControls={sourceControls}
         options={options}
+        recovery={recovery}
       />
 
     </section>

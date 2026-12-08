@@ -2,7 +2,7 @@
 
 The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) exercises the actual Chromium touch layout. It checks map controls in both themes, retry targets with the legend and sheet open or closed, the single-scroll point popup, a Glasgow event date in a US-locale browser, and ward navigation with its history and focus.
 
-Use the released local backend data. Start the backend on localhost port 18692 (with CORS set to `http://localhost:15692`) and run the following from the repository root. The test deliberately fails the first premises request and prevents the external Day street style from loading in its own browser session.
+Use the released local backend data. Start the backend on localhost port 18692 (with CORS set to `http://localhost:15692`) and run the following from the repository root. The test deliberately fails the first forecast, ward and premises requests and prevents the external Day street style from loading in its own browser session.
 
 ```sh
 VITE_BACKEND_URL=http://localhost:18692 VITE_EVENTS_DEMO=true \
@@ -17,6 +17,6 @@ node frontend/fire_website/scripts/check-explorer-controls.mjs
 
 For a separate Playwright install, set `FIRE_SIGHT_PLAYWRIGHT_MODULE` to the path of its `playwright/index.mjs`. Set `FIRE_SIGHT_FRONTEND_URL` and `FIRE_SIGHT_BACKEND_URL` for other local ports. An optional `FIRE_SIGHT_BROWSER_SCREENSHOTS` directory receives the recovery and premise screenshots.
 
-The production-build check at 375 × 812 used the released local ward data and Demo events. The browser hit-tested street and premises recovery in peek, half and full with the legend open and closed. It checked the 44 px dimensions of primary targets and 24 px dimensions of the rendered secondary controls. The map's irregular ward polygons also remain available through the named ward search.
+The production-build check at 375 × 812 used the released local ward data and Demo events. The browser hit-tested the simultaneous forecast, ward, premises and street recovery actions. It then checked street and premises recovery in peek, half and full with the legend open and closed. It checked the 44 px dimensions of primary targets and 24 px dimensions of the rendered secondary controls. The map's irregular ward polygons also remain available through the named ward search.
 
 [Recovery and attribution](recovery-375.jpg) · [Premise popup ward action](premise-375.jpg)
