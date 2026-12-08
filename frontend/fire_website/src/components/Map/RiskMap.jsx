@@ -40,6 +40,7 @@ const RiskMap = ({
   }
   const activeBand = highlight.pressed ?? highlight.preview;
   const glasgowCenter = [55.8642, -4.2518];
+  const wardNames = new Map(geoData?.features?.map(({ properties }) => [properties.ward_id, properties.ward_name]));
 
   function previewBand(band) {
     setHighlight((current) => current.pressed || current.preview === band ? current : { ...current, preview: band });
@@ -61,10 +62,6 @@ const RiskMap = ({
           zoomControl={false}
           attributionControl={false}
         >
-          {(showBasemap || !MAP_BASEMAP_ENABLED) && (
-            <Basemap key={String(nightMode)} nightMode={nightMode} onUseBoundaries={onUseBoundaries} />
-          )}
-
           {geoData && (
             <RiskLayer
               key={dataSource}
@@ -81,7 +78,10 @@ const RiskMap = ({
             />
           )}
           <div className="map-feed-notices">
-            {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
+            {(showBasemap || !MAP_BASEMAP_ENABLED) && (
+              <Basemap key={String(nightMode)} nightMode={nightMode} onUseBoundaries={onUseBoundaries} />
+            )}
+            {showPremises && <PremisesLayer onStatus={onPremisesStatus} wardNames={wardNames} onSelectWard={onSelectWard} />}
             {showEvents && <EventLayer months={overlayMonths} until={overlayUntil} onStatus={onEventsStatus} showDemoNotice={false} />}
           </div>
           {!onShowCity && <ZoomControl position="bottomleft" />}
