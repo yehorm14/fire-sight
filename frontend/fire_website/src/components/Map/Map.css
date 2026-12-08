@@ -924,8 +924,8 @@
   transform: none;
 }
 
-.ward-map-explorer .map-feed-notices:empty {
-  display: none;
+.ward-map-explorer .map-feed-notices:not(:has(.basemap-status, .event-feed-status, .explorer-recovery > :not(.sr-only))) {
+  pointer-events: none;
 }
 
 .ward-map-explorer .map-feed-notices :is(.event-feed-status, .basemap-status) {
