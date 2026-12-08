@@ -414,7 +414,7 @@ export default function WardExplorer({
       data-snap={panel ? snap : 'closed'}
       aria-label="Glasgow ward explorer"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel) {
+        if (event.key === 'Escape' && panel && !event.defaultPrevented && !event.target.closest('.leaflet-popup')) {
           event.preventDefault();
           dismissPanel();
         }
