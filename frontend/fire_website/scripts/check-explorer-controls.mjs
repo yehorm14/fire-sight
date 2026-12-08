@@ -59,6 +59,18 @@ async function visibleMarker(page,cls){
     if(failPremises){failPremises=false;return route.fulfill({status:503,json:{detail:'Test service unavailable'}});}
     return route.continue();
   });
+  let failForecast = true;
+  let failWards = true;
+  await page.route(api + '/api/status', (route) => {
+    if (!failForecast) return route.continue();
+    failForecast = false;
+    return route.fulfill({ status: 503, json: { detail: 'Test forecast unavailable' } });
+  });
+  await page.route(api + '/api/strategic/wards.geojson?source=mock', (route) => {
+    if (!failWards) return route.continue();
+    failWards = false;
+    return route.fulfill({ status: 503, json: { detail: 'Test ward data unavailable' } });
+  });
   await page.route('**/styles/liberty',route=>route.abort('failed'));
   const start=origin+'/?view=map&source=model&fy=2&layers=events,premises,forecast&pin='+pin;
   await page.goto(start);
@@ -69,10 +81,17 @@ async function visibleMarker(page,cls){
   const useBoundaries=page.getByRole('button',{name:'Use ward boundaries only'});
   const streetsRetry=page.getByRole('button',{name:'Retry street map'});
   const credit=page.getByRole('link',{name:'Office for National Statistics'});
-  await centerHit(retry);
-  await centerHit(streetsRetry);
-  await centerHit(useBoundaries);
-  await centerHit(credit);
+  const forecastRetry = page.locator('.explorer-recovery').getByRole('button', { name: 'Retry', exact: true });
+  const wardRetry = page.getByRole('button', { name: 'Retry wards' });
+  const streetCredit = page.getByRole('link', { name: 'OpenFreeMap', exact: true });
+  for (const action of [forecastRetry, wardRetry, retry, streetsRetry, useBoundaries, streetCredit]) {
+    await action.scrollIntoViewIfNeeded();
+    await centerHit(action);
+    await target(action);
+  }
+  await forecastRetry.tap();
+  await forecastRetry.waitFor({ state: 'hidden' });
+  await wardRetry.waitFor({ state: 'hidden' });
   for(const button of [retry,streetsRetry,useBoundaries,credit]) await target(button);
   const notice=page.locator('.map-feed-notices');
   const [noticeBox,legendBox,creditsBox,toolBox]=await Promise.all(
