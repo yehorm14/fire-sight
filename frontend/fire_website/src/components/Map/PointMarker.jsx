@@ -4,7 +4,7 @@ import L from 'leaflet';
 
 const NEARBY_PIXELS = 36;
 
-export default function PointMarker({ position, icon, label, name, badge, children }) {
+export default function PointMarker({ position, icon, label, name, badge, wardAction, children }) {
   const map = useMap();
   const markerRef = useRef(null);
   const popupRef = useRef(null);
@@ -54,6 +54,13 @@ export default function PointMarker({ position, icon, label, name, badge, childr
     marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
   }
 
+  function openWard() {
+    const marker = markerRef.current;
+    const opener = marker?.getElement();
+    marker?.closePopup();
+    wardAction.onChoose(opener);
+  }
+
   return (
     <Marker
       ref={markerRef}
@@ -63,12 +70,15 @@ export default function PointMarker({ position, icon, label, name, badge, childr
       bubblingMouseEvents={false}
       eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
     >
-      <Popup ref={popupRef} offset={[0, -8]} maxHeight={270}>
+      <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
         <div className="event-popup">
           <div className="event-popup-header">
             <h3>{name}</h3>
             <span className="event-risk-tag">{badge}</span>
           </div>
+          {wardAction && (
+            <button className="popup-ward-link" type="button" onClick={openWard}>View {wardAction.name}</button>
+          )}
           {nearby.length > 0 && (
             <div className="nearby-map-points">
               <strong>Nearby map points</strong>

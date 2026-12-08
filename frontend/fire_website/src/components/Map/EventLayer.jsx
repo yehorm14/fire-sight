@@ -150,7 +150,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true }) => {
             </p>
             <p>
               <span>Date</span>
-              <strong>{parseEventRange(event.date)?.start.toLocaleDateString()}</strong>
+              <strong>{parseEventRange(event.date)?.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
             </p>
             <p>
               <span>Estimated Attendance</span>
