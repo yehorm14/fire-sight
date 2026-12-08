@@ -4,6 +4,7 @@ import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
 import { BACKEND_URL, EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from './config';
 import ForecastStatusNotice from './ForecastStatusNotice';
+import SiteHeader from './components/SiteHeader';
 import { useApiResource } from './useApiResource';
 import { locationUrl, useAppLocation } from './useAppLocation';
 
@@ -16,6 +17,7 @@ const SAMPLE_PERIODS = [
 const MAP_LAYERS = ['premises', ...(EVENTS_DEMO_MODE || EVENTS_API_URL ? ['events'] : []),
   'patterns', ...(MAP_BASEMAP_ENABLED ? ['boundaries'] : []), 'forecast', 'concentration'];
 
+const OVERVIEW = { view: 'overview', ward: '', panel: '' };
 const FINANCIAL_YEAR = /^(\d{4})\/(\d{4})$/;
 
 function isWardFeature(feature) {
@@ -173,6 +175,21 @@ function App() {
     view: 'explorer', ward: wardId, panel: wardId ? 'ward' : '',
   }, true);
 
+  function openOverview(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    update(OVERVIEW, true);
+  }
+
+  function changeNightMode(enabled) {
+    setNightMode(enabled);
+    try {
+      window.localStorage.setItem('fireSightNightMode', String(enabled));
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
+  }
+
   function changeLayer(layer, enabled) {
     update({ layers: enabled ? [...layers, layer] : layers.filter((item) => item !== layer) });
   }
@@ -195,6 +212,7 @@ function App() {
         selectedPeriod={selectedPeriod}
         periodTitle={periodTitle}
         nightMode={nightMode}
+        onNightModeChange={changeNightMode}
         onSelectLead={selectLead}
         wardResult={wardResult}
         modelStatus={modelStatus}
@@ -207,84 +225,37 @@ function App() {
   return (
     <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
       <a className="ward-skip-link" href="#find-ward">Skip to ward search</a>
-      <header className="app-header">
-        <div className="app-header-brand">
-          <div className="app-header-logo" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12.4 2.2c-.4 2.1-1.8 3.4-3.1 4.7-1.8 1.8-3.6 3.7-3.6 6.8 0 3.3 2.6 6.1 6.3 6.1 3.8 0 6.3-2.8 6.3-6.2 0-4.2-2.8-7.6-5.9-11.4z"
-                fill="url(#flameOuter)"
-              />
-              <path
-                d="M12.2 8.1c-1 1.3-2.2 2.4-2.2 4.4 0 1.7 1.3 3.1 3.1 3.1 1.8 0 3.1-1.4 3.1-3.2 0-1.8-1.1-3.1-2.8-4.3-.4-.3-.8-.6-1.2-1z"
-                fill="url(#flameInner)"
-              />
-              <path d="M16.8 4.2l.5-1.5.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5z" fill="#fde68a" />
-              <defs>
-                <linearGradient id="flameOuter" x1="12" y1="2.2" x2="12" y2="19.8" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#fff7ed" />
-                  <stop offset="0.5" stopColor="#fdba74" />
-                  <stop offset="1" stopColor="#f97316" />
-                </linearGradient>
-                <linearGradient id="flameInner" x1="13.1" y1="8.1" x2="13.1" y2="15.6" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#fef3c7" />
-                  <stop offset="1" stopColor="#fb923c" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <div className="app-header-text">
-            <h1 ref={explorerHeading} tabIndex={-1}>Glasgow ward map</h1>
-            <p>Explore Glasgow wards and the evidence behind their scores</p>
-          </div>
-        </div>
-
-        <div className="app-header-controls">
-          <button type="button" className="app-explorer-back" onClick={() => update({ view: 'overview', ward: '', panel: '' }, true)}>
-            ← Overview
-          </button>
-          <label className="header-toggle" title="Switch map to dark style">
-            <input
-              type="checkbox"
-              checked={nightMode}
-              onChange={(e) => {
-                const next = e.target.checked;
-                setNightMode(next);
-                try {
-                  window.localStorage.setItem('fireSightNightMode', String(next));
-                } catch {
-                  // ignore
-                }
-              }}
-            />
-            <span>Night mode</span>
-          </label>
-
-          <div className="data-source-toggle">
-            <span className="data-source-label">Data source</span>
-            <div className="data-source-buttons">
-              <button
-                className={`ds-btn ${dataSource === 'mock' ? 'ds-btn--active' : ''}`}
-                onClick={() => selectSource('mock')}
-                aria-pressed={dataSource === 'mock'}
-              >
-                Sample
-              </button>
-              <button
-                className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
-                onClick={() => selectSource('model')}
-                aria-pressed={dataSource === 'model'}
-                disabled={!modelLoaded}
-                title={modelLoaded ? 'Switch to linear model output'
-                  : modelStatus.status === 'error' ? 'Forecast service unreachable'
-                    : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
-              >
-                Model
-              </button>
-            </div>
+      <SiteHeader
+        overviewHref={locationUrl({ ...entry, ...OVERVIEW }).href}
+        onOverview={openOverview}
+        headingRef={explorerHeading}
+        nightMode={nightMode}
+        onNightModeChange={changeNightMode}
+      >
+        <div className="data-source-toggle">
+          <span className="data-source-label">Data source</span>
+          <div className="data-source-buttons" role="group" aria-label="Data source">
+            <button
+              className={`ds-btn ${dataSource === 'mock' ? 'ds-btn--active' : ''}`}
+              onClick={() => selectSource('mock')}
+              aria-pressed={dataSource === 'mock'}
+            >
+              Sample
+            </button>
+            <button
+              className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
+              onClick={() => selectSource('model')}
+              aria-pressed={dataSource === 'model'}
+              disabled={!modelLoaded}
+              title={modelLoaded ? 'Switch to linear model output'
+                : modelStatus.status === 'error' ? 'Forecast service unreachable'
+                  : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
+            >
+              Model
+            </button>
           </div>
         </div>
-      </header>
+      </SiteHeader>
 
       <p className={`source-notice${dataSource === 'mock' ? ' source-notice-warning' : ''}`} role="note">
         {dataSource === 'model'

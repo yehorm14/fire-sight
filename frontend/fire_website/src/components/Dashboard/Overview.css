@@ -57,25 +57,9 @@
   outline-offset: 3px;
 }
 
-.overview-header,
 .overview-content {
   width: min(100% - 72px, 1260px);
   margin-inline: auto;
-}
-
-.overview-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 68px;
-  gap: 16px;
-  border-bottom: 1px solid var(--overview-line);
-}
-
-.overview-brand {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
 }
 
 .overview-hero {
@@ -88,10 +72,10 @@
 
 .overview-intro h1 {
   margin: 0;
-  font-size: clamp(3rem, 6vw, 5.75rem);
-  font-weight: 750;
-  letter-spacing: -0.055em;
-  line-height: 0.97;
+  font-size: clamp(2rem, 4.1vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
@@ -112,8 +96,8 @@
 }
 
 .overview-period label {
-  font-size: 0.85rem;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--overview-muted);
 }
 
@@ -150,7 +134,7 @@
   border-radius: 8px;
   background: var(--overview-action);
   color: white;
-  font-weight: 680;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -180,7 +164,7 @@
   width: fit-content;
   cursor: pointer;
   color: var(--overview-accent);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .overview-methodology p {
@@ -324,7 +308,7 @@
 .overview-ranking h2 {
   margin: 0 0 8px;
   font-size: clamp(1.5rem, 3vw, 2rem);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.01em;
 }
 
 .overview-ranking p {
@@ -385,25 +369,9 @@
   gap: 6px;
 }
 
-.app-explorer-back {
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid #fff9;
-  border-radius: 8px;
-  background: transparent;
-  color: white;
-  font: inherit;
-  cursor: pointer;
-}
-
 @media (max-width: 720px) {
-  .overview-header,
   .overview-content {
-    width: calc(100% - 36px);
-  }
-
-  .overview-header {
-    min-height: 56px;
+    width: calc(100% - 28px);
   }
 
   .overview-hero,
@@ -418,7 +386,7 @@
 
   .overview-intro h1 {
     max-width: 13ch;
-    font-size: clamp(2.35rem, 11vw, 4rem);
+    font-size: clamp(2rem, 8vw, 3rem);
     text-wrap: initial;
   }
 

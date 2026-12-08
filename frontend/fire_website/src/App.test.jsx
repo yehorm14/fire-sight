@@ -47,6 +47,7 @@ it.each([
     : { features: [] })));
   render(<App />);
 
+  expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
   await userEvent.setup().click(screen.getByRole('button', { name: /explore the map/i }));
   expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
   if (stored !== 'true' && stored !== 'false') {
@@ -152,7 +153,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await user.click(button('Sample'));
   expect(await screen.findByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true');
-  await user.click(button(/overview/i));
+  await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
   await user.click(button(/open second ward on the map/i));
   expect(await screen.findByText('Pinned ward · First ward')).toBeInTheDocument();
   await user.click(button('Clear pin'));
@@ -492,11 +493,24 @@ it('keeps the selected year and the saved theme when returning to the overview',
   await user.click(toggle);
   expect(toggle).toBeChecked();
   expect(screen.getByText(/Fire Sight forecasts use SFRS observations/)).not.toHaveClass('source-notice-warning');
-  await user.click(screen.getByRole('button', { name: /overview/i }));
+  await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
   expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
   expect(screen.getByRole('main')).toHaveClass('night-mode');
   expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
   expect(localStorage.getItem('fireSightNightMode')).toBe('true');
+
+  const overviewToggle = screen.getByRole('checkbox', { name: 'Night mode' });
+  expect(overviewToggle).toBeChecked();
+  const beforeToggle = window.location.href;
+  const entries = window.history.length;
+  await user.click(overviewToggle);
+  expect(overviewToggle).toHaveFocus();
+  expect(overviewToggle).not.toBeChecked();
+  expect(window.location.href).toBe(beforeToggle);
+  expect(window.history.length).toBe(entries);
+  expect(localStorage.getItem('fireSightNightMode')).toBe('false');
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  expect(screen.getByRole('checkbox', { name: 'Night mode' })).not.toBeChecked();
 });
 
 it('emphasizes the sample notice only when sample data are shown', async () => {
@@ -509,4 +523,30 @@ it('emphasizes the sample notice only when sample data are shown', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Sample' }));
   expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
+});
+
+
+it('links a direct ward to the overview while preserving its previous history entry', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=patterns,concentration&pin=1&campaign=share');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const brand = screen.getByRole('link', { name: 'Fire Sight overview' });
+  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2'));
+  const explorerUrl = window.location.href;
+  const overviewUrl = new URL(brand.href);
+  expect(Object.fromEntries(overviewUrl.searchParams)).toEqual({
+    fy: '2', source: 'model', layers: 'patterns,concentration', pin: '1', campaign: 'share',
+  });
+  await user.click(brand);
+  expect(window.location.href).toBe(overviewUrl.href);
+  expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(window.location.href).toBe(explorerUrl);
+  window.history.forward();
+  await screen.findByRole('heading', { name: 'Glasgow fire forecasts' });
+  expect(window.location.href).toBe(overviewUrl.href);
 });
