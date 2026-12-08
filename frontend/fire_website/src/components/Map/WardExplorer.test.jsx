@@ -1,11 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 vi.mock('../../config', () => ({ EVENTS_API_URL: '', EVENTS_DEMO_MODE: false, MAP_BASEMAP_ENABLED: false }));
 vi.mock('./RiskMap', () => ({
-  default: ({ forecastPeriod }) => <div data-testid="map" data-forecast={forecastPeriod ? forecastPeriod.lead : ''} />,
+  default: ({ forecastPeriod, options }) => (
+    <>
+      <div data-testid="map" data-forecast={forecastPeriod?.lead ?? ''} />
+      {options}
+    </>
+  ),
 }));
 
 import WardExplorer from './WardExplorer';
@@ -25,7 +30,7 @@ function Harness() {
   const [layers, setLayers] = useState([]);
   function selectLead(nextLead) {
     setLead(nextLead);
-    if (!nextLead) setLayers([]);
+    setLayers(nextLead ? ['forecast'] : []);
   }
   return (
     <WardExplorer
@@ -46,27 +51,50 @@ function Harness() {
   );
 }
 
-describe('WardExplorer forecast colouring', () => {
-  it('clears the forecast colouring when the period is unset and does not revive it for the next year', async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-    await user.click(screen.getByRole('button', { name: 'Layers' }));
-    const forecast = screen.getByRole('radio', { name: 'Annual forecast count' });
-    const baseline = screen.getByRole('radio', { name: 'Baseline score' });
+it('uses the native timeline to switch between annual colouring and baseline', async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  const timeline = screen.getByRole('slider', { name: 'Forecast timeline' });
+  expect(timeline).toHaveAttribute('aria-valuetext', 'Baseline');
+  expect(document.getElementById(timeline.getAttribute('list')).options).toHaveLength(3);
 
-    await user.click(forecast);
-    expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '1');
+  fireEvent.change(timeline, { target: { value: '1' } });
+  expect(timeline).toHaveAttribute('aria-valuetext', 'FY 2026/27');
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '1');
+  fireEvent.change(timeline, { target: { value: '2' } });
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '2');
+  fireEvent.change(timeline, { target: { value: '0' } });
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '');
+});
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '0');
-    expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '');
-    expect(forecast).toBeDisabled();
-    expect(baseline).toBeChecked();
+it('changes sheet size by button and keeps keyboard focus on the chosen tab', async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const opener = screen.getByRole('button', { name: 'Map options' });
+  await user.click(opener);
+  const options = screen.getByRole('complementary', { name: 'Map options' });
+  expect(options).toHaveAttribute('data-snap', 'half');
+  const full = screen.getByRole('button', { name: 'Expand map options to full' });
+  await user.click(full);
+  expect(options).toHaveAttribute('data-snap', 'full');
+  expect(full).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Collapse map options to peek' }));
+  expect(options).toHaveAttribute('data-snap', 'peek');
+  await user.click(screen.getByRole('button', { name: 'Expand map options to half' }));
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '2');
-    expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '');
-    expect(baseline).toBeChecked();
-    expect(forecast).not.toBeChecked();
-  });
+  const layers = screen.getByRole('tab', { name: 'Layers' });
+  expect(layers).toHaveAttribute('aria-selected', 'true');
+  layers.focus();
+  await user.keyboard('{ArrowRight}');
+  const ranking = screen.getByRole('tab', { name: 'Ranking' });
+  expect(ranking).toHaveFocus();
+  expect(ranking).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('tabpanel', { name: 'Ranking' })).toBeVisible();
+  await user.keyboard('{Home}');
+  expect(screen.getByRole('tab', { name: 'Ward' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(opener).toHaveFocus();
 });
 
 it('navigates matching wards without moving focus into the popup', async () => {

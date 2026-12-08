@@ -5,7 +5,7 @@ import { patternSize, wardBands, wardFill, wardFillOpacity, wardMeasure } from '
 
 const MapLegend = ({
   forecastPeriod, lead, activeBand, pressedBand, onPreviewBand, onToggleBand,
-  patterned = false, nightMode = false, features, showConcentration,
+  patterned = false, nightMode = false, features, showConcentration, selectedWardId,
 }) => {
   const forecast = Boolean(forecastPeriod);
   const bands = wardBands(forecast);
@@ -16,13 +16,15 @@ const MapLegend = ({
   }
   const selected = bands.find(({ id }) => id === pressedBand);
   const count = selected && counts ? counts.get(selected.id) ?? 0 : null;
+  const ward = features?.find(({ properties }) => properties.ward_id === selectedWardId)?.properties;
+  const wardValue = ward ? wardMeasure(ward, forecast, lead) : null;
   const period = forecastPeriod?.years?.map((year) => 'FY ' + year).join(' / ');
 
   return (
     <section className="map-legend" aria-label="Map legend">
       <h4>{forecast ? 'Dwelling-fire forecast' : 'Baseline Ward Risk'}</h4>
       <p className="legend-subtitle" aria-live="polite">
-        {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward' : WARD_SCALE_DESCRIPTION}
+        {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward per year' : WARD_SCALE_DESCRIPTION}
       </p>
       {bands.map((band) => (
         <button
@@ -44,6 +46,7 @@ const MapLegend = ({
               {patterned && <TextureStroke band={band} />}
             </svg>
           </span>
+          {wardValue?.band.id === band.id && <span className="legend-value-marker" aria-hidden="true" />}
           <span>
             {band.label}
             {counts && !counts.has(band.id) && ' · No wards'}
@@ -60,7 +63,9 @@ const MapLegend = ({
       )}
       <div className="legend-item">
         <span className="color-box color-box--selected" aria-hidden="true" />
-        <span>Selected ward</span>
+        <span>{ward
+          ? `${ward.ward_name} · ${wardValue.value == null ? 'Unavailable' : forecast ? `${wardValue.value} dwelling fires/year` : `${wardValue.value}/100`}`
+          : 'Selected ward'}</span>
       </div>
       <p className="sr-only" role="status">
         {selected && (count === null ? `Highlighted ${selected.label}. Activate again to clear.`
