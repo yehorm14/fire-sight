@@ -39,14 +39,36 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     firstLayout.current = false;
   }, [nearby]);
 
+  const closeWithKeyboard = useCallback((event) => {
+    const marker = markerRef.current;
+    if (event.key !== 'Escape' || !marker?.isPopupOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    marker.closePopup();
+    marker.getElement()?.focus({ preventScroll: true });
+  }, []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
+    const popup = popupRef.current;
+    const container = map.getContainer();
+    const header = container.closest('.ward-map-explorer')?.querySelector('.explorer-top');
+    if (popup && header && map.getSize().x < 900) {
+      const top = header.getBoundingClientRect().bottom - container.getBoundingClientRect().top;
+      popup.options.autoPanPaddingTopLeft = [12, top + 8];
+      popup.options.autoPanPaddingBottomRight = [12, 12];
+      popup.update();
+    }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
+    popupRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
+    markerRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
   }
 
   function unsubscribe() {
     map.off('zoomend layeradd layerremove', updateNearby);
+    popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
+    markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
   }
 
   function openNearby(marker) {
@@ -71,7 +93,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
     >
       <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
-        <div className="event-popup">
+        <div className="event-popup" onKeyDownCapture={closeWithKeyboard}>
           <div className="event-popup-header">
             <h3>{name}</h3>
             <span className="event-risk-tag">{badge}</span>

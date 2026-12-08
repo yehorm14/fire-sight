@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import ExplanationResult from '../ExplanationResult';
 import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
 
@@ -50,7 +51,7 @@ function PremisesExplanation({ premisesId }) {
   );
 }
 
-const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWard }) => {
+const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWard, noticeTarget }) => {
   const result = useApiResource(
     '/api/premises?focus=' + encodeURIComponent(focus),
     'Could not load sample premises.',
@@ -72,13 +73,15 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
 
   return (
     <>
-      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
           <button type="button" onClick={result.retry}>Retry</button>
         </div>
       )}
+      </MapNotice>
       <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
         {mappedPremises.map((p) => {
           const wardName = wardNames?.get(p.ward_id);

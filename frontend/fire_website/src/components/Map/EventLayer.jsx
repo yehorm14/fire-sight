@@ -2,6 +2,7 @@ import { Pane } from 'react-leaflet';
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { isEventInWindow, parseEventRange } from './eventFeed';
@@ -85,7 +86,7 @@ const normalizeEvent = (event, idx) => {
  * The events window runs from now for `months` calendar months, or to the end of the local
  * calendar date `until` ("YYYY-MM-DD") when that is given.
  */
-const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true }) => {
+const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, noticeTarget }) => {
   const result = useApiResource(
     EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
     'Events could not be loaded.',
@@ -124,7 +125,8 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true }) => {
           Demo mode: sample events, not real data
         </div>
       )}
-      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
@@ -133,6 +135,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true }) => {
           </button>
         </div>
       )}
+      </MapNotice>
     <Pane name="eventMarkersPane" style={{ zIndex: 550 }}>
       {filteredEvents.map((event) => (
         <PointMarker
