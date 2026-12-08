@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../App'
 import TopRiskAreas from './TopRiskAreas'
@@ -40,8 +40,10 @@ const ready = (...wards) => ({ status: 'ready', data: geography(wards) })
 const json = (body) => ({ ok: true, json: async () => body })
 
 vi.mock('../Map/RiskMap', () => ({
-  default: ({ geoData, selectedWardId, onSelectWard }) => (
+  default: ({ geoData, selectedWardId, onSelectWard, options, sourceControls }) => (
     <div>
+      {options}
+      {sourceControls}
       <p aria-label="Map selection">{selectedWardId}</p>
       {geoData?.features.map(({ properties }) => (
         <button
@@ -169,8 +171,8 @@ describe('TopRiskAreas', () => {
     await user.selectOptions(overviewPeriod, '2')
     await user.click(screen.getByRole('button', { name: 'Open Linn on the map, 29 dwelling fires' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
-    expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2')
+    expect(screen.getByRole('button', { name: 'Close map options' })).toHaveFocus()
+    expect(screen.getByRole('slider', { name: 'Forecast timeline' })).toHaveAttribute('aria-valuetext', 'Baseline')
     await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }))
     expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2')
@@ -188,14 +190,15 @@ describe('TopRiskAreas', () => {
     await user.keyboard('{ArrowDown}')
     expect(search).toHaveAttribute('aria-activedescendant', within(results).getByRole('option', { name: /Linn/ }).id)
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveAccessibleDescription('Linn')
+    expect(screen.getByRole('button', { name: 'Close map options' })).toHaveAccessibleDescription('Linn')
     await user.keyboard('{Escape}')
     expect(search).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Ranking' }))
+    await user.click(screen.getByRole('button', { name: 'Map options' }))
+    await user.click(screen.getByRole('tab', { name: 'Ranking' }))
     const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, score band 52–100' })
     rank.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Close map options' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }))
     expect(screen.getByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
@@ -212,7 +215,7 @@ describe('TopRiskAreas', () => {
     expect(screen.getByText('68/100 baseline · score band 52–100')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
     const southside = screen.getByRole('region', { name: 'Southside Central evidence' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '1')
+    fireEvent.change(screen.getByRole('slider', { name: 'Forecast timeline' }), { target: { value: '1' } })
     expect(screen.getByText('Southside Central, FY 2026/2027, 31 dwelling fires.')).toHaveAttribute('role', 'status')
     const panel = screen.getByRole('complementary', { name: 'Southside Central' })
     expect(within(panel).getByText('54/100').parentElement).toHaveTextContent('score band 52–100')
@@ -233,7 +236,7 @@ describe('TopRiskAreas', () => {
     expect(within(southside).getByText('S01012345')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Sample', exact: true }))
-    await user.click(screen.getByRole('button', { name: 'Ranking' }))
+    await user.click(screen.getByRole('tab', { name: 'Ranking' }))
     expect(await screen.findByText('Top five by baseline sample score')).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Observed dwelling fires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show DataZones/ })).not.toBeInTheDocument()

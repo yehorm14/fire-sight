@@ -28,12 +28,12 @@ describe('MapLegend', () => {
     const props = { activeBand: null, onPreviewBand: () => {} }
     const { rerender } = render(<MapLegend {...props} forecastPeriod={{ years: ['2026/2027'] }} />)
     expect(screen.getByRole('heading', { name: 'Dwelling-fire forecast' })).toBeVisible()
-    expect(screen.getByText('FY 2026/2027 · dwelling fires per ward')).toBeVisible()
+    expect(screen.getByText('FY 2026/2027 · dwelling fires per ward per year')).toBeVisible()
     expect(screen.getByText('0').closest('.legend-item').querySelector('.color-box--unavailable')).toBeNull()
     expect(screen.getByText('Unavailable').closest('.legend-item').querySelector('.color-box--unavailable')).toBeVisible()
     rerender(<MapLegend {...props} forecastPeriod={{ years: ['2027/2028'] }} />)
-    expect(screen.getByText('FY 2027/2028 · dwelling fires per ward')).toBeVisible()
-    expect(screen.queryByText('FY 2026/2027 · dwelling fires per ward')).not.toBeInTheDocument()
+    expect(screen.getByText('FY 2027/2028 · dwelling fires per ward per year')).toBeVisible()
+    expect(screen.queryByText('FY 2026/2027 · dwelling fires per ward per year')).not.toBeInTheDocument()
   })
 
   it('uses matching SVG textures and a selection key when patterns are enabled', () => {

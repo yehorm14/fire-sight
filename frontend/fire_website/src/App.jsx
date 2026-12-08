@@ -161,6 +161,14 @@ function App() {
     layers: nextLead ? layers : layers.filter((layer) => layer !== 'forecast'),
   });
 
+  function selectMapLead(nextLead) {
+    const baselineLayers = layers.filter((layer) => layer !== 'forecast');
+    update({
+      lead: nextLead,
+      layers: dataSource === 'model' && nextLead ? [...baselineLayers, 'forecast'] : baselineLayers,
+    });
+  }
+
   const selectSource = (nextSource) => {
     if (nextSource !== requestedSource) {
       update({
@@ -222,41 +230,41 @@ function App() {
     );
   }
 
-  return (
-    <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
-      <a className="ward-skip-link" href="#find-ward">Skip to ward search</a>
-      <SiteHeader
-        overviewHref={locationUrl({ ...entry, ...OVERVIEW }).href}
-        onOverview={openOverview}
-        headingRef={explorerHeading}
-        nightMode={nightMode}
-        onNightModeChange={changeNightMode}
-      >
-        <div className="data-source-toggle">
-          <span className="data-source-label">Data source</span>
-          <div className="data-source-buttons" role="group" aria-label="Data source">
-            <button
-              className={`ds-btn ${dataSource === 'mock' ? 'ds-btn--active' : ''}`}
-              onClick={() => selectSource('mock')}
-              aria-pressed={dataSource === 'mock'}
-            >
-              Sample
-            </button>
-            <button
-              className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
-              onClick={() => selectSource('model')}
-              aria-pressed={dataSource === 'model'}
-              disabled={!modelLoaded}
-              title={modelLoaded ? 'Switch to linear model output'
-                : modelStatus.status === 'error' ? 'Forecast service unreachable'
-                  : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
-            >
-              Model
-            </button>
-          </div>
-        </div>
-      </SiteHeader>
+  const header = (
+    <SiteHeader
+      overviewHref={locationUrl({ ...entry, ...OVERVIEW }).href}
+      onOverview={openOverview}
+      headingRef={explorerHeading}
+      nightMode={nightMode}
+      onNightModeChange={changeNightMode}
+    />
+  );
 
+  const sourceControls = (
+    <>
+      <div className="data-source-toggle">
+        <span className="data-source-label">Data source</span>
+        <div className="data-source-buttons" role="group" aria-label="Data source">
+          <button
+            className={`ds-btn ${dataSource === 'mock' ? 'ds-btn--active' : ''}`}
+            onClick={() => selectSource('mock')}
+            aria-pressed={dataSource === 'mock'}
+          >
+            Sample
+          </button>
+          <button
+            className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
+            onClick={() => selectSource('model')}
+            aria-pressed={dataSource === 'model'}
+            disabled={!modelLoaded}
+            title={modelLoaded ? 'Switch to linear model output'
+              : modelStatus.status === 'error' ? 'Forecast service unreachable'
+                : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
+          >
+            Model
+          </button>
+        </div>
+      </div>
       <p className={`source-notice${dataSource === 'mock' ? ' source-notice-warning' : ''}`} role="note">
         {dataSource === 'model'
           ? 'Fire Sight forecasts use SFRS observations. Baseline scores use SIMD 2020.'
@@ -264,17 +272,23 @@ function App() {
             ? 'Sample data for demonstration.'
             : 'Checking forecast availability…'}
       </p>
+    </>
+  );
 
-      <ForecastStatusNotice result={modelStatus}
-        className={modelStatus.status === 'error' ? 'source-notice source-notice-warning' : 'source-notice'} />
-
+  return (
+    <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
+      <a className="ward-skip-link" href="#find-ward">Skip to ward search</a>
       <main className="app-main explorer-main">
         <WardExplorer
+          header={header}
+          sourceControls={sourceControls}
+          modelNotice={<ForecastStatusNotice result={modelStatus}
+        className={modelStatus.status === 'error' ? 'source-notice source-notice-warning' : 'source-notice'} />}
           result={wardResult}
           dataSource={dataSource}
           lead={lead}
           periods={periods}
-          onSelectLead={selectLead}
+          onSelectLead={selectMapLead}
           overlayMonths={overlayMonths}
           overlayUntil={overlayUntil}
           nightMode={nightMode}
@@ -285,7 +299,7 @@ function App() {
             ...entry, source: source ?? (hasRequestedSource ? requestedSource : null), lead: entry.lead ?? (hasRequestedSource ? lead : null),
           }).href}
           onChangePanel={(nextPanel) => {
-            if (nextPanel) update({ panel: nextPanel }, true);
+            if (nextPanel) update({ panel: nextPanel }, !panel);
             else dismissPanel();
           }}
           restoreFocus={entry.restoreFocus}
