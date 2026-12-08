@@ -404,7 +404,7 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
-.ds-btn:hover:not(:disabled) {
+.ds-btn[aria-pressed="false"]:hover:not(:disabled) {
   background: var(--header-hover);
 }
 
