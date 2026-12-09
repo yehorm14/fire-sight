@@ -19,4 +19,6 @@ For a separate Playwright install, set `FIRE_SIGHT_PLAYWRIGHT_MODULE` to the pat
 
 The production-build check at 375 × 812 used the released local ward data and Demo events. The browser hit-tested the simultaneous forecast, ward, premises and street recovery actions. It then checked street and premises recovery in peek, half and full with the legend open and closed. It checked the 44 px dimensions of primary targets and 24 px dimensions of the rendered secondary controls. The map's irregular ward polygons also remain available through the named ward search.
 
+At 390 × 844 in Chromium with the boundaries-only map and the Anderston/City/Yorkhill sheet at peek, the full map canvas was 844 CSS px high. The space between the top controls and the sheet was 596 CSS px (70.6% of the viewport).
+
 [Recovery and attribution](recovery-375.jpg) · [Premise popup ward action](premise-375.jpg)
