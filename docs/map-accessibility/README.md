@@ -85,3 +85,9 @@ For each theme, the normal-colour measurements sample rendered legend background
 | Plain polygon fill against tile across five samples | 1.07–3.71:1 | 2.07–3.98:1 |
 
 The sampled text and outline pairs meet the applicable WCAG thresholds. Several plain fills fall below 3:1 against the underlying tile, so use the patterns, outlined selection and text list to distinguish them. Street label legibility and pixel colours vary with tile content and zoom. These simulations cover rendering and do not establish how a person with a colour-vision difference experiences the map. [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+
+### Selected ward key in forced colours
+
+After the full-bleed Explorer update, Night mode could leave the selected-ward key pale yellow on a white system canvas (1.14:1) even though the selected polygon used the system highlight. The legend and polygon now use `Highlight` in forced colours in either Fire Sight theme.
+
+Chromium's light and dark forced-colour palettes were checked with Anderston/City/Yorkhill selected, ward patterns on and street tiles off. The key and selected polygon had the same computed highlight in all four combinations of Fire Sight theme and system palette. Compositing the key's border colour over its `Canvas` background gave 11.30:1 with the light palette and 8.73:1 with the dark palette. The [WCAG non-text contrast threshold](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) for these indicators is 3:1.

@@ -519,8 +519,12 @@ def test_explain_reports_the_source_that_supplies_the_record(client):
     zone_params = {"mode": "zone", "id": zone["zoneid"]}
     response = client.get("/api/explain", params=zone_params)
     assert response.status_code == 200
-    assert response.json()["data_source"] == "model"
-    assert response.json()["source_version"]
+    explanation = response.json()
+    assert explanation["data_source"] == "model"
+    assert explanation["source_version"]
+    assert "baseline vulnerability" in explanation["text"]
+    assert "Annual dwelling-fire forecasts are published at ward level." in explanation["text"]
+    assert "forecast_release" not in explanation and "projection" not in explanation
     assert client.get("/api/explain", params={**zone_params, "source": "mock"}).status_code == 400
 
 
