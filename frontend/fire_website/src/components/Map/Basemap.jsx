@@ -4,13 +4,14 @@ import { TileLayer } from 'react-leaflet';
 import { MAP_BASEMAP_ENABLED, MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_URL } from '../../config';
 import { parseAttribution } from './attribution';
 import VectorBasemap from './VectorBasemap';
+import MapNotice from './MapNotice';
 import './Basemap.css';
 
 function keepMapInteractionOnControls(element) {
   if (element) DomEvent.disableClickPropagation(element);
 }
 
-export default function Basemap({ nightMode = false, onUseBoundaries }) {
+export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarget }) {
   const usesVectorStyle = MAP_BASEMAP_ENABLED && (nightMode || !MAP_TILE_URL);
   const [status, setStatus] = useState(usesVectorStyle ? 'loading' : null);
   const [attempt, setAttempt] = useState(0);
@@ -48,31 +49,33 @@ export default function Basemap({ nightMode = false, onUseBoundaries }) {
         />
       )}
       {(MAP_TILE_CONFIG_INCOMPLETE || status) && (
-        <div className="basemap-status" ref={keepMapInteractionOnControls}>
-          <span role="status">
-            {MAP_TILE_CONFIG_INCOMPLETE && 'Street map needs a tile URL and attribution.'}
-            {status === 'failed' && 'Street map tiles could not fully load.'}
-            {status === 'loading' && 'Loading street map…'}
-            {status === 'retrying' && 'Retrying street map…'}
-          </span>
-          {status === 'failed' && (
-            <>
-              <button type="button" onClick={retry}>Retry street map</button>
-              {onUseBoundaries && <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>}
-            </>
-          )}
-        </div>
+        <MapNotice target={noticeTarget}>
+          <div className="basemap-status" ref={keepMapInteractionOnControls}>
+            <span role="status">
+              {MAP_TILE_CONFIG_INCOMPLETE && 'Street map needs a tile URL and attribution.'}
+              {status === 'failed' && 'Street map tiles could not fully load.'}
+              {status === 'loading' && 'Loading street map…'}
+              {status === 'retrying' && 'Retrying street map…'}
+            </span>
+            {status === 'failed' && (
+              <>
+                <button type="button" onClick={retry}>Retry street map</button>
+                {onUseBoundaries && <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>}
+              </>
+            )}
+          </div>
+        </MapNotice>
       )}
     </>
   );
 }
 
-export function MapCredits({ showBoundaryCredits, showSampleEvents, nightMode = false, showBasemap = true }) {
+export function MapCredits({ showBoundaryCredits, showSampleEvents, nightMode = false, showBasemap = true, containerRef }) {
   const streetMap = showBasemap && MAP_BASEMAP_ENABLED;
   if (!streetMap && !showBoundaryCredits && !showSampleEvents) return null;
 
   return (
-    <div className="map-credits" aria-label="Map credits">
+    <div ref={containerRef} className="map-credits" aria-label="Map credits">
       {streetMap && (nightMode || !MAP_TILE_URL) && (
         <span><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{nightMode && <> · <a href="https://carto.com/">© CARTO</a></>}</span>
       )}

@@ -26,7 +26,7 @@ body:has(.ward-map-explorer) {
   --top: max(var(--edge), env(safe-area-inset-top));
   --left: max(var(--edge), env(safe-area-inset-left));
   --right: max(var(--edge), env(safe-area-inset-right));
-  --credit-space: 2.5rem;
+  --credit-space: max(2.5rem, var(--measured-credit-height, 0px));
   --bottom: calc(env(safe-area-inset-bottom) + var(--credit-space));
   --card-width: min(360px, calc(100vw - 2 * var(--edge)));
   --sheet-height: 0px;
@@ -209,10 +209,6 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-recovery {
-  position: absolute;
-  inset: calc(var(--top) + 5rem) auto auto var(--left);
-  z-index: 3;
-  max-width: min(calc(100vw - 2 * var(--edge)), 24rem);
   display: grid;
   gap: 4px;
 }
@@ -978,7 +974,7 @@ body:has(.ward-map-explorer) {
   }
 
   .ward-map-explorer .map-credits {
-    max-height: var(--bottom);
+    max-height: min(9rem, 22dvh);
     overflow: auto;
   }
 }
@@ -990,10 +986,6 @@ body:has(.ward-map-explorer) {
 }
 
 @media (max-width: 560px) {
-  .explorer-recovery {
-    inset-block-start: calc(var(--top) + 6.25rem);
-  }
-
   .ward-map-explorer .legend-band {
     min-block-size: 44px;
   }

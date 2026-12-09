@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import ExplanationResult from '../ExplanationResult';
 import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
 
@@ -50,7 +51,7 @@ function PremisesExplanation({ premisesId }) {
   );
 }
 
-const PremisesLayer = ({ focus = 'city-centre', onStatus }) => {
+const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWard, noticeTarget }) => {
   const result = useApiResource(
     '/api/premises?focus=' + encodeURIComponent(focus),
     'Could not load sample premises.',
@@ -72,57 +73,66 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus }) => {
 
   return (
     <>
-      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
           <button type="button" onClick={result.retry}>Retry</button>
         </div>
       )}
+      </MapNotice>
       <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
-        {mappedPremises.map((p) => (
-          <PointMarker
-            key={p.id}
-            position={[Number(p.lat), Number(p.lng)]}
-            icon={premisesIcon}
-            label={'Sample premises: ' + (p.name ?? 'Premises')}
-            name={p.name ?? 'Premises'}
-            badge={p.inspection_priority ?? 'Priority'}
-          >
-            <div className="event-popup-grid">
-              <p>
-                <span>Type</span>
-                <strong>{p.premises_type ?? 'n/a'}</strong>
-              </p>
-              <p>
-                <span>Risk score</span>
-                <strong>{p.risk_score ?? 'n/a'}</strong>
-              </p>
-              <p>
-                <span>Primary risk</span>
-                <strong>{p.primary_risk_type ?? 'n/a'}</strong>
-              </p>
-            </div>
+        {mappedPremises.map((p) => {
+          const wardName = wardNames?.get(p.ward_id);
+          return (
+            <PointMarker
+              key={p.id}
+              position={[Number(p.lat), Number(p.lng)]}
+              icon={premisesIcon}
+              label={'Sample premises: ' + (p.name ?? 'Premises')}
+              name={p.name ?? 'Premises'}
+              badge={p.inspection_priority ?? 'Priority'}
+              wardAction={wardName && onSelectWard ? {
+                name: wardName,
+                onChoose: (opener) => onSelectWard(p.ward_id, opener),
+              } : undefined}
+            >
+              <div className="event-popup-grid">
+                <p>
+                  <span>Type</span>
+                  <strong>{p.premises_type ?? 'n/a'}</strong>
+                </p>
+                <p>
+                  <span>Risk score</span>
+                  <strong>{p.risk_score ?? 'n/a'}</strong>
+                </p>
+                <p>
+                  <span>Primary risk</span>
+                  <strong>{p.primary_risk_type ?? 'n/a'}</strong>
+                </p>
+              </div>
 
-            {Array.isArray(p.drivers) && p.drivers.length > 0 && (
+              {Array.isArray(p.drivers) && p.drivers.length > 0 && (
+                <p className="event-popup-note">
+                  <strong>Drivers:</strong> {p.drivers.join(', ')}
+                </p>
+              )}
+
+              {p.recommended_intervention && (
+                <p className="event-popup-note">
+                  <strong>Recommended:</strong> {p.recommended_intervention}
+                </p>
+              )}
+
               <p className="event-popup-note">
-                <strong>Drivers:</strong> {p.drivers.join(', ')}
+                <em>Illustrative sample data, not real premises.</em>
               </p>
-            )}
 
-            {p.recommended_intervention && (
-              <p className="event-popup-note">
-                <strong>Recommended:</strong> {p.recommended_intervention}
-              </p>
-            )}
-
-            <p className="event-popup-note">
-              <em>Illustrative sample data, not real premises.</em>
-            </p>
-
-            <PremisesExplanation premisesId={p.id} />
-          </PointMarker>
-        ))}
+              <PremisesExplanation premisesId={p.id} />
+            </PointMarker>
+          );
+        })}
       </Pane>
     </>
   );
