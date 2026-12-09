@@ -31,7 +31,7 @@ ZONE_NUMERIC_COLUMNS = {
     "simddecile", "riskscore", "population", "overcrowded_rate", "nocentralheat_rate",
     "cif_ratio", "crime_rate_norm", "n_score_components", "riskrank",
     "forecast6mo", "forecastlower", "forecastupper", "forecast12mo", "forecast18mo",
-    "trendpct", "seasonalitywinterpct",
+    "trendpct", "seasonalitywinterpct", "pctover65", "pctsingleocc", "cif_rate",
 }
 
 
