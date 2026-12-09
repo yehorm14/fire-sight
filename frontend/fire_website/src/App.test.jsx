@@ -10,7 +10,7 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
-  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, onOpenLayers, onUseBoundaries, onSelectWard }) => (
+  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, recovery, onOpenLayers, onUseBoundaries, onSelectWard }) => (
     <>
       <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''}
         data-concentration={String(showConcentration)} data-forecast={forecastPeriod?.lead ?? ''} />
@@ -19,6 +19,7 @@ vi.mock('./components/Map/RiskMap', () => ({
       <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>
       {options}
       {sourceControls}
+      {recovery}
     </>
   ),
 }));

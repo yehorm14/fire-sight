@@ -40,10 +40,11 @@ const ready = (...wards) => ({ status: 'ready', data: geography(wards) })
 const json = (body) => ({ ok: true, json: async () => body })
 
 vi.mock('../Map/RiskMap', () => ({
-  default: ({ geoData, selectedWardId, onSelectWard, options, sourceControls }) => (
+  default: ({ geoData, selectedWardId, onSelectWard, options, sourceControls, recovery }) => (
     <div>
       {options}
       {sourceControls}
+      {recovery}
       <p aria-label="Map selection">{selectedWardId}</p>
       {geoData?.features.map(({ properties }) => (
         <button

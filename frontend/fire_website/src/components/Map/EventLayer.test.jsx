@@ -60,6 +60,17 @@ describe('EventLayer feed states', () => {
     expect(await screen.findAllByTestId('marker')).toHaveLength(1)
   })
 
+  it('presents a Glasgow event date in day–month–year order', async () => {
+    const date = dayOffset(2)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('dated', date)])))
+    render(<EventLayer months={1} />)
+
+    const formatted = new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    })
+    expect(await screen.findByText(formatted)).toBeInTheDocument()
+  })
+
   it('shows a failure with retry and recovers on retry', async () => {
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new Error('offline'))
