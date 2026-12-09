@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { MapContainer, ZoomControl } from 'react-leaflet';
 import LegendCard from './LegendCard';
 import { EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
@@ -29,9 +29,30 @@ const RiskMap = ({
   frameRevision,
   onPremisesStatus,
   onEventsStatus,
-  onShowCity, onOpenLayers, sourceControls, options,
+  onShowCity, onOpenLayers, sourceControls, options, recovery,
 }) => {
   const [map, setMap] = useState(null);
+  const [notices, setNotices] = useState(null);
+  const [credits, setCredits] = useState(null);
+
+  useLayoutEffect(() => {
+    const explorer = notices?.closest('.ward-map-explorer');
+    const header = explorer?.querySelector('.explorer-top');
+    if (!header) return;
+
+    function measure() {
+      const top = explorer.getBoundingClientRect().top;
+      const creditHeight = credits ? credits.clientHeight - (parseFloat(getComputedStyle(credits).paddingBottom) || 0) : 0;
+      explorer.style.setProperty('--measured-credit-height', creditHeight + 'px');
+      explorer.style.setProperty('--chrome-end', header.getBoundingClientRect().bottom - top + 'px');
+      explorer.style.setProperty('--notice-end', notices.getBoundingClientRect().bottom - top + 'px');
+    }
+
+    const observer = new ResizeObserver(measure);
+    for (const element of [header, notices, credits]) if (element) observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [notices, credits]);
   const measure = forecastPeriod ? 'forecast' : 'baseline';
   const scope = dataSource + ':' + measure;
   const [highlight, setHighlight] = useState({ scope, pressed: null, preview: null });
@@ -40,6 +61,7 @@ const RiskMap = ({
   }
   const activeBand = highlight.pressed ?? highlight.preview;
   const glasgowCenter = [55.8642, -4.2518];
+  const wardNames = new Map(geoData?.features?.map(({ properties }) => [properties.ward_id, properties.ward_name]));
 
   function previewBand(band) {
     setHighlight((current) => current.pressed || current.preview === band ? current : { ...current, preview: band });
@@ -61,10 +83,6 @@ const RiskMap = ({
           zoomControl={false}
           attributionControl={false}
         >
-          {(showBasemap || !MAP_BASEMAP_ENABLED) && (
-            <Basemap key={String(nightMode)} nightMode={nightMode} onUseBoundaries={onUseBoundaries} />
-          )}
-
           {geoData && (
             <RiskLayer
               key={dataSource}
@@ -80,10 +98,13 @@ const RiskMap = ({
               frameRevision={frameRevision}
             />
           )}
-          <div className="map-feed-notices">
-            {showPremises && <PremisesLayer onStatus={onPremisesStatus} />}
-            {showEvents && <EventLayer months={overlayMonths} until={overlayUntil} onStatus={onEventsStatus} showDemoNotice={false} />}
-          </div>
+          {(showBasemap || !MAP_BASEMAP_ENABLED) && (
+            <Basemap key={String(nightMode)} nightMode={nightMode} onUseBoundaries={onUseBoundaries} noticeTarget={notices} />
+          )}
+          {showPremises && <PremisesLayer onStatus={onPremisesStatus} wardNames={wardNames}
+            onSelectWard={onSelectWard} noticeTarget={notices} />}
+          {showEvents && <EventLayer months={overlayMonths} until={overlayUntil} onStatus={onEventsStatus}
+            showDemoNotice={false} noticeTarget={notices} />}
           {!onShowCity && <ZoomControl position="bottomleft" />}
         </MapContainer>
       </div>
@@ -118,7 +139,8 @@ const RiskMap = ({
         />
         </LegendCard>
       </div>
-      <MapCredits nightMode={nightMode} showBasemap={showBasemap} showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
+      <div ref={setNotices} className="map-feed-notices">{recovery}</div>
+      <MapCredits containerRef={setCredits} nightMode={nightMode} showBasemap={showBasemap} showBoundaryCredits={Boolean(geoData)} showSampleEvents={showEvents && EVENTS_DEMO_MODE} />
     </>
   );
 };

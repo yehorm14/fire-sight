@@ -406,13 +406,30 @@ export default function WardExplorer({
     </MapOptionsCard>
   );
 
+  const recovery = (
+    <div className="explorer-recovery">
+      {modelNotice}
+      {result.status === 'error' && (
+        <div className="explorer-status">
+          <span role="alert">{result.error}</span>
+          <button ref={retryButton} type="button" onClick={() => {
+            retrying.current = true;
+            result.retry();
+          }}>Retry wards</button>
+        </div>
+      )}
+      <p className="sr-only" role="status">{yearUpdate}</p>
+      <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
+    </div>
+  );
+
   return (
     <section
       className="ward-map-explorer"
       data-snap={panel ? snap : 'closed'}
       aria-label="Glasgow ward explorer"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel) {
+        if (event.key === 'Escape' && panel && !event.defaultPrevented && !event.target.closest('.leaflet-popup')) {
           event.preventDefault();
           dismissPanel();
         }
@@ -433,20 +450,6 @@ export default function WardExplorer({
         </button>
       </div>
 
-      <div className="explorer-recovery">
-        {modelNotice}
-        {result.status === 'error' && (
-          <div className="explorer-status">
-            <span role="alert">{result.error}</span>
-            <button ref={retryButton} type="button" onClick={() => {
-              retrying.current = true;
-              result.retry();
-            }}>Retry wards</button>
-          </div>
-        )}
-        <p className="sr-only" role="status">{yearUpdate}</p>
-        <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
-      </div>
 
       <RiskMap
         lead={lead}
@@ -471,6 +474,7 @@ export default function WardExplorer({
         onOpenLayers={(event) => openOptions(event, 'layers')}
         sourceControls={sourceControls}
         options={options}
+        recovery={recovery}
       />
 
     </section>
