@@ -5,6 +5,7 @@ then imports ``main`` in a fresh interpreter (the real import-time load path) an
 checks that /api/health still answers 200 and /api/ready reports the fault.
 """
 
+import csv
 import json
 import os
 import shutil
@@ -144,6 +145,24 @@ def test_every_artefact_missing_still_starts(tmp_path):
     assert out["/api/ready"]["body"]["mode"] == "degraded"
 
 
+def test_ward_forecast_numeric_padding_cannot_stop_startup(tmp_path):
+    root = _clone(tmp_path)
+    path = root / "data-pipeline" / "output" / "glasgow_ward_forecasts.csv"
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    rows[0]["forecast_1yr"] = "0" * 5000 + rows[0]["forecast_1yr"]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    out = _probe(root)
+    assert out["/api/health"]["status"] == 200
+    assert out["/api/status"]["status"] == 200
+    assert out["/api/status"]["body"]["ward_forecasts_count"] == 23
+    assert out["/api/ready"]["status"] == 503  # The altered bytes fail the pinned manifest check.
+
+
 def test_a_lookup_with_a_byte_order_mark_loads(tmp_path):
     root = _clone(tmp_path)
     path = root / "data-pipeline" / "reference" / "datazone_ward_lookup.csv"
@@ -176,11 +195,32 @@ def test_load_zones_coerces_stray_text_in_numeric_columns(tmp_path):
     assert loaders.build_decile_lookup(zones) == {}
 
 
+def test_load_zones_keeps_text_identifiers_and_nullable_historic_fields(tmp_path):
+    path = tmp_path / "zones.csv"
+    path.write_text(
+        "zoneid,drivers,forecast6mo,population,cif_rate,pctover65,pctsingleocc\n"
+        "001,[],0,9e2,.33,16.5,28\n002,[],nan,foo,inf,,\n",
+        encoding="utf-8",
+    )
+    first, second = loaders.load_zones(path, [])
+    assert first == {
+        "zoneid": "001", "drivers": [], "forecast6mo": 0, "population": 900.0,
+        "cif_rate": 0.33, "pctover65": 16.5, "pctsingleocc": 28,
+    }
+    assert second == {
+        "zoneid": "002", "drivers": [], "forecast6mo": None, "population": None,
+        "cif_rate": None, "pctover65": None, "pctsingleocc": None,
+    }
+
+
 @pytest.mark.parametrize("content", [
     "zoneid,riskscore\nZ1,5\n",  # no drivers column
     "drivers,riskscore\n[],5\n",  # no zoneid column
+    "zoneid,drivers,drivers\nZ1,[],[]\n",  # duplicate header
+    "zoneid,drivers\nZ1,[],unexpected\n",  # extra cell
+    "zoneid,drivers\nZ1\n",  # truncated row
 ])
-def test_load_zones_records_a_problem_for_missing_columns(tmp_path, content):
+def test_load_zones_records_a_problem_for_malformed_csv(tmp_path, content):
     path = tmp_path / "zones.csv"
     path.write_text(content, encoding="utf-8")
     problems = []

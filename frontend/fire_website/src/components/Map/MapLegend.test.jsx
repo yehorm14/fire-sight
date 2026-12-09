@@ -29,6 +29,7 @@ describe('MapLegend', () => {
     const { rerender } = render(<MapLegend {...props} forecastPeriod={{ years: ['2026/2027'] }} />)
     expect(screen.getByRole('heading', { name: 'Dwelling-fire forecast' })).toBeVisible()
     expect(screen.getByText('FY 2026/2027 · dwelling fires per ward per year')).toBeVisible()
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['0', '1–14', '15–29', '30 or more', 'Unavailable'])
     expect(screen.getByText('0').closest('.legend-item').querySelector('.color-box--unavailable')).toBeNull()
     expect(screen.getByText('Unavailable').closest('.legend-item').querySelector('.color-box--unavailable')).toBeVisible()
     rerender(<MapLegend {...props} forecastPeriod={{ years: ['2027/2028'] }} />)
