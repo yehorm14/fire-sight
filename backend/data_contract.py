@@ -14,12 +14,13 @@ import csv
 import hashlib
 import json
 import logging
-import math
 import re
 import sys
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from model_csv import finite_csv_number, read_model_csv
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -56,6 +57,15 @@ WARD_COLUMNS = {
     f"{prefix}_{lead}yr"
     for lead in HORIZON_LEADS
     for prefix in ("financial_year", "forecast", "forecast_lower", "forecast_upper")
+}
+
+WARD_NUMERIC_COLUMNS = {
+    "years_of_data", "first_year", "last_year", "trend_pct", "slope", "interval_nominal_level",
+    "forecast_6mo", "forecast_12mo", "forecast_18mo", "forecast_lower", "forecast_upper",
+} | {
+    f"{prefix}_{lead}yr"
+    for lead in HORIZON_LEADS
+    for prefix in ("forecast", "forecast_lower", "forecast_upper")
 }
 
 ZONE_MANIFEST_SOURCES = [
@@ -195,22 +205,30 @@ def check_ward_release_inputs(release, wards_file=WARDS_FILE) -> List[str]:
     return []
 
 
-def _read_csv(path: Path, problems: List[str]):
-    import pandas as pd
+def parse_ward_numbers(row):
+    """Convert known numeric fields while keeping invalid text distinct from missing cells."""
+    parsed = dict(row)
+    for column in WARD_NUMERIC_COLUMNS & row.keys():
+        number = finite_csv_number(row[column])
+        if number is not None:
+            parsed[column] = number
+    return parsed
 
+
+def _read_csv(path: Path, problems: List[str]):
     if not path.exists():
         problems.append(f"missing required file: {path.name}")
         return None
     try:
-        df = pd.read_csv(path, keep_default_na=False, na_values=[""], encoding=ENCODING)
-    except Exception:  # malformed CSV; the parser's message stays in the server log
+        columns, rows = read_model_csv(path)
+    except (OSError, ValueError, csv.Error):
         logger.warning("Could not read %s as CSV", path, exc_info=True)
         problems.append(f"{path.name} is not readable as CSV")
         return None
-    if df.empty:
+    if not rows:
         problems.append(f"{path.name} has no rows")
         return None
-    return df
+    return columns, rows
 
 
 def _ward_ids(wards_file: Path) -> List[str]:
@@ -226,16 +244,17 @@ def check_ward_forecasts(
     release_path: Optional[Path] = None,
 ) -> List[str]:
     problems: List[str] = []
-    df = _read_csv(csv_path, problems)
-    if df is None:
+    data = _read_csv(csv_path, problems)
+    if data is None:
         return problems
+    columns, rows = data
     name = csv_path.name
-    missing = sorted(WARD_COLUMNS - set(df.columns))
+    missing = sorted(WARD_COLUMNS - columns)
     if missing:
         problems.append(f"{name} is missing columns (legacy or malformed schema?): {', '.join(missing)}")
         return problems
 
-    release_columns = set(df.columns) & WARD_RELEASE_COLUMNS
+    release_columns = columns & WARD_RELEASE_COLUMNS
     release = read_ward_release(release_path) if release_columns else None
     if release_columns and (release_columns != WARD_RELEASE_COLUMNS or not release):
         return [f"{name} must declare all ward forecast release fields and reference a readable release"]
@@ -243,21 +262,21 @@ def check_ward_forecasts(
     if release and not isinstance(observation_source, dict):
         return [f"{name} references an invalid ward forecast observation source"]
 
-    if df["ward_id"].duplicated().any():
+    got = {row["ward_id"] for row in rows}
+    if len(got) != len(rows):
         problems.append(f"{name} has duplicate ward_id values")
     expected = set(_ward_ids(wards_file)) if wards_file.exists() else set()
     if not expected:
         problems.append(f"ward boundaries missing or empty: {wards_file.name}")
     else:
-        got = set(df["ward_id"])
         if expected - got:
             problems.append(f"{name} has no forecast for wards: {', '.join(sorted(expected - got))}")
         if got - expected:
             unknown = sorted(str(ward) for ward in got - expected)
             problems.append(f"{name} has unknown wards: {', '.join(unknown)}")
 
-    records = df.astype(object).where(df.notna(), None)
-    for row in records.to_dict(orient="records"):
+    for raw_row in rows:
+        row = parse_ward_numbers(raw_row)
         ward = row["ward_id"]
         interval_status = row.get("interval_status")
         if release_columns and not release_row_matches(row, release):
@@ -278,23 +297,23 @@ def check_ward_forecasts(
             problems.append(f"{ward}: observed periods do not match the ward forecast release")
         history = None
         try:
-            history = ast.literal_eval(str(row["history_annual"]))
-            if not isinstance(history, list) or not history or not all(isinstance(v, (int, float)) and v >= 0 for v in history):
+            values = ast.literal_eval(str(row["history_annual"]))
+            if not isinstance(values, list) or not values or not all(is_nonnegative_count(v) for v in values):
                 raise ValueError
-        except (ValueError, SyntaxError):
+            history = values
+        except (ValueError, SyntaxError, RecursionError):
             problems.append(f"{ward}: history_annual must be a list of non-negative annual counts")
         if "trend_pct" in row:
             trend = row["trend_pct"]
-            latest_count = history[-1] if isinstance(history, list) and history else None
-            if latest_count is not None:
-                undefined = latest_count == 0 or row["years_of_data"] < 2
+            if history and is_whole_count(row["years_of_data"]):
+                undefined = history[-1] == 0 or row["years_of_data"] < 2
                 if undefined != (trend is None):
                     problems.append(
                         f"{ward}: trend_pct must be blank exactly when the latest count is zero "
                         "(a percentage change from zero is undefined, not 0)"
                     )
-                elif trend is not None and not (isinstance(trend, (int, float)) and math.isfinite(trend)):
-                    problems.append(f"{ward}: trend_pct must be a finite number or blank")
+            if trend is not None and not isinstance(trend, (int, float)):
+                problems.append(f"{ward}: trend_pct must be a finite number or blank")
         for lead in HORIZON_LEADS:
             start = financial_year_start(row[f"financial_year_{lead}yr"])
             if start != last + lead:
@@ -316,69 +335,64 @@ def check_ward_forecasts(
 
 def check_zones(csv_path: Path = ZONES_CSV, *, expected_rows: Optional[int] = EXPECTED_ZONE_ROWS) -> List[str]:
     """Validate the DataZone CSV; `expected_rows=None` skips the coverage count (for small fixtures)."""
-    import pandas as pd
-
     problems: List[str] = []
-    df = _read_csv(csv_path, problems)
-    if df is None:
+    data = _read_csv(csv_path, problems)
+    if data is None:
         return problems
-    missing = sorted(ZONE_COLUMNS - set(df.columns))
+    columns, rows = data
+    missing = sorted(ZONE_COLUMNS - columns)
     if missing:
         problems.append(f"{csv_path.name} is missing columns: {', '.join(missing)}")
         return problems
-    if df["zoneid"].duplicated().any():
+    zone_ids = {row["zoneid"] for row in rows}
+    if None in zone_ids:
+        problems.append(f"{csv_path.name} has a blank zoneid")
+    if len(zone_ids) != len(rows):
         problems.append(f"{csv_path.name} has duplicate zoneid values")
-    if expected_rows is not None and len(df) != expected_rows:
-        problems.append(f"{csv_path.name} must cover {expected_rows} DataZones, found {len(df)}")
-    # Parse the CSV values as text so pandas-inferred booleans cannot become numbers.
-    def numeric(values):
-        return pd.to_numeric(values.astype("string").astype(object), errors="coerce")
+    if expected_rows is not None and len(rows) != expected_rows:
+        problems.append(f"{csv_path.name} must cover {expected_rows} DataZones, found {len(rows)}")
 
-    scores = numeric(df["riskscore"])
-    if not scores.between(0, 100).all():
+    scores = (finite_csv_number(row["riskscore"]) for row in rows)
+    if not all(value is not None and 0 <= value <= 100 for value in scores):
         problems.append(f"{csv_path.name} riskscore must be numeric and within 0-100")
-    components = numeric(df["n_score_components"])
-    if not (components.between(MIN_SCORE_COMPONENTS, MAX_SCORE_COMPONENTS) & components.mod(1).eq(0)).all():
+    components = (finite_csv_number(row["n_score_components"]) for row in rows)
+    if not all(is_whole_count(value) and MIN_SCORE_COMPONENTS <= value <= MAX_SCORE_COMPONENTS for value in components):
         problems.append(
             f"{csv_path.name} n_score_components must be a whole number from "
             f"{MIN_SCORE_COMPONENTS} to {MAX_SCORE_COMPONENTS}; a zone scored from fewer components is insufficient"
         )
-    if "data_quality" in df and not df["data_quality"].isin(ZONE_QUALITY_LEVELS).all():
+    if "data_quality" in columns and any(row["data_quality"] not in ZONE_QUALITY_LEVELS for row in rows):
         problems.append(f"{csv_path.name} data_quality must be one of: {', '.join(sorted(ZONE_QUALITY_LEVELS))}")
-    ranks = numeric(df["riskrank"])
-    ranks = ranks.where(ranks.map(math.isfinite))
-    if not (ranks.gt(0) & ranks.mod(1).eq(0)).all():
+    ranks = (finite_csv_number(row["riskrank"]) for row in rows)
+    if not all(is_whole_count(value) and value > 0 for value in ranks):
         problems.append(f"{csv_path.name} riskrank must be a positive integer")
-    if "population" in df:
-        population = numeric(df["population"].dropna())
-        if not (population.ge(0) & population.map(math.isfinite)).all():
-            problems.append(f"{csv_path.name} population must be finite and non-negative when present")
-    for zone_id, drivers in zip(df["zoneid"], df["drivers"]):
+    population = (finite_csv_number(row["population"]) for row in rows if row.get("population") is not None)
+    if not all(is_nonnegative_count(value) for value in population):
+        problems.append(f"{csv_path.name} population must be finite and non-negative when present")
+    for row in rows:
         try:
-            values = ast.literal_eval(drivers)
+            values = ast.literal_eval(row["drivers"])
         except (SyntaxError, ValueError, RecursionError):
             values = None
         if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
-            problems.append(f"{csv_path.name} {zone_id}: drivers must be a list of strings")
+            problems.append(f"{csv_path.name} {row['zoneid']}: drivers must be a list of strings")
     return problems
 
 
 def build_manifest() -> Dict[str, Any]:
-    import pandas as pd
-
-    wf = pd.read_csv(WARD_FORECASTS_CSV, encoding=ENCODING)
-    zones = pd.read_csv(ZONES_CSV, encoding=ENCODING)
-    versioned = "forecast_release_id" in wf
+    columns, wards = read_model_csv(WARD_FORECASTS_CSV)
+    _, zones = read_model_csv(ZONES_CSV)
+    versioned = "forecast_release_id" in columns
     ward_source = BEST_FIT_MANIFEST_SOURCE if versioned else DIRECT_MANIFEST_SOURCE
     manifest = {
         "generated_by": "data-pipeline/run_model.py",
         "period_unit": "financial_year",
         "history": {
-            "first_financial_year": sorted(wf["first_financial_year"])[0],
-            "last_financial_year": sorted(wf["last_financial_year"])[-1],
+            "first_financial_year": min(ward["first_financial_year"] for ward in wards),
+            "last_financial_year": max(ward["last_financial_year"] for ward in wards),
         },
         "projected_financial_years": sorted(
-            {fy for lead in HORIZON_LEADS for fy in wf[f"financial_year_{lead}yr"]}
+            {ward[f"financial_year_{lead}yr"] for ward in wards for lead in HORIZON_LEADS}
         ),
         "sources": [*ZONE_MANIFEST_SOURCES, ward_source],
         "zone_model": {
@@ -388,8 +402,8 @@ def build_manifest() -> Dict[str, Any]:
             "cif_unit": "indirectly standardised observed-to-expected ratio on the published scale",
         },
         "files": {
-            p.name: {"sha256": sha256_of(p), "rows": int(len(df))}
-            for p, df in ((WARD_FORECASTS_CSV, wf), (ZONES_CSV, zones))
+            path.name: {"sha256": sha256_of(path), "rows": len(rows)}
+            for path, rows in ((WARD_FORECASTS_CSV, wards), (ZONES_CSV, zones))
         },
     }
     if versioned:
