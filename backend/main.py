@@ -1,4 +1,5 @@
 import ast
+import csv
 import hashlib
 import ipaddress
 import logging
@@ -41,7 +42,8 @@ if load_dotenv is not None:
 import data_contract  # noqa: E402  (after dotenv so env settings apply)
 import loaders  # noqa: E402
 import ward_aggregation  # noqa: E402
-from loaders import build_decile_lookup, sanitize_json_records  # noqa: E402,F401
+from loaders import build_decile_lookup  # noqa: E402,F401
+from model_csv import read_model_csv  # noqa: E402
 
 # Set FIRE_SIGHT_MOCK_MODE=1 to deliberately run the demo on sample data only.
 # Without it, missing or malformed model data is reported as a failure by /api/ready.
@@ -135,18 +137,13 @@ def _load_ward_forecast_rows(csv_path: Path) -> Dict[str, Dict[str, Any]]:
     if not csv_path.exists():
         return {}
     try:
-        import pandas as pd
-    except ImportError:
+        columns, rows = read_model_csv(csv_path)
+    except (OSError, ValueError, csv.Error):
+        logger.warning("Could not load ward forecast CSV", exc_info=True)
         return {}
-    try:
-        df = pd.read_csv(csv_path, keep_default_na=False, na_values=[""])
-    except (OSError, ValueError) as exc:
-        logger.warning("Could not load ward forecast CSV: %s", exc)
+    if "ward_id" not in columns:
         return {}
-    if "ward_id" not in df:
-        return {}
-    records = sanitize_json_records(df.to_dict(orient="records"))
-    return {row["ward_id"]: row for row in records}
+    return {row["ward_id"]: data_contract.parse_ward_numbers(row) for row in rows if row["ward_id"] is not None}
 
 
 def load_ward_forecasts(
@@ -700,37 +697,26 @@ def fallback_premises_explanation(item):
     )
 
 
+def zone_label(zone: Dict[str, Any]) -> str:
+    zone_id = zone.get("zoneid")
+    name = ward_lookup["names"].get(zone_id) if ward_lookup else None
+    return f"{name} ({zone_id})" if name else zone_id or "This DataZone"
+
+
 def fallback_zone_explanation(zone: Dict[str, Any]) -> str:
-    name = zone.get("zonename") or zone.get("zoneid", "This zone")
-    score = zone.get("riskscore") or 0
+    name = zone_label(zone)
+    score = zone.get("riskscore")
     band = risk_band(score)
-    drivers = zone.get("drivers") or []
-    driver1 = drivers[0] if drivers else "high area deprivation"
-    driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
-    f6 = zone.get("forecast6mo")
-    trend = zone.get("trendpct") or 0
-    trend_word = "rising" if trend > 0 else "falling" if trend < 0 else "stable"
-    priority = _priority_label(band)
-    quality = zone.get("data_quality", "sufficient")
-
-    forecast_line = (
-        f"Forecast {round(f6, 1)} incidents over the next 6 months (trend {trend_word}, {'+' if trend >= 0 else ''}{trend}%)."
-        if f6 is not None
-        else "Incident forecast unavailable — additional data required."
-    )
-    quality_note = " Forecast uses pooled Glasgow trend (limited local data)." if quality == "pooled" else ""
-
+    drivers = ", ".join((zone.get("drivers") or [])[:2])
+    assessment = f"scores {score}/100 for baseline vulnerability" if band else "has no usable baseline score"
+    driver_note = f" The leading score drivers are {drivers}." if drivers else ""
+    coverage = " The score uses a limited set of indicators." if zone.get("data_quality") == "limited" else ""
     return (
-        f"• Prevention targeting: {name} is a {priority} prevention priority (risk score {score}/100) — "
-        f"deploy community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
-        f"referrals for households flagged by social care and housing registers.\n"
-        f"• Capacity planning: {forecast_line}{quality_note} "
-        f"Allocate prevention team capacity proportionally and review Safe and Well referral pathways.\n"
-        f"• Key intervention: Prioritise smoke alarm installation and Home Fire Safety Checks targeting "
-        f"the highest-risk households. Re-assess this zone as Census 2022, SFRS incident, and EPC data "
-        f"are added to the model pipeline."
+        f"• Prevention targeting: {name} {assessment}.{driver_note}\n"
+        f"• Capacity planning: Review the score alongside local incident and housing information.{coverage} "
+        "Annual dwelling-fire forecasts are published at ward level.\n"
+        "• Key intervention: Use local referrals to target Home Fire Safety Checks."
     )
-
 
 def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction) -> str:
     """Build the minimal one-line context string sent to OpenAI."""
@@ -755,24 +741,17 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
         return f"Ward: {props['ward_name']} | Risk: {score}/100 ({risk_band(score)}) | Drivers: {d} | {forecast}"
 
     if mode == "zone":
-        name = record.get("zonename") or record.get("zoneid", "zone")
-        score = record.get("riskscore") or 0
+        score = record.get("riskscore")
         band = risk_band(score)
-        decile = record.get("simddecile", "?")
-        drivers = record.get("drivers") or []
-        d = ", ".join(drivers[:2]) or "deprivation"
-        f6_raw = record.get("forecast6mo")
-        trend_raw = record.get("trendpct")
-        try:
-            f6 = round(float(f6_raw), 1) if f6_raw is not None and not math.isnan(float(f6_raw)) else None
-        except (TypeError, ValueError):
-            f6 = None
-        try:
-            trend = float(trend_raw) if trend_raw is not None and not math.isnan(float(trend_raw)) else None
-        except (TypeError, ValueError):
-            trend = None
-        forecast_part = f" | Forecast: {f6}/6mo | Trend: {trend:+}%" if f6 is not None and trend is not None else ""
-        return f"Zone: {name} | Risk: {score}/100 ({band}) | SIMD decile: {decile} | Drivers: {d}{forecast_part}"
+        vulnerability = f"{score}/100 ({band})" if band else "unavailable"
+        decile = record.get("simddecile")
+        drivers = ", ".join((record.get("drivers") or [])[:2]) or "unavailable"
+        quality = record.get("data_quality") or "unavailable"
+        return (
+            f"DataZone: {zone_label(record)} | Baseline vulnerability: {vulnerability} "
+            f"| SIMD decile: {decile if decile is not None else 'unavailable'} | Drivers: {drivers} "
+            f"| Indicator coverage: {quality} | Annual dwelling-fire forecasts are published at ward level."
+        )
 
     # premises
     d = ", ".join(record.get("drivers", [])[:2]) or "premises risk factors"
@@ -1044,9 +1023,10 @@ def openai_explanation(
         return None
 
     context = _ai_context(mode, record, source, lead, ward_prediction)
+    capacity_basis = "the baseline vulnerability score" if mode == "zone" else "the forecast"
     system_prompt = (
         "UK fire service analyst. Given area risk data, write exactly 3 bullet points (•) covering: "
-        "(1) where to target prevention activity, (2) how to plan capacity from the forecast, "
+        f"(1) where to target prevention activity, (2) how to plan capacity using {capacity_basis}, "
         "(3) the single most impactful intervention. One sentence each. No incident predictions."
     )
 
@@ -1090,7 +1070,7 @@ def read_root():
 
 
 def readiness_problems(data: WardForecastData, manifest_path: Path) -> List[str]:
-    """Every data problem known at startup. This does the heavy pandas and SHA-256 work, so it
+    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
     runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
     return list(dict.fromkeys([
         *STARTUP_PROBLEMS,
@@ -1391,7 +1371,7 @@ def explain(
 
 # ---------------------------------------------------------------------------
 # DataZone endpoints — powered by data-pipeline/output/glasgowzones.csv
-# The notebook produces this file; the API serves precomputed results only.
+# data-pipeline/run_model.py produces this file; the API serves precomputed results only.
 # ---------------------------------------------------------------------------
 
 def _riskrank_key(zone: Dict[str, Any]):
@@ -1409,7 +1389,7 @@ def _ranked_zones() -> List[Dict[str, Any]]:
 @router.get("/api/zones")
 def list_zones(top: Optional[int] = Query(None, ge=1)):
     """
-    Return all 746 Glasgow DataZones with risk scores, drivers, and forecasts.
+    Return all 746 Glasgow DataZones with baseline vulnerability scores and drivers.
     Optional ?top=N filters to the N highest-risk zones (by riskrank).
     """
     result = _ranked_zones()
