@@ -728,7 +728,7 @@ body:has(.ward-map-explorer) {
   background: transparent;
 }
 
-.ward-map-explorer .map-legend h4,
+.ward-map-explorer .map-legend h2,
 .ward-map-explorer .map-legend .legend-subtitle {
   flex-basis: 100%;
   margin: 0;
@@ -817,7 +817,15 @@ body:has(.ward-map-explorer) {
 
   .explorer-panel-header {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 22px 6px;
+  }
+
+  .explorer-panel[data-snap='peek'] .explorer-panel-header {
+    max-block-size: 100%;
+    overflow: auto;
+    padding-inline: 4px;
   }
 
   .explorer-panel-header h2 {
@@ -853,7 +861,8 @@ body:has(.ward-map-explorer) {
 
   .explorer-panel[data-snap='peek'] .explorer-peek-summary {
     display: block;
-    margin: 1px 0 0;
+    grid-column: 1 / -1;
+    margin: 0;
     line-height: 1.15;
   }
 

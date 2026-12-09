@@ -22,8 +22,8 @@ const MapLegend = ({
 
   return (
     <section className="map-legend" aria-label="Map legend">
-      <h4>{forecast ? 'Dwelling-fire forecast' : 'Baseline Ward Risk'}</h4>
-      <p className="legend-subtitle" aria-live="polite">
+      <h2>{forecast ? 'Dwelling-fire forecast' : 'Baseline ward risk'}</h2>
+      <p className="legend-subtitle">
         {forecast ? (period || forecastPeriod.label) + ' · dwelling fires per ward per year' : WARD_SCALE_DESCRIPTION}
       </p>
       {bands.map((band) => (

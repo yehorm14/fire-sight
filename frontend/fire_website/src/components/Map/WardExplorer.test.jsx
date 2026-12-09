@@ -60,7 +60,7 @@ it('uses the native timeline to switch between annual colouring and baseline', a
   expect(document.getElementById(timeline.getAttribute('list')).options).toHaveLength(3);
 
   fireEvent.change(timeline, { target: { value: '1' } });
-  expect(timeline).toHaveAttribute('aria-valuetext', 'FY 2026/27');
+  expect(timeline).toHaveAttribute('aria-valuetext', 'FY 2026/27, annual estimate');
   expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '1');
   fireEvent.change(timeline, { target: { value: '2' } });
   expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '2');
