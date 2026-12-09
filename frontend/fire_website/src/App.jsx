@@ -150,7 +150,7 @@ function App() {
 
   useEffect(() => {
     const changedView = previousView.current !== view;
-    if (view === 'explorer' && panel === '' && (changedView || entry.restoreFocus)) {
+    if (view === 'explorer' && panel === '' && (changedView || entry.restoreFocus === 'history')) {
       explorerHeading.current?.focus();
     } else if (view === 'overview' && changedView) overviewHeading.current?.focus();
     previousView.current = view;
@@ -277,7 +277,6 @@ function App() {
 
   return (
     <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
-      <a className="ward-skip-link" href="#find-ward">Skip to ward search</a>
       <main className="app-main explorer-main">
         <WardExplorer
           header={header}
