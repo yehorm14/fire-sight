@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const LOCATION_KEYS = ['view', 'ward', 'fy', 'source', 'layers', 'pin'];
 const PANELS = ['', 'ward', 'layers', 'ranking'];
 
-function readLocation(allowedLayers, restoreFocus = true) {
+function readLocation(allowedLayers, restoreFocus = 'history') {
   const query = new URLSearchParams(window.location.search);
   const view = query.get('view') === 'map' ? 'explorer' : 'overview';
   const ward = view === 'explorer' ? query.get('ward') || '' : '';
@@ -55,7 +55,7 @@ function writeLocation(entry, method, returnTo) {
 }
 
 export function useAppLocation(allowedLayers) {
-  const [entry, setEntry] = useState(() => readLocation(allowedLayers));
+  const [entry, setEntry] = useState(() => readLocation(allowedLayers, 'initial'));
   const current = useRef(entry);
   const closingSheet = useRef(null);
 

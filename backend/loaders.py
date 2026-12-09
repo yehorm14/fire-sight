@@ -20,24 +20,19 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
 import ward_aggregation
+from model_csv import finite_csv_number, read_model_csv
 
 logger = logging.getLogger("uvicorn.error")
 
 T = TypeVar("T")
 
-# Columns coerced to numbers so one stray text cell degrades only its own row.
-ZONE_NUMERIC_COLUMNS = ("riskscore", "riskrank", "simddecile", "population")
-
-
-def sanitize_json_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Replace NaN/Infinity values with None so FastAPI can serialize CSV rows safely."""
-    cleaned_records: List[Dict[str, Any]] = []
-    for row in records:
-        cleaned_records.append({
-            key: None if isinstance(value, float) and (math.isnan(value) or math.isinf(value)) else value
-            for key, value in row.items()
-        })
-    return cleaned_records
+# Keep the released numeric fields and the historic forecast aliases in the JSON API.
+ZONE_NUMERIC_COLUMNS = {
+    "simddecile", "riskscore", "population", "overcrowded_rate", "nocentralheat_rate",
+    "cif_ratio", "crime_rate_norm", "n_score_components", "riskrank",
+    "forecast6mo", "forecastlower", "forecastupper", "forecast12mo", "forecast18mo",
+    "trendpct", "seasonalitywinterpct", "pctover65", "pctsingleocc", "cif_rate",
+}
 
 
 @dataclass
@@ -109,37 +104,34 @@ def load_premises(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
 
 
 def parse_drivers(value: Any) -> List[Any]:
-    """Parse the drivers column (stored as a Python list string by the notebook)."""
+    """Parse the drivers column (stored as a Python list string by the pipeline)."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return []
     try:
         result = ast.literal_eval(str(value))
-        return result if isinstance(result, list) else []
-    except Exception:
+        return result if isinstance(result, list) and all(isinstance(item, str) for item in result) else []
+    except (ValueError, SyntaxError, RecursionError):
         return []
 
 
 def load_zones(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
-    """Load DataZone-level risk and forecast data from the data-pipeline output CSV."""
+    """Load DataZone vulnerability scores from the data-pipeline output CSV."""
     if not path.exists():
         return []
     try:
-        import pandas as pd
-    except ImportError:
-        return []
-
-    try:
-        # Same NA handling as data_contract, so the loader and the checks agree.
-        df = pd.read_csv(path, keep_default_na=False, na_values=[""])
-        missing = {"zoneid", "drivers"} - set(df.columns)
+        columns, rows = read_model_csv(path)
+        missing = {"zoneid", "drivers"} - columns
         if missing:
             raise KeyError(f"missing columns: {sorted(missing)}")
-        for column in ZONE_NUMERIC_COLUMNS:
-            if column in df:
-                df[column] = pd.to_numeric(df[column], errors="coerce")
-        df = df[df["zoneid"].notna()].copy()
-        df["drivers"] = df["drivers"].apply(parse_drivers)
-        return sanitize_json_records(df.to_dict(orient="records"))
+        numeric_columns = ZONE_NUMERIC_COLUMNS & columns
+        return [
+            {
+                **row,
+                **{column: finite_csv_number(row[column]) for column in numeric_columns},
+                "drivers": parse_drivers(row["drivers"]),
+            }
+            for row in rows if row["zoneid"] is not None
+        ]
     except Exception:
         logger.warning("Could not load DataZone scores from %s", path, exc_info=True)
         problems.append(f"{path.name} is malformed or unreadable")
