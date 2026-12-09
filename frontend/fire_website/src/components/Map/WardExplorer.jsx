@@ -219,8 +219,8 @@ export default function WardExplorer({
     }
     if (panel === 'ward' && selectedWardId && pendingWard.current === selectedWardId) {
       pendingWard.current = null;
-      close.current?.focus({ preventScroll: true });
-    } else if (restoreFocus) panelHeading.current?.focus({ preventScroll: true });
+      panelHeading.current?.focus({ preventScroll: true });
+    } else if (restoreFocus || (!previous && panel === 'ward')) panelHeading.current?.focus({ preventScroll: true });
     else if (!previous) close.current?.focus({ preventScroll: true });
   }, [panel, selectedWardId, restoreFocus]);
 
@@ -237,7 +237,7 @@ export default function WardExplorer({
     setSheetSize(null);
     if (opener) cardOpener.current = opener;
     if (panel === 'ward' && id === selectedWardId) {
-      close.current?.focus({ preventScroll: true });
+      panelHeading.current?.focus({ preventScroll: true });
     } else {
       pendingWard.current = id;
     }
@@ -280,13 +280,11 @@ export default function WardExplorer({
       setYearUpdate('');
       return;
     }
-    const period = periods.find((item) => item.lead === nextLead);
-    const periodLabel = period?.years?.length === 1 ? 'FY ' + period.years[0] : period?.label;
     const projection = projectionSummary(selected.prediction, nextLead);
     const estimate = projection
       ? projection.step.forecast + ' ' + projection.units
       : 'estimate unavailable';
-    setYearUpdate(selected.ward_name + ', ' + periodLabel + ', ' + estimate + '.');
+    setYearUpdate(selected.ward_name + ', ' + estimate + '.');
   }
 
   const wardStatus = result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading Glasgow wards…')
@@ -408,18 +406,39 @@ export default function WardExplorer({
     </MapOptionsCard>
   );
 
+  const recovery = (
+    <div className="explorer-recovery">
+      {modelNotice}
+      {result.status === 'error' && (
+        <div className="explorer-status">
+          <span role="alert">{result.error}</span>
+          <button ref={retryButton} type="button" onClick={() => {
+            retrying.current = true;
+            result.retry();
+          }}>Retry wards</button>
+        </div>
+      )}
+      <p className="sr-only" role="status">{yearUpdate}</p>
+      <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
+    </div>
+  );
+
   return (
     <section
       className="ward-map-explorer"
       data-snap={panel ? snap : 'closed'}
       aria-label="Glasgow ward explorer"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel) {
+        if (event.key === 'Escape' && panel && !event.defaultPrevented && !event.target.closest('.leaflet-popup')) {
           event.preventDefault();
           dismissPanel();
         }
       }}
     >
+      <a className="ward-skip-link" href="#find-ward" onClick={(event) => {
+        event.preventDefault();
+        search.current?.focus();
+      }}>Skip to ward search</a>
       <div className="explorer-top">
         {header}
         <WardSearch wards={wards} onChoose={chooseWard} inputRef={search} selectedWardId={selectedWardId} />
@@ -431,20 +450,6 @@ export default function WardExplorer({
         </button>
       </div>
 
-      <div className="explorer-recovery">
-        {modelNotice}
-        {result.status === 'error' && (
-          <div className="explorer-status">
-            <span role="alert">{result.error}</span>
-            <button ref={retryButton} type="button" onClick={() => {
-              retrying.current = true;
-              result.retry();
-            }}>Retry wards</button>
-          </div>
-        )}
-        <p className="sr-only" role="status">{yearUpdate}</p>
-        <p className={wardStatus && !wards.length ? 'explorer-status' : 'sr-only'} role="status">{wardStatus}</p>
-      </div>
 
       <RiskMap
         lead={lead}
@@ -469,6 +474,7 @@ export default function WardExplorer({
         onOpenLayers={(event) => openOptions(event, 'layers')}
         sourceControls={sourceControls}
         options={options}
+        recovery={recovery}
       />
 
     </section>

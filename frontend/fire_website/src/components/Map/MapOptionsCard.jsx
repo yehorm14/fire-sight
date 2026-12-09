@@ -57,10 +57,7 @@ export default function MapOptionsCard({
           onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
           <span />
         </div>
-        <div className="explorer-panel-title">
-          <h2 id={id + '-title'} ref={headingRef} tabIndex={-1}>{title}</h2>
-          {summary && <p className="explorer-peek-summary">{summary}</p>}
-        </div>
+        <h2 id={id + '-title'} ref={headingRef} tabIndex={-1}>{title}</h2>
         <div className="explorer-panel-buttons">
           <button ref={snapButton} className="explorer-snap" type="button" aria-controls={id + '-body'}
             aria-expanded={snap !== 'peek'}
@@ -70,6 +67,7 @@ export default function MapOptionsCard({
           </button>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close map options" aria-describedby={id + '-title'}>Close</button>
         </div>
+        {summary && <p className="explorer-peek-summary">{summary}</p>}
       </div>
       <div ref={body} id={id + '-body'} className="explorer-panel-body">
         {timeline}

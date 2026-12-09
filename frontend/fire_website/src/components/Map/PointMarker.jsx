@@ -4,7 +4,7 @@ import L from 'leaflet';
 
 const NEARBY_PIXELS = 36;
 
-export default function PointMarker({ position, icon, label, name, badge, children }) {
+export default function PointMarker({ position, icon, label, name, badge, wardAction, children }) {
   const map = useMap();
   const markerRef = useRef(null);
   const popupRef = useRef(null);
@@ -39,19 +39,48 @@ export default function PointMarker({ position, icon, label, name, badge, childr
     firstLayout.current = false;
   }, [nearby]);
 
+  const closeWithKeyboard = useCallback((event) => {
+    const marker = markerRef.current;
+    if (event.key !== 'Escape' || !marker?.isPopupOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    marker.closePopup();
+    marker.getElement()?.focus({ preventScroll: true });
+  }, []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
+    const popup = popupRef.current;
+    const container = map.getContainer();
+    const header = container.closest('.ward-map-explorer')?.querySelector('.explorer-top');
+    if (popup && header && map.getSize().x < 900) {
+      const top = header.getBoundingClientRect().bottom - container.getBoundingClientRect().top;
+      popup.options.autoPanPaddingTopLeft = [12, top + 8];
+      popup.options.autoPanPaddingBottomRight = [12, 12];
+      popup.update();
+    }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
+    popupRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
+    markerRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
   }
 
   function unsubscribe() {
     map.off('zoomend layeradd layerremove', updateNearby);
+    popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
+    markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
   }
 
   function openNearby(marker) {
     marker.openPopup();
     marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
+  }
+
+  function openWard() {
+    const marker = markerRef.current;
+    const opener = marker?.getElement();
+    marker?.closePopup();
+    wardAction.onChoose(opener);
   }
 
   return (
@@ -63,12 +92,15 @@ export default function PointMarker({ position, icon, label, name, badge, childr
       bubblingMouseEvents={false}
       eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
     >
-      <Popup ref={popupRef} offset={[0, -8]} maxHeight={270}>
-        <div className="event-popup">
+      <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
+        <div className="event-popup" onKeyDownCapture={closeWithKeyboard}>
           <div className="event-popup-header">
             <h3>{name}</h3>
             <span className="event-risk-tag">{badge}</span>
           </div>
+          {wardAction && (
+            <button className="popup-ward-link" type="button" onClick={openWard}>View {wardAction.name}</button>
+          )}
           {nearby.length > 0 && (
             <div className="nearby-map-points">
               <strong>Nearby map points</strong>
