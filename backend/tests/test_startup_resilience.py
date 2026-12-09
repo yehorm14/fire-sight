@@ -176,11 +176,24 @@ def test_load_zones_coerces_stray_text_in_numeric_columns(tmp_path):
     assert loaders.build_decile_lookup(zones) == {}
 
 
+def test_load_zones_keeps_text_identifiers_and_nullable_historic_fields(tmp_path):
+    path = tmp_path / "zones.csv"
+    path.write_text("zoneid,drivers,forecast6mo,population,cif_ratio\n001,[],0,9e2,.33\n002,[],nan,foo,inf\n",
+                    encoding="utf-8")
+    assert loaders.load_zones(path, []) == [
+        {"zoneid": "001", "drivers": [], "forecast6mo": 0, "population": 900.0, "cif_ratio": 0.33},
+        {"zoneid": "002", "drivers": [], "forecast6mo": None, "population": None, "cif_ratio": None},
+    ]
+
+
 @pytest.mark.parametrize("content", [
     "zoneid,riskscore\nZ1,5\n",  # no drivers column
     "drivers,riskscore\n[],5\n",  # no zoneid column
+    "zoneid,drivers,drivers\nZ1,[],[]\n",  # duplicate header
+    "zoneid,drivers\nZ1,[],unexpected\n",  # extra cell
+    "zoneid,drivers\nZ1\n",  # truncated row
 ])
-def test_load_zones_records_a_problem_for_missing_columns(tmp_path, content):
+def test_load_zones_records_a_problem_for_malformed_csv(tmp_path, content):
     path = tmp_path / "zones.csv"
     path.write_text(content, encoding="utf-8")
     problems = []
