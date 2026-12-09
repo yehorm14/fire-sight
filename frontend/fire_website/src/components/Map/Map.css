@@ -861,7 +861,7 @@
     background-color: Canvas;
   }
 
-  .map-legend .color-box--selected {
+  .map-legend .color-box.color-box--selected {
     border-color: Highlight;
   }
 
