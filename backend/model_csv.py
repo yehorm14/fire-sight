@@ -31,4 +31,8 @@ def finite_csv_number(value: str | None) -> int | float | None:
     number = float(cell)
     if not math.isfinite(number):
         return None
-    return int(cell) if INTEGER.fullmatch(cell) else number
+    if not INTEGER.fullmatch(cell):
+        return number
+    # Leading zeroes do not contribute to the value or count toward Python's integer digit limit.
+    digits = cell.lstrip("+-").lstrip("0") or "0"
+    return -int(digits) if cell.startswith("-") else int(digits)
