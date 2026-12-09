@@ -269,7 +269,7 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   expect(ward).toHaveFocus();
   expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
   expect(slider()).toHaveValue('2');
-  expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight');
+  await waitFor(() => expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight'));
 
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
   await user.click(screen.getByRole('button', { name: 'Copy link' }));
