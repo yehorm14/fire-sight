@@ -219,8 +219,8 @@ export default function WardExplorer({
     }
     if (panel === 'ward' && selectedWardId && pendingWard.current === selectedWardId) {
       pendingWard.current = null;
-      close.current?.focus({ preventScroll: true });
-    } else if (restoreFocus) panelHeading.current?.focus({ preventScroll: true });
+      panelHeading.current?.focus({ preventScroll: true });
+    } else if (restoreFocus || (!previous && panel === 'ward')) panelHeading.current?.focus({ preventScroll: true });
     else if (!previous) close.current?.focus({ preventScroll: true });
   }, [panel, selectedWardId, restoreFocus]);
 
@@ -237,7 +237,7 @@ export default function WardExplorer({
     setSheetSize(null);
     if (opener) cardOpener.current = opener;
     if (panel === 'ward' && id === selectedWardId) {
-      close.current?.focus({ preventScroll: true });
+      panelHeading.current?.focus({ preventScroll: true });
     } else {
       pendingWard.current = id;
     }
@@ -280,13 +280,11 @@ export default function WardExplorer({
       setYearUpdate('');
       return;
     }
-    const period = periods.find((item) => item.lead === nextLead);
-    const periodLabel = period?.years?.length === 1 ? 'FY ' + period.years[0] : period?.label;
     const projection = projectionSummary(selected.prediction, nextLead);
     const estimate = projection
       ? projection.step.forecast + ' ' + projection.units
       : 'estimate unavailable';
-    setYearUpdate(selected.ward_name + ', ' + periodLabel + ', ' + estimate + '.');
+    setYearUpdate(selected.ward_name + ', ' + estimate + '.');
   }
 
   const wardStatus = result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading Glasgow wards…')
@@ -420,6 +418,10 @@ export default function WardExplorer({
         }
       }}
     >
+      <a className="ward-skip-link" href="#find-ward" onClick={(event) => {
+        event.preventDefault();
+        search.current?.focus();
+      }}>Skip to ward search</a>
       <div className="explorer-top">
         {header}
         <WardSearch wards={wards} onChoose={chooseWard} inputRef={search} selectedWardId={selectedWardId} />

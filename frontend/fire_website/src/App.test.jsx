@@ -169,7 +169,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await openWard('First ward');
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
-  expect(button('Close map options')).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
 });
 
 const events = (url, periods) => ok(url.endsWith('/api/status')
@@ -258,6 +258,26 @@ function mockRelease() {
     : { features: wardFeatures })));
 }
 
+it('lets the first Tab on a cold map skip to ward search without changing the address', async () => {
+  window.history.replaceState(null, '', '/?view=map');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const search = screen.getByRole('combobox', { name: 'Find a ward' });
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Skip to ward search' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(search).toHaveFocus();
+  expect(window.location.hash).toBe('');
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
+  await user.keyboard('{ArrowDown}{Enter}');
+  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(search).toHaveFocus();
+});
+
 it('opens a cold ward link with its year, source, map layers and pin', async () => {
   window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=premises,events,forecast&pin=1');
   mockRelease();
@@ -268,7 +288,7 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   expect(ward).toHaveFocus();
   expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
   expect(slider()).toHaveValue('2');
-  expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight');
+  await waitFor(() => expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight'));
 
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
   await user.click(screen.getByRole('button', { name: 'Copy link' }));
@@ -285,7 +305,7 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   await user.click(screen.getByRole('button', { name: 'Layers' }));
   expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: /Sample events/ })).toBeChecked();
-  expect(slider()).toHaveAttribute('aria-valuetext', 'FY 2027/28');
+  expect(slider()).toHaveAttribute('aria-valuetext', 'FY 2027/28, annual estimate');
 });
 
 it('pushes map, ward and options while replacing tabs, year, layer and pin changes', async () => {
