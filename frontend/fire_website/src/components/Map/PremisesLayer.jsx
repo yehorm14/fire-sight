@@ -15,6 +15,11 @@ const premisesIcon = L.divIcon({
   popupAnchor: [0, -10]
 });
 
+function coordinateNumber(value) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && value.trim() ? Number(value) : NaN;
+}
+
 const isValidLatLng = (lat, lng) =>
   Number.isFinite(lat) &&
   Number.isFinite(lng) &&
@@ -57,10 +62,11 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
     'Could not load sample premises.',
   );
   const premises = Array.isArray(result.data) ? result.data : [];
-  const mappedPremises = premises.filter((p) =>
-    p?.lat != null && p.lng != null && p.lat !== '' && p.lng !== ''
-      && isValidLatLng(Number(p.lat), Number(p.lng))
-  );
+  const mappedPremises = premises.flatMap((premise) => {
+    const lat = coordinateNumber(premise?.lat);
+    const lng = coordinateNumber(premise?.lng);
+    return isValidLatLng(lat, lng) ? [{ premise, position: [lat, lng] }] : [];
+  });
   const invalidPremises = result.status === 'ready' && !Array.isArray(result.data);
   const error = invalidPremises ? 'The premises list was unreadable.' : result.error;
   const layerStatus = error ? 'Could not load'
@@ -83,12 +89,12 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
       )}
       </MapNotice>
       <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
-        {mappedPremises.map((p) => {
+        {mappedPremises.map(({ premise: p, position }) => {
           const wardName = wardNames?.get(p.ward_id);
           return (
             <PointMarker
               key={p.id}
-              position={[Number(p.lat), Number(p.lng)]}
+              position={position}
               icon={premisesIcon}
               label={'Sample premises: ' + (p.name ?? 'Premises')}
               name={p.name ?? 'Premises'}

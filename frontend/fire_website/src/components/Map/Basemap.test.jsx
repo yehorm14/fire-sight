@@ -1,16 +1,17 @@
+import { tileLayer } from 'leaflet';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const tileFixture = vi.hoisted(() => ({
   eventHandlers: null,
-  url: null,
   mountCount: 0,
 }));
 
 const config = vi.hoisted(() => ({
   MAP_BASEMAP_ENABLED: true,
   MAP_TILE_URL: null,
+  MAP_TILE_SUBDOMAINS: undefined,
   MAP_TILE_ATTRIBUTION: undefined,
   MAP_TILE_CONFIG_INCOMPLETE: false,
 }));
@@ -19,9 +20,10 @@ vi.mock('../../config', () => config);
 vi.mock('react-leaflet', async () => {
   const { useEffect } = await import('react');
   return {
-    TileLayer: ({ url, eventHandlers }) => {
+    TileLayer: ({ url, eventHandlers, ...options }) => {
       useEffect(() => { tileFixture.mountCount += 1; }, []);
-      tileFixture.url = url;
+      tileFixture.layer = tileLayer(url, options);
+      tileFixture.layer._tileZoom = 12;
       tileFixture.eventHandlers = eventHandlers;
       return <div data-testid="local-tile-fixture" />;
     },
@@ -38,13 +40,21 @@ describe('basemap and credits', () => {
   });
 
   afterEach(() => {
+    config.MAP_TILE_SUBDOMAINS = undefined;
     config.MAP_TILE_ATTRIBUTION = undefined;
     config.MAP_TILE_CONFIG_INCOMPLETE = false;
   });
 
+  it('passes the configured tile subdomains to Leaflet', () => {
+    config.MAP_TILE_URL = 'https://{s}.tiles.example.test/{z}/{x}/{y}.png';
+    config.MAP_TILE_SUBDOMAINS = ['0', '1', '2', '3'];
+    render(<Basemap />);
+    expect(tileFixture.layer.getTileUrl({ x: 1, y: 2 })).toBe('https://3.tiles.example.test/12/1/2.png');
+  });
+
   it('keeps both linked credits visible during a tile failure and recovers on retry', async () => {
     render(<><Basemap /><MapCredits showBoundaryCredits /></>);
-    expect(tileFixture.url).toBe('/fixtures/tiles/{z}/{x}/{y}.png');
+    expect(tileFixture.layer.getTileUrl({ x: 1, y: 2 })).toBe('/fixtures/tiles/12/1/2.png');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
     act(() => {
