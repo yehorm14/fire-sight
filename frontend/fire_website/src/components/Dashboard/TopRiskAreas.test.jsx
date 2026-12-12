@@ -35,7 +35,13 @@ const ward = (id, name, score) => ({
     ],
   },
 })
-const geography = (wards) => ({ features: wards.map((properties) => ({ properties })) })
+const geography = (wards) => ({
+  features: wards.map((properties) => ({
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: [[[-4.3, 55.8], [-4.2, 55.8], [-4.2, 55.9], [-4.3, 55.8]]] },
+    properties,
+  })),
+})
 const ready = (...wards) => ({ status: 'ready', data: geography(wards) })
 const json = (body) => ({ ok: true, json: async () => body })
 

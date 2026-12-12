@@ -20,8 +20,31 @@ const MAP_LAYERS = ['premises', ...(EVENTS_DEMO_MODE || EVENTS_API_URL ? ['event
 const OVERVIEW = { view: 'overview', ward: '', panel: '' };
 const FINANCIAL_YEAR = /^(\d{4})\/(\d{4})$/;
 
+function isPosition(position) {
+  return Array.isArray(position) && position.length >= 2 && position.every(Number.isFinite)
+    && Math.abs(position[0]) <= 180 && Math.abs(position[1]) <= 90;
+}
+
+function isLinearRing(ring) {
+  if (!Array.isArray(ring) || ring.length < 4 || !ring.every(isPosition)) return false;
+  const first = ring[0];
+  const last = ring.at(-1);
+  return first.length === last.length && first.every((coordinate, index) => coordinate === last[index]);
+}
+
+function isPolygon(coordinates) {
+  return Array.isArray(coordinates) && coordinates.length > 0 && coordinates.every(isLinearRing);
+}
+
 function isWardFeature(feature) {
-  const ward = feature?.properties;
+  if (feature?.type !== 'Feature') return false;
+  const { geometry, properties: ward } = feature;
+  const coordinates = geometry?.coordinates;
+  const validGeometry = geometry?.type === 'Polygon' ? isPolygon(coordinates)
+    : geometry?.type === 'MultiPolygon' && Array.isArray(coordinates)
+      && coordinates.length > 0 && coordinates.every(isPolygon);
+  if (!validGeometry) return false;
+
   if (typeof ward?.ward_id !== 'string' || typeof ward.ward_name !== 'string') return false;
 
   const { drivers, score_method_note: scoreNote, zone_count: zoneCount, prediction } = ward;
