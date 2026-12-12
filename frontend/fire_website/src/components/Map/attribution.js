@@ -1,9 +1,9 @@
 // Turns a configured attribution string into plain parts that React can render as text and links.
-// Only <a href="http(s)://...">text</a> is understood. Any other markup is dropped, so the value
+// Only <a href="https://...">text</a> is understood. Any other markup is dropped, so the value
 // never reaches the page as HTML.
 
 const MAX_LENGTH = 2000;
-const LINK =/<a\s+(?:[^>]*?\s)?href\s*=\s*(?:"(https?:\/\/[^"\s<>]*)"|'(https?:\/\/[^'\s<>]*)')[^>]*>([\s\S]*?)<\/a\s*>/gi;
+const LINK =/<a\s+(?:[^>]*?\s)?href\s*=\s*(?:"(https:\/\/[^"\s<>]*)"|'(https:\/\/[^'\s<>]*)')[^>]*>([\s\S]*?)<\/a\s*>/gi;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", copy: '©', '#39': "'", '#169': '©' };
 
 const toText = (markup) => markup
