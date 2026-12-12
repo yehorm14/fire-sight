@@ -7,9 +7,9 @@ vi.mock('react-leaflet', () => ({
   Pane: ({ children }) => <div>{children}</div>,
 }));
 vi.mock('./PointMarker', () => ({
-  default: ({ name, wardAction }) => (
+  default: ({ name, position, wardAction }) => (
     <>
-      <h3>{name}</h3>
+      <h3 data-position={position.join(',')}>{name}</h3>
       {wardAction && <button type="button" onClick={() => wardAction.onChoose()}>View {wardAction.name}</button>}
     </>
   ),
@@ -33,6 +33,24 @@ it('shows a premises map alert and recovers the layer when retried', async () =>
   expect(await screen.findByRole('heading', { name: location.name })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('plots numeric coordinates and skips malformed or out-of-range premises', async () => {
+  const invalid = [true, [], '   ', null, 181].map((lng, index) => ({
+    ...location, id: 'invalid-' + index, name: 'Invalid premise ' + index, lng,
+  }));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => [
+      ...invalid,
+      { ...location, lat: ' 55.86 ', lng: '-4.25' },
+    ],
+  }));
+  render(<PremisesLayer />);
+
+  const marker = await screen.findByRole('heading', { name: location.name });
+  expect(marker).toHaveAttribute('data-position', '55.86,-4.25');
+  expect(screen.getAllByRole('heading')).toEqual([marker]);
 });
 
 it('offers only a known ward using the currently loaded name', async () => {
