@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
 import ward_aggregation
-from data_contract import is_nonnegative_count
+from data_contract import is_whole_count
 from model_csv import finite_csv_number, read_model_csv
 
 logger = logging.getLogger("uvicorn.error")
@@ -104,7 +104,7 @@ def load_wards(path: Path, problems: List[str]) -> Dict[str, Any]:
                 props["simd_decile"] = None
             if "incident_history_6mo" in props:
                 history = props["incident_history_6mo"]
-                if not isinstance(history, list) or not all(is_nonnegative_count(count) for count in history):
+                if not isinstance(history, list) or not all(is_whole_count(count) for count in history):
                     props["incident_history_6mo"] = []
         return data
     except Exception:
