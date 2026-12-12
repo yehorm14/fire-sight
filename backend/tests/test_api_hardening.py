@@ -115,6 +115,7 @@ def test_wards_with_a_null_mock_score_do_not_crash_the_api(client, monkeypatch):
     {},
     {"risk_score": "high", "drivers": "Sample driver", "incident_history_6mo": [2, True]},
     {"incident_history_6mo": [1, 1e200, 2]},
+    {"incident_history_6mo": [2, 1.5]},
     {"risk_score": float("inf"), "drivers": ["Sample driver", None], "simd_decile": float("nan")},
 ])
 def test_invalid_optional_ward_properties_are_safe_across_mock_endpoints(
