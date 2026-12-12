@@ -1,4 +1,6 @@
-"""Issue #78: API error semantics, query validation and prompt provenance."""
+"""Regression coverage for API validation, error semantics and prompt provenance."""
+
+import json
 
 import pytest
 
@@ -107,6 +109,105 @@ def test_wards_with_a_null_mock_score_do_not_crash_the_api(client, monkeypatch):
     explained = client.get("/api/explain", params={"mode": "ward", "id": GOVAN, "source": "mock"})
     assert explained.status_code == 200
     assert "unscored" in explained.json()["text"]
+
+
+@pytest.mark.parametrize("sample_properties", [
+    {},
+    {"risk_score": "high", "drivers": "Sample driver", "incident_history_6mo": [2, True]},
+    {"incident_history_6mo": [1, 1e200, 2]},
+    {"incident_history_6mo": [2, 1.5]},
+    {"risk_score": float("inf"), "drivers": ["Sample driver", None], "simd_decile": float("nan")},
+])
+def test_invalid_optional_ward_properties_are_safe_across_mock_endpoints(
+    client, monkeypatch, tmp_path, sample_properties,
+):
+    feature = {
+        **main.wards_by_id[GOVAN],
+        "properties": {"ward_id": GOVAN, "ward_name": "Govan", **sample_properties},
+    }
+    path = tmp_path / "wards.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}), encoding="utf-8")
+    problems = []
+    geojson = main.loaders.load_wards(path, problems)
+    assert problems == []
+    monkeypatch.setattr(main, "wards_geojson", geojson)
+    monkeypatch.setattr(main, "wards_by_id", {GOVAN: geojson["features"][0]})
+
+    summary = client.get("/api/strategic/wards")
+    collection = client.get("/api/strategic/wards.geojson")
+    detail = client.get(f"/api/strategic/wards/{GOVAN}")
+    assert summary.status_code == collection.status_code == detail.status_code == 200
+    for properties in (
+        summary.json()[0], collection.json()["features"][0]["properties"], detail.json()["properties"],
+    ):
+        assert properties["risk_score"] is None
+        assert properties["risk_band"] is None
+        assert properties["drivers"] == []
+        assert properties["prediction"] is None
+
+    explanation = client.get("/api/explain", params={"mode": "ward", "id": GOVAN, "source": "mock"})
+    assert explanation.status_code == 200
+    assert "unscored" in explanation.json()["text"]
+    assert "Ward projection unavailable" in explanation.json()["text"]
+
+
+def test_observed_zero_sample_counts_keep_their_zero_forecast():
+    prediction = main.prediction_for({"properties": {"incident_history_6mo": [0, 0, 0]}})
+    assert prediction["history_6mo"] == [0, 0, 0]
+    assert main.selected_projection(prediction, 6)["forecast"] == 0
+
+
+@pytest.mark.parametrize("decile", [None, False, True, {}, "unknown", 1.5, float("inf"), 0, 11])
+def test_invalid_ward_proxy_decile_returns_no_score(monkeypatch, decile):
+    monkeypatch.setattr(main, "ward_aggregates", NO_AGGREGATES)
+    monkeypatch.setattr(main, "decile_to_model_score", {1: 80})
+    assert main.ward_model_score({"ward_id": GOVAN, "simd_decile": decile}) is None
+
+
+@pytest.mark.parametrize("decile", [1, "1", 1.0])
+def test_valid_ward_proxy_decile_keeps_model_score(monkeypatch, decile):
+    monkeypatch.setattr(main, "ward_aggregates", NO_AGGREGATES)
+    monkeypatch.setattr(main, "decile_to_model_score", {1: 80})
+    assert main.ward_model_score({"ward_id": GOVAN, "simd_decile": decile}) == 80
+
+
+@pytest.mark.parametrize(("row", "expected"), [
+    ({"history_annual": [1, True]}, None),
+    ({"history_annual": "[1, False]"}, None),
+    ({"history_annual": [1, 0]}, 0),
+    ({"history_6mo": "[1, 2]"}, 2),
+])
+def test_last_observed_count_requires_a_numeric_count(row, expected):
+    assert main.last_observed_count(row) == expected
+
+
+def test_last_observed_count_handles_parser_recursion_error(monkeypatch):
+    def recursion_error(_value):
+        raise RecursionError
+
+    monkeypatch.setattr(main.ast, "literal_eval", recursion_error)
+    assert main.last_observed_count({"history_annual": "[1, 2]"}) is None
+
+
+@pytest.mark.parametrize("allowed", [
+    "*", "0.0.0.0/0", "::/0", "127.0.0.1, *", "127.0.0.1, ::/0",
+    "192.0.2.0/33", "192.0.2.10/24", "proxy.example", "127.0.0.1,",
+])
+def test_invalid_proxy_configuration_disables_live_explanations(monkeypatch, allowed):
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", allowed)
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    assert main._proxy_config_problem() is not None
+    assert not main.live_explanations_enabled()
+
+
+def test_configured_proxy_addresses_and_networks_allow_live_explanations(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "192.0.2.10, 198.51.100.0/24, 2001:db8::1, 2001:db8:1::/48")
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    assert main._proxy_config_problem() is None
+    assert main.live_explanations_enabled()
 
 
 def test_health_names_the_model_that_serves_annual_forecasts(client):
