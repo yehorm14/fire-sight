@@ -48,15 +48,20 @@ from model_csv import read_model_csv  # noqa: E402
 # Set FIRE_SIGHT_MOCK_MODE=1 to deliberately run the demo on sample data only.
 # Without it, missing or malformed model data is reported as a failure by /api/ready.
 MOCK_MODE_ENV = "FIRE_SIGHT_MOCK_MODE"
+ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
 
 # Comma-separated list of allowed browser origins, e.g.
 # CORS_ORIGINS=https://<your-frontend-host>,http://localhost:5173
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
+def _production_environment() -> bool:
+    return bool(os.getenv("RENDER")) or os.getenv("ENVIRONMENT") == "production"
+
+
 def resolve_cors_origins() -> List[str]:
     raw = os.getenv("CORS_ORIGINS")
-    if raw is None and (os.getenv("RENDER") or os.getenv("ENVIRONMENT") == "production"):
+    if raw is None and _production_environment():
         logger.warning(
             "CORS_ORIGINS is not set; only %s may call this API. "
             "Set CORS_ORIGINS to your frontend URL or browsers will block requests.",
@@ -179,8 +184,8 @@ def ward_model_score(props) -> Optional[int]:
     agg = ward_aggregates["wards"].get(props["ward_id"])
     if agg is not None:
         return agg["risk_score"]
-    decile = props.get("simd_decile")
-    return decile_to_model_score.get(int(decile)) if decile is not None else None
+    decile = loaders.parse_simd_decile(props.get("simd_decile"))
+    return decile_to_model_score.get(decile) if decile is not None else None
 
 
 def ward_model_provenance(props) -> Dict[str, Any]:
@@ -239,7 +244,6 @@ def risk_band(score) -> Optional[str]:
 
 def forecast_incidents(counts):
     """Linear trend forecast ported from the data-pipeline notebook."""
-    counts = counts or [0]
     n = len(counts)
     x_values = list(range(n))
     x_mean = sum(x_values) / n
@@ -293,21 +297,27 @@ def forecast_incidents(counts):
 
 
 def prediction_for(feature):
-    props = feature["properties"]
-    return forecast_incidents(props.get("incident_history_6mo", []))
+    counts = feature["properties"].get("incident_history_6mo")
+    if not counts:
+        return None
+    try:
+        return forecast_incidents(counts)
+    except (OverflowError, ValueError):
+        return None
 
 
 def ward_summary(feature):
     props = feature["properties"]
+    score = props.get("risk_score")
     return {
         "id": props["ward_id"],
         "name": props["ward_name"],
         "mode": "ward",
         "ward_id": props["ward_id"],
         "ward_name": props["ward_name"],
-        "risk_score": props["risk_score"],
-        "risk_band": risk_band(props["risk_score"]),
-        "drivers": props["drivers"],
+        "risk_score": score,
+        "risk_band": risk_band(score),
+        "drivers": props.get("drivers", []),
         "zone_count": None,
         "high_zone_count": None,
         "prediction": prediction_for(feature),
@@ -319,12 +329,12 @@ def last_observed_count(row):
     if isinstance(raw_history, str):
         try:
             raw_history = ast.literal_eval(raw_history)
-        except (ValueError, SyntaxError):
+        except (ValueError, SyntaxError, RecursionError):
             return None
     if not isinstance(raw_history, list) or not raw_history:
         return None
     count = raw_history[-1]
-    return count if isinstance(count, (int, float)) and math.isfinite(count) and count >= 0 else None
+    return count if data_contract.is_nonnegative_count(count) else None
 
 
 def annual_ward_prediction(row, ward_forecast_data: WardForecastData):
@@ -410,6 +420,8 @@ def annual_ward_prediction(row, ward_forecast_data: WardForecastData):
 
 
 def selected_projection(prediction, lead):
+    if prediction is None:
+        return None
     return next((step for step in prediction["projections"] if step["lead"] == lead), None)
 
 
@@ -513,6 +525,13 @@ def model_unavailable_reasons(
     return reasons
 
 
+def _model_unavailable(reasons: List[str], message: str) -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={"error": "model_unavailable", "message": message, "reasons": reasons},
+    )
+
+
 def resolve_source(
     source: str,
     ward_forecast_data: WardForecastData,
@@ -538,13 +557,8 @@ def resolve_source(
         )
     reasons = model_unavailable_reasons(ward_forecast_data, ward_ids, lead)
     if reasons:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "error": "model_unavailable",
-                "message": "Model data is unavailable; use source=mock for the sample demo.",
-                "reasons": reasons,
-            },
+        raise _model_unavailable(
+            reasons, "Model data is unavailable; use source=mock for the sample demo.",
         )
     return {"data_source": "model", "source_version": ward_forecast_data.source_version}
 
@@ -806,8 +820,7 @@ def live_explanations_enabled() -> bool:
     return (
         os.getenv(EXPLAIN_LIVE_ENV, "").lower() in {"1", "true", "yes"}
         and bool(os.getenv("OPENAI_API_KEY"))
-        # Fail closed: with FORWARDED_ALLOW_IPS unset on Render or "*", the per-client limit is
-        # shared or spoofable, so one script could spend the daily budget.
+        # Live calls require a usable proxy configuration for per-client limits.
         and _proxy_config_problem() is None
     )
 
@@ -858,14 +871,25 @@ def _proxy_config_problem() -> Optional[str]:
     """Why per-client limits cannot be trusted here, or None.
 
     Reads only the FORWARDED_ALLOW_IPS environment variable (set it there, not via
-    --forwarded-allow-ips). "*" lets clients choose their own address; unset on Render means
-    every visitor shares the proxy's address.
+    --forwarded-allow-ips). Match uvicorn's strict IP and network parsing.
     """
     allowed = os.getenv("FORWARDED_ALLOW_IPS", "").strip()
     if allowed == "*":
         return "FORWARDED_ALLOW_IPS=* lets clients spoof their address: explain per-client limits are bypassable"
-    if not allowed and os.getenv("RENDER"):
-        return "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+    if not allowed:
+        if os.getenv("RENDER"):
+            return "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+        return None
+    for token in allowed.split(","):
+        token = token.strip()
+        if token == "*":
+            return "FORWARDED_ALLOW_IPS contains a wildcard; configure only trusted proxy IPs or CIDRs"
+        try:
+            network = ipaddress.ip_network(token)
+        except ValueError:
+            return "FORWARDED_ALLOW_IPS contains an invalid IP address or CIDR"
+        if network.prefixlen == 0:
+            return "FORWARDED_ALLOW_IPS contains a network that trusts every address of its IP version"
     return None
 
 
@@ -1251,7 +1275,8 @@ def list_ward_zones(request: Request, ward_id: str):
     if ward_id not in wards_by_id:
         raise HTTPException(status_code=404, detail="Ward not found")
     if ward_lookup is None:
-        raise HTTPException(status_code=503, detail="DataZone-to-ward lookup is unavailable")
+        reason = "DataZone-to-ward lookup is unavailable"
+        raise _model_unavailable([reason], reason)
 
     resolved = resolve_source("model", request.app.state.ward_forecasts)
     mapping = ward_lookup["mapping"]
@@ -1434,7 +1459,13 @@ def create_app(
         app.state.readiness_problems = readiness_problems(data, manifest_path)
         yield
 
-    app = FastAPI(lifespan=lifespan)
+    api_docs_enabled = not _production_environment() or os.getenv(ENABLE_API_DOCS_ENV, "").strip() == "1"
+    app = FastAPI(
+        lifespan=lifespan,
+        docs_url="/docs" if api_docs_enabled else None,
+        redoc_url="/redoc" if api_docs_enabled else None,
+        openapi_url="/openapi.json" if api_docs_enabled else None,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolve_cors_origins(),

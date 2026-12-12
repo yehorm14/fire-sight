@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
 import ward_aggregation
+from data_contract import is_nonnegative_count
 from model_csv import finite_csv_number, read_model_csv
 
 logger = logging.getLogger("uvicorn.error")
@@ -65,8 +66,20 @@ def _empty_wards() -> Dict[str, Any]:
     return {"type": "FeatureCollection", "features": []}
 
 
+def parse_simd_decile(value: Any) -> Optional[int]:
+    if type(value) not in (int, float, str):
+        return None
+    try:
+        decile = int(value)
+    except (ValueError, OverflowError):
+        return None
+    if 1 <= decile <= 10 and (isinstance(value, str) or value == decile):
+        return decile
+    return None
+
+
 def load_wards(path: Path, problems: List[str]) -> Dict[str, Any]:
-    """Load the ward GeoJSON. A structural fault rejects the whole file."""
+    """Load ward geometry and normalize optional sample properties used by the API."""
     if not path.exists():
         return _empty_wards()  # data_contract reports the missing file
     try:
@@ -76,9 +89,23 @@ def load_wards(path: Path, problems: List[str]) -> Dict[str, Any]:
         if not isinstance(features, list):
             raise ValueError("features is not a list")
         for feature in features:
-            props = feature["properties"]
-            if not isinstance(props["ward_id"], str) or not isinstance(props["ward_name"], str):
+            props = feature.get("properties") if isinstance(feature, dict) else None
+            if not isinstance(props, dict):
+                raise ValueError("ward properties must be an object")
+            if not isinstance(props.get("ward_id"), str) or not isinstance(props.get("ward_name"), str):
                 raise ValueError("ward_id and ward_name must be strings")
+            score = props.get("risk_score")
+            if type(score) not in (int, float) or not 0 <= score <= 100:
+                props["risk_score"] = None
+            drivers = props.get("drivers")
+            if not isinstance(drivers, list) or not all(isinstance(driver, str) for driver in drivers):
+                props["drivers"] = []
+            if "simd_decile" in props and parse_simd_decile(props["simd_decile"]) is None:
+                props["simd_decile"] = None
+            if "incident_history_6mo" in props:
+                history = props["incident_history_6mo"]
+                if not isinstance(history, list) or not all(is_nonnegative_count(count) for count in history):
+                    props["incident_history_6mo"] = []
         return data
     except Exception:
         logger.warning("Could not load ward boundaries from %s", path, exc_info=True)
