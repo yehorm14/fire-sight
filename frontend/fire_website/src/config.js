@@ -1,3 +1,5 @@
+import { tileSubdomains } from './mapTileSubdomains.mjs';
+
 // Single place for runtime configuration. Set these in .env.local (see ../.env.example).
 const stripTrailingSlash = (url) => url.replace(/\/+$/, '');
 
@@ -22,4 +24,7 @@ export const MAP_BASEMAP_ENABLED = !boundariesOnly && !MAP_TILE_CONFIG_INCOMPLET
 export const MAP_TILE_URL = boundariesOnly || MAP_TILE_CONFIG_INCOMPLETE
   ? null
   : providerUrl || null;
+export const MAP_TILE_SUBDOMAINS = MAP_TILE_URL?.includes('{s}')
+  ? tileSubdomains(import.meta.env.VITE_MAP_TILE_SUBDOMAINS)
+  : undefined;
 export const MAP_TILE_ATTRIBUTION = providerAttribution;
