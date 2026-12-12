@@ -31,7 +31,8 @@ PROBE = textwrap.dedent(
     with TestClient(main.app) as client:
         out = {}
         for path in ("/api/health", "/api/ready", "/api/status", "/api/zones/top?n=3",
-                     "/api/strategic/wards?source=mock", "/api/premises"):
+                     "/api/strategic/wards?source=mock", "/api/premises",
+                     "/api/strategic/wards/S13002971/zones"):
             response = client.get(path)
             out[path] = {"status": response.status_code, "body": response.json()}
         out["explain_model"] = {"status": client.get(
@@ -130,6 +131,22 @@ def test_intact_data_in_the_scratch_tree_is_ready(tmp_path):
     assert out["explain_model"]["status"] == 200
 
 
+def test_missing_ward_lookup_returns_structured_503_for_ward_zones(tmp_path):
+    root = _clone(tmp_path)
+    (root / "data-pipeline/reference/datazone_ward_lookup.csv").unlink()
+
+    out = _probe(root)
+
+    drilldown = out["/api/strategic/wards/S13002971/zones"]
+    assert drilldown["status"] == 503
+    assert drilldown["body"]["detail"] == {
+        "error": "model_unavailable",
+        "message": "DataZone-to-ward lookup is unavailable",
+        "reasons": ["DataZone-to-ward lookup is unavailable"],
+    }
+    assert out["explain_model"]["status"] == 200  # The labelled decile proxy remains available.
+
+
 def test_every_artefact_missing_still_starts(tmp_path):
     root = _clone(tmp_path)
     for relative in (
@@ -172,6 +189,17 @@ def test_a_lookup_with_a_byte_order_mark_loads(tmp_path):
 
 
 # --- Loader units -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("key", "value"), [("ward_id", []), ("ward_name", 2)])
+def test_load_wards_rejects_non_string_identity(tmp_path, key, value):
+    path = tmp_path / "wards.geojson"
+    properties = {"ward_id": "W1", "ward_name": "Ward", key: value}
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": [{"properties": properties}]}), encoding="utf-8")
+    problems = []
+
+    assert loaders.load_wards(path, problems) == {"type": "FeatureCollection", "features": []}
+    assert problems == ["wards.geojson is malformed or unreadable"]
 
 
 def test_load_zones_uses_the_same_na_handling_as_data_contract(tmp_path):

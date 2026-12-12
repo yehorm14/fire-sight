@@ -37,7 +37,7 @@ class ResponseHeadersMiddleware:
                     vary = [value.strip() for field in headers.getlist("Vary") for value in field.split(",") if value.strip()]
                     if not {"*", "origin"}.intersection(value.casefold() for value in vary):
                         headers["Vary"] = ", ".join([*vary, "Origin"])
-                elif scope["path"].startswith("/api/"):
+                else:
                     directives = headers.get("Cache-Control", "").casefold().split(",")
                     if "no-store" not in {directive.strip() for directive in directives}:
                         headers["Cache-Control"] = "no-store"
