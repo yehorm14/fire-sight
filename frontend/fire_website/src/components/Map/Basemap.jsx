@@ -1,7 +1,9 @@
 import { Fragment, useRef, useState } from 'react';
 import { DomEvent } from 'leaflet';
 import { TileLayer } from 'react-leaflet';
-import { MAP_BASEMAP_ENABLED, MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_URL } from '../../config';
+import {
+  MAP_BASEMAP_ENABLED, MAP_TILE_ATTRIBUTION, MAP_TILE_CONFIG_INCOMPLETE, MAP_TILE_SUBDOMAINS, MAP_TILE_URL,
+} from '../../config';
 import { parseAttribution } from './attribution';
 import VectorBasemap from './VectorBasemap';
 import MapNotice from './MapNotice';
@@ -45,6 +47,7 @@ export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarg
         <TileLayer
           key={attempt}
           url={MAP_TILE_URL}
+          {...(MAP_TILE_SUBDOMAINS ? { subdomains: MAP_TILE_SUBDOMAINS } : {})}
           eventHandlers={tileEvents}
         />
       )}

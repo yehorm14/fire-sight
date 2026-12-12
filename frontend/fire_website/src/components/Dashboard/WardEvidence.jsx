@@ -81,12 +81,16 @@ export function WardZones({ wardId }) {
 }
 
 export function WardExplanation({ wardId, dataSource, lead }) {
+  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead }).toString();
+  return <WardExplanationRequest key={query} query={query} modelRequest={dataSource === 'model'} />;
+}
+
+function WardExplanationRequest({ query, modelRequest }) {
   const [requested, setRequested] = useState(false);
-  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead });
   const result = useApiResource(
     requested ? '/api/explain?' + query : null,
     'Could not load the explanation.',
-    { modelRequest: dataSource === 'model', timeoutMs: EXPLANATION_TIMEOUT_MS },
+    { modelRequest, timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
 
@@ -162,7 +166,7 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
             {showZones ? 'Hide DataZones' : 'Show DataZones (' + ward.zone_count + ')'}
           </button>
         )}
-        <WardExplanation key={lead} wardId={wardId} dataSource={dataSource} lead={lead} />
+        <WardExplanation wardId={wardId} dataSource={dataSource} lead={lead} />
       </div>
       {hasWardZones && (
         <div id="ward-zone-details" hidden={!showZones}>

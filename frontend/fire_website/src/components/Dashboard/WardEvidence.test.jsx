@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import WardForecastDetails from '../Map/WardForecastDetails';
 import WardEvidence, { WardExplanation, WardZones } from './WardEvidence';
 
 afterEach(() => {
@@ -47,6 +48,35 @@ it.each(['explorer-evidence', 'top-areas'])('lists absolute DataZone bands insid
   expect(rows[1]).toHaveTextContent('74/100Medium Risk');
   expect(rows[2]).toHaveTextContent('0/100Low Risk');
   expect(rows[3]).toHaveTextContent('Score unavailable');
+});
+
+it.each([
+  ['dashboard', WardEvidence],
+  ['map', WardForecastDetails],
+])('requires a new click when switching sources at lead 0 in the %s', async (_view, Details) => {
+  const fetch = vi.fn(async (url) => {
+    const source = new URL(url).searchParams.get('source');
+    return { ok: true, json: async () => ({ source: 'local', text: source + ' explanation' }) };
+  });
+  vi.stubGlobal('fetch', fetch);
+  const ward = { ward_id: 'W1', ward_name: 'Linn' };
+  const view = (source) => <Details ward={ward} dataSource={source} lead={0} periods={[]} />;
+  const { rerender } = render(view('model'));
+  if (Details === WardForecastDetails) fireEvent.click(screen.getByRole('button', { name: 'Show evidence' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByText('model explanation')).toBeInTheDocument();
+  rerender(view('mock'));
+  expect(screen.queryByText('model explanation')).not.toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByText('mock explanation')).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  rerender(view('model'));
+  expect(screen.queryByText('mock explanation')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Explain this ward' })).toBeEnabled();
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 it('announces request failure, retries, and labels semantic explanation text using actual provenance', async () => {
