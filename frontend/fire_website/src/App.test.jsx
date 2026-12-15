@@ -1,14 +1,28 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const config = vi.hoisted(() => ({
   BACKEND_URL: 'https://forecast.test',
   EVENTS_API_URL: '',
-  EVENTS_DEMO_MODE: false,
+  EVENTS_DEMO_MODE: true,
+  MAP_BASEMAP_ENABLED: true,
 }));
 vi.mock('./config', () => config);
-vi.mock('./components/Map/RiskMap', () => ({ default: () => <div aria-label="Map preview" /> }));
+vi.mock('./components/Map/RiskMap', () => ({
+  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, recovery, onOpenLayers, onUseBoundaries, onSelectWard }) => (
+    <>
+      <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''}
+        data-concentration={String(showConcentration)} data-forecast={forecastPeriod?.lead ?? ''} />
+      <button type="button" onClick={onOpenLayers}>Layers</button>
+      <button type="button" onClick={(event) => onSelectWard('0', event.currentTarget)}>Select First ward on map</button>
+      <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>
+      {options}
+      {sourceControls}
+      {recovery}
+    </>
+  ),
+}));
 
 import App from './App';
 
@@ -20,6 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
 });
 
 it.each([
@@ -41,6 +56,7 @@ it.each([
     : { features: [] })));
   render(<App />);
 
+  expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
   await userEvent.setup().click(screen.getByRole('button', { name: /explore the map/i }));
   expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
   if (stored !== 'true' && stored !== 'false') {
@@ -100,7 +116,12 @@ it('identifies a failed status check in both views and can retry from the map', 
   expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
 });
 
+const ring = [[-4.3, 55.8], [-4.2, 55.8], [-4.2, 55.9], [-4.3, 55.8]];
+const wardGeometry = { type: 'Polygon', coordinates: [ring] };
+
 const wardFeatures = ['First ward', 'Second ward'].map((name, index) => ({
+  type: 'Feature',
+  geometry: index === 0 ? wardGeometry : { type: 'MultiPolygon', coordinates: [[ring]] },
   properties: { ward_id: String(index), ward_name: name, risk_score: 66 - index },
 }));
 
@@ -111,7 +132,7 @@ it.each([
 ])('makes %s retryable and recovers when valid wards arrive', async (_label, properties) => {
   const fetch = vi.fn()
     .mockResolvedValueOnce(ok({ model_loaded: true }))
-    .mockResolvedValueOnce(ok({ features: [{ properties }] }))
+    .mockResolvedValueOnce(ok({ features: [{ ...wardFeatures[0], properties }] }))
     .mockResolvedValueOnce(ok({ features: wardFeatures }));
   vi.stubGlobal('fetch', fetch);
   render(<App />);
@@ -120,6 +141,29 @@ it.each([
   await userEvent.setup().click(screen.getByRole('button', { name: 'Retry ward scores' }));
   expect(await screen.findByRole('button', { name: /open first ward on the map/i })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['missing geometry', null],
+  ['an empty MultiPolygon', { type: 'MultiPolygon', coordinates: [] }],
+  ['a point instead of a polygon', { type: 'Point', coordinates: ring[0] }],
+  ['an open ring', { type: 'Polygon', coordinates: [[...ring.slice(0, 3), [-4.3, 55.9]]] }],
+  ['a non-numeric coordinate', { type: 'Polygon', coordinates: [[ring[0], ['-4.2', 55.8], ring[2], ring[3]]] }],
+])('offers map recovery for %s', async (_label, geometry) => {
+  window.history.replaceState(null, '', '/?view=map');
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(ok({ model_loaded: true }))
+    .mockResolvedValueOnce(ok({ features: [{ ...wardFeatures[0], geometry }] }))
+    .mockResolvedValueOnce(ok({ features: wardFeatures }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Glasgow ward data');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Retry wards' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Browse wards' }));
+  expect(await screen.findByRole('option', { name: /first ward/i })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: /second ward/i })).toBeInTheDocument();
 });
 
 it('keeps and clears a comparison pin through the real ward controls', async () => {
@@ -134,7 +178,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   }
   async function openWard(name) {
     await user.click(button('Browse wards'));
-    await user.click(within(screen.getByRole('list', { name: 'Matching wards' })).getByRole('button', { name }));
+    await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: new RegExp(name) }));
   }
 
   await user.click(await screen.findByRole('button', { name: /open first ward on the map/i }));
@@ -146,7 +190,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await user.click(button('Sample'));
   expect(await screen.findByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true');
-  await user.click(button(/overview/i));
+  await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
   await user.click(button(/open second ward on the map/i));
   expect(await screen.findByText('Pinned ward · First ward')).toBeInTheDocument();
   await user.click(button('Clear pin'));
@@ -154,4 +198,449 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
   await openWard('First ward');
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
+});
+
+const events = (url, periods) => ok(url.endsWith('/api/status')
+  ? { model_loaded: true, ward_projection_periods: periods }
+  : { features: [{ ...wardFeatures[0], properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }] });
+const overlayMonths = () => screen.getByLabelText('Map preview').dataset.overlayMonths;
+const overlayUntil = () => screen.getByLabelText('Map preview').dataset.overlayUntil;
+const slider = (name = 'Forecast timeline') => screen.getByRole('slider', { name });
+const selectStop = (index, timeline = slider()) => fireEvent.change(timeline, { target: { value: String(index) } });
+
+it('ends the events window at the end of the selected financial year in Model mode', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
+    { lead: 1, financial_years: ['2026/2027'] },
+    { lead: 2, financial_years: ['2027/2028'] },
+    { lead: 3, financial_years: ['2028/2029'] },
+  ])));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
+  await waitFor(() => expect(year).toBeEnabled());
+  expect(year).toHaveValue('0');
+
+  expect(overlayUntil()).toBe('2027-03-31');
+  selectStop(2, year);
+  expect(overlayUntil()).toBe('2028-03-31');
+  selectStop(3, year);
+  expect(overlayUntil()).toBe('2029-03-31');
+  selectStop(0, year);
+  expect(overlayUntil()).toBe('');
+  expect(overlayMonths()).toBe('1');
+});
+
+it('falls back to a lead * 12 month window when a year label cannot be read', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [
+    { lead: 1, financial_years: ['2026/2027', '2027/2028'] },
+    { lead: 2, financial_years: ['soon'] },
+  ])));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
+  await waitFor(() => expect(year).toBeEnabled());
+  expect(year).toHaveValue('0');
+
+  expect([overlayMonths(), overlayUntil()]).toEqual(['12', '']);
+  selectStop(2, year);
+  expect([overlayMonths(), overlayUntil()]).toEqual(['24', '']);
+});
+
+it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: false }
+    : { features: [] })));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  const period = await screen.findByRole('slider', { name: 'Sample period' });
+
+  expect(overlayMonths()).toBe('1');
+  for (const [stop, months] of [[1, '6'], [2, '12'], [3, '18']]) {
+    selectStop(stop, period);
+    expect(overlayMonths()).toBe(months);
+    expect(overlayUntil()).toBe('');
+  }
+});
+
+it('explains that the period updates the overview and carries into the explorer', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [{ lead: 1, financial_years: ['2026/2027'] }])));
+  render(<App />);
+  const select = await screen.findByRole('combobox', { name: 'Forecast period' });
+  expect(select).toHaveAccessibleDescription(/changes the map preview and ranking and sets the year for the explorer/i);
+});
+
+const releasePeriods = [
+  { lead: 1, financial_years: ['2026/2027'] },
+  { lead: 2, financial_years: ['2027/2028'] },
+];
+
+function mockRelease() {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true, ward_projection_periods: releasePeriods }
+    : { features: wardFeatures })));
+}
+
+it('lets the first Tab on a cold map skip to ward search without changing the address', async () => {
+  window.history.replaceState(null, '', '/?view=map');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const search = screen.getByRole('combobox', { name: 'Find a ward' });
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Skip to ward search' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(search).toHaveFocus();
+  expect(window.location.hash).toBe('');
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
+  await user.keyboard('{ArrowDown}{Enter}');
+  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(search).toHaveFocus();
+});
+
+it('opens a cold ward link with its year, source, map layers and pin', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=premises,events,forecast&pin=1');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const ward = await screen.findByRole('heading', { name: 'First ward' });
+  expect(ward).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
+  expect(slider()).toHaveValue('2');
+  await waitFor(() => expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight'));
+
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
+  expect(clipboard).toHaveBeenCalledWith(window.location.href);
+  expect(screen.getByText('Link copied.')).toHaveAttribute('role', 'status');
+
+  clipboard.mockRejectedValueOnce(new Error('Permission denied'));
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
+  const link = screen.getByRole('textbox', { name: 'Ward link' });
+  expect(link).toHaveValue(window.location.href);
+  await user.click(link);
+  expect(link.selectionEnd - link.selectionStart).toBe(link.value.length);
+
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: /Sample events/ })).toBeChecked();
+  expect(slider()).toHaveAttribute('aria-valuetext', 'FY 2027/28, annual estimate');
+});
+
+it('pushes map, ward and options while replacing tabs, year, layer and pin changes', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Browse wards' }));
+  await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /First ward/ }));
+  selectStop(2);
+  await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }));
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    view: 'map', ward: '0', fy: '2', layers: 'forecast', pin: '0',
+  });
+
+  const entries = window.history.length;
+  await user.click(screen.getByRole('tab', { name: 'Layers' }));
+  await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises,forecast');
+  expect(window.history.length).toBe(entries);
+  expect(window.history.state.fireSightPanel).toBe('layers');
+
+  window.history.back();
+  await waitFor(() => expect(window.location.search).toBe('?view=map'));
+  expect(screen.getByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
+  expect(slider()).toHaveValue('2');
+});
+
+it('drops invalid values after valid model data arrives and leaves other query parameters intact', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=invalid&fy=99&source=bad&layers=unknown&pin=nope&campaign=share');
+  mockRelease();
+  render(<App />);
+
+  await waitFor(() => expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    campaign: 'share', view: 'map',
+  }));
+  expect(overlayMonths()).toBe('12');
+  expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+});
+
+it('retains the requested model ward, pin and year through a status and ward failure', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=forecast&pin=1');
+  let statusAvailable = false;
+  let modelWardsAvailable = false;
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      if (!statusAvailable) throw new Error('offline');
+      return ok({ model_loaded: true, ward_projection_periods: releasePeriods });
+    }
+    if (url.endsWith('source=mock')) return ok({ features: [] });
+    return modelWardsAvailable ? ok({ features: wardFeatures }) : ok({ features: null });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+
+  const notice = await screen.findByText(/couldn’t reach the forecast service/i);
+  expect(new URLSearchParams(window.location.search).get('source')).toBe('model');
+  statusAvailable = true;
+  await user.click(within(notice).getByRole('button', { name: 'Retry' }));
+  const retry = await screen.findByRole('button', { name: 'Retry wards' });
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    view: 'map', ward: '0', fy: '2', source: 'model', layers: 'forecast', pin: '1',
+  });
+
+  modelWardsAvailable = true;
+  await user.click(retry);
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
+  expect(slider()).toHaveValue('2');
+});
+
+it('retains an explicit baseline on cold load', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=0&source=model');
+  mockRelease();
+  render(<App />);
+
+  await screen.findByRole('heading', { name: 'First ward' });
+  expect(slider()).toHaveValue('0');
+  expect(new URLSearchParams(window.location.search).get('fy')).toBe('0');
+});
+
+it('includes the effective source and year when copying an implicit model view', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0');
+  mockRelease();
+  const user = userEvent.setup();
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  render(<App />);
+
+  await user.click(await screen.findByRole('button', { name: 'Copy link' }));
+  const link = new URL(clipboard.mock.calls[0][0]);
+  expect(Object.fromEntries(link.searchParams)).toEqual({ view: 'map', ward: '0', fy: '1', source: 'model' });
+  expect(window.location.search).toBe('?view=map&ward=0');
+});
+
+it('retains an implicit model address through a temporary service failure and restores it on retry', async () => {
+  const search = '?view=map&ward=0&fy=2&layers=forecast&pin=1';
+  window.history.replaceState(null, '', '/' + search);
+  let modelAvailable = false;
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      if (!modelAvailable) throw new Error('offline');
+      return ok({ model_loaded: true, ward_projection_periods: releasePeriods });
+    }
+    return ok({ features: url.endsWith('source=model') ? wardFeatures : [] });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+
+  const notice = await screen.findByText(/couldn’t reach the forecast service/i);
+  await screen.findByText('No wards are available.');
+  expect(window.location.search).toBe(search);
+  modelAvailable = true;
+  await user.click(within(notice).getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeVisible();
+  expect(slider()).toHaveValue('2');
+  expect(window.location.search).toBe(search);
+});
+
+it.each([
+  ['model baseline', 'source=model&fy=0', 'Forecast timeline', true],
+  ['explicit sample', 'source=mock', 'Sample period', false],
+])('clears requested forecast colouring for a cold %s link', async (_label, query, periodName, annual) => {
+  window.history.replaceState(null, '', '/?view=map&' + query + '&layers=forecast');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await waitFor(() => expect(new URLSearchParams(window.location.search).has('layers')).toBe(false));
+
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  selectStop(2, await screen.findByRole('slider', { name: periodName }));
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe(annual ? 'forecast' : null);
+  expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', annual ? '2' : '');
+});
+
+it('consumes a dismissed city sheet entry and keeps tweaks on the returned city view', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
+  await user.click(screen.getByRole('button', { name: 'Close map options' }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Map options' })).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Layers' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  window.history.forward();
+  expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+});
+
+it('uses an available sample ward when a healthy status response confirms there is no model', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=forecast&pin=1');
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: false }
+    : { features: wardFeatures })));
+  const user = userEvent.setup();
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  render(<App />);
+
+  const button = await screen.findByRole('button', { name: 'Copy link' });
+  const query = new URLSearchParams(window.location.search);
+  expect(Object.fromEntries(query)).toEqual({ view: 'map', ward: '0', source: 'mock', pin: '1' });
+  await user.click(button);
+  expect(new URL(clipboard.mock.calls[0][0]).searchParams.get('source')).toBe('mock');
+  expect(slider('Sample period')).toHaveValue('0');
+});
+
+it('restores a concentration layer URL for Model and removes it when explicitly switching to Sample', async () => {
+  window.history.replaceState(null, '', '/?view=map&source=model&layers=concentration');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const map = screen.getByLabelText('Map preview');
+  await waitFor(() => expect(map).toHaveAttribute('data-concentration', 'true'));
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  expect(screen.getByRole('checkbox', { name: /High DataZone concentration/ })).toBeChecked();
+  selectStop(1);
+  expect(map).toHaveAttribute('data-concentration', 'false');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('forecast,concentration');
+  selectStop(0);
+  expect(map).toHaveAttribute('data-concentration', 'true');
+
+  await user.click(screen.getByRole('button', { name: 'Sample' }));
+  expect(map).toHaveAttribute('data-concentration', 'false');
+  expect(new URLSearchParams(window.location.search).has('layers')).toBe(false);
+  expect(screen.queryByRole('checkbox', { name: /High DataZone concentration/ })).not.toBeInTheDocument();
+});
+
+it('keeps the selected year and the saved theme when returning to the overview', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+
+  const toggle = screen.getByRole('checkbox', { name: 'Night mode' });
+  await user.click(toggle);
+  expect(toggle).toBeChecked();
+  expect(screen.getByText(/Fire Sight forecasts use SFRS observations/)).not.toHaveClass('source-notice-warning');
+  await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
+  expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  expect(screen.getByRole('main')).toHaveClass('night-mode');
+  expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
+  expect(localStorage.getItem('fireSightNightMode')).toBe('true');
+
+  const overviewToggle = screen.getByRole('checkbox', { name: 'Night mode' });
+  expect(overviewToggle).toBeChecked();
+  const beforeToggle = window.location.href;
+  const entries = window.history.length;
+  await user.click(overviewToggle);
+  expect(overviewToggle).toHaveFocus();
+  expect(overviewToggle).not.toBeChecked();
+  expect(window.location.href).toBe(beforeToggle);
+  expect(window.history.length).toBe(entries);
+  expect(localStorage.getItem('fireSightNightMode')).toBe('false');
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  expect(screen.getByRole('checkbox', { name: 'Night mode' })).not.toBeChecked();
+});
+
+it('emphasizes the sample notice only when sample data are shown', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  const model = screen.getByText(/Fire Sight forecasts use SFRS observations/);
+  expect(model).not.toHaveClass('source-notice-warning');
+
+  await user.click(screen.getByRole('button', { name: 'Sample' }));
+  expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
+});
+
+
+it('links a direct ward to the overview while preserving its previous history entry', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=patterns,concentration&pin=1&campaign=share');
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  const brand = screen.getByRole('link', { name: 'Fire Sight overview' });
+  await waitFor(() => expect(slider()).toHaveAttribute('aria-valuetext', 'Baseline'));
+  const explorerUrl = window.location.href;
+  const overviewUrl = new URL(brand.href);
+  expect(Object.fromEntries(overviewUrl.searchParams)).toEqual({
+    fy: '2', source: 'model', layers: 'patterns,concentration', pin: '1', campaign: 'share',
+  });
+  await user.click(brand);
+  expect(window.location.href).toBe(overviewUrl.href);
+  expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(window.location.href).toBe(explorerUrl);
+  window.history.forward();
+  await screen.findByRole('heading', { name: 'Glasgow fire forecasts' });
+  expect(window.location.href).toBe(overviewUrl.href);
+});
+
+
+it('identifies a zero sample estimate and its period in the ward peek', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&source=mock&fy=6');
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true }
+    : { features: [{ ...wardFeatures[0], properties: {
+        ...wardFeatures[0].properties,
+        prediction: { period_unit: 'months', projections: [{ lead: 6, forecast: 0 }] },
+      } }] })));
+  render(<App />);
+
+  const peek = await screen.findByText(/sample months 1–6 · 0 sample incidents/i);
+  expect(peek).toHaveClass('explorer-peek-summary');
+  expect(peek).not.toHaveTextContent('dwelling fires');
+});
+
+
+it('returns focus to a map opener after dismissing the options from another tab', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  const opener = screen.getByRole('button', { name: 'Select First ward on map' });
+  await user.click(opener);
+  await user.click(await screen.findByRole('tab', { name: 'Layers' }));
+  await user.keyboard('{Escape}');
+  expect(opener).toHaveFocus();
+});
+
+it('keeps keyboard focus on a persistent control when the street map is removed', async () => {
+  mockRelease();
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await user.click(screen.getByRole('button', { name: 'Use ward boundaries only' }));
+  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries');
 });

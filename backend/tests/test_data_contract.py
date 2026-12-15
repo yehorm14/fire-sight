@@ -309,7 +309,7 @@ def test_invalid_zone_values_are_reported(tmp_path, field, value):
         writer.writerow(zone)
         writer.writerow(dict(zone, zoneid="changed", **{field: value}))
 
-    problems = dc.check_zones(zone_csv)
+    problems = dc.check_zones(zone_csv, expected_rows=None)
     assert len(problems) == 1
     assert field in problems[0]
 
@@ -329,6 +329,6 @@ def test_boolean_zone_columns_are_not_numeric(tmp_path, field, values):
     zones[field] = values
     zones.to_csv(zone_csv, index=False)
 
-    problems = dc.check_zones(zone_csv)
+    problems = dc.check_zones(zone_csv, expected_rows=None)
     assert len(problems) == 1
     assert field in problems[0]

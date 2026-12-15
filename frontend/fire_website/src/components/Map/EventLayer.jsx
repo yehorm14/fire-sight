@@ -2,6 +2,7 @@ import { Pane } from 'react-leaflet';
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { isEventInWindow, parseEventRange } from './eventFeed';
@@ -43,13 +44,6 @@ const buildFallbackEvents = () =>
 
 const bigEvents = (events) => events.filter((e) => e.estimatedAttendance > MIN_ATTENDANCE);
 
-const TIMEFRAME_TO_MONTHS = {
-  Current: 1,
-  'In 6 months': 6,
-  'In 1 year': 12,
-  'In 1.5 years': 18
-};
-
 function eventText(value) {
   try {
     return String(value);
@@ -88,7 +82,11 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
+/**
+ * The events window runs from now for `months` calendar months, or to the end of the local
+ * calendar date `until` ("YYYY-MM-DD") when that is given.
+ */
+const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, noticeTarget }) => {
   const result = useApiResource(
     EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
     'Events could not be loaded.',
@@ -111,8 +109,7 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
     return () => clearInterval(timer);
   }, []);
 
-  const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
-  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months));
+  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months, until));
   const layerStatus = error ? 'Could not load'
     : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
       : filteredEvents.length ? 'Available' : 'No events in this window';
@@ -128,7 +125,8 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
           Demo mode: sample events, not real data
         </div>
       )}
-      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
@@ -137,6 +135,7 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
           </button>
         </div>
       )}
+      </MapNotice>
     <Pane name="eventMarkersPane" style={{ zIndex: 550 }}>
       {filteredEvents.map((event) => (
         <PointMarker
@@ -154,7 +153,7 @@ const EventLayer = ({ timeFrame, onStatus, showDemoNotice = true }) => {
             </p>
             <p>
               <span>Date</span>
-              <strong>{parseEventRange(event.date)?.start.toLocaleDateString()}</strong>
+              <strong>{parseEventRange(event.date)?.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
             </p>
             <p>
               <span>Estimated Attendance</span>

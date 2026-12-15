@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { GeoJSON, useMap } from 'react-leaflet';
+import { highDataZoneCount } from '../../riskBands';
 import WardPatterns from './WardPatterns';
 import { wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
+// react-leaflet's <GeoJSON> builds its layers once, so new geometry needs a new key to rebuild
+// polygons and their event bindings (for example after the ward request is retried).
+const geoDataIds = new WeakMap();
+let nextGeoDataId = 0;
+function geoDataKey(geoData) {
+  if (!geoDataIds.has(geoData)) geoDataIds.set(geoData, nextGeoDataId++);
+  return geoDataIds.get(geoData);
+}
+
 export default function RiskLayer({
-  lead, hoveredRiskBand, forecastMode, geoData, nightMode, patterned, selectedWardId, onSelectWard, frameRevision,
+  lead, highlightedBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision,
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
@@ -19,25 +29,26 @@ export default function RiskLayer({
   const styleRegion = useCallback((feature) => {
     const selected = feature.properties.ward_id === selectedWardId;
     const { band } = wardMeasure(feature.properties, forecastMode, lead);
+    const concentrated = showConcentration && highDataZoneCount(feature.properties) > 0;
+    const usesPattern = patterned || concentrated;
     const stroke = nightMode ? '#f8fafc' : '#172334';
-    const isBandMatch = selected || !hoveredRiskBand || hoveredRiskBand === band?.id;
+    const isBandMatch = highlightedBand === band.id;
+    const dimFill = highlightedBand && !isBandMatch && !selected;
 
     return {
-      fillColor: patterned ? `url(#${patternId}${band.id})` : wardFill(band, nightMode),
-      weight: selected ? 4.5 : 1.4,
+      fillColor: usesPattern ? `url(#${patternId}${band.id}${concentrated ? '-concentration' : ''})` : wardFill(band, nightMode),
+      weight: selected ? 4.5 : isBandMatch ? 3.2 : 1.4,
       opacity: 1,
       color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
       dashArray: band.dashed ? '5 4' : null,
-      fillOpacity: (patterned ? 1 : wardFillOpacity) * (isBandMatch ? 1 : 0.38),
+      fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (dimFill ? 0.38 : 1),
     };
-  }, [forecastMode, hoveredRiskBand, lead, nightMode, patterned, patternId, selectedWardId]);
+  }, [forecastMode, highlightedBand, lead, nightMode, patterned, patternId, selectedWardId, showConcentration]);
   const currentStyle = useRef(styleRegion);
-  const patternedRef = useRef(patterned);
 
   useEffect(() => {
     currentStyle.current = styleRegion;
-    patternedRef.current = patterned;
-  }, [patterned, styleRegion]);
+  }, [styleRegion]);
 
   useEffect(() => {
     geoJsonRef.current?.eachLayer((layer) => {
@@ -48,24 +59,34 @@ export default function RiskLayer({
     });
   }, [geoData, selectedWardId]);
 
+  // Resizing the container (side panel, browser window) only refreshes Leaflet's size. It must not
+  // move the viewport, so a user who has panned or zoomed keeps their place.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false, debounceMoveend: true }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  // Framing happens only for intentional changes: new geometry, a ward choice or "Show all Glasgow".
   useEffect(() => {
     const regions = geoJsonRef.current;
     if (!regions) return;
     const selected = regions.getLayers().find((layer) => layer.feature.properties.ward_id === selectedWardId);
     selected?.bringToFront();
 
-    function frame() {
-      map.invalidateSize({ pan: false, debounceMoveend: true });
-      const bounds = (selected || regions).getBounds();
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [48, 24], maxZoom: selected ? 14 : 12, animate: false });
-      }
+    map.invalidateSize({ pan: false, debounceMoveend: true });
+    const bounds = (selected || regions).getBounds();
+    if (bounds.isValid()) {
+      const container = map.getContainer();
+      const explorer = container.closest('.ward-map-explorer');
+      const sidebar = explorer?.querySelector('.explorer-side')?.getBoundingClientRect();
+      const canvas = container.getBoundingClientRect();
+      const rightPadding = sidebar?.width ? Math.max(48, canvas.right - sidebar.left + 16) : 48;
+      map.fitBounds(bounds, {
+        paddingTopLeft: [48, 24], paddingBottomRight: [rightPadding, 24],
+        maxZoom: selected ? 14 : 12, animate: false,
+      });
     }
-
-    frame();
-    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
   }, [geoData, map, selectedWardId, frameRevision]);
 
   function onEachFeature(feature, layer) {
@@ -92,7 +113,7 @@ export default function RiskLayer({
       click: () => selectWard.current(ward.ward_id, layer.getElement()),
       mouseover: () => {
         const style = currentStyle.current(feature);
-        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6), fillOpacity: patternedRef.current ? 1 : wardFillOpacity });
+        layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6) });
       },
       mouseout: () => layer.setStyle(currentStyle.current(feature)),
     });
@@ -112,8 +133,11 @@ export default function RiskLayer({
   return (
     <>
       {selectedFeature && <GeoJSON key={selectedWardId} data={selectedFeature} style={selectionHalo} />}
-      <GeoJSON ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
-      {patterned && <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode} />}
+      <GeoJSON key={geoDataKey(geoData)} ref={geoJsonRef} data={geoData} style={styleRegion} onEachFeature={onEachFeature} />
+      {(patterned || showConcentration) && (
+        <WardPatterns svg={svg} patternId={patternId} forecast={forecastMode} nightMode={nightMode}
+          patterned={patterned} showConcentration={showConcentration} />
+      )}
     </>
   );
 }
