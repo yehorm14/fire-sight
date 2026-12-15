@@ -10,24 +10,8 @@
   isolation: isolate;  /* belt-and-braces: prevents any child from escaping */
 }
 
-/* Light basemap tuning */
-.risk-map-container .leaflet-tile {
-  filter: grayscale(1) saturate(0.7) contrast(0.92) brightness(1.06);
-  opacity: 0.88;
-}
-
-.risk-map-container .leaflet-tile-pane {
-  filter: contrast(0.98);
-}
-
-/* Night mode basemap (Carto dark tiles) */
-.risk-map-container.night-mode .leaflet-tile {
-  filter: saturate(0.95) contrast(1.05) brightness(0.92);
-  opacity: 1;
-}
-
-.risk-map-container.night-mode .leaflet-tile-pane {
-  filter: none;
+.leaflet-container {
+  font-family: var(--font-interface);
 }
 
 /* ── Leaflet Popup shell — light default ── */
@@ -73,7 +57,7 @@
 
 /* ── Custom Popup content — light default ── */
 .custom-popup {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   font-size: 13px;
   color: #0f172a;
 }
@@ -139,9 +123,10 @@
   border-left: 3px solid #f59e0b;
 }
 
-.custom-popup .risk-high {
-  color: #d73027;
-  font-weight: bold;
+.popup-risk-band {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
 }
 
 /* Night mode popup content */
@@ -203,7 +188,7 @@
   transition: background 0.25s ease, border-color 0.25s ease;
 }
 
-.map-legend h4 {
+.map-legend h2 {
   margin: 0 0 0.35rem 0;
   font-size: 13px;
   color: #0f172a;
@@ -213,17 +198,17 @@
 .legend-subtitle {
   font-size: 11px;
   margin: 0 0 0.6rem 0;
-  color: #64748b;
+  color: #475569;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  margin-bottom: 7px;
+  margin-bottom: 3px;
   font-size: 12px;
   color: #334155;
   border-radius: 8px;
-  padding: 6px 7px;
+  padding: 4px 7px;
   transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
   cursor: default;
 }
@@ -235,6 +220,49 @@
   box-shadow: 0 4px 10px rgba(15, 23, 42, 0.09);
 }
 
+.map-legend .legend-band {
+  border: 1px solid #76869a;
+  background: #fff;
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.map-legend .legend-band[aria-pressed='true'] {
+  border-color: #075985;
+  background: #dbe7f0;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 700;
+  transform: none;
+}
+
+.map-legend .legend-band:focus-visible {
+  outline: 3px solid var(--explorer-focus, #075985);
+  outline-offset: 1px;
+}
+
+.night-mode .map-legend .legend-band {
+  border-color: #8094ad;
+  background: #151e2b;
+  color: #f1f5f9;
+}
+
+.night-mode .map-legend .legend-band[aria-pressed='true'] {
+  border-color: #fef08a;
+  background: #394c65;
+}
+
+@media (forced-colors: active) {
+  .map-legend .legend-band:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .map-legend .legend-band[aria-pressed='true'] {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}
+
 .color-box {
   width: 14px;
   height: 14px;
@@ -244,9 +272,9 @@
   flex-shrink: 0;
 }
 
-.color-box.risk-high  { background-color: #d73027; }
-.color-box.risk-medium { background-color: #fdae61; }
-.color-box.risk-low   { background-color: #1a9850; }
+.color-box--unavailable {
+  border: 1px dashed currentColor;
+}
 
 /* Night mode legend */
 .night-mode .map-legend {
@@ -255,7 +283,7 @@
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.4);
 }
 
-.night-mode .map-legend h4 {
+.night-mode .map-legend h2 {
   color: rgba(248, 250, 252, 0.95);
 }
 
@@ -282,6 +310,24 @@
     right: 16px;
     width: min(258px, calc(100vw - 32px));
     min-height: var(--legend-reserved-height, 168px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+
+  .map-legend h2,
+  .map-legend .legend-subtitle {
+    grid-column: 1 / -1;
+  }
+
+  .risk-map-container .event-popup {
+    min-width: 0;
+  }
+
+  .risk-map-container .leaflet-control-zoom a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
   }
 }
 
@@ -360,6 +406,8 @@
 
 /* ── Premises markers — red dot ── */
 .leaflet-marker-icon.premises-marker-icon-root {
+  display: grid;
+  place-items: center;
   background: transparent !important;
   border: none !important;
 }
@@ -369,7 +417,8 @@
   height: 14px;
   border-radius: 50%;
   background: #ef4444;
-  border: 2px solid rgba(255, 255, 255, 0.9);
+  border: 2px solid #fff;
+  outline: 1px solid #0f172a;
   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.55);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -377,10 +426,6 @@
 .leaflet-marker-icon.premises-marker-icon-root:hover .premises-marker-dot {
   transform: scale(1.35);
   box-shadow: 0 4px 16px rgba(239, 68, 68, 0.7);
-}
-
-.night-mode .premises-marker-dot {
-  border-color: rgba(15, 23, 42, 0.6);
 }
 
 /* ── Future build markers ── */
@@ -449,7 +494,7 @@
   font-weight: 800;
   color: #b91c1c;
   line-height: 1;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   letter-spacing: -0.02em;
 }
 
@@ -499,7 +544,7 @@
   font-size: 11px;
   line-height: 1;
   padding: 7px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
   white-space: nowrap;
@@ -516,12 +561,6 @@
   cursor: default;
 }
 
-.popup-ai-meta {
-  font-size: 10px;
-  color: #64748b;
-  white-space: nowrap;
-}
-
 .popup-ai-text {
   font-size: 12px;
   color: #334155;
@@ -535,19 +574,15 @@
 
 /* Night mode AI section */
 .night-mode .popup-ai-button {
-  border-color: rgba(99, 102, 241, 0.6);
-  background: rgba(99, 102, 241, 0.15);
-  color: #a5b4fc;
+  border-color: #94a3b8;
+  background: #273648;
+  color: #f1f5f9;
 }
 
 .night-mode .popup-ai-button:hover:not(:disabled) {
-  background: rgba(99, 102, 241, 0.25);
-  color: #c7d2fe;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3);
-}
-
-.night-mode .popup-ai-meta {
-  color: rgba(148, 163, 184, 0.7);
+  background: #364861;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
 }
 
 .night-mode .popup-ai-text {
@@ -559,7 +594,7 @@
 /* ── Event popup — light default ── */
 .event-popup {
   min-width: 245px;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-interface);
   color: #0f172a;
 }
 
@@ -722,13 +757,20 @@
   background: #202a37;
 }
 
-/* ── Event feed status (demo label / load failure) ── */
-.event-feed-status {
+/* ── Overlay loading and recovery notices ── */
+.map-feed-notices {
   position: absolute;
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.event-feed-status {
+  pointer-events: auto;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 0.85rem;
@@ -746,4 +788,235 @@
 .event-feed-status button {
   margin-left: 4px;
   cursor: pointer;
+}
+
+.nearby-map-points {
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.night-mode .nearby-map-points {
+  background: #263447;
+}
+
+.nearby-map-points ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.nearby-map-points button {
+  min-height: 32px;
+  padding: 4px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.map-legend .color-box {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.map-legend .color-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-legend .color-box--selected {
+  border: 3px solid #063852;
+}
+
+.night-mode .map-legend .color-box--selected {
+  border-color: #fff29d;
+}
+
+@media (forced-colors: active) {
+  .leaflet-tile-pane {
+    visibility: hidden;
+  }
+
+  .leaflet-overlay-pane path[role="button"] {
+    forced-color-adjust: none;
+    stroke: CanvasText;
+  }
+
+  .leaflet-overlay-pane path.selected-ward-outline {
+    stroke: Highlight;
+  }
+
+  .leaflet-overlay-pane .ward-outline-halo {
+    stroke: Canvas;
+  }
+
+  .map-legend .color-box {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background-color: Canvas;
+  }
+
+  .map-legend .color-box.color-box--selected {
+    border-color: Highlight;
+  }
+
+  .leaflet-control-zoom a {
+    border: 1px solid ButtonText;
+  }
+}
+
+.risk-map-container .map-point-popup .leaflet-popup-content {
+  box-sizing: border-box;
+  max-width: min(18rem, calc(100vw - 64px));
+  max-height: min(24rem, 52dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px;
+}
+
+.map-point-popup .event-popup-grid {
+  display: block;
+}
+
+.map-point-popup .event-popup-grid > p {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: .35rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 5px 0;
+  background: transparent;
+}
+
+.map-point-popup .event-popup-grid > p + p {
+  border-top: 1px solid currentColor;
+  border-top-color: #8291a050;
+}
+
+.map-point-popup .event-popup-grid strong {
+  overflow-wrap: anywhere;
+}
+
+.risk-map-container .map-point-popup .leaflet-popup-close-button,
+.map-point-popup :is(.popup-ai-button, .popup-ward-link) {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+.risk-map-container .map-point-popup .popup-ward-link {
+  min-height: 44px;
+  margin: 2px 0 6px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.ward-map-explorer .map-feed-notices {
+  inset: auto calc(var(--right) + var(--card-width) + 8px) calc(var(--bottom) + 6px) calc(var(--left) + 52px);
+  z-index: 5;
+  width: max-content;
+  max-width: calc(100% - var(--card-width) - var(--left) - var(--right) - 60px);
+  transform: none;
+}
+
+.ward-map-explorer .map-feed-notices:not(:has(.basemap-status, .event-feed-status, .explorer-recovery > :not(.sr-only))) {
+  pointer-events: none;
+}
+
+.ward-map-explorer .map-feed-notices :is(.event-feed-status, .basemap-status) {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  transform: none;
+  pointer-events: auto;
+}
+
+.ward-map-explorer .map-feed-notices button {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+.ward-map-explorer .map-credits a {
+  min-inline-size: 24px;
+}
+
+@media (max-width: 899px), (max-height: 680px) {
+  .ward-map-explorer .map-feed-notices {
+    inset: calc(var(--chrome-end, 104px) + 4px) var(--right) auto var(--left);
+    width: auto;
+    max-width: none;
+    max-height: 9rem;
+    overflow: auto;
+    pointer-events: auto;
+  }
+
+  .ward-map-explorer .map-feed-notices > * {
+    margin: 2px;
+  }
+
+  .ward-map-explorer .legend-card {
+    --legend-bottom: calc(var(--sheet-height) + var(--bottom) + 6px);
+  }
+
+  .ward-map-explorer[data-snap='full'] .legend-card {
+    --legend-bottom: var(--bottom);
+  }
+
+  .ward-map-explorer .legend-card[data-expanded='true'] {
+    max-height: max(50px, calc(100dvh - var(--legend-bottom) - var(--notice-end, 0px) - 6px));
+    overflow: auto;
+  }
+
+  .ward-map-explorer .legend-card[data-expanded='true'] .legend-card-content {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ward-map-explorer[data-snap='full'] .explorer-panel {
+    --panel-top: calc(100dvh - var(--sheet-height) - var(--bottom));
+    padding-block-start: max(0px, calc(var(--notice-end, 0px) + 4px - var(--panel-top)));
+  }
+
+  .ward-map-explorer .map-feed-notices button,
+  .map-point-popup .popup-ai-button {
+    min-block-size: 44px;
+  }
+
+  .risk-map-container .map-point-popup .leaflet-popup-content {
+    max-height: clamp(8rem, calc(100dvh - var(--sheet-height) - var(--bottom) - 9rem), 21rem);
+  }
+}
+
+@media (max-width: 720px) {
+  .ward-map-explorer .map-legend .legend-band {
+    min-height: 44px;
+  }
+
+  .ward-map-explorer :is(.premises-marker-icon-root, .event-marker-icon-root) {
+    touch-action: manipulation;
+  }
+}
+
+.ward-map-explorer :is(.explorer-panel summary, .explorer-evidence a) {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.ward-map-explorer .explorer-evidence a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ward-map-explorer .forecast-timeline input,
+.ward-map-explorer .ward-search-results [role='option'] {
+  min-block-size: 44px;
+}
+
+.ward-map-explorer .explorer-top:has(.ward-search [aria-expanded='true']) {
+  z-index: 6;
 }

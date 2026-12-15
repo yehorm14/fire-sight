@@ -4,9 +4,14 @@ import argparse
 import csv
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 from openpyxl import load_workbook
+
+from pipeline_io import ENCODING, LINE_TERMINATOR, add_verbose_argument, atomic_text_writer, configure_logging
+
+logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
 WARDS_PATH = HERE.parent / "backend" / "data" / "glasgow_wards.geojson"
@@ -47,13 +52,13 @@ def read_glasgow_mapping(workbook_path, ward_names):
 
 
 def build_lookup(workbook_path):
-    with WARDS_PATH.open(encoding="utf-8") as handle:
+    with WARDS_PATH.open(encoding=ENCODING) as handle:
         props = [feature["properties"] for feature in json.load(handle)["features"]]
     ward_names = {ward["WD24CD"]: ward["WD24NM"] for ward in props}
     if set(ward_names) != {ward["ward_id"] for ward in props}:
         raise ValueError("App ward IDs differ from the May 2024 boundary codes")
 
-    with ZONES_PATH.open(encoding="utf-8", newline="") as handle:
+    with ZONES_PATH.open(encoding=ENCODING, newline="") as handle:
         zones = {row["zoneid"] for row in csv.DictReader(handle)}
 
     mapping = read_glasgow_mapping(workbook_path, ward_names)
@@ -66,21 +71,22 @@ def build_lookup(workbook_path):
             f"Extra zones: {sorted(extra_zones)}. Wards without zones: {sorted(missing_wards)}."
         )
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
+    with atomic_text_writer(OUTPUT_PATH) as handle:
+        writer = csv.writer(handle, lineterminator=LINE_TERMINATOR)
         writer.writerow(("datazone_id", "ward_id", "datazone_vintage", "ward_vintage", "datazone_name"))
         writer.writerows(
             (zone, ward, "DZ2011", "WD24", zone_name)
             for zone, (ward, zone_name) in sorted(mapping.items())
         )
-    print(f"Wrote {len(mapping)} DataZones across {len(ward_names)} wards to {OUTPUT_PATH}")
+    logger.info("Wrote %d DataZones across %d wards to %s", len(mapping), len(ward_names), OUTPUT_PATH)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workbook", type=Path, help="The pinned Scottish Government SIMD lookup workbook")
+    add_verbose_argument(parser)
     args = parser.parse_args()
+    configure_logging(args.verbose)
     try:
         build_lookup(args.workbook)
     except ValueError as error:

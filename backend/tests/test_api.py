@@ -14,6 +14,10 @@ def test_health_reports_loaded_datasets(client):
     assert body["zones_loaded"] == 746
 
 
+def test_backend_data_files_are_not_served_directly(client):
+    assert client.get("/data/glasgow_wards.geojson").status_code == 404
+
+
 def test_status_reports_model_and_forecasts(client):
     body = client.get("/api/status").json()
     assert body["model_loaded"] is True
@@ -50,7 +54,10 @@ def test_model_source_has_forecast_for_every_ward(client):
         assert prediction["period_unit"] == "financial_year"
         assert [step["lead"] for step in prediction["projections"]] == [1, 2, 3]
         for step in prediction["projections"]:
-            assert step["lower"] <= step["forecast"] <= step["upper"]
+            assert step["lower"] is None and step["upper"] is None
+            assert isinstance(step["forecast"], int) and step["forecast"] >= 0
+        assert prediction["interval_status"] == "withheld_after_evaluation"
+        assert prediction["interval_method"] is None and prediction["interval_nominal_level"] is None
 
 
 def test_single_ward_and_404(client):
@@ -101,7 +108,7 @@ def test_explain_falls_back_without_openai_key(client):
 
 
 def test_explain_rejects_bad_input(client):
-    assert client.get("/api/explain", params={"mode": "bogus", "id": "x"}).status_code == 400
+    assert client.get("/api/explain", params={"mode": "bogus", "id": "x"}).status_code == 422
     assert client.get("/api/explain", params={"mode": "ward", "id": "NOPE"}).status_code == 404
 
 
@@ -116,14 +123,18 @@ def test_cors_allows_local_frontend_only(client):
 def test_model_forecast_reports_years_from_data(client):
     props = client.get(f"/api/strategic/wards/{NORTH_EAST}", params={"source": "model"}).json()["properties"]
     prediction = props["prediction"]
-    assert prediction["years_of_data"] == 14
-    assert (prediction["first_year"], prediction["last_year"]) == (2009, 2023)
-    assert "14 years" in prediction["note"] and "2009–2023" in prediction["note"]
+    assert prediction["years_of_data"] == 17
+    assert (prediction["first_year"], prediction["last_year"]) == (2009, 2026)
+    assert "17 years" in prediction["note"] and "2009–2026" in prediction["note"]
 
 
 def test_model_explain_text_uses_data_years(client):
     text = client.get("/api/explain", params={"mode": "ward", "id": GOVAN, "source": "model"}).json()["text"]
-    assert "14 years of SFRS dwelling fire data (2009–2023)" in text
+    assert "SFRS FY2025/26 best-fit ward series" in text
+    assert "Observations through FY 2025/2026" in text
+    assert "recency_weighted_linear_trend v1, issued 2026-11-26" in text
+    assert "Prediction interval unavailable" in text
+    assert "residual range" not in text
 
 
 def test_cors_warning_when_unset_in_production(monkeypatch, caplog):
@@ -145,26 +156,40 @@ def test_cors_warning_when_unset_in_production(monkeypatch, caplog):
 def test_model_projection_dates_and_legacy_client_aliases(client):
     status = client.get("/api/status").json()
     assert status["ward_projection_periods"] == [
-        {"lead": 1, "financial_years": ["2023/2024"]},
-        {"lead": 2, "financial_years": ["2024/2025"]},
-        {"lead": 3, "financial_years": ["2025/2026"]},
+        {"lead": 1, "financial_years": ["2026/2027"]},
+        {"lead": 2, "financial_years": ["2027/2028"]},
+        {"lead": 3, "financial_years": ["2028/2029"]},
     ]
     ward = client.get("/api/strategic/wards/S13002967", params={"source": "model"}).json()
     prediction = ward["properties"]["prediction"]
     assert prediction["source"] == "model"
-    assert prediction["last_financial_year"] == "2022/2023"
+    assert prediction["last_financial_year"] == "2025/2026"
     assert prediction["first_financial_year"] == "2009/2010"
     assert [(r["financial_year"], r["forecast"]) for r in prediction["projections"]] == [
-        ("2023/2024", 30), ("2024/2025", 29), ("2025/2026", 28),
+        ("2026/2027", 23), ("2027/2028", 21), ("2028/2029", 20),
     ]
-    assert [prediction[key] for key in ("forecast_6mo", "forecast_12mo", "forecast_18mo")] == [30, 29, 28]
+    assert [prediction[key] for key in ("forecast_6mo", "forecast_12mo", "forecast_18mo")] == [23, 21, 20]
+    assert prediction["forecast_lower"] is None and prediction["forecast_upper"] is None
+    assert prediction["forecast_release"] == status["ward_forecast_release"]
+    release = prediction["forecast_release"]
+    assert release["issue_date"] == "2026-11-26"
+    assert release["boundary"]["edition"] == "WD24"
+    assert release["observation_source"]["id"] == "sfrs_best_fit_ward_dwelling_fires_fy2025_26"
+    assert release["unit"] == "dwelling fires per ward per financial year"
+
+    features = client.get("/api/strategic/wards.geojson", params={"source": "model"}).json()["features"]
+    linn = next(feature for feature in features if feature["properties"]["ward_id"] == "S13002967")
+    assert linn["properties"]["prediction"] == prediction
     explain = client.get("/api/explain", params={
         "mode": "ward", "id": "S13002967", "source": "model", "lead": 3,
-    }).json()["text"]
-    assert "28 dwelling fires projected for FY 2025/2026" in explain
+    }).json()
+    assert explain["source"] == "fallback"
+    assert explain["projection"] == prediction["projections"][2]
+    assert explain["forecast_release"] == release
+    assert "20 dwelling fires projected for FY 2028/2029" in explain["text"]
 
 
-def test_legacy_ward_csv_has_only_the_saved_range(client, monkeypatch, tmp_path):
+def test_legacy_ward_csv_has_only_the_saved_range(tmp_path):
     import main
 
     old_csv = tmp_path / "legacy.csv"
@@ -173,9 +198,10 @@ def test_legacy_ward_csv_has_only_the_saved_range(client, monkeypatch, tmp_path)
         "forecast_lower,forecast_upper\n"
         "S13002967,2009,2023,14,30,29,28,11,49\n"
     )
-    monkeypatch.setattr(main, "WARD_FORECASTS_CSV", old_csv)
-    monkeypatch.setattr(main, "ward_forecasts", main.load_ward_forecasts())
-    ward = client.get("/api/strategic/wards/S13002967", params={"source": "model"}).json()
+    from fastapi.testclient import TestClient
+
+    with TestClient(main.create_app(ward_forecasts_csv=old_csv)) as legacy_client:
+        ward = legacy_client.get("/api/strategic/wards/S13002967", params={"source": "model"}).json()
     first, second, third = ward["properties"]["prediction"]["projections"]
     assert first == {"lead": 1, "financial_year": "2023/2024", "forecast": 30, "lower": 11, "upper": 49}
     assert second["financial_year"] == "2024/2025" and second["lower"] is None
@@ -328,12 +354,10 @@ def test_slot_released_after_provider_error(client, monkeypatch):
 
 
 def test_cache_key_includes_data_version_and_model(client, monkeypatch):
-    import main
-
     _use_fake_openai(monkeypatch)
     url = f"/api/explain?mode=ward&id={GOVAN}&source=model&lead=1"
     client.get(url)
-    monkeypatch.setattr(main, "MODEL_SOURCE_VERSION", "other-data")
+    monkeypatch.setattr(client.app.state.ward_forecasts, "source_version", "other-data")
     client.get(url)
     assert _FakeOpenAI.calls == 2
     monkeypatch.setenv("OPENAI_MODEL", "other-model")
@@ -431,18 +455,14 @@ def test_model_unavailable_is_503_never_sample_data(client, monkeypatch):
 
 
 def test_missing_ward_forecasts_are_unavailable(client, monkeypatch):
-    import main
-
-    monkeypatch.setattr(main, "ward_forecasts", {})
+    monkeypatch.setattr(client.app.state.ward_forecasts, "rows", {})
     for url, extra in _all_source_urls():
         assert client.get(url, params={**extra, "source": "model"}).status_code == 503, url
 
 
 def test_partial_forecasts_fail_collection_but_serve_covered_ward(client, monkeypatch):
-    import main
-
-    only_govan = {GOVAN: main.ward_forecasts[GOVAN]}
-    monkeypatch.setattr(main, "ward_forecasts", only_govan)
+    only_govan = {GOVAN: client.app.state.ward_forecasts.rows[GOVAN]}
+    monkeypatch.setattr(client.app.state.ward_forecasts, "rows", only_govan)
     res = client.get("/api/strategic/wards.geojson", params={"source": "model"})
     assert res.status_code == 503
     assert "no ward forecast for" in res.json()["detail"]["reasons"][0]
@@ -490,23 +510,28 @@ def test_explain_reports_the_source_that_supplies_the_record(client):
     response = client.get("/api/explain", params=premises)
     assert response.status_code == 200
     assert response.json()["data_source"] == "mock"
+    # Premises are sample-only: asking for model data is a client error, not an outage.
     response = client.get("/api/explain", params={**premises, "source": "model"})
-    assert response.status_code == 503
-    assert response.json()["detail"]["error"] == "model_unavailable"
+    assert response.status_code == 400
+    assert "source=mock" in response.json()["detail"]
 
     zone = client.get("/api/zones/top", params={"n": 1}).json()[0]
     zone_params = {"mode": "zone", "id": zone["zoneid"]}
     response = client.get("/api/explain", params=zone_params)
     assert response.status_code == 200
-    assert response.json()["data_source"] == "model"
-    assert response.json()["source_version"]
+    explanation = response.json()
+    assert explanation["data_source"] == "model"
+    assert explanation["source_version"]
+    assert "baseline vulnerability" in explanation["text"]
+    assert "Annual dwelling-fire forecasts are published at ward level." in explanation["text"]
+    assert "forecast_release" not in explanation and "projection" not in explanation
     assert client.get("/api/explain", params={**zone_params, "source": "mock"}).status_code == 400
 
 
 def test_empty_forecast_row_is_unavailable(client, monkeypatch):
     import main
 
-    monkeypatch.setitem(main.ward_forecasts, GOVAN, {"ward_id": GOVAN})
+    monkeypatch.setitem(client.app.state.ward_forecasts.rows, GOVAN, {"ward_id": GOVAN})
     for url, extra in _all_source_urls():
         response = client.get(url, params={**extra, "source": "model"})
         assert response.status_code == 503, url
@@ -525,7 +550,7 @@ def test_empty_forecast_row_is_unavailable(client, monkeypatch):
 def test_only_usable_ward_projection_leads_can_be_requested(client, monkeypatch, field, value):
     import main
 
-    monkeypatch.setitem(main.ward_forecasts[GOVAN], field, value)
+    monkeypatch.setitem(client.app.state.ward_forecasts.rows[GOVAN], field, value)
     params = {"mode": "ward", "id": GOVAN, "source": "model"}
     assert client.get("/api/explain", params={**params, "lead": 0}).status_code == 200
     assert client.get("/api/explain", params=params).status_code == 200
