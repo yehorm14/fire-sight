@@ -6,16 +6,15 @@ describe('parseAttribution', () => {
     expect(parseAttribution('Tiles by Example')).toEqual([{ text: 'Tiles by Example' }]);
   });
 
-  it('turns http(s) anchors into links between text parts', () => {
+  it('links HTTPS anchors and keeps HTTP credit as text', () => {
     expect(parseAttribution('© <a href="https://a.example/x">A</a> and <a href=\'http://b.example\'>B</a>')).toEqual([
       { text: '© ' },
       { text: 'A', href: 'https://a.example/x' },
-      { text: ' and ' },
-      { text: 'B', href: 'http://b.example' },
+      { text: ' and B' },
     ]);
   });
 
-  it('drops other markup and non-http links, and does not decode escaped tags back into markup', () => {
+  it('keeps text from unsupported markup and escaped tags', () => {
     expect(parseAttribution('<b>x</b><a href="javascript:alert(1)">j</a>&lt;i&gt;&amp;')).toEqual([{ text: 'xj<i>&' }]);
   });
 
