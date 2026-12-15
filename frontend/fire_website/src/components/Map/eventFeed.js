@@ -4,7 +4,8 @@
 // LOCAL day, so it stays visible until local midnight ends it. A date with a time component is an
 // instant. An optional end date/time makes the event a start..end range; with no end it ends where
 // it starts. The window runs from "now" to the end of the local calendar day that is N calendar
-// months ahead (day clamped at month end, so 31 Jan + 1 month is 28/29 Feb, not 3 March).
+// months ahead (day clamped at month end, so 31 Jan + 1 month is 28/29 Feb, not 3 March), or to the
+// end of an explicit calendar date when one is given (used for "end of the financial year").
 
 const ISO_DATE_TIME = /^(\d{4}-\d{2}-(\d{2}))(T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/;
 
@@ -50,9 +51,15 @@ export const windowEnd = (now, months) => {
   return new Date(target.getFullYear(), target.getMonth(), target.getDate() + 1);
 };
 
-export const isEventInWindow = (event, now, months) => {
+/**
+ * True when the event overlaps the window. The window ends at the end of the local calendar date
+ * `until` when given (an inclusive date), otherwise `months` calendar months from `now`.
+ */
+export const isEventInWindow = (event, now, months, until) => {
   const range = parseEventRange(event.date, event.endDate);
   if (!range) return false;
+  // parseEventRange gives a date-only value's end as the next local midnight (exclusive).
+  const end = (until && parseEventRange(until)?.end) || windowEnd(now, months);
   const stillRunning = range.endExclusive ? range.end > now : range.end >= now;
-  return stillRunning && range.start < windowEnd(now, months);
+  return end > now && stillRunning && range.start < end;
 };

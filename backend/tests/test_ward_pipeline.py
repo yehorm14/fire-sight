@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-pipeline"))
 
 from evaluate_ward_forecasts import rolling_predictions, summarize
+from pipeline_io import write_csv
 from ward_forecasts import WARD_HISTORY_CSV, load_ward_projections, mapped_ward_codes, project_wards
 
 
@@ -72,13 +73,24 @@ def test_backtest_only_uses_years_up_to_the_forecast_origin(annual_history):
     assert first["observed"].tolist() == [1000, 2000]
 
 
-def test_committed_ward_history_reproduces_forecast_and_backtest():
-    forecasts = load_ward_projections().to_csv(index=False, lineterminator="\n")
+def test_committed_ward_history_reproduces_forecast_and_backtest(tmp_path):
+    # Write with the pipeline's own writer, not a test-only lineterminator, and
+    # compare bytes: read_text() would translate CRLF and hide a Windows problem.
+    regenerated = tmp_path / "glasgow_ward_forecasts.csv"
+    write_csv(load_ward_projections(), regenerated)
     production = WARD_HISTORY_CSV.parent.parent / "output" / "glasgow_ward_forecasts.csv"
-    assert forecasts == production.read_text()
+    assert regenerated.read_bytes() == production.read_bytes()
 
     cases = rolling_predictions(pd.read_csv(WARD_HISTORY_CSV), mapped_ward_codes())
     summary = summarize(cases)
     trend = [row for row in summary if row["model"] == "weighted_trend"]
     assert [row["cases"] for row in trend] == [184, 161, 138]
     assert [row["covered_cases"] for row in trend] == [162, 126, 101]
+
+
+def test_wards_with_different_observed_years_are_rejected(annual_history):
+    shifted = annual_history.assign(
+        GeographyCode="OTHER", DateCode=["2020/2021", "2021/2022", "2022/2023"],
+    )
+    with pytest.raises(ValueError, match="same observed financial years"):
+        project_wards(pd.concat([annual_history, shifted]), {"WARD", "OTHER"})

@@ -1,33 +1,24 @@
-import { Marker, Pane, Popup } from 'react-leaflet';
-import { useEffect, useMemo, useState } from 'react';
+import { Pane } from 'react-leaflet';
+import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { BACKEND_URL } from '../../config';
+import ExplanationResult from '../ExplanationResult';
+import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
+import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
-
-const TIMEFRAME_TO_MONTHS = {
-  Current: 1,
-  'In 6 months': 6,
-  'In 1 year': 12,
-  'In 1.5 years': 18
-};
 
 const premisesIcon = L.divIcon({
   className: 'premises-marker-icon-root',
   html: `<div class="premises-marker-dot" aria-hidden="true"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
   popupAnchor: [0, -10]
 });
 
-const parsePressureMonths = (futurePressure) => {
-  const timeframe = futurePressure?.timeframe;
-  if (!timeframe || typeof timeframe !== 'string') return null;
-  const match = timeframe.match(/(\d+)\s*month/i);
-  if (match) return Number(match[1]);
-  const yearMatch = timeframe.match(/(\d+)\s*year/i);
-  if (yearMatch) return Number(yearMatch[1]) * 12;
-  return null;
-};
+function coordinateNumber(value) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && value.trim() ? Number(value) : NaN;
+}
 
 const isValidLatLng = (lat, lng) =>
   Number.isFinite(lat) &&
@@ -35,107 +26,84 @@ const isValidLatLng = (lat, lng) =>
   Math.abs(lat) <= 90 &&
   Math.abs(lng) <= 180;
 
-const PremisesLayer = ({ timeFrame = 'Current', focus = 'city-centre', riskBandFilter = 'high' }) => {
-  const [premises, setPremises] = useState([]);
-  const [aiById, setAiById] = useState({});
-  const [aiLoadingById, setAiLoadingById] = useState({});
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchPremises = async () => {
-      try {
-        const response = await fetch(
-          `${BACKEND_URL}/api/premises?focus=${encodeURIComponent(focus)}`
-        );
-        if (!response.ok) throw new Error('Failed to fetch premises');
-        const payload = await response.json();
-        if (!cancelled) setPremises(Array.isArray(payload) ? payload : []);
-      } catch {
-        if (!cancelled) setPremises([]);
-      }
-    };
-
-    fetchPremises();
-    return () => {
-      cancelled = true;
-    };
-  }, [focus]);
-
-  const filteredPremises = useMemo(() => {
-    const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
-
-    return premises
-      .filter((p) => isValidLatLng(Number(p.lat), Number(p.lng)))
-      .filter((p) => {
-        if (!riskBandFilter) return true;
-        return String(p.risk_band ?? '').toLowerCase() === String(riskBandFilter).toLowerCase();
-      })
-      .filter((p) => {
-        const pressureMonths = parsePressureMonths(p.future_pressure);
-        if (!pressureMonths) return true;
-        return pressureMonths <= months;
-      });
-  }, [premises, riskBandFilter, timeFrame]);
-
-  const explainPremises = async (premisesId) => {
-    if (!premisesId) return;
-
-    setAiLoadingById((prev) => ({ ...prev, [premisesId]: true }));
-    setAiById((prev) => ({
-      ...prev,
-      [premisesId]: {
-        ...(prev[premisesId] ?? {}),
-        error: null
-      }
-    }));
-
-    try {
-      const response = await fetch(
-        `${BACKEND_URL}/api/explain?mode=premises&id=${encodeURIComponent(premisesId)}`
-      );
-      if (!response.ok) throw new Error('Explain request failed');
-      const payload = await response.json();
-      setAiById((prev) => ({
-        ...prev,
-        [premisesId]: {
-          source: payload?.source ?? '',
-          text: payload?.text ?? ''
-        }
-      }));
-    } catch {
-      setAiById((prev) => ({
-        ...prev,
-        [premisesId]: {
-          source: '',
-          text: '',
-          error: 'Could not load the AI overview right now. Please try again.'
-        }
-      }));
-    } finally {
-      setAiLoadingById((prev) => ({ ...prev, [premisesId]: false }));
-    }
-  };
+function PremisesExplanation({ premisesId }) {
+  const [requested, setRequested] = useState(false);
+  const result = useApiResource(
+    requested ? '/api/explain?mode=premises&id=' + encodeURIComponent(premisesId) : null,
+    'Could not load the recommended actions.',
+    { timeoutMs: EXPLANATION_TIMEOUT_MS },
+  );
+  const loading = result.status === 'loading';
 
   return (
-    <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
-      {filteredPremises.map((p) => (
-        <Marker
-          key={p.id}
-          position={[Number(p.lat), Number(p.lng)]}
-          icon={premisesIcon}
-          eventHandlers={{
-            mouseover: (e) => e.target.openPopup(),
-            click: (e) => e.target.openPopup()
-          }}
+    <div className="popup-ai">
+      <div className="popup-ai-row">
+        <button
+          type="button"
+          className="popup-ai-button"
+          onClick={requested ? result.retry : () => setRequested(true)}
+          disabled={loading || !premisesId}
         >
-          <Popup offset={[0, -8]} closeButton={false}>
-            <div className="event-popup">
-              <div className="event-popup-header">
-                <h3>{p.name ?? 'Premises'}</h3>
-                <span className="event-risk-tag">{p.inspection_priority ?? 'Priority'}</span>
-              </div>
+          {loading ? 'Loading guidance…' : result.status === 'error' ? 'Retry guidance' : 'Recommended actions'}
+        </button>
+      </div>
+      <ExplanationResult
+        result={result}
+        className="popup-ai-text"
+        idleText="View protection and capacity planning guidance."
+      />
+    </div>
+  );
+}
 
+const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWard, noticeTarget }) => {
+  const result = useApiResource(
+    '/api/premises?focus=' + encodeURIComponent(focus),
+    'Could not load sample premises.',
+  );
+  const premises = Array.isArray(result.data) ? result.data : [];
+  const mappedPremises = premises.flatMap((premise) => {
+    const lat = coordinateNumber(premise?.lat);
+    const lng = coordinateNumber(premise?.lng);
+    return isValidLatLng(lat, lng) ? [{ premise, position: [lat, lng] }] : [];
+  });
+  const invalidPremises = result.status === 'ready' && !Array.isArray(result.data);
+  const error = invalidPremises ? 'The premises list was unreadable.' : result.error;
+  const layerStatus = error ? 'Could not load'
+    : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
+      : mappedPremises.length ? 'Available' : 'No sample locations available';
+
+  useEffect(() => {
+    onStatus?.(layerStatus);
+  }, [layerStatus, onStatus]);
+
+  return (
+    <>
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      {error && (
+        <div className="event-feed-status event-feed-error" role="alert">
+          {error}{' '}
+          <button type="button" onClick={result.retry}>Retry</button>
+        </div>
+      )}
+      </MapNotice>
+      <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
+        {mappedPremises.map(({ premise: p, position }) => {
+          const wardName = wardNames?.get(p.ward_id);
+          return (
+            <PointMarker
+              key={p.id}
+              position={position}
+              icon={premisesIcon}
+              label={'Sample premises: ' + (p.name ?? 'Premises')}
+              name={p.name ?? 'Premises'}
+              badge={p.inspection_priority ?? 'Priority'}
+              wardAction={wardName && onSelectWard ? {
+                name: wardName,
+                onChoose: (opener) => onSelectWard(p.ward_id, opener),
+              } : undefined}
+            >
               <div className="event-popup-grid">
                 <p>
                   <span>Type</span>
@@ -167,34 +135,12 @@ const PremisesLayer = ({ timeFrame = 'Current', focus = 'city-centre', riskBandF
                 <em>Illustrative sample data, not real premises.</em>
               </p>
 
-              <div className="popup-ai">
-                <div className="popup-ai-row">
-                  <button
-                    type="button"
-                    className="popup-ai-button"
-                    onClick={() => explainPremises(p.id)}
-                    disabled={!!aiLoadingById[p.id]}
-                  >
-                    {aiLoadingById[p.id] ? 'Generating…' : 'AI Actionable Next Steps'}
-                  </button>
-                  <span className="popup-ai-meta">
-                    {aiById[p.id]?.source ? `Source: ${aiById[p.id].source}` : ''}
-                  </span>
-                </div>
-
-                <div className="popup-ai-text">
-                  {aiById[p.id]?.error
-                    ? aiById[p.id].error
-                    : aiById[p.id]?.text
-                      ? aiById[p.id].text
-                      : 'Click for AI-powered protection and capacity planning recommendations.'}
-                </div>
-              </div>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
-    </Pane>
+              <PremisesExplanation premisesId={p.id} />
+            </PointMarker>
+          );
+        })}
+      </Pane>
+    </>
   );
 };
 
