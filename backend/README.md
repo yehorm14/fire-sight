@@ -6,15 +6,15 @@ our backend-owned app flow only:
 ```text
 1. Strategic ward-level overview across Glasgow
 2. City Centre high-risk premises overlay
-3. Human-readable explanations for selected wards or premises
+3. Human-readable explanations for selected wards, DataZones or premises
 ```
 
 The ward map and premises overlay are served from files in `backend/data/`.
 The "model" data source and the DataZone endpoints load precomputed output from
 `data-pipeline/output/` (`glasgowzones.csv` and `glasgow_ward_forecasts.csv`,
 written by `data-pipeline/run_model.py`) when `main.py` starts. The API does
-not run the pipeline. If those CSVs are missing, the model endpoints return
-empty results or 503.
+not run the pipeline. Missing or unusable model data is reported by
+[`/api/ready`](#get-apiready), and model requests that cannot be served return 503.
 
 ## Data Files
 
@@ -104,13 +104,25 @@ Example:
   "wards_loaded": 23,
   "premises_loaded": 14,
   "zones_loaded": 746,
-  "prediction_model": "linear_trend_forecast"
+  "prediction_model": "recency_weighted_linear_trend",
+  "prediction_models": {
+    "mock": "linear_trend_forecast",
+    "model": "recency_weighted_linear_trend"
+  }
 }
 ```
 
+`prediction_model` is the model behind the annual ward forecasts (`?source=model`); it falls back to `linear_trend_forecast` when no ward forecasts loaded. `prediction_models` lists both, selected per request by `?source=`. Liveness never depends on data files: a malformed ward, premises, zone or lookup file is recorded at startup and reported by `/api/ready` instead.
+
 ### `GET /api/ready`
 
-Model-data readiness, separate from `/api/health`. Returns 200 `{"ready": true, "mode": "model", "mock_mode_enabled": false, "problems": []}` when the committed CSVs pass `data_contract.py`, or 503 with `mode: "degraded"` and the problems. With `FIRE_SIGHT_MOCK_MODE=1` it returns 200 with `mode: "mock"`.
+Model-data readiness is separate from `/api/health`. A healthy model returns
+200 with `{"ready": true, "mode": "model", "mock_mode_enabled": false, "problems": []}`.
+Missing, malformed or unvalidated model data returns 503 with `"mode": "degraded"`
+and a list of data problems. Parser details go to the server log. The file
+checks run at startup, so restart after correcting an artefact. With
+`FIRE_SIGHT_MOCK_MODE=1`, readiness returns 200 in `"mock"` mode and includes
+any model-data problems in the report.
 
 ### `GET /api/modes`
 
@@ -132,6 +144,8 @@ ward_id
 ward_name
 risk_score
 risk_band
+zone_count
+high_zone_count
 drivers
 prediction
 ```
@@ -148,9 +162,16 @@ properties.ward_id
 properties.ward_name
 properties.risk_score
 properties.risk_band
+properties.zone_count
+properties.high_zone_count
 properties.drivers
 properties.prediction
 ```
+
+Ward summaries and features report `zone_count` for mapped DataZones with a valid model score, and
+`high_zone_count` for those scoring at least 75/100. The counts disregard population weights.
+A measured zero is returned as `0`. Both counts are `null` for sample wards and model wards without
+a geographic aggregate.
 
 ### `GET /api/strategic/wards/{ward_id}`
 
@@ -205,12 +226,20 @@ GET /api/premises/P001
 
 ### `GET /api/explain`
 
-Returns a human-readable explanation for a ward or premises.
+Returns a human-readable explanation for a ward, DataZone or premises. DataZone
+explanations describe the baseline vulnerability score and its drivers.
+Annual dwelling-fire forecasts are published at ward level.
 
 Ward example:
 
 ```text
-GET /api/explain?mode=ward&id=S13002976
+GET /api/explain?mode=ward&id=S13002976&source=model&lead=1
+```
+
+DataZone example:
+
+```text
+GET /api/explain?mode=zone&id=S01009758
 ```
 
 Premises example:
@@ -226,13 +255,20 @@ Response shape:
   "id": "P001",
   "mode": "premises",
   "source": "fallback",
+  "data_source": "mock",
+  "source_version": "sample",
   "text": "This premises is flagged as Priority 1 because it combines evacuation complexity, dense residential occupancy, and limited appliance access. City-centre demand and planned development pressure may affect prevention demand over the 6 months. This should be treated as a prevention-review and inspection-prioritisation signal, not an official safety judgement."
 }
 ```
 
-If `OPENAI_API_KEY` is available in `backend/.env`, the endpoint attempts to
-use OpenAI. If the key is missing or the request fails, the backend returns a
-safe fallback explanation.
+`source` identifies how the explanation was written (`live` or `fallback`).
+`data_source` identifies the data (`model` or `mock`). `source_version` is
+`sample` for sample data and identifies the loaded artefacts for model data.
+A published annual model ward explanation also includes `forecast_release`
+and the selected `projection`. [Ward projections](#ward-projections)
+
+Live explanations require both `EXPLAIN_LIVE_ENABLED=1` and `OPENAI_API_KEY`.
+Otherwise, or if the provider is unavailable, the API returns template text.
 
 Important wording rule:
 
@@ -259,9 +295,10 @@ GET /api/zones/{zoneid}       one DataZone
 Copy `.env.example` to `.env`:
 
 ```text
-OPENAI_API_KEY   optional; without it /api/explain returns template text
-OPENAI_MODEL     default gpt-4o-mini
-CORS_ORIGINS     comma-separated allowed origins, default http://localhost:5173
+EXPLAIN_LIVE_ENABLED  defaults to 0 (template explanations)
+OPENAI_API_KEY        required when live explanations are enabled
+OPENAI_MODEL          default gpt-4o-mini
+CORS_ORIGINS          comma-separated allowed origins, defaults to localhost and 127.0.0.1 on port 5173
 ```
 
 ## Tests
@@ -292,18 +329,20 @@ without claiming official operational certainty.
 
 ## Ward projections
 
-In Model mode, use `properties.prediction.projections` from the ward GeoJSON or ward detail endpoint. Each entry carries a `lead` (1, 2 or 3 financial years after `last_financial_year`), `financial_year`, `forecast`, `lower` and `upper`. Values describe dwelling fires in that financial year. `period_unit` is `financial_year`. Check `source`, `first_financial_year`, `last_financial_year` and `years_of_data` for provenance. `range_method: residual_spread` describes historical fit error. A missing range bound is returned as `null`.
+In Model mode, use `properties.prediction.projections` from the ward GeoJSON or ward detail endpoint. Each entry carries a `lead` (1, 2 or 3 financial years after `last_financial_year`), `financial_year`, `forecast`, `lower` and `upper`. Values describe dwelling fires in that financial year. `period_unit` is `financial_year`. Check `source`, `first_financial_year`, `last_financial_year` and `years_of_data` for provenance. The current release attaches `forecast_release` with the observation source, boundary edition, model version, issue date and target periods. `interval_status: withheld_after_evaluation` means both bounds, `interval_method`, `interval_nominal_level` and `range_method` are `null`. Older annual artifacts can report `range_method: residual_spread` for historical fit error.
 
-The deprecated Model response keys `forecast_6mo`, `forecast_12mo` and `forecast_18mo` temporarily remain aliases for annual steps 1, 2 and 3. Update both the field lookup and its label. `forecast_lower` and `forecast_upper` alias only the first annual step. Historical CSVs can still be loaded. Regenerate the CSV to obtain per-year bounds for all three steps.
+The deprecated Model response keys `forecast_6mo`, `forecast_12mo` and `forecast_18mo` temporarily remain aliases for annual steps 1, 2 and 3. Update both the field lookup and its label. `forecast_lower` and `forecast_upper` alias only the first annual step. Historical CSVs can still be loaded. Both bounds are `null` for a point-only release.
 
-Mock responses use `period_unit: month` with sample six-month bins ending at leads 6, 12 and 18, and have no calendar-year dates. The same mock values remain available under their original keys. `GET /api/explain` accepts a ward projection's `lead` to explain that period. An omitted lead uses the first projection and `lead=0` uses the baseline score.
+Mock responses use `period_unit: month` with sample six-month bins ending at leads 6, 12 and 18, and have no calendar-year dates. The same mock values remain available under their original keys. `GET /api/explain` accepts a ward projection's `lead` to explain that period. An omitted lead uses the first projection and `lead=0` uses the baseline score. A versioned Model explanation also returns the selected `projection` and matching `forecast_release`.
 
 ### Ward evidence and DataZones
 
 Model ward predictions include `last_observed_count` for `last_financial_year` from the SFRS
 annual history. The `projections` array contains estimates for later financial years.
 
-`GET /api/strategic/wards/{ward_id}/zones` returns the model DataZones assigned to a WD24 ward,
-with stable 2011 DataZone IDs, names from the Scottish Government lookup, vulnerability scores,
-and drivers. Results are ordered by score, then ID. Unknown ward IDs return 404. Unavailable
-lookup or model data returns 503.
+`GET /api/strategic/wards/{ward_id}/zones` returns `data_source`,
+`source_version`, `ward_id`, `datazone_vintage`, `ward_vintage` and a `zones`
+array. Each scored member has a stable 2011 `datazone_id`, a `name` from the
+Scottish Government lookup when available, a `risk_score` and `drivers`.
+Members are ordered by descending score, then ID. Unknown ward IDs return
+404. Unavailable lookup or model data returns 503.

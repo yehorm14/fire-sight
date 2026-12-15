@@ -10,12 +10,19 @@ CLI:
     python backend/data_contract.py --write-manifest   # refresh the manifest
 """
 import ast
+import csv
 import hashlib
 import json
+import logging
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from model_csv import finite_csv_number, read_model_csv
+
+logger = logging.getLogger("uvicorn.error")
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR.parent / "data-pipeline" / "output"
@@ -23,6 +30,18 @@ ZONES_CSV = OUTPUT_DIR / "glasgowzones.csv"
 WARD_FORECASTS_CSV = OUTPUT_DIR / "glasgow_ward_forecasts.csv"
 MANIFEST_JSON = OUTPUT_DIR / "manifest.json"
 WARDS_FILE = BASE_DIR / "data" / "glasgow_wards.geojson"
+REFERENCE_DIR = OUTPUT_DIR.parent / "reference"
+WARD_RELEASE_JSON = REFERENCE_DIR / "ward_forecast_release.json"
+INTERVAL_WITHHELD = "withheld_after_evaluation"
+WARD_RELEASE_COLUMNS = {"forecast_release_id", "interval_status", "interval_method", "interval_nominal_level"}
+
+ENCODING = "utf-8"
+# Zone coverage the committed DataZone CSV must keep. data-pipeline/run_model.py
+# enforces the same numbers before writing (a test keeps the two in step).
+EXPECTED_ZONE_ROWS = 746
+MIN_SCORE_COMPONENTS = 3
+MAX_SCORE_COMPONENTS = 5
+ZONE_QUALITY_LEVELS = {"sufficient", "limited"}
 
 FY_RE = re.compile(r"^(\d{4})/(\d{4})$")
 HORIZON_LEADS = (1, 2, 3)
@@ -40,7 +59,16 @@ WARD_COLUMNS = {
     for prefix in ("financial_year", "forecast", "forecast_lower", "forecast_upper")
 }
 
-MANIFEST_SOURCES = [
+WARD_NUMERIC_COLUMNS = {
+    "years_of_data", "first_year", "last_year", "trend_pct", "slope", "interval_nominal_level",
+    "forecast_6mo", "forecast_12mo", "forecast_18mo", "forecast_lower", "forecast_upper",
+} | {
+    f"{prefix}_{lead}yr"
+    for lead in HORIZON_LEADS
+    for prefix in ("forecast", "forecast_lower", "forecast_upper")
+}
+
+ZONE_MANIFEST_SOURCES = [
     {
         "name": "SIMD 2020v2 population-weighted deciles",
         "publisher": "Public Health Scotland",
@@ -51,8 +79,16 @@ MANIFEST_SOURCES = [
         "publisher": "Scottish Government",
         "url": "https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/",
     },
-    {"name": "SFRS fire statistics (type of incident)", "publisher": "Scottish Fire and Rescue Service via data.gov.scot"},
 ]
+BEST_FIT_MANIFEST_SOURCE = {
+    "name": "SFRS best-fit ward dwelling-fire counts, through FY2025/26",
+    "publisher": "Scottish Fire and Rescue Service and Scottish Government",
+    "url": "https://www.firescotland.gov.uk/publications/document/?id=9990",
+}
+DIRECT_MANIFEST_SOURCE = {
+    "name": "SFRS fire statistics (type of incident)",
+    "publisher": "Scottish Fire and Rescue Service via data.gov.scot",
+}
 
 
 def sha256_of(path: Path) -> str:
@@ -70,68 +106,214 @@ def is_nonnegative_count(value: Any) -> bool:
     return type(value) in (int, float) and 0 <= value < float("inf")
 
 
-def _read_csv(path: Path, problems: List[str]):
-    import pandas as pd
+def is_whole_count(value: Any) -> bool:
+    return is_nonnegative_count(value) and value == int(value)
 
+
+def read_ward_release(path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    try:
+        release = json.loads((path if path is not None else WARD_RELEASE_JSON).read_text(encoding=ENCODING))
+    except (OSError, ValueError):
+        return None
+    return release if isinstance(release, dict) else None
+
+
+def release_row_matches(row, release) -> bool:
+    return (
+        bool(release)
+        and bool(release.get("release_id"))
+        and row.get("forecast_release_id") == release["release_id"]
+        and row.get("interval_status") == release.get("interval_status") == INTERVAL_WITHHELD
+        and row.get("interval_method") is release.get("interval_method") is None
+        and row.get("interval_nominal_level") is release.get("interval_nominal_level") is None
+    )
+
+
+def bounds_match_interval(status, lower, point, upper) -> bool:
+    if status == INTERVAL_WITHHELD:
+        return is_whole_count(point) and lower is None and upper is None
+    return (
+        status is None
+        and all(is_nonnegative_count(value) for value in (lower, point, upper))
+        and lower <= point <= upper
+    )
+
+
+def _check_pinned_file(directory, entry, label):
+    name = entry.get("name") if isinstance(entry, dict) else None
+    if not isinstance(name, str) or not name or Path(name).name != name:
+        return f"{label}: missing or invalid pinned filename"
+    path = directory / name
+    try:
+        actual = sha256_of(path)
+    except OSError:
+        return f"{label}: cannot read {name}"
+    if actual != entry.get("sha256"):
+        return f"{label}: {name} does not match its pinned SHA-256"
+    return None
+
+
+def check_ward_release_inputs(release, wards_file=WARDS_FILE) -> List[str]:
+    if not release:
+        return [f"missing or invalid ward forecast release: {WARD_RELEASE_JSON.name}"]
+    try:
+        source = release["observation_source"]
+        boundary = release["boundary"]
+        model = release["model"]
+        first = financial_year_start(source["first_financial_year"])
+        last = financial_year_start(source["last_financial_year"])
+        published = date.fromisoformat(release["issue_date"])
+        expected = [f"{last + lead}/{last + lead + 1}" for lead in HORIZON_LEADS] if last else []
+        declared = (
+            bool(release["release_id"]) and bool(release["outcome"]) and bool(release["unit"])
+            and model["id"] == "recency_weighted_linear_trend"
+            and type(model["version"]) is int and model["version"] > 0
+            and model["inputs"] == "annual ward dwelling-fire counts"
+            and first is not None and last is not None and first < last
+            and published >= date(last + 1, 4, 1)
+            and boundary["edition"] == "WD24"
+            and all(source[key] for key in ("id", "label", "method"))
+            and release["target_financial_years"] == expected
+            and release["interval_status"] == INTERVAL_WITHHELD
+            and release["interval_method"] is None and release["interval_nominal_level"] is None
+        )
+        if not declared:
+            return ["ward forecast release provenance or interval metadata is invalid"]
+        problems = [
+            _check_pinned_file(REFERENCE_DIR, source["file"], "ward observation input"),
+            _check_pinned_file(REFERENCE_DIR, source["manifest"], "ward observation manifest"),
+            _check_pinned_file(REFERENCE_DIR, release["evaluation"], "ward model evaluation"),
+            _check_pinned_file(wards_file.parent, {
+                "name": wards_file.name, "sha256": boundary["sha256"],
+            }, "ward boundaries"),
+        ]
+        if any(problems):
+            return [problem for problem in problems if problem]
+        source_manifest = json.loads((REFERENCE_DIR / source["manifest"]["name"]).read_text(encoding=ENCODING))
+        if (
+            source_manifest["source_id"] != source["id"]
+            or source_manifest["outcome"] != release["outcome"]
+            or source_manifest["unit"] != release["unit"]
+            or source_manifest["financial_year"]["first"] != source["first_financial_year"]
+            or source_manifest["financial_year"]["last"] != source["last_financial_year"]
+            or source_manifest["geography"]["glasgow_map_edition"] != boundary["edition"]
+            or any(source_manifest["artifact"][key] != source["file"][key] for key in ("name", "sha256"))
+        ):
+            return ["ward forecast release disagrees with the pinned observation manifest"]
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        return ["ward forecast release provenance or interval metadata is invalid"]
+    return []
+
+
+def parse_ward_numbers(row):
+    """Convert known numeric fields while keeping invalid text distinct from missing cells."""
+    parsed = dict(row)
+    for column in WARD_NUMERIC_COLUMNS & row.keys():
+        number = finite_csv_number(row[column])
+        if number is not None:
+            parsed[column] = number
+    return parsed
+
+
+def _read_csv(path: Path, problems: List[str]):
     if not path.exists():
         problems.append(f"missing required file: {path.name}")
         return None
     try:
-        df = pd.read_csv(path)
-    except Exception as exc:  # malformed CSV
-        problems.append(f"{path.name} is not readable as CSV: {exc}")
+        columns, rows = read_model_csv(path)
+    except (OSError, ValueError, csv.Error):
+        logger.warning("Could not read %s as CSV", path, exc_info=True)
+        problems.append(f"{path.name} is not readable as CSV")
         return None
-    if df.empty:
+    if not rows:
         problems.append(f"{path.name} has no rows")
         return None
-    return df
+    return columns, rows
 
 
 def _ward_ids(wards_file: Path) -> List[str]:
-    with wards_file.open() as handle:
+    with wards_file.open(encoding=ENCODING) as handle:
         data = json.load(handle)
     return [f["properties"]["ward_id"] for f in data.get("features", [])]
 
 
-def check_ward_forecasts(csv_path: Path = WARD_FORECASTS_CSV, wards_file: Path = WARDS_FILE) -> List[str]:
+def check_ward_forecasts(
+    csv_path: Path = WARD_FORECASTS_CSV,
+    wards_file: Path = WARDS_FILE,
+    *,
+    release_path: Optional[Path] = None,
+) -> List[str]:
     problems: List[str] = []
-    df = _read_csv(csv_path, problems)
-    if df is None:
+    data = _read_csv(csv_path, problems)
+    if data is None:
         return problems
+    columns, rows = data
     name = csv_path.name
-    missing = sorted(WARD_COLUMNS - set(df.columns))
+    missing = sorted(WARD_COLUMNS - columns)
     if missing:
         problems.append(f"{name} is missing columns (legacy or malformed schema?): {', '.join(missing)}")
         return problems
 
-    if df["ward_id"].duplicated().any():
+    release_columns = columns & WARD_RELEASE_COLUMNS
+    release = read_ward_release(release_path) if release_columns else None
+    if release_columns and (release_columns != WARD_RELEASE_COLUMNS or not release):
+        return [f"{name} must declare all ward forecast release fields and reference a readable release"]
+    observation_source = release.get("observation_source") if release else None
+    if release and not isinstance(observation_source, dict):
+        return [f"{name} references an invalid ward forecast observation source"]
+
+    got = {row["ward_id"] for row in rows}
+    if len(got) != len(rows):
         problems.append(f"{name} has duplicate ward_id values")
     expected = set(_ward_ids(wards_file)) if wards_file.exists() else set()
     if not expected:
         problems.append(f"ward boundaries missing or empty: {wards_file.name}")
     else:
-        got = set(df["ward_id"])
         if expected - got:
             problems.append(f"{name} has no forecast for wards: {', '.join(sorted(expected - got))}")
         if got - expected:
-            problems.append(f"{name} has unknown wards: {', '.join(sorted(got - expected))}")
+            unknown = sorted(str(ward) for ward in got - expected)
+            problems.append(f"{name} has unknown wards: {', '.join(unknown)}")
 
-    for row in df.to_dict(orient="records"):
+    for raw_row in rows:
+        row = parse_ward_numbers(raw_row)
         ward = row["ward_id"]
+        interval_status = row.get("interval_status")
+        if release_columns and not release_row_matches(row, release):
+            problems.append(f"{ward}: forecast release or interval metadata is invalid")
+            continue
         first, last = financial_year_start(row["first_financial_year"]), financial_year_start(row["last_financial_year"])
         if first is None or last is None:
             problems.append(f"{ward}: first/last financial year must look like 2022/2023")
             continue
-        if int(row["years_of_data"]) != last - first + 1:
+        if row["years_of_data"] != last - first + 1:
             problems.append(f"{ward}: years_of_data does not match first/last financial year")
-        if (int(row["first_year"]), int(row["last_year"])) != (first, last + 1):
+        if (row["first_year"], row["last_year"]) != (first, last + 1):
             problems.append(f"{ward}: first_year/last_year disagree with financial years")
+        if release and any(
+            row[column] != observation_source.get(column)
+            for column in ("first_financial_year", "last_financial_year")
+        ):
+            problems.append(f"{ward}: observed periods do not match the ward forecast release")
+        history = None
         try:
-            history = ast.literal_eval(str(row["history_annual"]))
-            if not isinstance(history, list) or not history or not all(isinstance(v, (int, float)) and v >= 0 for v in history):
+            values = ast.literal_eval(str(row["history_annual"]))
+            if not isinstance(values, list) or not values or not all(is_nonnegative_count(v) for v in values):
                 raise ValueError
-        except (ValueError, SyntaxError):
+            history = values
+        except (ValueError, SyntaxError, RecursionError):
             problems.append(f"{ward}: history_annual must be a list of non-negative annual counts")
+        if "trend_pct" in row:
+            trend = row["trend_pct"]
+            if history and is_whole_count(row["years_of_data"]):
+                undefined = history[-1] == 0 or row["years_of_data"] < 2
+                if undefined != (trend is None):
+                    problems.append(
+                        f"{ward}: trend_pct must be blank exactly when the latest count is zero "
+                        "(a percentage change from zero is undefined, not 0)"
+                    )
+            if trend is not None and not isinstance(trend, (int, float)):
+                problems.append(f"{ward}: trend_pct must be a finite number or blank")
         for lead in HORIZON_LEADS:
             start = financial_year_start(row[f"financial_year_{lead}yr"])
             if start != last + lead:
@@ -142,43 +324,77 @@ def check_ward_forecasts(csv_path: Path = WARD_FORECASTS_CSV, wards_file: Path =
             lo, mid, hi = (
                 row[f"forecast_lower_{lead}yr"], row[f"forecast_{lead}yr"], row[f"forecast_upper_{lead}yr"],
             )
-            if not all(is_nonnegative_count(value) for value in (lo, mid, hi)) or not (lo <= mid <= hi):
-                problems.append(f"{ward}: forecast bounds for lead {lead} must satisfy 0 <= lower <= forecast <= upper")
+            if not bounds_match_interval(interval_status, lo, mid, hi):
+                requirement = (
+                    "a non-negative whole forecast and both bounds blank"
+                    if interval_status == INTERVAL_WITHHELD else "0 <= lower <= forecast <= upper"
+                )
+                problems.append(f"{ward}: forecast bounds for lead {lead} must satisfy {requirement}")
     return problems
 
 
-def check_zones(csv_path: Path = ZONES_CSV) -> List[str]:
+def check_zones(csv_path: Path = ZONES_CSV, *, expected_rows: Optional[int] = EXPECTED_ZONE_ROWS) -> List[str]:
+    """Validate the DataZone CSV; `expected_rows=None` skips the coverage count (for small fixtures)."""
     problems: List[str] = []
-    df = _read_csv(csv_path, problems)
-    if df is None:
+    data = _read_csv(csv_path, problems)
+    if data is None:
         return problems
-    missing = sorted(ZONE_COLUMNS - set(df.columns))
+    columns, rows = data
+    missing = sorted(ZONE_COLUMNS - columns)
     if missing:
         problems.append(f"{csv_path.name} is missing columns: {', '.join(missing)}")
         return problems
-    if df["zoneid"].duplicated().any():
+    zone_ids = {row["zoneid"] for row in rows}
+    if None in zone_ids:
+        problems.append(f"{csv_path.name} has a blank zoneid")
+    if len(zone_ids) != len(rows):
         problems.append(f"{csv_path.name} has duplicate zoneid values")
-    if df["riskscore"].isna().any() or not df["riskscore"].between(0, 100).all():
-        problems.append(f"{csv_path.name} riskscore must be present and within 0-100")
+    if expected_rows is not None and len(rows) != expected_rows:
+        problems.append(f"{csv_path.name} must cover {expected_rows} DataZones, found {len(rows)}")
+
+    scores = (finite_csv_number(row["riskscore"]) for row in rows)
+    if not all(value is not None and 0 <= value <= 100 for value in scores):
+        problems.append(f"{csv_path.name} riskscore must be numeric and within 0-100")
+    components = (finite_csv_number(row["n_score_components"]) for row in rows)
+    if not all(is_whole_count(value) and MIN_SCORE_COMPONENTS <= value <= MAX_SCORE_COMPONENTS for value in components):
+        problems.append(
+            f"{csv_path.name} n_score_components must be a whole number from "
+            f"{MIN_SCORE_COMPONENTS} to {MAX_SCORE_COMPONENTS}; a zone scored from fewer components is insufficient"
+        )
+    if "data_quality" in columns and any(row["data_quality"] not in ZONE_QUALITY_LEVELS for row in rows):
+        problems.append(f"{csv_path.name} data_quality must be one of: {', '.join(sorted(ZONE_QUALITY_LEVELS))}")
+    ranks = (finite_csv_number(row["riskrank"]) for row in rows)
+    if not all(is_whole_count(value) and value > 0 for value in ranks):
+        problems.append(f"{csv_path.name} riskrank must be a positive integer")
+    population = (finite_csv_number(row["population"]) for row in rows if row.get("population") is not None)
+    if not all(is_nonnegative_count(value) for value in population):
+        problems.append(f"{csv_path.name} population must be finite and non-negative when present")
+    for row in rows:
+        try:
+            values = ast.literal_eval(row["drivers"])
+        except (SyntaxError, ValueError, RecursionError):
+            values = None
+        if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+            problems.append(f"{csv_path.name} {row['zoneid']}: drivers must be a list of strings")
     return problems
 
 
 def build_manifest() -> Dict[str, Any]:
-    import pandas as pd
-
-    wf = pd.read_csv(WARD_FORECASTS_CSV)
-    zones = pd.read_csv(ZONES_CSV)
-    return {
+    columns, wards = read_model_csv(WARD_FORECASTS_CSV)
+    _, zones = read_model_csv(ZONES_CSV)
+    versioned = "forecast_release_id" in columns
+    ward_source = BEST_FIT_MANIFEST_SOURCE if versioned else DIRECT_MANIFEST_SOURCE
+    manifest = {
         "generated_by": "data-pipeline/run_model.py",
         "period_unit": "financial_year",
         "history": {
-            "first_financial_year": sorted(wf["first_financial_year"])[0],
-            "last_financial_year": sorted(wf["last_financial_year"])[-1],
+            "first_financial_year": min(ward["first_financial_year"] for ward in wards),
+            "last_financial_year": max(ward["last_financial_year"] for ward in wards),
         },
         "projected_financial_years": sorted(
-            {fy for lead in HORIZON_LEADS for fy in wf[f"financial_year_{lead}yr"]}
+            {ward[f"financial_year_{lead}yr"] for ward in wards for lead in HORIZON_LEADS}
         ),
-        "sources": MANIFEST_SOURCES,
+        "sources": [*ZONE_MANIFEST_SOURCES, ward_source],
         "zone_model": {
             "version": 2,
             "score_type": "heuristic vulnerability composite",
@@ -186,37 +402,81 @@ def build_manifest() -> Dict[str, Any]:
             "cif_unit": "indirectly standardised observed-to-expected ratio on the published scale",
         },
         "files": {
-            p.name: {"sha256": sha256_of(p), "rows": int(len(df))}
-            for p, df in ((WARD_FORECASTS_CSV, wf), (ZONES_CSV, zones))
+            path.name: {"sha256": sha256_of(path), "rows": len(rows)}
+            for path, rows in ((WARD_FORECASTS_CSV, wards), (ZONES_CSV, zones))
         },
     }
+    if versioned:
+        manifest["ward_forecast_release"] = read_ward_release()
+    return manifest
 
 
 def check_manifest(
     manifest_path: Path = MANIFEST_JSON,
     files: Optional[List[Path]] = None,
+    wards_file: Path = WARDS_FILE,
+    *,
+    release_path: Optional[Path] = None,
+    validate_ward_release: bool = True,
 ) -> List[str]:
     """Provenance: the manifest must exist, name its sources and match the committed files."""
     problems: List[str] = []
     if not manifest_path.exists():
         return [f"missing provenance manifest: {manifest_path.name}"]
     try:
-        manifest = json.loads(manifest_path.read_text())
-    except ValueError as exc:
-        return [f"{manifest_path.name} is not valid JSON: {exc}"]
+        manifest = json.loads(manifest_path.read_text(encoding=ENCODING))
+    except OSError:
+        logger.warning("Cannot read provenance manifest %s", manifest_path, exc_info=True)
+        return [f"cannot read provenance manifest {manifest_path.name}"]
+    except ValueError:
+        logger.warning("Provenance manifest %s is not valid JSON", manifest_path, exc_info=True)
+        return [f"{manifest_path.name} is not valid JSON"]
+    if not isinstance(manifest, dict):
+        return [f"{manifest_path.name} must contain a JSON object"]
     if manifest.get("period_unit") != "financial_year":
         problems.append("manifest period_unit must be 'financial_year'")
     if not manifest.get("sources"):
         problems.append("manifest lists no data sources")
-    for path in files or [WARD_FORECASTS_CSV, ZONES_CSV]:
-        entry = manifest.get("files", {}).get(path.name)
-        if entry is None:
+    expected_files = files or [WARD_FORECASTS_CSV, ZONES_CSV]
+    release = manifest.get("ward_forecast_release")
+    entries = manifest.get("files")
+    if not isinstance(entries, dict):
+        return [*problems, "manifest files must contain a JSON object"]
+    for path in expected_files:
+        entry = entries.get(path.name)
+        if not isinstance(entry, dict):
             problems.append(f"manifest has no entry for {path.name}")
-        elif path.exists() and entry.get("sha256") != sha256_of(path):
+            continue
+        if not path.exists():
+            continue
+        try:
+            if path.name == WARD_FORECASTS_CSV.name:
+                with path.open(newline="", encoding="utf-8") as handle:
+                    columns = set(csv.DictReader(handle).fieldnames or [])
+                if bool(WARD_RELEASE_COLUMNS & columns) != (release is not None):
+                    problems.append("manifest and forecast CSV disagree on ward forecast release metadata")
+            digest = sha256_of(path)
+        except (OSError, UnicodeError, csv.Error):
+            problems.append(f"cannot read committed artifact: {path.name}")
+            continue
+        if entry.get("sha256") != digest:
             problems.append(
                 f"{path.name} changed since the manifest was written; review the diff then run "
                 "`python backend/data_contract.py --write-manifest`"
             )
+    if validate_ward_release and release is not None:
+        expected = read_ward_release(release_path)
+        if release != expected:
+            problems.append("manifest ward forecast release differs from the versioned release definition")
+        release_problems = check_ward_release_inputs(expected, wards_file)
+        problems.extend(release_problems)
+        if not release_problems:
+            source = expected["observation_source"]
+            history = {key: source[key] for key in ("first_financial_year", "last_financial_year")}
+            if manifest.get("history") != history:
+                problems.append("manifest history disagrees with the ward forecast release")
+            if manifest.get("projected_financial_years") != expected["target_financial_years"]:
+                problems.append("manifest target years disagree with the ward forecast release")
     return problems
 
 
@@ -227,10 +487,16 @@ def check_all() -> List[str]:
 if __name__ == "__main__":
     if "--write-manifest" in sys.argv:
         found = check_ward_forecasts() + check_zones()
+        if not found:
+            with WARD_FORECASTS_CSV.open(newline="", encoding=ENCODING) as handle:
+                if WARD_RELEASE_COLUMNS & set(csv.DictReader(handle).fieldnames or []):
+                    found += check_ward_release_inputs(read_ward_release())
         if found:
             print("\n".join(found))
             sys.exit(1)
-        MANIFEST_JSON.write_text(json.dumps(build_manifest(), indent=2) + "\n")
+        # newline="\n": text mode would otherwise write CRLF on Windows and break the pinned bytes.
+        with MANIFEST_JSON.open("w", encoding=ENCODING, newline="\n") as handle:
+            handle.write(json.dumps(build_manifest(), indent=2) + "\n")
         print(f"wrote {MANIFEST_JSON}")
     else:
         found = check_all()
