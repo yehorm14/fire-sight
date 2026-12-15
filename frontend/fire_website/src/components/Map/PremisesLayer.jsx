@@ -1,7 +1,9 @@
 import { Pane } from 'react-leaflet';
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
+import ExplanationResult from '../ExplanationResult';
 import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
 
@@ -13,6 +15,11 @@ const premisesIcon = L.divIcon({
   popupAnchor: [0, -10]
 });
 
+function coordinateNumber(value) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && value.trim() ? Number(value) : NaN;
+}
+
 const isValidLatLng = (lat, lng) =>
   Number.isFinite(lat) &&
   Number.isFinite(lng) &&
@@ -23,13 +30,10 @@ function PremisesExplanation({ premisesId }) {
   const [requested, setRequested] = useState(false);
   const result = useApiResource(
     requested ? '/api/explain?mode=premises&id=' + encodeURIComponent(premisesId) : null,
-    'Could not load the AI overview right now. Please try again.',
+    'Could not load the recommended actions.',
     { timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
-  const explanation = result.data;
-  const text = typeof explanation?.text === 'string' ? explanation.text : '';
-  const source = typeof explanation?.source === 'string' ? explanation.source : '';
 
   return (
     <div className="popup-ai">
@@ -40,28 +44,29 @@ function PremisesExplanation({ premisesId }) {
           onClick={requested ? result.retry : () => setRequested(true)}
           disabled={loading || !premisesId}
         >
-          {loading ? 'Generating…' : 'AI Actionable Next Steps'}
+          {loading ? 'Loading guidance…' : result.status === 'error' ? 'Retry guidance' : 'Recommended actions'}
         </button>
-        <span className="popup-ai-meta">{source && `Source: ${source}`}</span>
       </div>
-      <div className="popup-ai-text" role="status">
-        {result.error || (result.waking ? SERVER_WAKE_HINT : text)
-          || 'Click for AI-powered protection and capacity planning recommendations.'}
-      </div>
+      <ExplanationResult
+        result={result}
+        className="popup-ai-text"
+        idleText="View protection and capacity planning guidance."
+      />
     </div>
   );
 }
 
-const PremisesLayer = ({ focus = 'city-centre', onStatus }) => {
+const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWard, noticeTarget }) => {
   const result = useApiResource(
     '/api/premises?focus=' + encodeURIComponent(focus),
     'Could not load sample premises.',
   );
   const premises = Array.isArray(result.data) ? result.data : [];
-  const mappedPremises = premises.filter((p) =>
-    p?.lat != null && p.lng != null && p.lat !== '' && p.lng !== ''
-      && isValidLatLng(Number(p.lat), Number(p.lng))
-  );
+  const mappedPremises = premises.flatMap((premise) => {
+    const lat = coordinateNumber(premise?.lat);
+    const lng = coordinateNumber(premise?.lng);
+    return isValidLatLng(lat, lng) ? [{ premise, position: [lat, lng] }] : [];
+  });
   const invalidPremises = result.status === 'ready' && !Array.isArray(result.data);
   const error = invalidPremises ? 'The premises list was unreadable.' : result.error;
   const layerStatus = error ? 'Could not load'
@@ -74,57 +79,66 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus }) => {
 
   return (
     <>
-      {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
           <button type="button" onClick={result.retry}>Retry</button>
         </div>
       )}
+      </MapNotice>
       <Pane name="premisesMarkersPane" style={{ zIndex: 520 }}>
-        {mappedPremises.map((p) => (
-          <PointMarker
-            key={p.id}
-            position={[Number(p.lat), Number(p.lng)]}
-            icon={premisesIcon}
-            label={'Sample premises: ' + (p.name ?? 'Premises')}
-            name={p.name ?? 'Premises'}
-            badge={p.inspection_priority ?? 'Priority'}
-          >
-            <div className="event-popup-grid">
-              <p>
-                <span>Type</span>
-                <strong>{p.premises_type ?? 'n/a'}</strong>
-              </p>
-              <p>
-                <span>Risk score</span>
-                <strong>{p.risk_score ?? 'n/a'}</strong>
-              </p>
-              <p>
-                <span>Primary risk</span>
-                <strong>{p.primary_risk_type ?? 'n/a'}</strong>
-              </p>
-            </div>
+        {mappedPremises.map(({ premise: p, position }) => {
+          const wardName = wardNames?.get(p.ward_id);
+          return (
+            <PointMarker
+              key={p.id}
+              position={position}
+              icon={premisesIcon}
+              label={'Sample premises: ' + (p.name ?? 'Premises')}
+              name={p.name ?? 'Premises'}
+              badge={p.inspection_priority ?? 'Priority'}
+              wardAction={wardName && onSelectWard ? {
+                name: wardName,
+                onChoose: (opener) => onSelectWard(p.ward_id, opener),
+              } : undefined}
+            >
+              <div className="event-popup-grid">
+                <p>
+                  <span>Type</span>
+                  <strong>{p.premises_type ?? 'n/a'}</strong>
+                </p>
+                <p>
+                  <span>Risk score</span>
+                  <strong>{p.risk_score ?? 'n/a'}</strong>
+                </p>
+                <p>
+                  <span>Primary risk</span>
+                  <strong>{p.primary_risk_type ?? 'n/a'}</strong>
+                </p>
+              </div>
 
-            {Array.isArray(p.drivers) && p.drivers.length > 0 && (
+              {Array.isArray(p.drivers) && p.drivers.length > 0 && (
+                <p className="event-popup-note">
+                  <strong>Drivers:</strong> {p.drivers.join(', ')}
+                </p>
+              )}
+
+              {p.recommended_intervention && (
+                <p className="event-popup-note">
+                  <strong>Recommended:</strong> {p.recommended_intervention}
+                </p>
+              )}
+
               <p className="event-popup-note">
-                <strong>Drivers:</strong> {p.drivers.join(', ')}
+                <em>Illustrative sample data, not real premises.</em>
               </p>
-            )}
 
-            {p.recommended_intervention && (
-              <p className="event-popup-note">
-                <strong>Recommended:</strong> {p.recommended_intervention}
-              </p>
-            )}
-
-            <p className="event-popup-note">
-              <em>Illustrative sample data, not real premises.</em>
-            </p>
-
-            <PremisesExplanation premisesId={p.id} />
-          </PointMarker>
-        ))}
+              <PremisesExplanation premisesId={p.id} />
+            </PointMarker>
+          );
+        })}
       </Pane>
     </>
   );
