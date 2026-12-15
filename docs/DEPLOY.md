@@ -10,10 +10,11 @@
 | `VITE_EVENTS_API_URL` | frontend, optional | External events feed. Leave unset to hide events |
 | `VITE_EVENTS_DEMO` | frontend, optional | Set to `true` to show labelled sample events in place of the external feed |
 | `CORS_ORIGINS` | backend | Comma-separated allowed origins, default `http://localhost:5173,http://127.0.0.1:5173` |
+| `FIRE_SIGHT_ENABLE_API_DOCS` | backend, optional | Set to `1` to serve `/docs`, `/redoc` and `/openapi.json` when `RENDER` is set or `ENVIRONMENT=production`. Local development serves these routes by default. |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | backend, optional | Live explanations, model defaults to `gpt-4o-mini`. A key alone does nothing: also set `EXPLAIN_LIVE_ENABLED=1` |
 | `EXPLAIN_LIVE_ENABLED` | backend, optional | Default off: `/api/explain` serves templates only and never calls the provider. Set `1` to allow live calls |
 | `EXPLAIN_CLIENT_LIMIT`, `EXPLAIN_CLIENT_WINDOW_SECONDS` | backend, optional | Provider calls per client address per window, default 5 per 60 s. The address is the one uvicorn resolves (see `FORWARDED_ALLOW_IPS`) |
-| `FORWARDED_ALLOW_IPS` | backend, required on Render before enabling live explanations | Comma-separated proxy addresses or CIDRs whose `X-Forwarded-For` uvicorn trusts. Set it to the CIDR(s) of Render's proxy, never `*`. Live explanations stay off while it is unset on Render or `*`. Read by uvicorn from the environment, default `127.0.0.1` |
+| `FORWARDED_ALLOW_IPS` | backend, required on Render before enabling live explanations | Comma-separated IP addresses or CIDRs of trusted proxies. Uvicorn reads this from the environment and defaults to `127.0.0.1` when unset. |
 | `EXPLAIN_LOG_CLIENT_IDENTITY` | backend, temporary | Set `1` only while discovering Render's proxy CIDR (see below): logs the resolved client address and the tail of `X-Forwarded-For` per explain request (capped at 20 lines per process). Logs IP addresses, so unset it afterwards |
 | `EXPLAIN_MAX_CONCURRENCY` | backend, optional | Provider calls in flight at once, default 2 |
 | `EXPLAIN_DAILY_BUDGET` | backend, optional | Provider calls per rolling 24 h across all clients, default 200 |
@@ -26,7 +27,7 @@ The Render blueprint runs one worker and leaves live calls disabled. Limits are 
 
 uvicorn only trusts `X-Forwarded-For` when the direct peer is listed in `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). It then takes the right-most entry that is not itself trusted, which is the address Render's proxy appended. The app does not parse `X-Forwarded-For` itself. Never set `FORWARDED_ALLOW_IPS="*"`: uvicorn would then use the left-most entry, which the client controls, and the limit becomes trivially spoofable.
 
-Set `FORWARDED_ALLOW_IPS` through the environment only (the app's checks read the variable, not a `--forwarded-allow-ips` flag). The app fails closed: on Render with `FORWARDED_ALLOW_IPS` unset, or anywhere with `*`, live explanations stay off even if `EXPLAIN_LIVE_ENABLED=1`, and a warning is logged at startup. Resolved IPv6 addresses are bucketed by /64 (IPv4-mapped ones as IPv4), because one subscriber normally holds a whole /64.
+Set `FORWARDED_ALLOW_IPS` through the environment so both the app and Uvicorn read the same rules. A wildcard, a network with a `/0` prefix or an invalid entry disables live explanations and logs a startup warning. Render also requires an explicit allowlist before live explanations can be enabled. Resolved IPv6 addresses are bucketed by /64 (IPv4-mapped ones as IPv4), because one subscriber normally holds a whole /64.
 
 TODO(#91): the Render proxy CIDR has not been discovered yet, so `FORWARDED_ALLOW_IPS` is not set in `render.yaml` and live explanations cannot be enabled. One-time steps:
 
@@ -52,7 +53,7 @@ Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO t
 
 `render.yaml` defines the service. Set `CORS_ORIGINS` to your frontend URL, for example `https://<your-frontend-host>` (the exact origin, no trailing slash). If it is unset, the API only accepts requests from localhost, the browser blocks the deployed frontend, and the API logs a startup warning.
 
-The API adds `X-Content-Type-Options: nosniff`. Successful GET responses for the public ward, DataZone and premises lists, ward GeoJSON and map modes are cacheable for five minutes, with `Vary: Origin` on every cacheable response. Other API responses, including explanations, health/readiness, status, request errors and CORS preflight, are marked `no-store`.
+The backend adds `X-Content-Type-Options: nosniff`. Successful GET responses for the public ward, DataZone and premises lists, ward GeoJSON and map modes are cacheable for five minutes, with `Vary: Origin` on every cacheable response. The remaining responses use `Cache-Control: no-store`, including the root route and any enabled API docs.
 
 ## Frontend on Vercel
 
@@ -60,13 +61,13 @@ Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Re
 
 **Every `VITE_*` value is public.** Vite includes exposed values in the downloaded browser build. Keep provider secrets on the backend. Restrict a token intended for browser tile use to your deployed domain, or proxy it where the provider permits.
 
-The Vercel configuration adds a Content Security Policy, nosniff, a referrer policy and a permissions policy to every frontend path. The policy allows the configured backend and active event feed, and the tile origins needed by the configured basemap. Supply HTTPS URLs with DNS hostnames or site-relative paths for same-origin services. If a provider redirects browser requests to a different origin, choose its direct endpoint or serve it through an approved same-origin proxy. The bundled MapLibre worker is served by the frontend origin. [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-ts) · [MapLibre CSP directives](https://maplibre.org/maplibre-gl-js/docs/#csp-directives)
+The Vercel configuration adds a Content Security Policy, HSTS, frame protection, nosniff, a referrer policy and a permissions policy to every frontend path. The policy allows the configured backend and active event feed, and the tile origins needed by the configured basemap. Supply HTTPS URLs with DNS hostnames or site-relative paths for same-origin services. If a provider redirects browser requests to a different origin, choose its direct endpoint or serve it through an approved same-origin proxy. The bundled MapLibre worker is served by the frontend origin. [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-ts) · [MapLibre CSP directives](https://maplibre.org/maplibre-gl-js/docs/#csp-directives)
 
 ### Street basemap
 
 The default uses OpenFreeMap Liberty in the light theme and OpenFreeMap Dark in the night theme. The styles use OpenStreetMap vector data through MapLibre's Leaflet adapter. Night mode increases street-label contrast and distinguishes water from land. OpenFreeMap's public service requires no account or key. Review its [FAQ](https://openfreemap.org/) and keep the linked map credits visible. The service is best effort and the vector renderer requires WebGL 2.
 
-To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. The attribution is shown as plain text. Write each link as `<a href="https://example.com/credit">Provider</a>`; only `http(s)` links are kept, and any other markup is dropped rather than rendered as HTML.
+To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. For a template containing `{s}`, set `VITE_MAP_TILE_SUBDOMAINS` to the provider's comma-separated list if it differs from `a,b,c`. The browser and the Content Security Policy use the same list. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. The attribution is shown as plain text. Write each link as `<a href="https://example.com/credit">Provider</a>`. The site keeps HTTPS links and displays the text from other markup.
 
 Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail or the browser lacks WebGL support, the ward geometry and forecasts remain usable. The map offers a retry or a switch to ward boundaries. Visitors can also turn the street map on or off under Layers.
 

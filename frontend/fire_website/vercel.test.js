@@ -44,6 +44,20 @@ it('allows the Leaflet raster subdomains only for images and keeps the Night pro
   expect(rules.get('connect-src')).toEqual(["'self'", 'https://tiles.openfreemap.org']);
 });
 
+it('allows only explicitly configured raster subdomains for a custom provider', () => {
+  const values = {
+    VITE_MAP_TILE_URL: 'https://{s}.tiles.example.test/{z}/{x}/{y}.png',
+    VITE_MAP_TILE_ATTRIBUTION: 'Example',
+    VITE_MAP_TILE_SUBDOMAINS: '0, 1, 2, 3, d',
+  };
+  expect(directives(values).get('img-src')).toEqual([
+    "'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org',
+    'https://0.tiles.example.test', 'https://1.tiles.example.test', 'https://2.tiles.example.test',
+    'https://3.tiles.example.test', 'https://d.tiles.example.test',
+  ]);
+  expect(() => directives({ ...values, VITE_MAP_TILE_SUBDOMAINS: '0, ' })).toThrow(/^VITE_MAP_TILE_SUBDOMAINS must/);
+});
+
 it.each([
   { VITE_MAP_BASEMAP: 'boundaries', VITE_MAP_TILE_URL: 'ignored', VITE_MAP_TILE_ATTRIBUTION: 'Example' },
   { VITE_MAP_TILE_URL: 'https://tiles.example.test/{z}/{x}/{y}.png' },
@@ -77,14 +91,16 @@ it('permits HTTP loopback only when explicitly simulating the production policy 
   expect(() => directives({ VITE_BACKEND_URL: 'http://api.example.test' }, { allowLoopbackHttp: true })).toThrow();
 });
 
-it('preserves the Vite build and sends all four headers on every route', () => {
+it('uses the hardened install command and sets security headers on every route', () => {
   const config = createVercelConfig({});
   expect(config).toMatchObject({
-    framework: 'vite', installCommand: 'npm ci', buildCommand: 'npm run build', outputDirectory: 'dist',
+    framework: 'vite', installCommand: 'npm ci --ignore-scripts', buildCommand: 'npm run build', outputDirectory: 'dist',
   });
   expect(config.headers[0]).toMatchObject({
     source: '/(.*)',
     headers: expect.arrayContaining([
+      { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+      { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },

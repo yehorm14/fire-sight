@@ -116,7 +116,12 @@ it('identifies a failed status check in both views and can retry from the map', 
   expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
 });
 
+const ring = [[-4.3, 55.8], [-4.2, 55.8], [-4.2, 55.9], [-4.3, 55.8]];
+const wardGeometry = { type: 'Polygon', coordinates: [ring] };
+
 const wardFeatures = ['First ward', 'Second ward'].map((name, index) => ({
+  type: 'Feature',
+  geometry: index === 0 ? wardGeometry : { type: 'MultiPolygon', coordinates: [[ring]] },
   properties: { ward_id: String(index), ward_name: name, risk_score: 66 - index },
 }));
 
@@ -127,7 +132,7 @@ it.each([
 ])('makes %s retryable and recovers when valid wards arrive', async (_label, properties) => {
   const fetch = vi.fn()
     .mockResolvedValueOnce(ok({ model_loaded: true }))
-    .mockResolvedValueOnce(ok({ features: [{ properties }] }))
+    .mockResolvedValueOnce(ok({ features: [{ ...wardFeatures[0], properties }] }))
     .mockResolvedValueOnce(ok({ features: wardFeatures }));
   vi.stubGlobal('fetch', fetch);
   render(<App />);
@@ -136,6 +141,29 @@ it.each([
   await userEvent.setup().click(screen.getByRole('button', { name: 'Retry ward scores' }));
   expect(await screen.findByRole('button', { name: /open first ward on the map/i })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['missing geometry', null],
+  ['an empty MultiPolygon', { type: 'MultiPolygon', coordinates: [] }],
+  ['a point instead of a polygon', { type: 'Point', coordinates: ring[0] }],
+  ['an open ring', { type: 'Polygon', coordinates: [[...ring.slice(0, 3), [-4.3, 55.9]]] }],
+  ['a non-numeric coordinate', { type: 'Polygon', coordinates: [[ring[0], ['-4.2', 55.8], ring[2], ring[3]]] }],
+])('offers map recovery for %s', async (_label, geometry) => {
+  window.history.replaceState(null, '', '/?view=map');
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(ok({ model_loaded: true }))
+    .mockResolvedValueOnce(ok({ features: [{ ...wardFeatures[0], geometry }] }))
+    .mockResolvedValueOnce(ok({ features: wardFeatures }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Glasgow ward data');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Retry wards' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Browse wards' }));
+  expect(await screen.findByRole('option', { name: /first ward/i })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: /second ward/i })).toBeInTheDocument();
 });
 
 it('keeps and clears a comparison pin through the real ward controls', async () => {
@@ -175,7 +203,7 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
 
 const events = (url, periods) => ok(url.endsWith('/api/status')
   ? { model_loaded: true, ward_projection_periods: periods }
-  : { features: [{ properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }] });
+  : { features: [{ ...wardFeatures[0], properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 60 } }] });
 const overlayMonths = () => screen.getByLabelText('Map preview').dataset.overlayMonths;
 const overlayUntil = () => screen.getByLabelText('Map preview').dataset.overlayUntil;
 const slider = (name = 'Forecast timeline') => screen.getByRole('slider', { name });
@@ -581,7 +609,7 @@ it('identifies a zero sample estimate and its period in the ward peek', async ()
   window.history.replaceState(null, '', '/?view=map&ward=0&source=mock&fy=6');
   vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
     ? { model_loaded: true }
-    : { features: [{ properties: {
+    : { features: [{ ...wardFeatures[0], properties: {
         ...wardFeatures[0].properties,
         prediction: { period_unit: 'months', projections: [{ lead: 6, forecast: 0 }] },
       } }] })));
