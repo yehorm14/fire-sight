@@ -1,3 +1,5 @@
+import { tileSubdomains } from './mapTileSubdomains.mjs';
+
 // Single place for runtime configuration. Set these in .env.local (see ../.env.example).
 const stripTrailingSlash = (url) => url.replace(/\/+$/, '');
 
@@ -7,7 +9,7 @@ export const BACKEND_URL = configuredBackend
   : import.meta.env.PROD ? null : 'http://localhost:8000';
 
 // Optional external events feed. When unset, the map shows no events.
-export const EVENTS_API_URL = import.meta.env.VITE_EVENTS_API_URL || '';
+export const EVENTS_API_URL = import.meta.env.VITE_EVENTS_API_URL?.trim() || '';
 // Explicit demo mode: show labelled, invented sample events instead of a feed.
 export const EVENTS_DEMO_MODE = import.meta.env.VITE_EVENTS_DEMO === 'true';
 
@@ -22,4 +24,7 @@ export const MAP_BASEMAP_ENABLED = !boundariesOnly && !MAP_TILE_CONFIG_INCOMPLET
 export const MAP_TILE_URL = boundariesOnly || MAP_TILE_CONFIG_INCOMPLETE
   ? null
   : providerUrl || null;
+export const MAP_TILE_SUBDOMAINS = MAP_TILE_URL?.includes('{s}')
+  ? tileSubdomains(import.meta.env.VITE_MAP_TILE_SUBDOMAINS)
+  : undefined;
 export const MAP_TILE_ATTRIBUTION = providerAttribution;

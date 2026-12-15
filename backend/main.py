@@ -1,9 +1,10 @@
 import ast
+import csv
 import hashlib
 import ipaddress
-import json
 import logging
 import math
+import numbers
 import os
 import threading
 import time
@@ -11,11 +12,14 @@ from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BeforeValidator
+
+from response_headers import ResponseHeadersMiddleware, unhandled_server_error
 
 try:
     from dotenv import load_dotenv
@@ -36,19 +40,28 @@ if load_dotenv is not None:
     load_dotenv(BASE_DIR / ".env")
 
 import data_contract  # noqa: E402  (after dotenv so env settings apply)
+import loaders  # noqa: E402
+import ward_aggregation  # noqa: E402
+from loaders import build_decile_lookup  # noqa: E402,F401
+from model_csv import read_model_csv  # noqa: E402
 
 # Set FIRE_SIGHT_MOCK_MODE=1 to deliberately run the demo on sample data only.
 # Without it, missing or malformed model data is reported as a failure by /api/ready.
 MOCK_MODE_ENV = "FIRE_SIGHT_MOCK_MODE"
+ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
 
 # Comma-separated list of allowed browser origins, e.g.
 # CORS_ORIGINS=https://<your-frontend-host>,http://localhost:5173
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
+def _production_environment() -> bool:
+    return bool(os.getenv("RENDER")) or os.getenv("ENVIRONMENT") == "production"
+
+
 def resolve_cors_origins() -> List[str]:
     raw = os.getenv("CORS_ORIGINS")
-    if raw is None and (os.getenv("RENDER") or os.getenv("ENVIRONMENT") == "production"):
+    if raw is None and _production_environment():
         logger.warning(
             "CORS_ORIGINS is not set; only %s may call this API. "
             "Set CORS_ORIGINS to your frontend URL or browsers will block requests.",
@@ -57,66 +70,62 @@ def resolve_cors_origins() -> List[str]:
     return [o.strip() for o in (raw or DEFAULT_CORS_ORIGINS).split(",") if o.strip()]
 
 
-def load_wards():
-    if not WARDS_FILE.exists():
-        return {"type": "FeatureCollection", "features": []}
-
-    with WARDS_FILE.open() as file:
-        return json.load(file)
+def load_wards() -> Dict[str, Any]:
+    return loaders.load_wards(WARDS_FILE, [])
 
 
-def load_premises():
-    if not PREMISES_FILE.exists():
-        return []
-
-    with PREMISES_FILE.open() as file:
-        return json.load(file)
-
-
-def sanitize_json_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Replace NaN/Infinity values with None so FastAPI can serialize CSV rows safely."""
-    cleaned_records: List[Dict[str, Any]] = []
-    for row in records:
-        cleaned_records.append({
-            key: None if isinstance(value, float) and (math.isnan(value) or math.isinf(value)) else value
-            for key, value in row.items()
-        })
-    return cleaned_records
+def load_premises() -> List[Dict[str, Any]]:
+    return loaders.load_premises(PREMISES_FILE, [])
 
 
 def load_zones() -> List[Dict[str, Any]]:
-    """Load DataZone-level risk and forecast data from the data-pipeline output CSV."""
-    if not ZONES_CSV.exists():
-        return []
+    return loaders.load_zones(ZONES_CSV, [])
 
+
+DATAZONE_WARD_LOOKUP_CSV = BASE_DIR.parent / "data-pipeline" / "reference" / "datazone_ward_lookup.csv"
+
+# Loaded once at import by loaders.load_startup_data(), which never raises: a malformed
+# artefact becomes a safe empty value plus an entry in STARTUP_PROBLEMS, so the process
+# still starts and /api/health and /api/ready can report it. The names below are module
+# globals (not app.state) because tests and operators rebind them with monkeypatch.
+wards_geojson: Dict[str, Any] = {}
+wards_by_id: Dict[str, Any] = {}
+premises: List[Dict[str, Any]] = []
+premises_by_id: Dict[str, Any] = {}
+zones: List[Dict[str, Any]] = []
+zones_by_id: Dict[str, Dict[str, Any]] = {}
+decile_to_model_score: Dict[int, int] = {}
+# Official DataZone-to-ward lookup (see ward_aggregation.py). When it is absent the
+# "model" ward score is only a SIMD-decile proxy and is labelled as such.
+ward_lookup: Optional[Dict[str, Any]] = None
+ward_lookup_invalid = False
+ward_aggregates: Dict[str, Any] = {}
+STARTUP_PROBLEMS: List[str] = []
+
+
+def _bind_startup_data(data: loaders.StartupData) -> None:
+    """Assign every loaded field to the module global of the same name."""
+    global STARTUP_PROBLEMS
+    for name in loaders.STARTUP_FIELDS:
+        globals()[name] = getattr(data, name)
+    STARTUP_PROBLEMS = data.problems
+
+
+_bind_startup_data(loaders.load_startup_data(
+    wards_file=WARDS_FILE,
+    premises_file=PREMISES_FILE,
+    zones_csv=ZONES_CSV,
+    lookup_csv=DATAZONE_WARD_LOOKUP_CSV,
+))
+
+
+def _safe_check(label: str, check, *args, **kwargs) -> List[str]:
+    """Run a data_contract check; a bug or unexpected file shape becomes a problem entry, not a 500."""
     try:
-        import pandas as pd
-    except ImportError:
-        return []
-
-    df = pd.read_csv(ZONES_CSV)
-
-    # Parse the drivers column (stored as a Python list string by the notebook)
-    def parse_drivers(val):
-        if pd.isna(val):
-            return []
-        try:
-            result = ast.literal_eval(str(val))
-            return result if isinstance(result, list) else []
-        except Exception:
-            return []
-
-    df["drivers"] = df["drivers"].apply(parse_drivers)
-    return sanitize_json_records(df.to_dict(orient="records"))
-
-
-wards_geojson = load_wards()
-wards_by_id = {
-    feature["properties"]["ward_id"]: feature
-    for feature in wards_geojson.get("features", [])
-}
-premises = load_premises()
-premises_by_id = {item["id"]: item for item in premises}
+        return list(check(*args, **kwargs))
+    except Exception:
+        logger.exception("%s check raised", label)
+        return [f"{label} check could not be completed"]
 
 
 @dataclass
@@ -133,18 +142,13 @@ def _load_ward_forecast_rows(csv_path: Path) -> Dict[str, Dict[str, Any]]:
     if not csv_path.exists():
         return {}
     try:
-        import pandas as pd
-    except ImportError:
+        columns, rows = read_model_csv(csv_path)
+    except (OSError, ValueError, csv.Error):
+        logger.warning("Could not load ward forecast CSV", exc_info=True)
         return {}
-    try:
-        df = pd.read_csv(csv_path, keep_default_na=False, na_values=[""])
-    except (OSError, ValueError) as exc:
-        logger.warning("Could not load ward forecast CSV: %s", exc)
+    if "ward_id" not in columns:
         return {}
-    if "ward_id" not in df:
-        return {}
-    records = sanitize_json_records(df.to_dict(orient="records"))
-    return {row["ward_id"]: row for row in records}
+    return {row["ward_id"]: data_contract.parse_ward_numbers(row) for row in rows if row["ward_id"] is not None}
 
 
 def load_ward_forecasts(
@@ -157,45 +161,16 @@ def load_ward_forecasts(
     """Load forecasts and validate the release declared by the CSV."""
     rows = _load_ward_forecast_rows(csv_path)
     release = data_contract.read_ward_release(release_path)
-    problems = data_contract.check_ward_forecasts(csv_path, wards_file, release_path=release_path)
-    problems += data_contract.check_manifest(manifest_path, [csv_path], wards_file, release_path=release_path)
+    problems = _safe_check(
+        "ward forecast", data_contract.check_ward_forecasts, csv_path, wards_file, release_path=release_path,
+    )
+    problems += _safe_check(
+        "provenance manifest", data_contract.check_manifest,
+        manifest_path, [csv_path], wards_file, release_path=release_path,
+    )
     declares_release = any(data_contract.WARD_RELEASE_COLUMNS & row.keys() for row in rows.values())
     return WardForecastData(rows, release, problems if declares_release else [], problems)
 
-
-zones: List[Dict[str, Any]] = load_zones()
-zones_by_id: Dict[str, Dict[str, Any]] = {z["zoneid"]: z for z in zones}
-
-def build_decile_lookup(zone_list: List[Dict[str, Any]]) -> Dict[int, int]:
-    """Map each SIMD decile (1-10) to the mean model risk score for zones in that decile."""
-    groups: Dict[int, List[int]] = defaultdict(list)
-    for z in zone_list:
-        d = z.get("simddecile")
-        r = z.get("riskscore")
-        if d is not None and r is not None:
-            groups[int(d)].append(int(r))
-    return {d: round(sum(v) / len(v)) for d, v in groups.items()}
-
-
-decile_to_model_score: Dict[int, int] = build_decile_lookup(zones)
-
-# Official DataZone-to-ward lookup (see ward_aggregation.py). When it is absent the
-# "model" ward score is only a SIMD-decile proxy and is labelled as such.
-import ward_aggregation  # noqa: E402
-
-DATAZONE_WARD_LOOKUP_CSV = BASE_DIR.parent / "data-pipeline" / "reference" / "datazone_ward_lookup.csv"
-ward_lookup = ward_aggregation.load_lookup(DATAZONE_WARD_LOOKUP_CSV)
-ward_aggregates: Dict[str, Any] = {"wards": {}, "unmatched_zones": [], "wards_without_zones": []}
-if ward_lookup is not None:
-    ward_aggregates = ward_aggregation.aggregate_wards(
-        zones, ward_lookup["mapping"], list(wards_by_id)
-    )
-    if ward_aggregates["unmatched_zones"] or ward_aggregates["wards_without_zones"]:
-        logger.warning(
-            "DataZone-to-ward aggregation: unmatched zone IDs: %s, wards without scored zones: %s",
-            ward_aggregates["unmatched_zones"],
-            ward_aggregates["wards_without_zones"],
-        )
 
 # Properties of the sample ward file that are not model evidence.
 SAMPLE_WARD_PROPS = (
@@ -209,8 +184,8 @@ def ward_model_score(props) -> Optional[int]:
     agg = ward_aggregates["wards"].get(props["ward_id"])
     if agg is not None:
         return agg["risk_score"]
-    decile = props.get("simd_decile")
-    return decile_to_model_score.get(int(decile)) if decile is not None else None
+    decile = loaders.parse_simd_decile(props.get("simd_decile"))
+    return decile_to_model_score.get(decile) if decile is not None else None
 
 
 def ward_model_provenance(props) -> Dict[str, Any]:
@@ -221,6 +196,7 @@ def ward_model_provenance(props) -> Dict[str, Any]:
             "score_method_note": f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones.",
             "drivers": agg["drivers"],
             "zone_count": agg["zone_count"],
+            "high_zone_count": agg["high_zone_count"],
         }
     return {
         "score_method": "simd_decile_proxy",
@@ -230,6 +206,7 @@ def ward_model_provenance(props) -> Dict[str, Any]:
         ),
         "drivers": [],
         "zone_count": None,
+        "high_zone_count": None,
     }
 
 
@@ -238,8 +215,27 @@ def model_ward_props(props) -> Dict[str, Any]:
     kept = {k: v for k, v in props.items() if k not in SAMPLE_WARD_PROPS}
     return {**kept, **ward_model_provenance(props)}
 
-def risk_band(score):
-    if score >= 75:
+MOCK_MODEL_ID = "linear_trend_forecast"
+MODEL_MODEL_ID = "recency_weighted_linear_trend"
+# Mock leads are months (6/12/18); model leads are financial years (0 = baseline, 1-3).
+SUPPORTED_MODEL_LEADS = (0, *data_contract.HORIZON_LEADS)
+MAX_LEAD = 120
+
+
+def _lowercase(value):
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+# Case-insensitive like the old free-form filters, but unknown values are a 422.
+PREMISES_FOCUS = Annotated[Literal["city-centre"], BeforeValidator(_lowercase)]
+RISK_BAND = Annotated[Literal["low", "medium", "high"], BeforeValidator(_lowercase)]
+
+
+def risk_band(score) -> Optional[str]:
+    """low/medium/high, or None when there is no usable numeric score."""
+    if isinstance(score, bool) or not isinstance(score, numbers.Real) or not math.isfinite(score):
+        return None
+    if score >= ward_aggregation.HIGH_DATAZONE_SCORE:
         return "high"
     if score >= 40:
         return "medium"
@@ -248,7 +244,6 @@ def risk_band(score):
 
 def forecast_incidents(counts):
     """Linear trend forecast ported from the data-pipeline notebook."""
-    counts = counts or [0]
     n = len(counts)
     x_values = list(range(n))
     x_mean = sum(x_values) / n
@@ -285,7 +280,7 @@ def forecast_incidents(counts):
     trend_pct = round((six_month["forecast"] - latest) / latest * 100, 1) if latest else 0.0
 
     return {
-        "model": "linear_trend_forecast",
+        "model": MOCK_MODEL_ID,
         "source": "mock",
         "period_unit": "month",
         "range_method": "residual_spread",
@@ -302,21 +297,29 @@ def forecast_incidents(counts):
 
 
 def prediction_for(feature):
-    props = feature["properties"]
-    return forecast_incidents(props.get("incident_history_6mo", []))
+    counts = feature["properties"].get("incident_history_6mo")
+    if not counts:
+        return None
+    try:
+        return forecast_incidents(counts)
+    except (OverflowError, ValueError):
+        return None
 
 
 def ward_summary(feature):
     props = feature["properties"]
+    score = props.get("risk_score")
     return {
         "id": props["ward_id"],
         "name": props["ward_name"],
         "mode": "ward",
         "ward_id": props["ward_id"],
         "ward_name": props["ward_name"],
-        "risk_score": props["risk_score"],
-        "risk_band": risk_band(props["risk_score"]),
-        "drivers": props["drivers"],
+        "risk_score": score,
+        "risk_band": risk_band(score),
+        "drivers": props.get("drivers", []),
+        "zone_count": None,
+        "high_zone_count": None,
         "prediction": prediction_for(feature),
     }
 
@@ -326,12 +329,12 @@ def last_observed_count(row):
     if isinstance(raw_history, str):
         try:
             raw_history = ast.literal_eval(raw_history)
-        except (ValueError, SyntaxError):
+        except (ValueError, SyntaxError, RecursionError):
             return None
     if not isinstance(raw_history, list) or not raw_history:
         return None
     count = raw_history[-1]
-    return count if isinstance(count, (int, float)) and math.isfinite(count) and count >= 0 else None
+    return count if data_contract.is_nonnegative_count(count) else None
 
 
 def annual_ward_prediction(row, ward_forecast_data: WardForecastData):
@@ -389,7 +392,7 @@ def annual_ward_prediction(row, ward_forecast_data: WardForecastData):
     )
     by_lead = {projection["lead"]: projection for projection in projections}
     return {
-        "model": "recency_weighted_linear_trend",
+        "model": MODEL_MODEL_ID,
         "source": "model",
         "period_unit": "financial_year",
         "projections": projections,
@@ -417,6 +420,8 @@ def annual_ward_prediction(row, ward_forecast_data: WardForecastData):
 
 
 def selected_projection(prediction, lead):
+    if prediction is None:
+        return None
     return next((step for step in prediction["projections"] if step["lead"] == lead), None)
 
 
@@ -486,6 +491,9 @@ def model_unavailable_reasons(
         return reasons
     if not wards_by_id or not wards_geojson.get("features"):
         return [*reasons, "ward geography is not loaded"]
+    if ward_lookup_invalid:
+        # An absent lookup serves the labelled SIMD proxy; an unusable one must not do so silently.
+        reasons.append("DataZone-to-ward lookup is invalid")
 
     if not decile_to_model_score and not ward_aggregates["wards"]:
         reasons.append("model score lookup is empty")
@@ -517,6 +525,13 @@ def model_unavailable_reasons(
     return reasons
 
 
+def _model_unavailable(reasons: List[str], message: str) -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={"error": "model_unavailable", "message": message, "reasons": reasons},
+    )
+
+
 def resolve_source(
     source: str,
     ward_forecast_data: WardForecastData,
@@ -536,18 +551,14 @@ def resolve_source(
         if mode == "zone":
             raise HTTPException(status_code=400, detail="DataZone explanations use model data.")
         return {"data_source": "mock", "source_version": "sample"}
-    reasons = (
-        ["premises are available as sample data only"]
-        if mode == "premises" else model_unavailable_reasons(ward_forecast_data, ward_ids, lead)
-    )
-    if reasons:
+    if mode == "premises":
         raise HTTPException(
-            status_code=503,
-            detail={
-                "error": "model_unavailable",
-                "message": "Model data is unavailable; use source=mock for the sample demo.",
-                "reasons": reasons,
-            },
+            status_code=400, detail="Premises explanations use sample data only; use source=mock.",
+        )
+    reasons = model_unavailable_reasons(ward_forecast_data, ward_ids, lead)
+    if reasons:
+        raise _model_unavailable(
+            reasons, "Model data is unavailable; use source=mock for the sample demo.",
         )
     return {"data_source": "model", "source_version": ward_forecast_data.source_version}
 
@@ -582,6 +593,8 @@ def ward_with_prediction(feature, ward_forecast_data: WardForecastData, *, use_m
             "name": props["ward_name"],
             "mode": "ward",
             "risk_band": risk_band(props["risk_score"]),
+            "zone_count": None,
+            "high_zone_count": None,
             "prediction": prediction_for(feature),
             "data_source": "mock",
         },
@@ -612,6 +625,12 @@ def filter_premises(
     return results
 
 
+def _priority_label(band: Optional[str]) -> str:
+    if band is None:
+        return "unscored"
+    return "high" if band == "high" else "near-term" if band == "medium" else "routine"
+
+
 def fallback_ward_explanation(feature, lead=6):
     props = feature["properties"]
     drivers = props.get("drivers", [])
@@ -619,7 +638,7 @@ def fallback_ward_explanation(feature, lead=6):
     driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
     forecast = prediction_for(feature)
     band = risk_band(props["risk_score"])
-    priority = "high" if band == "high" else "near-term" if band == "medium" else "routine"
+    priority = _priority_label(band)
     return (
         f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority — deploy "
         f"community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
@@ -644,7 +663,7 @@ def fallback_ward_explanation_model(feature, lead, prediction):
         if provenance["score_method"] == "datazone_aggregate"
         else f"a SIMD-decile proxy (decile {decile}), not a geographic ward aggregate"
     )
-    priority = "high" if band == "high" else "near-term" if band == "medium" else "routine"
+    priority = _priority_label(band)
 
     if lead == 0 or selected_projection(prediction, lead):
         capacity_line = projection_text(prediction, lead)
@@ -692,37 +711,26 @@ def fallback_premises_explanation(item):
     )
 
 
+def zone_label(zone: Dict[str, Any]) -> str:
+    zone_id = zone.get("zoneid")
+    name = ward_lookup["names"].get(zone_id) if ward_lookup else None
+    return f"{name} ({zone_id})" if name else zone_id or "This DataZone"
+
+
 def fallback_zone_explanation(zone: Dict[str, Any]) -> str:
-    name = zone.get("zonename") or zone.get("zoneid", "This zone")
-    score = zone.get("riskscore") or 0
+    name = zone_label(zone)
+    score = zone.get("riskscore")
     band = risk_band(score)
-    drivers = zone.get("drivers") or []
-    driver1 = drivers[0] if drivers else "high area deprivation"
-    driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
-    f6 = zone.get("forecast6mo")
-    trend = zone.get("trendpct") or 0
-    trend_word = "rising" if trend > 0 else "falling" if trend < 0 else "stable"
-    priority = "high" if band == "high" else "near-term" if band == "medium" else "routine"
-    quality = zone.get("data_quality", "sufficient")
-
-    forecast_line = (
-        f"Forecast {round(f6, 1)} incidents over the next 6 months (trend {trend_word}, {'+' if trend >= 0 else ''}{trend}%)."
-        if f6 is not None
-        else "Incident forecast unavailable — additional data required."
-    )
-    quality_note = " Forecast uses pooled Glasgow trend (limited local data)." if quality == "pooled" else ""
-
+    drivers = ", ".join((zone.get("drivers") or [])[:2])
+    assessment = f"scores {score}/100 for baseline vulnerability" if band else "has no usable baseline score"
+    driver_note = f" The leading score drivers are {drivers}." if drivers else ""
+    coverage = " The score uses a limited set of indicators." if zone.get("data_quality") == "limited" else ""
     return (
-        f"• Prevention targeting: {name} is a {priority} prevention priority (risk score {score}/100) — "
-        f"deploy community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
-        f"referrals for households flagged by social care and housing registers.\n"
-        f"• Capacity planning: {forecast_line}{quality_note} "
-        f"Allocate prevention team capacity proportionally and review Safe and Well referral pathways.\n"
-        f"• Key intervention: Prioritise smoke alarm installation and Home Fire Safety Checks targeting "
-        f"the highest-risk households. Re-assess this zone as Census 2022, SFRS incident, and EPC data "
-        f"are added to the model pipeline."
+        f"• Prevention targeting: {name} {assessment}.{driver_note}\n"
+        f"• Capacity planning: Review the score alongside local incident and housing information.{coverage} "
+        "Annual dwelling-fire forecasts are published at ward level.\n"
+        "• Key intervention: Use local referrals to target Home Fire Safety Checks."
     )
-
 
 def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction) -> str:
     """Build the minimal one-line context string sent to OpenAI."""
@@ -731,35 +739,33 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
         drivers = props.get("drivers", [])
         d = ", ".join(drivers[:2]) or "deprivation"
         if source == "model":
-            decile = props.get("simd_decile", "?")
             score = ward_model_score(props)
-            d = ", ".join(ward_model_provenance(props)["drivers"][:2]) or "deprivation"
+            provenance = ward_model_provenance(props)
+            d = ", ".join(provenance["drivers"][:2]) or "deprivation"
             band = risk_band(score)
+            # The sample decile is model evidence only when it is what the score was built from.
+            decile_part = (
+                f" | SIMD decile: {props.get('simd_decile', '?')}"
+                if provenance["score_method"] == "simd_decile_proxy" else ""
+            )
             forecast = projection_text(ward_prediction, 1 if lead is None else lead)
-            return f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}) | SIMD decile: {decile} | Drivers: {d} | {forecast}"
+            return f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}){decile_part} | Drivers: {d} | {forecast}"
         score = props["risk_score"]
         forecast = projection_text(prediction_for(record), 6 if lead is None else lead)
         return f"Ward: {props['ward_name']} | Risk: {score}/100 ({risk_band(score)}) | Drivers: {d} | {forecast}"
 
     if mode == "zone":
-        name = record.get("zonename") or record.get("zoneid", "zone")
-        score = record.get("riskscore") or 0
+        score = record.get("riskscore")
         band = risk_band(score)
-        decile = record.get("simddecile", "?")
-        drivers = record.get("drivers") or []
-        d = ", ".join(drivers[:2]) or "deprivation"
-        f6_raw = record.get("forecast6mo")
-        trend_raw = record.get("trendpct")
-        try:
-            f6 = round(float(f6_raw), 1) if f6_raw is not None and not math.isnan(float(f6_raw)) else None
-        except (TypeError, ValueError):
-            f6 = None
-        try:
-            trend = float(trend_raw) if trend_raw is not None and not math.isnan(float(trend_raw)) else None
-        except (TypeError, ValueError):
-            trend = None
-        forecast_part = f" | Forecast: {f6}/6mo | Trend: {trend:+}%" if f6 is not None and trend is not None else ""
-        return f"Zone: {name} | Risk: {score}/100 ({band}) | SIMD decile: {decile} | Drivers: {d}{forecast_part}"
+        vulnerability = f"{score}/100 ({band})" if band else "unavailable"
+        decile = record.get("simddecile")
+        drivers = ", ".join((record.get("drivers") or [])[:2]) or "unavailable"
+        quality = record.get("data_quality") or "unavailable"
+        return (
+            f"DataZone: {zone_label(record)} | Baseline vulnerability: {vulnerability} "
+            f"| SIMD decile: {decile if decile is not None else 'unavailable'} | Drivers: {drivers} "
+            f"| Indicator coverage: {quality} | Annual dwelling-fire forecasts are published at ward level."
+        )
 
     # premises
     d = ", ".join(record.get("drivers", [])[:2]) or "premises risk factors"
@@ -814,8 +820,7 @@ def live_explanations_enabled() -> bool:
     return (
         os.getenv(EXPLAIN_LIVE_ENV, "").lower() in {"1", "true", "yes"}
         and bool(os.getenv("OPENAI_API_KEY"))
-        # Fail closed: with FORWARDED_ALLOW_IPS unset on Render or "*", the per-client limit is
-        # shared or spoofable, so one script could spend the daily budget.
+        # Live calls require a usable proxy configuration for per-client limits.
         and _proxy_config_problem() is None
     )
 
@@ -866,14 +871,25 @@ def _proxy_config_problem() -> Optional[str]:
     """Why per-client limits cannot be trusted here, or None.
 
     Reads only the FORWARDED_ALLOW_IPS environment variable (set it there, not via
-    --forwarded-allow-ips). "*" lets clients choose their own address; unset on Render means
-    every visitor shares the proxy's address.
+    --forwarded-allow-ips). Match uvicorn's strict IP and network parsing.
     """
     allowed = os.getenv("FORWARDED_ALLOW_IPS", "").strip()
     if allowed == "*":
         return "FORWARDED_ALLOW_IPS=* lets clients spoof their address: explain per-client limits are bypassable"
-    if not allowed and os.getenv("RENDER"):
-        return "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+    if not allowed:
+        if os.getenv("RENDER"):
+            return "FORWARDED_ALLOW_IPS is unset on Render: explain per-client limit is shared by all visitors"
+        return None
+    for token in allowed.split(","):
+        token = token.strip()
+        if token == "*":
+            return "FORWARDED_ALLOW_IPS contains a wildcard; configure only trusted proxy IPs or CIDRs"
+        try:
+            network = ipaddress.ip_network(token)
+        except ValueError:
+            return "FORWARDED_ALLOW_IPS contains an invalid IP address or CIDR"
+        if network.prefixlen == 0:
+            return "FORWARDED_ALLOW_IPS contains a network that trusts every address of its IP version"
     return None
 
 
@@ -1031,9 +1047,10 @@ def openai_explanation(
         return None
 
     context = _ai_context(mode, record, source, lead, ward_prediction)
+    capacity_basis = "the baseline vulnerability score" if mode == "zone" else "the forecast"
     system_prompt = (
         "UK fire service analyst. Given area risk data, write exactly 3 bullet points (•) covering: "
-        "(1) where to target prevention activity, (2) how to plan capacity from the forecast, "
+        f"(1) where to target prevention activity, (2) how to plan capacity using {capacity_basis}, "
         "(3) the single most impactful intervention. One sentence each. No incident predictions."
     )
 
@@ -1076,18 +1093,29 @@ def read_root():
     return {"message": "FireSight backend is running"}
 
 
-def readiness_report(ward_forecast_data: WardForecastData, manifest_path: Path) -> Dict[str, Any]:
+def readiness_problems(data: WardForecastData, manifest_path: Path) -> List[str]:
+    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
+    runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
+    return list(dict.fromkeys([
+        *STARTUP_PROBLEMS,
+        *data.readiness_problems,
+        *_safe_check("DataZone scores", data_contract.check_zones, ZONES_CSV),
+        *_safe_check(
+            "provenance manifest", data_contract.check_manifest,
+            manifest_path, [ZONES_CSV], validate_ward_release=False,
+        ),
+    ]))
+
+
+def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List[str]) -> Dict[str, Any]:
     """Model-data readiness, separate from liveness (/api/health).
 
     mode is "model" when data is healthy, "mock" when mock mode was deliberately
-    enabled, and "degraded" when model data failed to load or validate.
+    enabled, and "degraded" when model data failed to load or validate. The expensive
+    file checks are in ``cached_problems``; the mock-mode switch is read per request
+    because operators flip it at runtime.
     """
-    problems = [
-        *ward_forecast_data.readiness_problems,
-        *data_contract.check_zones(ZONES_CSV),
-        *data_contract.check_manifest(manifest_path, [ZONES_CSV], validate_ward_release=False),
-    ]
-    problems = list(dict.fromkeys(problems))
+    problems = list(cached_problems)
     if not problems and not ward_forecast_data.rows:
         problems.append("ward forecasts were not loaded into the API")
     if not problems and not zones:
@@ -1102,22 +1130,31 @@ def readiness_report(ward_forecast_data: WardForecastData, manifest_path: Path) 
     }
 
 
+def _report_for(request: Request) -> Dict[str, Any]:
+    state = request.app.state
+    return readiness_report(state.ward_forecasts, state.readiness_problems)
+
+
 @router.get("/api/ready")
 def ready(request: Request):
     """Readiness: 200 when model data is valid or mock mode is on, 503 when model data failed."""
-    report = readiness_report(request.app.state.ward_forecasts, request.app.state.manifest_path)
+    report = _report_for(request)
     return JSONResponse(report, status_code=200 if report["ready"] else 503)
 
 
 @router.get("/api/health")
-def health():
+def health(request: Request):
     """Liveness only: the process is up. Use /api/ready for model-data readiness."""
+    forecasts = getattr(request.app.state, "ward_forecasts", None)
     return {
         "status": "ok",
         "wards_loaded": len(wards_by_id),
         "premises_loaded": len(premises),
         "zones_loaded": len(zones),
-        "prediction_model": "linear_trend_forecast",
+        # Backward compatible: the model that annual ward forecasts come from when loaded.
+        "prediction_model": MODEL_MODEL_ID if getattr(forecasts, "rows", None) else MOCK_MODEL_ID,
+        # Both are served, selected per request by ?source=.
+        "prediction_models": {"mock": MOCK_MODEL_ID, "model": MODEL_MODEL_ID},
     }
 
 
@@ -1152,7 +1189,7 @@ def api_status(request: Request):
         ],
         "model_components_active": n_components,
         "model_components_total": 5,
-        "data_mode": readiness_report(ward_forecast_data, request.app.state.manifest_path)["mode"],
+        "data_mode": _report_for(request)["mode"],
     }
 
 
@@ -1198,6 +1235,7 @@ def list_strategic_wards(request: Request, source: str = "mock"):
             "score_method": props["score_method"],
             "score_method_note": props["score_method_note"],
             "zone_count": props["zone_count"],
+            "high_zone_count": props["high_zone_count"],
             "prediction": props["prediction"],
             **resolved,
         })
@@ -1237,7 +1275,8 @@ def list_ward_zones(request: Request, ward_id: str):
     if ward_id not in wards_by_id:
         raise HTTPException(status_code=404, detail="Ward not found")
     if ward_lookup is None:
-        raise HTTPException(status_code=503, detail="DataZone-to-ward lookup is unavailable")
+        reason = "DataZone-to-ward lookup is unavailable"
+        raise _model_unavailable([reason], reason)
 
     resolved = resolve_source("model", request.app.state.ward_forecasts)
     mapping = ward_lookup["mapping"]
@@ -1263,9 +1302,9 @@ def list_ward_zones(request: Request, ward_id: str):
 
 @router.get("/api/premises")
 def list_premises(
-    focus: Optional[str] = None,
-    ward_id: Optional[str] = None,
-    risk_band: Optional[str] = None,
+    focus: Optional[PREMISES_FOCUS] = None,
+    ward_id: Optional[str] = Query(None, max_length=64),
+    risk_band: Optional[RISK_BAND] = None,
 ):
     return filter_premises(
         focus=focus,
@@ -1286,10 +1325,10 @@ def get_premises(premises_id: str):
 @router.get("/api/explain")
 def explain(
     request: Request,
-    mode: str,
-    record_id: str = Query(..., alias="id"),
+    mode: Literal["ward", "zone", "premises"],
+    record_id: str = Query(..., alias="id", min_length=1, max_length=64),
     source: Optional[str] = None,
-    lead: Optional[int] = Query(None, ge=0),
+    lead: Optional[int] = Query(None, ge=0, le=MAX_LEAD),
 ):
     if source is None:
         source = "model" if mode == "zone" else "mock"
@@ -1304,6 +1343,12 @@ def explain(
         if record is None:
             raise HTTPException(status_code=404, detail="Ward not found")
         provider_lead = lead if lead is not None else (1 if source == "model" else 6)
+        if source == "model" and provider_lead not in SUPPORTED_MODEL_LEADS:
+            # A client error, checked before availability so it is not reported as a 503.
+            raise HTTPException(
+                status_code=400,
+                detail=f"lead must be one of {', '.join(map(str, SUPPORTED_MODEL_LEADS))} when source=model",
+            )
         resolved = resolve_source(source, ward_forecast_data, [record_id], lead=provider_lead)
         if resolved["data_source"] == "model":
             prediction = annual_ward_prediction(ward_forecast_data.rows.get(record_id, {}), ward_forecast_data)
@@ -1330,8 +1375,6 @@ def explain(
             raise HTTPException(status_code=404, detail="Premises not found")
         resolved = resolve_source(source, ward_forecast_data, mode=mode)
         fallback = fallback_premises_explanation(record)
-    else:
-        raise HTTPException(status_code=400, detail="Mode must be 'ward', 'zone', or 'premises'")
 
     live_text = (
         openai_explanation(
@@ -1353,31 +1396,37 @@ def explain(
 
 # ---------------------------------------------------------------------------
 # DataZone endpoints — powered by data-pipeline/output/glasgowzones.csv
-# The notebook produces this file; the API serves precomputed results only.
+# data-pipeline/run_model.py produces this file; the API serves precomputed results only.
 # ---------------------------------------------------------------------------
 
-@router.get("/api/zones")
-def list_zones(top: Optional[int] = None):
-    """
-    Return all 746 Glasgow DataZones with risk scores, drivers, and forecasts.
-    Optional ?top=N filters to the N highest-risk zones (by riskrank).
-    """
+def _riskrank_key(zone: Dict[str, Any]):
+    """Rank 0 sorts first; zones without a rank sort last."""
+    rank = zone.get("riskrank")
+    return (rank is None, rank if rank is not None else 0)
+
+
+def _ranked_zones() -> List[Dict[str, Any]]:
     if not zones:
         raise HTTPException(status_code=503, detail="Zone data not loaded — run the data pipeline first")
+    return sorted(zones, key=_riskrank_key)
 
-    result = sorted(zones, key=lambda z: z.get("riskrank") or 9999)
+
+@router.get("/api/zones")
+def list_zones(top: Optional[int] = Query(None, ge=1)):
+    """
+    Return all 746 Glasgow DataZones with baseline vulnerability scores and drivers.
+    Optional ?top=N filters to the N highest-risk zones (by riskrank).
+    """
+    result = _ranked_zones()
     if top is not None:
         result = result[:top]
     return result
 
 
 @router.get("/api/zones/top")
-def top_zones(n: int = 20):
+def top_zones(n: int = Query(20, ge=1)):
     """Return the N highest-risk DataZones (default 20)."""
-    if not zones:
-        raise HTTPException(status_code=503, detail="Zone data not loaded — run the data pipeline first")
-
-    return sorted(zones, key=lambda z: z.get("riskrank") or 9999)[:n]
+    return _ranked_zones()[:n]
 
 
 @router.get("/api/zones/{zoneid}")
@@ -1400,18 +1449,31 @@ def create_app(
         data = load_ward_forecasts(
             ward_forecasts_csv, WARDS_FILE, manifest_path, release_path=ward_release_path,
         )
-        data.source_version = model_source_version(data, ward_forecasts_csv, ward_release_path)
+        try:
+            data.source_version = model_source_version(data, ward_forecasts_csv, ward_release_path)
+        except Exception:
+            logger.exception("Could not fingerprint model sources")
+            data.source_version = None  # reported as "model source version is unavailable"
         app.state.ward_forecasts = data
         app.state.manifest_path = manifest_path
+        app.state.readiness_problems = readiness_problems(data, manifest_path)
         yield
 
-    app = FastAPI(lifespan=lifespan)
+    api_docs_enabled = not _production_environment() or os.getenv(ENABLE_API_DOCS_ENV, "").strip() == "1"
+    app = FastAPI(
+        lifespan=lifespan,
+        docs_url="/docs" if api_docs_enabled else None,
+        redoc_url="/redoc" if api_docs_enabled else None,
+        openapi_url="/openapi.json" if api_docs_enabled else None,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolve_cors_origins(),
         allow_methods=["GET"],
         allow_headers=["*"],
     )
+    app.add_middleware(ResponseHeadersMiddleware)
+    app.add_exception_handler(500, unhandled_server_error)
     app.include_router(router)
     return app
 

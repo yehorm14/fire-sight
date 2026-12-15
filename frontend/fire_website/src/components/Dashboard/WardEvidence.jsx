@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { getRiskBand } from '../../riskBands';
+import ExplanationResult from '../ExplanationResult';
+import './TopRiskAreas.css';
+import { getRiskBand, getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 
@@ -49,39 +51,55 @@ export function WardZones({ wardId }) {
     );
   }
   if (!zones.length) return <p role="status">No scored DataZones are assigned to this ward.</p>;
+  const rows = zones.map((zone) => ({ zone, band: getRiskBand(zone.risk_score) }));
+  const totals = { high: 0, medium: 0, low: 0, unavailable: 0 };
+  for (const { band } of rows) totals[band?.id ?? 'unavailable']++;
+
   return (
-    <ul className="zone-list" aria-label="DataZones in this ward">
-      {zones.map((zone) => (
-        <li key={zone.datazone_id}>
-          <strong>{zone.name || 'DataZone'} · {zone.risk_score}/100</strong>
-          <p>{zone.datazone_id}</p>
-          {!!zone.drivers?.length && <p>{zone.drivers.join(' · ')}</p>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="zone-summary">
+        {zones.length} {zones.length === 1 ? 'DataZone' : 'DataZones'} · {totals.high} High · {totals.medium} Medium · {totals.low} Low
+        {totals.unavailable > 0 && ` · ${totals.unavailable} unavailable`}
+      </p>
+      <ul className="zone-list" role="list" aria-label="DataZones in this ward">
+        {rows.map(({ zone, band }) => (
+          <li key={zone.datazone_id}>
+            <strong>{zone.name || 'DataZone'} · {band ? `${zone.risk_score}/100` : 'Score unavailable'}</strong>
+            {band && (
+              <span className="zone-band">
+                <span aria-hidden="true" style={{ backgroundColor: band.color }} />
+                {band.label}
+              </span>
+            )}
+            <p>{zone.datazone_id}</p>
+            {!!zone.drivers?.length && <p>{zone.drivers.join(' · ')}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
 export function WardExplanation({ wardId, dataSource, lead }) {
+  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead }).toString();
+  return <WardExplanationRequest key={query} query={query} modelRequest={dataSource === 'model'} />;
+}
+
+function WardExplanationRequest({ query, modelRequest }) {
   const [requested, setRequested] = useState(false);
-  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead });
   const result = useApiResource(
     requested ? '/api/explain?' + query : null,
     'Could not load the explanation.',
-    { modelRequest: dataSource === 'model', timeoutMs: EXPLANATION_TIMEOUT_MS },
+    { modelRequest, timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
   const loading = result.status === 'loading';
-  const text = result.data?.text;
-  const explanation = result.status === 'ready' && (typeof text === 'string' && text
-    ? text : 'No explanation returned.');
-  const message = result.error || (result.waking ? SERVER_WAKE_HINT : explanation);
 
   return (
     <>
       <button type="button" className="top-area-ai-btn" onClick={requested ? result.retry : () => setRequested(true)} disabled={loading}>
         {loading ? 'Loading explanation…' : result.status === 'error' ? 'Retry explanation' : 'Explain this ward'}
       </button>
-      {message && <p role="status" className="top-area-ai-text">{message}</p>}
+      <ExplanationResult result={result} className="top-area-ai-text" />
     </>
   );
 }
@@ -89,7 +107,7 @@ export function WardExplanation({ wardId, dataSource, lead }) {
 export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) {
   const [showZones, setShowZones] = useState(false);
   const { ward_id: wardId, prediction, risk_score: score } = ward;
-  const band = getRiskBand(score);
+  const band = getWardRiskBand(score);
   const isModel = dataSource === 'model';
   const hasWardZones = isModel && ward.score_method === 'datazone_aggregate';
   const release = isModel ? forecastReleaseDescription(prediction) : '';
@@ -103,10 +121,11 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
         <dd>
           {band ? (
             <>
-              <strong>{score}/100</strong> · {band.label}
+              <strong>{score}/100</strong> · score band {band.label}
               {isModel && ' · SIMD 2020'}
             </>
           ) : 'Score unavailable'}
+          {isModel && <p>{highDataZoneSummary(ward)}. High means 75/100 or more.</p>}
           {isModel && ward.score_method_note && <p>{ward.score_method_note}</p>}
           {!!ward.drivers?.length && <p>{ward.drivers.join(' · ')}</p>}
         </dd>
@@ -147,7 +166,7 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
             {showZones ? 'Hide DataZones' : 'Show DataZones (' + ward.zone_count + ')'}
           </button>
         )}
-        <WardExplanation key={lead} wardId={wardId} dataSource={dataSource} lead={lead} />
+        <WardExplanation wardId={wardId} dataSource={dataSource} lead={lead} />
       </div>
       {hasWardZones && (
         <div id="ward-zone-details" hidden={!showZones}>
