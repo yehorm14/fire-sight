@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../App'
 import TopRiskAreas from './TopRiskAreas'
@@ -12,6 +12,7 @@ const ward = (id, name, score) => ({
   score_method: 'datazone_aggregate',
   score_method_note: 'Population-weighted mean',
   zone_count: 1,
+  high_zone_count: 0,
   prediction: {
     period_unit: 'financial_year',
     first_financial_year: '2009/2010',
@@ -28,16 +29,28 @@ const ward = (id, name, score) => ({
       model: { id: 'recency_weighted_linear_trend', version: 1 },
       issue_date: '2026-11-26',
     },
-    projections: [{ lead: 1, financial_year: '2026/2027', forecast: 31, lower: null, upper: null }],
+    projections: [
+      { lead: 1, financial_year: '2026/2027', forecast: 31, lower: null, upper: null },
+      { lead: 2, financial_year: '2027/2028', forecast: 29, lower: null, upper: null },
+    ],
   },
 })
-const geography = (wards) => ({ features: wards.map((properties) => ({ properties })) })
+const geography = (wards) => ({
+  features: wards.map((properties) => ({
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: [[[-4.3, 55.8], [-4.2, 55.8], [-4.2, 55.9], [-4.3, 55.8]]] },
+    properties,
+  })),
+})
 const ready = (...wards) => ({ status: 'ready', data: geography(wards) })
 const json = (body) => ({ ok: true, json: async () => body })
 
 vi.mock('../Map/RiskMap', () => ({
-  default: ({ geoData, selectedWardId, onSelectWard }) => (
+  default: ({ geoData, selectedWardId, onSelectWard, options, sourceControls, recovery }) => (
     <div>
+      {options}
+      {sourceControls}
+      {recovery}
       <p aria-label="Map selection">{selectedWardId}</p>
       {geoData?.features.map(({ properties }) => (
         <button
@@ -52,7 +65,10 @@ vi.mock('../Map/RiskMap', () => ({
   ),
 }))
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
 
 describe('TopRiskAreas', () => {
   it('ranks the same wards the map uses, caps the ranking at five, and offers all wards in the picker', () => {
@@ -68,18 +84,19 @@ describe('TopRiskAreas', () => {
     expect(within(screen.getByRole('combobox', { name: 'Explore any ward' })).getByRole('option', { name: 'Ward Five' })).toBeVisible()
   })
 
-  it('shows the shared risk bands alongside scores at both thresholds', () => {
+  it('shows the shared ward score bands alongside numeric scores', () => {
     render(<TopRiskAreas dataSource="mock" result={ready(
-      ward('a', 'Ward A', 75), ward('b', 'Ward B', 74), ward('c', 'Ward C', 40), ward('d', 'Ward D', 39),
+      ward('a', 'Ward A', 21), ward('b', 'Ward B', 29), ward('c', 'Ward C', 40), ward('d', 'Ward D', 49), ward('e', 'Ward E', 55),
     )} />)
 
     for (const [name, score, label, color] of [
-      ['Ward A', 75, 'High Risk', '#9d0208'],
-      ['Ward B', 74, 'Medium Risk', '#e85d04'],
-      ['Ward C', 40, 'Medium Risk', '#e85d04'],
-      ['Ward D', 39, 'Low Risk', '#ffba08'],
+      ['Ward A', 21, '0–27', '#ffe293'],
+      ['Ward B', 29, '28–35', '#f9ae55'],
+      ['Ward C', 40, '36–43', '#f17838'],
+      ['Ward D', 49, '44–51', '#cc3945'],
+      ['Ward E', 55, '52–100', '#871b46'],
     ]) {
-      const row = screen.getByRole('button', { name: name + ', ' + score + ' out of 100, ' + label })
+      const row = screen.getByRole('button', { name: name + ', ' + score + ' out of 100, score band ' + label })
       expect(within(row).getByText(score + '/100')).toBeVisible()
       expect(within(row).getByText(label)).toBeVisible()
       expect(row.querySelector('.top-area-swatch')).toHaveStyle({ backgroundColor: color })
@@ -90,12 +107,12 @@ describe('TopRiskAreas', () => {
     render(<TopRiskAreas dataSource="mock" selectedWardId="a" onSelectWard={() => {}} result={ready(
       ward('a', 'Missing score', null), ward('b', 'Invalid score', 101), ward('c', 'Valid score', 0),
     )} />)
-    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, Low Risk' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Valid score, 0 out of 100, score band 0–27' })).toBeVisible()
     expect(screen.queryByRole('button', { name: /Missing score|Invalid score/ })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Invalid score' })).toBeVisible()
     const evidence = screen.getByRole('region', { name: 'Missing score evidence' })
     expect(within(evidence).getByText('Score unavailable')).toBeVisible()
-    expect(within(evidence).queryByText('Low Risk')).not.toBeInTheDocument()
+    expect(within(evidence).queryByText(/score band 0–27/)).not.toBeInTheDocument()
   })
 
   it('distinguishes loading, a failed request with retry, and a successful empty result', async () => {
@@ -155,38 +172,40 @@ describe('TopRiskAreas', () => {
     })
     vi.stubGlobal('fetch', fetcher)
     render(<App />)
-    const rankedWard = await screen.findByRole('button', { name: 'Open Linn on the map, 68 out of 100' })
+    await screen.findByRole('button', { name: 'Open Linn on the map, 31 dwelling fires' })
     const overviewPeriod = screen.getByRole('combobox', { name: 'Forecast period' })
     expect(overviewPeriod).toHaveValue('1')
     await user.selectOptions(overviewPeriod, '2')
-    await user.click(rankedWard)
+    await user.click(screen.getByRole('button', { name: 'Open Linn on the map, 29 dwelling fires' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
-    expect(screen.getByRole('combobox', { name: 'Forecast year' })).toHaveValue('2')
-    await user.click(screen.getByRole('button', { name: /Overview/ }))
+    expect(screen.getByRole('heading', { name: 'Linn' })).toHaveFocus()
+    expect(screen.getByRole('slider', { name: 'Forecast timeline' })).toHaveAttribute('aria-valuetext', 'Baseline')
+    await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }))
     expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2')
     await user.click(screen.getByRole('button', { name: 'Explore the map' }))
     expect(screen.getByLabelText('Map selection')).toBeEmptyDOMElement()
     expect(screen.getByRole('link', { name: 'Skip to ward search' })).toHaveAttribute('href', '#find-ward')
-    const search = screen.getByRole('searchbox', { name: 'Find a ward' })
+    const search = screen.getByRole('combobox', { name: 'Find a ward' })
     search.focus()
     await user.tab()
     expect(screen.getByRole('button', { name: 'Browse wards' })).toHaveFocus()
     await user.keyboard('{Enter}')
-    const results = screen.getByRole('list', { name: 'Matching wards' })
-    expect(within(results).getAllByRole('button')).toHaveLength(2)
-    await user.tab()
-    expect(within(results).getByRole('button', { name: 'Linn' })).toHaveFocus()
+    const results = screen.getByRole('listbox', { name: 'Matching wards' })
+    expect(within(results).getAllByRole('option')).toHaveLength(2)
+    expect(search).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(search).toHaveAttribute('aria-activedescendant', within(results).getByRole('option', { name: /Linn/ }).id)
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveAccessibleDescription('Linn')
+    expect(screen.getByRole('button', { name: 'Close map options' })).toHaveAccessibleDescription('Linn')
     await user.keyboard('{Escape}')
     expect(search).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Ranking' }))
-    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, Medium Risk' })
+    await user.click(screen.getByRole('button', { name: 'Map options' }))
+    await user.click(screen.getByRole('tab', { name: 'Ranking' }))
+    const rank = await screen.findByRole('button', { name: 'Linn, 68 out of 100, score band 52–100' })
     rank.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('button', { name: 'Close ward details' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Linn' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }))
     expect(screen.getByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
@@ -200,13 +219,14 @@ describe('TopRiskAreas', () => {
     await user.click(screen.getByRole('button', { name: 'Open Southside Central on map' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w2')
     expect(screen.getByRole('heading', { name: 'Pinned ward · Linn' })).toBeVisible()
-    expect(screen.getByText('68/100 baseline · Medium Risk')).toBeVisible()
+    expect(screen.getByText('68/100 baseline · score band 52–100')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
     const southside = screen.getByRole('region', { name: 'Southside Central evidence' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Forecast year' }), '1')
-    expect(screen.getByText('Southside Central, FY 2026/2027, 31 dwelling fires.')).toHaveAttribute('role', 'status')
+    fireEvent.change(screen.getByRole('slider', { name: 'Forecast timeline' }), { target: { value: '1' } })
+    expect(screen.getByText('Southside Central, 31 dwelling fires.')).toHaveAttribute('role', 'status')
     const panel = screen.getByRole('complementary', { name: 'Southside Central' })
-    expect(within(panel).getByText('54/100').parentElement).toHaveTextContent('Medium Risk')
+    expect(within(panel).getByText('54/100').parentElement).toHaveTextContent('score band 52–100')
+    expect(within(panel).getByText('0 of 1 DataZones rated High. High means 75/100 or more.')).toBeVisible()
     expect(within(panel).getByText('31', { selector: '.explorer-forecast-figure' }).parentElement).toHaveTextContent('31 dwelling fires')
     expect(within(panel).getByText('Annual forecast · FY 2026/2027')).toBeVisible()
     expect(within(southside).getByText('23 fires').parentElement).toHaveTextContent('FY 2025/2026')
@@ -223,12 +243,12 @@ describe('TopRiskAreas', () => {
     expect(within(southside).getByText('S01012345')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Sample', exact: true }))
-    await user.click(screen.getByRole('button', { name: 'Ranking' }))
+    await user.click(screen.getByRole('tab', { name: 'Ranking' }))
     expect(await screen.findByText('Top five by baseline sample score')).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Observed dwelling fires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show DataZones/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Pinned ward · Linn' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Overview/ }))
+    await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }))
     expect(screen.getByRole('combobox', { name: 'Sample period' })).toHaveValue('0')
     expect(screen.getByText(/Sample data for demonstration/)).toBeVisible()
     expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/wards.geojson?source=model'))).toHaveLength(1)

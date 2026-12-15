@@ -11,7 +11,7 @@ A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling
 - SFRS best-fit ward observations cover 17 financial years from FY2009/10 through FY2025/26.
 - Forecast targets are FY2026/27, FY2027/28 and FY2028/29.
 
-The pooled Poisson model reduced ward-level mean absolute error but overpredicted the city total by 11.24% at the two-year lead in the fixed holdout, above the 10% limit. This release retains the recency-weighted linear trend for point forecasts and withholds prediction intervals after the empirical coverage check. [Release manifest](data-pipeline/reference/ward_forecast_release.json) · [Model comparison](docs/CANDIDATE_FORECAST_EVALUATION.md#point-forecasts) · [Interval evaluation](docs/CANDIDATE_FORECAST_EVALUATION.md#empirical-prediction-ranges)
+The pooled Poisson model reduced ward-level mean absolute error, and its city-total bias averaged across all scored origins stayed within the 10% limit, but it was not promoted because its prediction intervals could not pass the coverage gate. Intervals are withheld: lead 1 failed calibration (over-coverage), and leads 2–3 cannot be evaluated until FY2026/27 and FY2028/29 observations exist. This release retains the recency-weighted linear trend for point forecasts. [Release manifest](data-pipeline/reference/ward_forecast_release.json) · [Model comparison](docs/CANDIDATE_FORECAST_EVALUATION.md#point-forecasts) · [Interval evaluation](docs/CANDIDATE_FORECAST_EVALUATION.md#empirical-prediction-ranges)
 
 ## The problem
 
@@ -29,7 +29,7 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 - Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
 - Ranked list of the highest-risk DataZones (746 scored).
 - Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
-- "Explain" panel using OpenAI when a key is set, template text otherwise.
+- "Explain" panel using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
 
 ## How it works
@@ -78,7 +78,18 @@ Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.m
 
 ## Tests
 
-Pipeline and API tests can be run with `python -m pytest -q`.
+CI runs these checks, so run the same ones locally before you open a pull request:
+
+```bash
+python backend/data_contract.py       # committed model data and manifest
+python -m pytest -q                   # pipeline and API tests
+
+cd frontend/fire_website
+npm ci --ignore-scripts
+npm run lint
+npm test
+npm run build
+```
 
 ## Team and my role
 

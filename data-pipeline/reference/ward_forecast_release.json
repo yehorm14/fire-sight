@@ -37,6 +37,6 @@
   "interval_nominal_level": null,
   "evaluation": {
     "name": "sfrs_candidate_forecast_evaluation_fy2025_26.json",
-    "sha256": "ec26c8a160b58e0e7707d153f183434ca2343802d01adb8de38c8e001486ec86"
+    "sha256": "0a296ae1f99e07dc7455c5731dd6b6cddd8793609064a4c6b5a39b9affed2fed"
   }
 }

@@ -1,4 +1,5 @@
 import { MaplibreGL } from '@maplibre/maplibre-gl-leaflet';
+import { DomUtil, Util } from 'leaflet';
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -7,9 +8,43 @@ setWorkerUrl(workerUrl);
 
 // The adapter appends its canvas container before constructing the WebGL map.
 const StreetLayer = MaplibreGL.extend({
+  _transitionEnd() {
+    const map = this._map;
+    const renderer = this.getMaplibreMap();
+    if (!map || !renderer) return;
+    // The adapter uses a frame for resize and zoom transitions, which may
+    // outlive the Leaflet layer when navigation removes it.
+    Util.cancelAnimFrame(this.transitionFrame);
+    this.transitionFrame = Util.requestAnimFrame(() => {
+      this.transitionFrame = undefined;
+      if (this._map !== map || this.getMaplibreMap() !== renderer) return;
+      const zoom = map.getZoom();
+      const center = map.getCenter();
+      const offset = map.latLngToContainerPoint(map.getBounds().getNorthWest());
+      this._resizeContainer();
+      DomUtil.setTransform(renderer._actualCanvas, offset, 1);
+      if (this.finishTransition) renderer.off('moveend', this.finishTransition);
+      this.finishTransition = () => {
+        this.finishTransition = undefined;
+        if (this._map === map && this.getMaplibreMap() === renderer) this._zoomEnd();
+      };
+      renderer.once('moveend', this.finishTransition);
+      renderer.jumpTo({ center, zoom: zoom - 1 });
+    });
+  },
+
   onRemove(map) {
-    if (this.getMaplibreMap()) MaplibreGL.prototype.onRemove.call(this, map);
-    else this.getContainer()?.remove();
+    Util.cancelAnimFrame(this.transitionFrame);
+    this.transitionFrame = undefined;
+
+    const renderer = this.getMaplibreMap();
+    if (renderer) {
+      if (this.finishTransition) renderer.off('moveend', this.finishTransition);
+      this.finishTransition = undefined;
+      MaplibreGL.prototype.onRemove.call(this, map);
+    } else {
+      this.getContainer()?.remove();
+    }
   },
 });
 

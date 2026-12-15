@@ -108,7 +108,7 @@ def test_explain_falls_back_without_openai_key(client):
 
 
 def test_explain_rejects_bad_input(client):
-    assert client.get("/api/explain", params={"mode": "bogus", "id": "x"}).status_code == 400
+    assert client.get("/api/explain", params={"mode": "bogus", "id": "x"}).status_code == 422
     assert client.get("/api/explain", params={"mode": "ward", "id": "NOPE"}).status_code == 404
 
 
@@ -510,16 +510,21 @@ def test_explain_reports_the_source_that_supplies_the_record(client):
     response = client.get("/api/explain", params=premises)
     assert response.status_code == 200
     assert response.json()["data_source"] == "mock"
+    # Premises are sample-only: asking for model data is a client error, not an outage.
     response = client.get("/api/explain", params={**premises, "source": "model"})
-    assert response.status_code == 503
-    assert response.json()["detail"]["error"] == "model_unavailable"
+    assert response.status_code == 400
+    assert "source=mock" in response.json()["detail"]
 
     zone = client.get("/api/zones/top", params={"n": 1}).json()[0]
     zone_params = {"mode": "zone", "id": zone["zoneid"]}
     response = client.get("/api/explain", params=zone_params)
     assert response.status_code == 200
-    assert response.json()["data_source"] == "model"
-    assert response.json()["source_version"]
+    explanation = response.json()
+    assert explanation["data_source"] == "model"
+    assert explanation["source_version"]
+    assert "baseline vulnerability" in explanation["text"]
+    assert "Annual dwelling-fire forecasts are published at ward level." in explanation["text"]
+    assert "forecast_release" not in explanation and "projection" not in explanation
     assert client.get("/api/explain", params={**zone_params, "source": "mock"}).status_code == 400
 
 

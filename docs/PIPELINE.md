@@ -40,7 +40,7 @@ Run `python data-pipeline/evaluate_candidate_forecasts.py` to reproduce the [rel
 
 The [26 November 2026 release definition](../data-pipeline/reference/ward_forecast_release.json) pins the observation panel, evaluation and WD24 map boundaries. It refits the recency-weighted linear trend on 17 financial years of SFRS-attended dwelling-fire observations from FY2009/10 through FY2025/26. NumPy applies the recency weights to residuals before squaring, so the final observation has `e²` times the squared-error weight of the first. The [best-fit series](BEST_FIT_WARD_SERIES.md) assigns each whole 2022 DataZone to a published electoral ward. A DataZone that spans wards can contribute fires to a different ward than a location-level assignment would.
 
-The [candidate evaluation](CANDIDATE_FORECAST_EVALUATION.md) retained the weighted trend after the pooled Poisson model exceeded the city error limit at lead two. Neither model's prediction intervals met the coverage criteria. The release therefore provides point estimates for FY2026/27, FY2027/28 and FY2028/29 with `withheld_after_evaluation` and paired null bounds. The [housing audit](HOUSING_EXPOSURE_AUDIT.md) supported retaining the counts-only model. The assessment used revised historical data, so its errors describe retrospective performance.
+The [candidate evaluation](CANDIDATE_FORECAST_EVALUATION.md) retained the weighted trend because the pooled Poisson model's prediction intervals could not pass the coverage gate. Intervals are withheld: lead 1 failed calibration (over-coverage), and leads 2–3 cannot be evaluated until FY2026/27 and FY2028/29 observations exist. The same states apply to the weighted trend. The pooled model's city bias, averaged across all scored origins, stayed within the 10% limit; at the single 2022/23 origin it had exceeded the limit at lead two. The release therefore provides point estimates for FY2026/27, FY2027/28 and FY2028/29 with `withheld_after_evaluation` and paired null bounds. The [housing audit](HOUSING_EXPOSURE_AUDIT.md) supported retaining the counts-only model. The assessment used revised historical data, so its errors describe retrospective performance.
 
 ## Review regenerated data
 
@@ -100,9 +100,21 @@ python data-pipeline/build_ward_lookup.py '/path/to/SIMD 2020v2 - datazone looku
 
 Each DataZone is assigned to one ward by the published lookup. The ward explorer uses the workbook’s `DZname` field with the stable 2011 DataZone code. The ward vulnerability score is the population-weighted mean of its assigned DataZone scores, with an unweighted mean when the ward has no positive population weights. Drivers use population-weighted frequency of the assigned DataZones' model drivers. The API reports unmatched zones and wards without scored zones at startup.
 
+The UI displays an absolute 0–100 ward score with a fixed five-step colour scale clipped to 20–60.
+The breakpoints are 28, 36, 44 and 52, and scores outside the displayed range share its end colours.
+The model score and the DataZone High threshold of 75/100 are preserved. Ward results also report
+how many mapped, scored DataZones meet that threshold. This count treats each scored DataZone
+equally, including DataZones with zero population weight.
+
 ## Housing evidence
 
 The [housing exposure audit](HOUSING_EXPOSURE_AUDIT.md) matches observed counts to dwelling stock, checks when each release was available, and records why the exploratory findings stay outside production forecasts.
+
+## Reproducible outputs and run checks
+
+Pipeline scripts write UTF-8 CSV with LF line endings on every operating system, and `.gitattributes` keeps CSV, JSON and GeoJSON files LF on checkout, so the manifest hashes hold on Windows as well. Writers replace their output atomically. `run_model.py` refuses to write anything unless the scored output covers 746 DataZones, each with a score, population and housing indicators, and at least three of the five score components. A DataZone without a row in the indicators workbook is an error, not a silent blank. `backend/data_contract.py` enforces the same coverage on the committed CSV.
+
+`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits, and boundary archives are extracted into a fresh temporary directory. Scripts log progress at INFO; pass `-v` for debug detail.
 
 ## Limitations
 

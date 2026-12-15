@@ -1,13 +1,17 @@
 """Generate DataZone vulnerability scores and ward-level fire forecasts."""
 
 import argparse
+import logging
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from pipeline_io import ENCODING, add_verbose_argument, configure_logging, write_csv
 from simd_inputs import SIMD_SHA256, verify_simd_input
 from ward_forecasts import load_ward_projections
+
+logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
@@ -30,6 +34,17 @@ DRIVER_LABELS = {
     "crime_rate": "Elevated crime rate",
 }
 
+# Coverage the published DataZone score must keep. backend/data_contract.py
+# repeats these two numbers for the committed CSV; a test keeps them in step.
+EXPECTED_ZONE_ROWS = 746
+MIN_SCORE_COMPONENTS = 3
+# Columns that may never be blank. Only the CIF ratio and the crime rate are
+# published with suppressed values; the score tolerates those as missing.
+REQUIRED_ZONE_COLUMNS = [
+    "zoneid", "zonename", "simddecile", "population",
+    "overcrowded_rate", "nocentralheat_rate", "riskscore", "n_score_components",
+]
+
 ZONE_OUTPUT_COLUMNS = [
     "zoneid", "zonename", "simddecile", "riskscore", "drivers",
     "population", "overcrowded_rate", "nocentralheat_rate",
@@ -42,6 +57,10 @@ LEGACY_FORECAST_COLUMNS = [
     "forecast6mo", "forecastlower", "forecastupper", "forecast12mo",
     "forecast18mo", "trendpct", "seasonalitywinterpct",
 ]
+
+
+class CoverageError(ValueError):
+    """The scored DataZones do not cover the data the published score promises."""
 
 
 def normalise_component(series: pd.Series) -> pd.Series:
@@ -101,7 +120,18 @@ def build_zones(simd: pd.DataFrame, indicators: pd.DataFrame) -> pd.DataFrame:
     # SIMD publishes an indirectly standardised observed-to-expected ratio
     # already. Keep its published scale and treat suppression markers as missing.
     glasgow_indicators["cif_ratio"] = pd.to_numeric(glasgow_indicators["cif_ratio"], errors="coerce")
-    features = features.merge(glasgow_indicators, on="zoneid", how="left", validate="one_to_one")
+    features = features.merge(
+        glasgow_indicators, on="zoneid", how="left", validate="one_to_one", indicator=True,
+    )
+    # A left merge would otherwise turn a DataZone with no indicator row into
+    # all-NaN components and score it from the deprivation decile alone.
+    unmatched = features.loc[features["_merge"].ne("both"), "zoneid"]
+    if not unmatched.empty:
+        raise CoverageError(
+            f"{len(unmatched)} DataZones have no row in the SIMD indicators workbook: "
+            f"{', '.join(sorted(unmatched.astype(str))[:10])}"
+        )
+    features = features.drop(columns="_merge")
     features["simddecile_inv"] = 11 - features["simddecile"]
     for col in RISK_WEIGHTS:
         features[f"{col}_norm"] = normalise_component(features[col])
@@ -118,36 +148,72 @@ def build_zones(simd: pd.DataFrame, indicators: pd.DataFrame) -> pd.DataFrame:
     return zones
 
 
-def main() -> None:
+def validate_zones(
+    zones: pd.DataFrame,
+    expected_rows: int | None = EXPECTED_ZONE_ROWS,
+    min_components: int = MIN_SCORE_COMPONENTS,
+) -> None:
+    """Fail loudly when the scored zones are incomplete or thinly evidenced."""
+    problems = []
+    if expected_rows is not None and len(zones) != expected_rows:
+        problems.append(f"expected {expected_rows} DataZones, found {len(zones)}")
+    if zones["zoneid"].duplicated().any():
+        problems.append("duplicate DataZone IDs")
+    for column in REQUIRED_ZONE_COLUMNS:
+        blanks = int(zones[column].isna().sum())
+        if blanks:
+            problems.append(f"{blanks} DataZones have a blank {column}")
+    thin = zones.loc[zones["n_score_components"].fillna(0) < min_components, "zoneid"]
+    if not thin.empty:
+        problems.append(
+            f"{len(thin)} DataZones are scored from fewer than {min_components} components "
+            f"(data_quality=insufficient): {', '.join(sorted(thin.astype(str))[:10])}"
+        )
+    if problems:
+        raise CoverageError("DataZone coverage check failed: " + "; ".join(problems))
+
+
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zones-only", action="store_true", help="keep the existing ward forecasts")
-    args = parser.parse_args()
+    add_verbose_argument(parser)
+    args = parser.parse_args(argv)
+    configure_logging(args.verbose)
 
     try:
         for filename in SIMD_SHA256:
             verify_simd_input(RAW / filename, filename)
     except (OSError, ValueError) as exc:
-        parser.exit(1, f"Unable to verify SIMD inputs: {exc}\nRun data-pipeline/download_datasets.py to fetch the pinned files.\n")
+        parser.exit(1, (
+            f"Unable to verify SIMD inputs: {exc}\n"
+            "The raw SIMD files are downloaded, not committed. Fetch the pinned files with:\n"
+            "    python data-pipeline/download_datasets.py\n"
+        ))
 
-    simd = pd.read_csv(RAW / "simd2020.csv")
+    simd = pd.read_csv(RAW / "simd2020.csv", encoding=ENCODING)
     try:
         indicators = pd.read_excel(RAW / "simd2020_indicators.xlsx", sheet_name="Data")
     except ImportError as exc:
         parser.exit(1, f"Unable to read SIMD indicators. Install data-pipeline/requirements.txt: {exc}\n")
-    zones = build_zones(simd, indicators)
+    try:
+        zones = build_zones(simd, indicators)
+        validate_zones(zones)
+    except CoverageError as exc:
+        parser.exit(1, f"{exc}\nNothing was written.\n")
     ward_forecasts = None if args.zones_only else load_ward_projections()
 
-    OUTPUT.mkdir(exist_ok=True)
     zones_path = OUTPUT / "glasgowzones.csv"
-    zones.to_csv(zones_path, index=False)
-    print(f"Saved {len(zones)} DataZones to {zones_path}")
-    print(f"Missing CIF ratios: {zones['cif_ratio'].isna().sum()}")
-    print(f"Data quality breakdown:\n{zones['data_quality'].value_counts().to_string()}")
+    write_csv(zones, zones_path)
+    logger.info("Saved %d DataZones to %s", len(zones), zones_path)
+    logger.info("Missing CIF ratios: %d", zones["cif_ratio"].isna().sum())
+    logger.info("Data quality breakdown:\n%s", zones["data_quality"].value_counts().to_string())
+    logger.debug("Blank values: %s", zones[["cif_ratio", "crime_rate_norm"]].isna().sum().to_dict())
     if ward_forecasts is not None:
         wards_path = OUTPUT / "glasgow_ward_forecasts.csv"
-        ward_forecasts.to_csv(wards_path, index=False)
-        print(f"Saved {len(ward_forecasts)} ward forecasts to {wards_path}")
+        write_csv(ward_forecasts, wards_path)
+        logger.info("Saved %d ward forecasts to %s", len(ward_forecasts), wards_path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
