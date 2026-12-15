@@ -1,3 +1,5 @@
+import { tileSubdomains } from './src/mapTileSubdomains.mjs';
+
 const openFreeMap = 'https://tiles.openfreemap.org';
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
@@ -47,7 +49,9 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
     connections.add(openFreeMap);
     images.add(openFreeMap);
     if (raster) {
-      const urls = raster.includes('{s}') ? ['a', 'b', 'c'].map((subdomain) => raster.replaceAll('{s}', subdomain)) : [raster];
+      const urls = raster.includes('{s}')
+        ? tileSubdomains(values.VITE_MAP_TILE_SUBDOMAINS).map((subdomain) => raster.replaceAll('{s}', subdomain))
+        : [raster];
       for (const url of urls) addOrigin(images, 'VITE_MAP_TILE_URL', url);
     }
   }
@@ -68,13 +72,15 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
 
   return {
     framework: 'vite',
-    installCommand: 'npm ci',
+    installCommand: 'npm ci --ignore-scripts',
     buildCommand: 'npm run build',
     outputDirectory: 'dist',
     headers: [{
       source: '/(.*)',
       headers: [
         { key: 'Content-Security-Policy', value: policy },
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+        { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },

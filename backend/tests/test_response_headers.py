@@ -25,6 +25,8 @@ def test_caches_only_public_data_lists(client, route):
 
 
 @pytest.mark.parametrize("path,status", [
+    ("/", 200),
+    ("/unknown", 404),
     ("/api/health", 200),
     ("/api/ready", 200),
     ("/api/status", 200),
@@ -38,6 +40,31 @@ def test_status_explanations_and_failures_are_not_cached(client, path, status):
     assert response.status_code == status
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"
+
+
+DOCS_ROUTES = ("/docs", "/redoc", "/openapi.json")
+
+
+@pytest.mark.parametrize(("production_env", "opt_in", "status"), [
+    ({}, None, 200),
+    ({"RENDER": "true"}, None, 404),
+    ({"ENVIRONMENT": "production"}, None, 404),
+    ({"RENDER": "true"}, "0", 404),
+    ({"RENDER": "true"}, "1", 200),
+])
+def test_api_docs_production_gate_and_cache_policy(monkeypatch, production_env, opt_in, status):
+    monkeypatch.delenv("FIRE_SIGHT_ENABLE_API_DOCS", raising=False)
+    for name, value in production_env.items():
+        monkeypatch.setenv(name, value)
+    if opt_in is not None:
+        monkeypatch.setenv("FIRE_SIGHT_ENABLE_API_DOCS", opt_in)
+
+    with TestClient(create_app()) as test_client:
+        for path in DOCS_ROUTES:
+            response = test_client.get(path)
+            assert response.status_code == status
+            assert response.headers["cache-control"] == "no-store"
+            assert response.headers["x-content-type-options"] == "nosniff"
 
 
 @pytest.mark.parametrize("origin,accepted", [(None, False), ("http://localhost:5173", True), ("https://other.example", False)])
