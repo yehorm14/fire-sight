@@ -32,15 +32,15 @@ Recommendations only. No issue was closed, edited or commented on during onboard
 
 No duplicates or fully done issues were found. Several issues from the 2026-12-05 design review are partly done and would be easier to work if trimmed to their remaining items.
 
-## Proposed new issues (not yet created)
-| Title | Labels | Impact | Effort | Model | Duplicates checked |
-|---|---|---|---|---|---|
-| N1 Clear the open Dependabot backlog | dev-team, type:security | medium | S | sonnet | #136 covers audit scope only and says upgrades stay in their PRs; this works those PRs |
-| N2 Lint Python in CI and lint the frontend .mjs config | dev-team, type:tech-debt | medium | S | haiku | none; #65 asks for jsx-a11y separately |
-| N3 Run the explorer controls Playwright check in CI | dev-team, type:test | medium | M | sonnet | #138 relies on it; no issue covers running it |
-| N4 Move explanations and rate limiting out of backend/main.py | dev-team, type:tech-debt | medium | M | sonnet | #134 and #91 change this code; do first, after #142 and #145 |
-| N5 Write promotion rules for the pooled ward forecast | dev-team, type:docs | medium | S | opus | none; ADR-006 and `CANDIDATE_FORECAST_EVALUATION.md` call for it |
-| N6 State Python 3.13 and complete the configuration docs | dev-team, type:docs | low | S | haiku | excludes #82 item 3 and #91 README line |
+## Proposed new issues (created 2026-12-15)
+| Issue | Title | Labels | Impact | Effort | Model | Duplicates checked |
+|---|---|---|---|---|---|---|
+| #146 | N1 Clear the open Dependabot backlog | dev-team, type:security | medium | S | sonnet | #136 covers audit scope only and says upgrades stay in their PRs; this works those PRs |
+| #147 | N2 Lint Python in CI and lint the frontend .mjs config | dev-team, type:tech-debt | medium | S | haiku | none; #65 asks for jsx-a11y separately |
+| #148 | N3 Run the explorer controls Playwright check in CI | dev-team, type:test | medium | M | sonnet | #138 relies on it; no issue covers running it |
+| #149 | N4 Move explanations and rate limiting out of backend/main.py | dev-team, type:tech-debt | medium | M | sonnet | #134 and #91 change this code; do first, after #142 and #145 |
+| #150 | N5 Write promotion rules for the pooled ward forecast | dev-team, type:docs | medium | S | opus | none; ADR-006 and `CANDIDATE_FORECAST_EVALUATION.md` call for it |
+| #151 | N6 State Python 3.13 and complete the configuration docs | dev-team, type:docs | low | S | haiku | excludes #82 item 3 and #91 README line |
 
 Dropped after advisor review:
 - **Validate premises and DataZone rows when loading:** duplicate `zoneid` is already reported by `data_contract.py:351`; the premises field validation is folded into #144.
@@ -54,16 +54,16 @@ Dropped after advisor review:
 | 2 | #145 Honour sample mode | high | M | sonnet | Same code path as #142. |
 | 3 | #143 Same data release across map, forecast, explanation | medium | M | sonnet | Needs the release identity from #142. |
 | 4 | #141 Measured baseline contributions | high | M | opus | Misleading High drivers in 706 of 746 zones; needs a new release (ship with #82 legacy columns). |
-| 5 | N1 Clear the Dependabot backlog | medium | S | sonnet | Close superseded PRs, land the majors, clear the dev advisories. |
+| 5 | #146 (N1) Clear the Dependabot backlog | medium | S | sonnet | Close superseded PRs, land the majors, clear the dev advisories. |
 | 6 | #136 Audit frontend dev dependencies | medium | S | haiku | Flip the CI audit once N1 is green. |
 | 7 | #133 Hash-locked Python runtime deps | medium | S | sonnet | Rescoped to transitive dependencies on Render. |
 | 8 | #137 Carry overview year and measure into Explorer | medium | S | sonnet | User-visible state bug with a reproduction. |
 | 9 | #144 Sample premises ward fix | low | S | haiku | Fixture fix plus premises field validation. |
-| 10 | N2 Python and .mjs lint | medium | S | haiku | Add before the refactor. |
-| 11 | N4 Split explanations out of main.py | medium | M | sonnet | After #142 and #145 merge; budget for monkeypatch targets. |
-| 12 | N3 Playwright controls check in CI | medium | M | sonnet | Makes the #138 check enforceable. |
+| 10 | #147 (N2) Python and .mjs lint | medium | S | haiku | Add before the refactor. |
+| 11 | #149 (N4) Split explanations out of main.py | medium | M | sonnet | After #142 and #145 merge; budget for monkeypatch targets. |
+| 12 | #148 (N3) Playwright controls check in CI | medium | M | sonnet | Makes the #138 check enforceable. |
 | 13 | #138 Compact-screen Explorer | medium | M | sonnet | After N3. |
-| 14 | N5 Pooled model promotion rules | medium | S | opus | Separate point and interval rules; due before FY2026/27 data. |
+| 14 | #150 (N5) Pooled model promotion rules | medium | S | opus | Separate point and interval rules; due before FY2026/27 data. |
 | 15 | #127 Pipeline hardening | low | S | sonnet | Fix the workbook read first. |
 | 16 | #91 Render proxy CIDR | medium | S | sonnet | Owner-blocked: needs a deploy and a live-mode decision. |
 | 17 | #134 Provider client lifecycle | low | S | sonnet | After N4; same owner decision. |
@@ -74,7 +74,7 @@ Dropped after advisor review:
 | 22 | #63 Colour-vision verification | low | S | sonnet | Recorded contrast checks only. |
 | 23 | #86 Map measure and overlay UX | medium | M | sonnet | Trim to its four remaining items. |
 | 24 | #82 Cleanup | low | M | sonnet | Split in three. |
-| 25 | N6 Python 3.13 and config docs | low | S | haiku | Add `.python-version` too. |
+| 25 | #151 (N6) Python 3.13 and config docs | low | S | haiku | Add `.python-version` too. |
 | 26 | #87 Design system | low | L | sonnet | Trim to tokens file and remaining accents. |
 | 27 | #66 Ward comparison identity | low | S | none | Close once #140 lands. |
 | 28 | #64 One-hand mode | low | L | none | Park pending owner confirmation. |
@@ -101,7 +101,7 @@ Each proposed issue, ready to paste.
 
 **Suggested model:** sonnet
 
-#### N2 Lint Python in CI and lint the frontend .mjs config
+#### N2 (#147) Lint Python in CI and lint the frontend .mjs config
 **What and why**
 There is no Python linter or formatter anywhere (`.github/workflows/ci.yml:38-39` runs only the data contract and pytest). ESLint only matches `**/*.{js,jsx}` (`frontend/fire_website/eslint.config.js:10`), so `csp-config.mjs`, `vercel.mjs`, `src/mapTileSubdomains.mjs` and `scripts/check-explorer-controls.mjs` are never linted, although the first two build the production security headers.
 
@@ -116,7 +116,7 @@ There is no Python linter or formatter anywhere (`.github/workflows/ci.yml:38-39
 
 **Suggested model:** haiku
 
-#### N3 Run the explorer controls Playwright check in CI
+#### N3 (#148) Run the explorer controls Playwright check in CI
 **What and why**
 `frontend/fire_website/scripts/check-explorer-controls.mjs` checks 44 px touch targets, focus and recovery at 375 px, and `docs/explorer-layout/controls.md` documents it. It imports Playwright (`:9`), which is not a dependency, and no package script or CI job runs it. #138 depends on this check staying green.
 
@@ -131,7 +131,7 @@ There is no Python linter or formatter anywhere (`.github/workflows/ci.yml:38-39
 
 **Suggested model:** sonnet
 
-#### N4 Move explanations and rate limiting out of backend/main.py
+#### N4 (#149) Move explanations and rate limiting out of backend/main.py
 **What and why**
 `backend/main.py` is 1481 lines and mixes routes, ward and zone explanation templates, AI context building, rate limiting and the OpenAI client. #91, #134 and #141 all change this code. Moving it first makes those changes smaller and easier to review.
 
@@ -146,7 +146,7 @@ There is no Python linter or formatter anywhere (`.github/workflows/ci.yml:38-39
 
 **Suggested model:** sonnet
 
-#### N5 Write promotion rules for the pooled ward forecast
+#### N5 (#150) Write promotion rules for the pooled ward forecast
 **What and why**
 The pooled Poisson candidate has about 26% lower ward MAE than the released weighted trend. It is not promoted because the interval coverage gate failed at lead 1 (over-coverage) and leads 2 and 3 cannot be evaluated until FY2026/27 and FY2028/29 data exist (`docs/CANDIDATE_FORECAST_EVALUATION.md:3,89-95`). Its city-bias pass relies on gate version 2, adopted after version 1 failed (`data-pipeline/evaluate_candidate_forecasts.py:22-26`). Writing the rules now, before the data exists, keeps the next release decision honest (ADR-006).
 
@@ -161,7 +161,7 @@ The pooled Poisson candidate has about 26% lower ward MAE than the released weig
 
 **Suggested model:** opus
 
-#### N6 State Python 3.13 and complete the configuration docs
+#### N6 (#151) State Python 3.13 and complete the configuration docs
 **What and why**
 The README does not say Python 3.13 is needed; on Python 3.9 `pip install -r requirements.txt` fails (`fastapi==0.165.2`) and `backend/model_csv.py:12` fails to import. `backend/README.md` and `backend/.env.example` omit `FORWARDED_ALLOW_IPS`, `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS` and the `EXPLAIN_*` limits, and present `/docs` without saying it is off in production. `docs/explorer-layout/controls.md:7` names an outdated basemap style. Out of scope: `/api/explain` response fields (#82) and the live-explanation README line (#91).
 
