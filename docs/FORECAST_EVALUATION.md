@@ -1,6 +1,6 @@
 # Glasgow ward forecast evaluation
 
-The three-year moving average had the lowest historical mean absolute error at all three leads. The weighted trend's residual range covered 88% of one-year observations and 73% of three-year observations. The dashboard still displays the weighted trend and its historical projections for FY2023/24–FY2025/26. These results do not establish operational accuracy.
+The three-year moving average had the lowest historical mean absolute error at all three leads. The weighted trend's residual range covered 88% of one-year observations and 73% of three-year observations. The previous dashboard release used this direct series for projections covering FY2023/24–FY2025/26. The [current release](PIPELINE.md#glasgow-ward-forecast-release) uses a separately versioned best-fit series. These results do not establish operational accuracy.
 
 ## Reproduce the backtest
 
@@ -37,13 +37,13 @@ The [Fire – Type of Incident release](https://data.gov.scot/dataset/fire___typ
 | Original Fire – Type of Incident CSV, resource `f6b74111-b687-45dc-885d-66857bef37ba` | `ad3bb916071480bd913157a8bbdb28532cbff172162a6c0fc32333e0234f9f94` |
 | Filtered ward observation snapshot | `7bf600b93ff765de52f141e376e65f95af7f830c2ba97b389847e55104eb211c` |
 | Bundled WD24 map | `86fa0fc0112b1335cff186e06fc006249438ea37a31618894e9ac9f2b06c01cd` |
-| Regenerated production forecast CSV | `615c49b4eb38b77a64e8d13857946a43a7856ae110706fa03b6d0ad809f84921` |
+| Archived direct-series forecast CSV | `615c49b4eb38b77a64e8d13857946a43a7856ae110706fa03b6d0ad809f84921` |
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
 The [SFRS incident workbook published 30 October 2026](https://www.firescotland.gov.uk/publications/document/?id=9990) provides incident records through FY2025/26 with dates, council codes and 2022 DataZone codes. It uses the dwelling-fire category, but supplies no direct ward codes or point locations. The workbook SHA-256 is `a9fa5a8e017ad4dce29dd57d2abbce520ca4af31aa415036487991bcfe88ba5d`. The [2022 Data Zone Lookup](https://data.gov.scot/dataset/2022_data_zone_lookup), published 19 August 2026, maps all Glasgow dwelling-fire records in that workbook to the same 23 ward codes (`DZ22_Code` to `MMWard_Code`). The lookup CSV SHA-256 is `41f51a4c0e6edbd30f81c3d8d79c37f3f557a3c1d887a10b75c07f0bc01e0891`.
 
-Counting rows with `LACode = S12000049` and `IncidentType = Dwelling Fire` after that join yields a best-fit series for FY2009/10–FY2025/26. Only **99 of the 322** overlapping ward/year counts match the published direct observations. Differences run from −6 to +9 fires, despite almost identical citywide totals over the overlap (13,530 versus 13,525). Assigning whole DataZones to wards and revisions to the source can both contribute to those differences. The newer release can support a separately labelled best-fit series. Extending the direct observed series still requires a comparable ward release. The [Total Fires release](https://data.gov.scot/dataset/total_fires) covers all fire types and does not provide comparable ward dwelling-fire counts.
+Counting rows with `LACode = S12000049` and `IncidentType = Dwelling Fire` after that join yields a best-fit series for FY2009/10–FY2025/26. Only **99 of the 322** overlapping ward/year counts match the published direct observations. Differences run from −6 to +9 fires, despite almost identical citywide totals over the overlap (13,530 versus 13,525). Assigning whole DataZones to wards and revisions to the source can both contribute to those differences. The [versioned best-fit series](BEST_FIT_WARD_SERIES.md) is now available for separate evaluation. The [candidate model and interval evaluation](CANDIDATE_FORECAST_EVALUATION.md) reports results separately on that series. Extending the direct observed series still requires a comparable ward release. The [Total Fires release](https://data.gov.scot/dataset/total_fires) covers all fire types and does not provide comparable ward dwelling-fire counts.
 
 ## Vulnerability score sensitivity
 

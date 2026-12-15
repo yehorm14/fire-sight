@@ -1,7 +1,10 @@
-import { Marker, Pane, Popup } from 'react-leaflet';
+import { Pane } from 'react-leaflet';
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
+import PointMarker from './PointMarker';
+import MapNotice from './MapNotice';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
+import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { isEventInWindow, parseEventRange } from './eventFeed';
 
 /** Only show “big” events (major crowd / demand signal). */
@@ -41,31 +44,37 @@ const buildFallbackEvents = () =>
 
 const bigEvents = (events) => events.filter((e) => e.estimatedAttendance > MIN_ATTENDANCE);
 
-const TIMEFRAME_TO_MONTHS = {
-  Current: 1,
-  'In 6 months': 6,
-  'In 1 year': 12,
-  'In 1.5 years': 18
-};
+function eventText(value) {
+  try {
+    return String(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
+function eventNumber(value) {
+  return typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+}
 
 const normalizeEvent = (event, idx) => {
   if (event === null || typeof event !== 'object' || Array.isArray(event)) return null;
 
-  const lat = Number(event.lat ?? event.latitude ?? event.coordinates?.lat);
-  const lng = Number(event.lng ?? event.longitude ?? event.coordinates?.lng);
+  const lat = eventNumber(event.lat ?? event.latitude ?? event.coordinates?.lat);
+  const lng = eventNumber(event.lng ?? event.longitude ?? event.coordinates?.lng);
   const date = event.date ?? event.eventDate ?? event.startDate;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !date) {
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180 || !date) {
     return null;
   }
 
   return {
-    id: event.id ?? `event-${idx}`,
-    name: event.name ?? event.title ?? 'Unnamed event',
-    location: event.location ?? event.venue ?? 'Location pending',
+    id: eventText(event.id ?? `event-${idx}`),
+    feedIndex: idx,
+    name: eventText(event.name ?? event.title ?? 'Unnamed event'),
+    location: eventText(event.location ?? event.venue ?? 'Location pending'),
     date,
     endDate: event.endDate ?? event.end_date ?? undefined,
-    estimatedAttendance: Number(
+    estimatedAttendance: eventNumber(
       event.estimatedAttendance ?? event.attendance ?? event.expectedAttendance ?? 0
     ),
     lat,
@@ -73,128 +82,89 @@ const normalizeEvent = (event, idx) => {
   };
 };
 
-const EventLayer = ({ timeFrame }) => {
-  const [events, setEvents] = useState([]);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [attempt, setAttempt] = useState(0);
+/**
+ * The events window runs from now for `months` calendar months, or to the end of the local
+ * calendar date `until` ("YYYY-MM-DD") when that is given.
+ */
+const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, noticeTarget }) => {
+  const result = useApiResource(
+    EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
+    'Events could not be loaded.',
+    { external: true },
+  );
+  const [now, setNow] = useState(() => new Date());
+  const rawEvents = Array.isArray(result.data) ? result.data : result.data?.events;
+  const invalidFeed = result.status === 'ready' && !Array.isArray(rawEvents);
+  const error = invalidFeed ? 'The events feed returned an unreadable response.' : result.error;
+  const events = useMemo(() => {
+    if (EVENTS_DEMO_MODE) return bigEvents(buildFallbackEvents());
+    if (!Array.isArray(rawEvents)) return [];
+    return bigEvents(rawEvents.map(normalizeEvent).filter((event) =>
+      event && parseEventRange(event.date, event.endDate)
+    ));
+  }, [rawEvents]);
 
   useEffect(() => {
-    let cancelled = false;
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
-    const fetchEvents = async () => {
-      if (EVENTS_DEMO_MODE) {
-        setEvents(bigEvents(buildFallbackEvents()));
-        setStatus('ready');
-        return;
-      }
-      if (!EVENTS_API_URL) {
-        // No feed configured and not in demo mode: show nothing rather than invented events.
-        setEvents([]);
-        setStatus('ready');
-        return;
-      }
-      setStatus('loading');
-      try {
-        const response = await fetch(EVENTS_API_URL);
-        if (!response.ok) {
-          throw new Error('Failed to fetch events');
-        }
+  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months, until));
+  const layerStatus = error ? 'Could not load'
+    : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
+      : filteredEvents.length ? 'Available' : 'No events in this window';
 
-        const payload = await response.json();
-        const rawEvents = Array.isArray(payload) ? payload : payload?.events;
-        if (!Array.isArray(rawEvents)) {
-          throw new Error('Unexpected events payload');
-        }
-        const parsedEvents = bigEvents(
-          rawEvents
-            .map((event, idx) => normalizeEvent(event, idx))
-            .filter((event) => event && parseEventRange(event.date, event.endDate))
-        );
-
-        if (!cancelled) {
-          // A successful empty feed stays empty.
-          setEvents(parsedEvents);
-          setStatus('ready');
-        }
-      } catch {
-        if (!cancelled) {
-          setEvents([]);
-          setStatus('error');
-        }
-      }
-    };
-
-    fetchEvents();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  const filteredEvents = useMemo(() => {
-    const months = TIMEFRAME_TO_MONTHS[timeFrame] ?? 1;
-    const now = new Date();
-    return events.filter((event) => isEventInWindow(event, now, months));
-  }, [events, timeFrame]);
+  useEffect(() => {
+    onStatus?.(layerStatus);
+  }, [layerStatus, onStatus]);
 
   return (
     <>
-      {EVENTS_DEMO_MODE && (
+      {EVENTS_DEMO_MODE && showDemoNotice && (
         <div className="event-feed-status event-feed-demo" role="note">
           Demo mode: sample events, not real data
         </div>
       )}
-      {status === 'error' && (
+      <MapNotice target={noticeTarget}>
+        {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+      {error && (
         <div className="event-feed-status event-feed-error" role="alert">
-          Events could not be loaded.{' '}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+          {error}{' '}
+          <button type="button" onClick={result.retry}>
             Retry
           </button>
         </div>
       )}
+      </MapNotice>
     <Pane name="eventMarkersPane" style={{ zIndex: 550 }}>
       {filteredEvents.map((event) => (
-        <Marker
-          key={event.id}
+        <PointMarker
+          key={JSON.stringify([event.id, event.feedIndex])}
           position={[event.lat, event.lng]}
           icon={eventAlertIcon}
-          eventHandlers={{
-            mouseover: (e) => {
-              e.target.openPopup();
-            },
-            click: (e) => {
-              e.target.openPopup();
-            }
-          }}
+          label={(EVENTS_DEMO_MODE ? 'Sample event: ' : 'Event: ') + event.name}
+          name={event.name}
+          badge={EVENTS_DEMO_MODE ? 'Sample event' : 'Event feed'}
         >
-          <Popup offset={[0, -8]} closeButton={false}>
-            <div className="event-popup">
-              <div className="event-popup-header">
-                <h3>{event.name}</h3>
-                <span className="event-risk-tag">Higher fire risk</span>
-              </div>
+          <div className="event-popup-grid">
+            <p>
+              <span>Location</span>
+              <strong>{event.location}</strong>
+            </p>
+            <p>
+              <span>Date</span>
+              <strong>{parseEventRange(event.date)?.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
+            </p>
+            <p>
+              <span>Estimated Attendance</span>
+              <strong>{event.estimatedAttendance.toLocaleString()}</strong>
+            </p>
+          </div>
 
-              <div className="event-popup-grid">
-                <p>
-                  <span>Location</span>
-                  <strong>{event.location}</strong>
-                </p>
-                <p>
-                  <span>Date</span>
-                  <strong>{parseEventRange(event.date)?.start.toLocaleDateString()}</strong>
-                </p>
-                <p>
-                  <span>Estimated Attendance</span>
-                  <strong>{event.estimatedAttendance.toLocaleString()}</strong>
-                </p>
-              </div>
-
-              <p className="event-popup-note">
-                Event demand may increase fire risk for this area in the selected timeframe.
-              </p>
-            </div>
-          </Popup>
-        </Marker>
+          <p className="event-popup-note">
+            Estimated attendance from the selected event source.
+          </p>
+        </PointMarker>
       ))}
     </Pane>
     </>

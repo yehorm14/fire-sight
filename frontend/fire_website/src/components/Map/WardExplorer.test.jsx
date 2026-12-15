@@ -1,0 +1,138 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { expect, it, vi } from 'vitest';
+
+vi.mock('../../config', () => ({ EVENTS_API_URL: '', EVENTS_DEMO_MODE: false, MAP_BASEMAP_ENABLED: false }));
+vi.mock('./RiskMap', () => ({
+  default: ({ forecastPeriod, options }) => (
+    <>
+      <div data-testid="map" data-forecast={forecastPeriod?.lead ?? ''} />
+      {options}
+    </>
+  ),
+}));
+
+import WardExplorer from './WardExplorer';
+
+const periods = [
+  { lead: 1, months: 12, years: ['2026/2027'], label: 'FY 2026/2027' },
+  { lead: 2, months: 24, years: ['2027/2028'], label: 'FY 2027/2028' },
+];
+const result = {
+  status: 'ready',
+  data: { features: [{ properties: { ward_id: 'w1', ward_name: 'Linn', risk_score: 50 } }] },
+};
+
+function Harness() {
+  const [lead, setLead] = useState(1);
+  const [panel, setPanel] = useState('');
+  const [layers, setLayers] = useState([]);
+  function selectLead(nextLead) {
+    setLead(nextLead);
+    setLayers(nextLead ? ['forecast'] : []);
+  }
+  return (
+    <WardExplorer
+      result={result}
+      dataSource="model"
+      lead={lead}
+      periods={periods}
+      onSelectLead={selectLead}
+      activePanel={panel}
+      onChangePanel={setPanel}
+      layers={layers}
+      onChangeLayer={(layer, enabled) => setLayers(enabled ? [layer] : [])}
+      overlayMonths={lead ? lead * 12 : 1}
+      nightMode={false}
+      selectedWardId=""
+      onSelectWard={() => {}}
+    />
+  );
+}
+
+it('uses the native timeline to switch between annual colouring and baseline', async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  const timeline = screen.getByRole('slider', { name: 'Forecast timeline' });
+  expect(timeline).toHaveAttribute('aria-valuetext', 'Baseline');
+  expect(document.getElementById(timeline.getAttribute('list')).options).toHaveLength(3);
+
+  fireEvent.change(timeline, { target: { value: '1' } });
+  expect(timeline).toHaveAttribute('aria-valuetext', 'FY 2026/27, annual estimate');
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '1');
+  fireEvent.change(timeline, { target: { value: '2' } });
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '2');
+  fireEvent.change(timeline, { target: { value: '0' } });
+  expect(screen.getByTestId('map')).toHaveAttribute('data-forecast', '');
+});
+
+it('changes sheet size by button and keeps keyboard focus on the chosen tab', async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const opener = screen.getByRole('button', { name: 'Map options' });
+  await user.click(opener);
+  const options = screen.getByRole('complementary', { name: 'Map options' });
+  expect(options).toHaveAttribute('data-snap', 'half');
+  const full = screen.getByRole('button', { name: 'Expand map options to full' });
+  await user.click(full);
+  expect(options).toHaveAttribute('data-snap', 'full');
+  expect(full).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Collapse map options to peek' }));
+  expect(options).toHaveAttribute('data-snap', 'peek');
+  await user.click(screen.getByRole('button', { name: 'Expand map options to half' }));
+
+  const layers = screen.getByRole('tab', { name: 'Layers' });
+  expect(layers).toHaveAttribute('aria-selected', 'true');
+  layers.focus();
+  await user.keyboard('{ArrowRight}');
+  const ranking = screen.getByRole('tab', { name: 'Ranking' });
+  expect(ranking).toHaveFocus();
+  expect(ranking).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('tabpanel', { name: 'Ranking' })).toBeVisible();
+  await user.keyboard('{Home}');
+  expect(screen.getByRole('tab', { name: 'Ward' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(opener).toHaveFocus();
+});
+
+it('navigates matching wards without moving focus into the popup', async () => {
+  const user = userEvent.setup();
+  const choose = vi.fn();
+  const data = { status: 'ready', data: { features: ['Calton', 'Linn', 'Maryhill'].map((ward_name, index) => ({
+    properties: { ward_id: 'w' + index, ward_name, risk_score: 42 + index },
+  })) } };
+  render(<WardExplorer result={data} periods={periods} lead={1} onSelectWard={choose} />);
+  const input = screen.getByRole('combobox', { name: 'Find a ward' });
+  await user.click(screen.getByRole('button', { name: 'Browse wards' }));
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getAllByRole('option').filter((option) => option.id.startsWith('ward-option-'))).toHaveLength(3);
+
+  await user.keyboard('{ArrowDown}{ArrowDown}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w1');
+  await user.keyboard('{ArrowUp}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w0');
+  await user.keyboard('{End}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w2');
+  await user.keyboard('{Home}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w0');
+  expect(input).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+
+  await user.type(input, 'lin');
+  await user.keyboard('{ArrowDown}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w1');
+  await user.keyboard('{Enter}');
+  expect(choose).toHaveBeenCalledWith('w1');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  await user.keyboard('{ArrowUp}');
+  expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w2');
+  await user.tab();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'Browse wards' })).toHaveFocus();
+});
