@@ -6,6 +6,8 @@
 
 A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling-fire forecasts and plain-language explanations.
 
+**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (the free API can take about a minute to wake up on the first visit; see [Live demo](#live-demo)).
+
 ## Current Glasgow ward forecast
 
 - SFRS best-fit ward observations cover 17 financial years from FY2009/10 through FY2025/26.
@@ -55,7 +57,9 @@ The Sample source, premises overlay and demo events use illustrative data. Model
 
 ## Live demo
 
-No hosted demo URL is published yet. To publish one, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.md#publishing-the-demo-checklist) and verify it with `python scripts/smoke_check.py --api <api-url> --frontend <frontend-url>`; no credentials or AI key are needed because explanations fall back to built-in text. The dashboard labels Model, Mock and illustrative premises/event data in a notice under the header.
+**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (frontend on Vercel, API on the Render free plan at [fire-sight-api.onrender.com](https://fire-sight-api.onrender.com/api/ready)). The API sleeps when idle, so the first visit after a quiet spell can take about a minute to load forecasts; press Retry if a panel times out. No credentials or AI key are needed because explanations fall back to built-in text. The dashboard labels Model, Mock and illustrative premises/event data in a notice under the header.
+
+To publish your own copy, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.md#publishing-the-demo-checklist) and verify it with `python scripts/smoke_check.py --api <api-url> --frontend <frontend-url>`.
 
 ## Tech stack
 
