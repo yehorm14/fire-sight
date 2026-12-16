@@ -124,6 +124,16 @@ checks run at startup, so restart after correcting an artefact. With
 `FIRE_SIGHT_MOCK_MODE=1`, readiness returns 200 in `"mock"` mode and includes
 any model-data problems in the report.
 
+Each released input is verified once at startup: the DataZone scores against their
+manifest digest and schema, and the DataZone-to-ward lookup against the digest,
+row count and vintages (DZ2011 to WD24) pinned under `ward_lookup` in
+`data-pipeline/output/manifest.json`, plus exact coverage of the scored DataZones and
+wards. Endpoints built on an input that fails verification (model ward GeoJSON and
+lists, ward zones, `/api/zones*` and model explanations) return the structured
+`model_unavailable` 503, and `/api/status` reports `model_loaded: false`. An absent
+lookup is not a failure: the separately labelled SIMD-decile proxy is served. A present
+lookup that fails verification is never used.
+
 ### `GET /api/modes`
 
 Returns the two frontend modes:
