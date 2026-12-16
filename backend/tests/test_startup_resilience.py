@@ -6,6 +6,7 @@ checks that /api/health still answers 200 and /api/ready reports the fault.
 """
 
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -76,6 +77,15 @@ def _drop_column(path: Path, column: str):
     import pandas as pd
 
     pd.read_csv(path, keep_default_na=False).drop(columns=[column]).to_csv(path, index=False)
+
+
+def _pin_lookup(root: Path):
+    """Record the scratch lookup's current digest in the scratch manifest."""
+    manifest_path = root / "data-pipeline" / "output" / "manifest.json"
+    lookup = root / "data-pipeline" / "reference" / "datazone_ward_lookup.csv"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["ward_lookup"]["sha256"] = hashlib.sha256(lookup.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
 def _ragged_lookup(path: Path):
@@ -184,6 +194,7 @@ def test_a_lookup_with_a_byte_order_mark_loads(tmp_path):
     root = _clone(tmp_path)
     path = root / "data-pipeline" / "reference" / "datazone_ward_lookup.csv"
     path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    _pin_lookup(root)  # A BOM changes the bytes, so the approved release pins the new digest.
     out = _probe(root)
     assert out["/api/ready"]["status"] == 200, out["/api/ready"]
 
@@ -232,11 +243,11 @@ def test_load_zones_keeps_text_identifiers_and_nullable_historic_fields(tmp_path
     )
     first, second = loaders.load_zones(path, [])
     assert first == {
-        "zoneid": "001", "drivers": [], "forecast6mo": 0, "population": 900.0,
+        "zoneid": "001", "drivers": [], "score_contributions": [], "forecast6mo": 0, "population": 900.0,
         "cif_rate": 0.33, "pctover65": 16.5, "pctsingleocc": 28,
     }
     assert second == {
-        "zoneid": "002", "drivers": [], "forecast6mo": None, "population": None,
+        "zoneid": "002", "drivers": [], "score_contributions": [], "forecast6mo": None, "population": None,
         "cif_rate": None, "pctover65": None, "pctsingleocc": None,
     }
 

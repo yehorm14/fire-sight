@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
+import data_contract
 import ward_aggregation
 from data_contract import is_whole_count
 from model_csv import finite_csv_number, read_model_csv
@@ -49,7 +50,8 @@ class StartupData:
     zones_by_id: Dict[str, Any] = field(default_factory=dict)
     decile_to_model_score: Dict[int, int] = field(default_factory=dict)
     ward_lookup: Optional[Dict[str, Any]] = None
-    # True when the lookup file exists but cannot be used (vs. simply absent).
+    # True when the lookup file exists but cannot be used or fails its release checks
+    # (pinned digest, approved vintages, coverage), as opposed to simply being absent.
     ward_lookup_invalid: bool = False
     ward_aggregates: Dict[str, Any] = field(
         default_factory=lambda: {"wards": {}, "unmatched_zones": [], "wards_without_zones": []}
@@ -141,6 +143,29 @@ def parse_drivers(value: Any) -> List[Any]:
         return []
 
 
+def parse_score_contributions(value: Any) -> List[Dict[str, Any]]:
+    """Parse the score_contributions column ({component: points} as a Python dict string).
+
+    Returns [{"component": name, "points": points}] in file order (largest first),
+    keeping only finite positive points. Anything malformed gives an empty list.
+    """
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return []
+    try:
+        result = ast.literal_eval(str(value))
+    except (ValueError, SyntaxError, RecursionError):
+        return []
+    if not isinstance(result, dict):
+        return []
+    parsed = []
+    for component, points in result.items():
+        if not isinstance(component, str) or isinstance(points, bool) or not isinstance(points, (int, float)):
+            return []
+        if math.isfinite(points) and points > 0:
+            parsed.append({"component": component, "points": float(points)})
+    return parsed
+
+
 def load_zones(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
     """Load DataZone vulnerability scores from the data-pipeline output CSV."""
     if not path.exists():
@@ -156,6 +181,7 @@ def load_zones(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
                 **row,
                 **{column: finite_csv_number(row[column]) for column in numeric_columns},
                 "drivers": parse_drivers(row["drivers"]),
+                "score_contributions": parse_score_contributions(row.get("score_contributions")),
             }
             for row in rows if row["zoneid"] is not None
         ]
@@ -192,6 +218,7 @@ def _guard(default: Callable[[], T], problem: str, problems: List[str], fn: Call
 
 def load_startup_data(
     *, wards_file: Path, premises_file: Path, zones_csv: Path, lookup_csv: Path,
+    manifest_path: Path = data_contract.MANIFEST_JSON,
 ) -> StartupData:
     """Load every startup artefact. Never raises; faults are listed in ``problems``."""
     problems: List[str] = []
@@ -235,6 +262,21 @@ def load_startup_data(
         data.ward_lookup = None
         data.ward_lookup_invalid = True
         problems.append(lookup_problem)
+
+    if data.ward_lookup is not None:
+        # A readable lookup must still be the approved, pinned edition covering the scored
+        # DataZones and wards. An unverified lookup is never used, not even for zone names.
+        lookup_problems = _guard(
+            lambda: [lookup_problem], lookup_problem, [],
+            lambda: data_contract.check_ward_lookup(
+                lookup_csv, manifest_path, zones_csv, wards_file, required=False,
+            ),
+        )
+        if lookup_problems:
+            logger.warning("DataZone-to-ward lookup failed verification: %s", lookup_problems)
+            data.ward_lookup = None
+            data.ward_lookup_invalid = True
+            problems.extend(lookup_problems)
 
     if data.ward_lookup is not None:
         try:
