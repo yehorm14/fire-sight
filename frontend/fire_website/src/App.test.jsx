@@ -221,7 +221,7 @@ it('ends the events window at the end of the selected financial year in Model mo
   await user.click(screen.getByRole('button', { name: 'Map options' }));
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
-  expect(year).toHaveValue('0');
+  expect(year).toHaveValue('1');
 
   expect(overlayUntil()).toBe('2027-03-31');
   selectStop(2, year);
@@ -244,7 +244,7 @@ it('falls back to a lead * 12 month window when a year label cannot be read', as
   await user.click(screen.getByRole('button', { name: 'Map options' }));
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
-  expect(year).toHaveValue('0');
+  expect(year).toHaveValue('1');
 
   expect([overlayMonths(), overlayUntil()]).toEqual(['12', '']);
   selectStop(2, year);
@@ -359,7 +359,7 @@ it('pushes map, ward and options while replacing tabs, year, layer and pin chang
   expect(window.history.state.fireSightPanel).toBe('layers');
 
   window.history.back();
-  await waitFor(() => expect(window.location.search).toBe('?view=map'));
+  await waitFor(() => expect(window.location.search).toBe('?view=map&fy=1&layers=forecast'));
   expect(screen.getByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
   window.history.back();
   expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
@@ -488,12 +488,12 @@ it('consumes a dismissed city sheet entry and keeps tweaks on the returned city 
   await user.click(screen.getByRole('button', { name: 'Close map options' }));
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Map options' })).not.toBeInTheDocument());
   expect(screen.getByRole('button', { name: 'Layers' })).toHaveFocus();
-  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises,forecast');
   window.history.back();
   expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
   window.history.forward();
   expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
-  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises,forecast');
 });
 
 it('uses an available sample ward when a healthy status response confirms there is no model', async () => {
@@ -642,7 +642,98 @@ it('keeps keyboard focus on a persistent control when the street map is removed'
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
   await user.click(screen.getByRole('button', { name: 'Use ward boundaries only' }));
   expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
-  expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries,forecast');
+});
+
+const govan = {
+  type: 'Feature',
+  geometry: wardGeometry,
+  properties: {
+    ward_id: 'S13002967', ward_name: 'Govan', risk_score: 70,
+    prediction: {
+      period_unit: 'financial_year',
+      projections: [
+        { lead: 1, financial_year: '2026/2027', forecast: 37 },
+        { lead: 2, financial_year: '2027/2028', forecast: 39 },
+      ],
+    },
+  },
+};
+
+function mockGovanRelease() {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true, ward_projection_periods: releasePeriods }
+    : { features: [govan] })));
+}
+
+async function expectGovanForecast(stop, year, estimate) {
+  expect(await screen.findByRole('heading', { name: 'Govan' })).toBeInTheDocument();
+  await waitFor(() => expect(slider()).toHaveValue(stop));
+  expect(slider()).toHaveAttribute('aria-valuetext', year + ', annual estimate');
+  expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', stop);
+  expect(document.querySelector('.explorer-peek-summary')).toHaveTextContent(`${year} · ${estimate} dwelling fires`);
+  const query = new URLSearchParams(window.location.search);
+  expect([query.get('fy'), query.get('layers')]).toEqual([stop, 'forecast']);
+}
+
+it.each([
+  ['the main map link', (user) => user.click(screen.getByRole('button', { name: 'Explore the map' })), false],
+  ['an overview ward polygon', (user) => user.click(screen.getByRole('button', { name: /^Govan: 39 dwelling fires/ })), true],
+  ['a ranking row', (user) => user.click(screen.getByRole('button', { name: /open govan on the map, 39 dwelling fires/i })), true],
+])('opens FY 2027/28 from %s with matching map, timeline and ward card', async (_label, open, withWard) => {
+  mockGovanRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i });
+  await open(user);
+  if (!withWard) {
+    await user.click(screen.getByRole('button', { name: 'Browse wards' }));
+    await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /Govan/ }));
+  }
+  await expectGovanForecast('2', 'FY 2027/28', 39);
+});
+
+it('restores FY 2027/28 and Govan through Back, Forward and a cold copied link', async () => {
+  mockGovanRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.click(await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i }));
+  await expectGovanForecast('2', 'FY 2027/28', 39);
+
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
+  expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
+  window.history.forward();
+  await expectGovanForecast('2', 'FY 2027/28', 39);
+
+  const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
+  const copied = clipboard.mock.calls[0][0];
+  cleanup();
+  window.history.replaceState(null, '', copied);
+  render(<App />);
+  await expectGovanForecast('2', 'FY 2027/28', 39);
+  expect(new URLSearchParams(window.location.search).get('source')).toBe('model');
+});
+
+it('keeps a baseline overview selection on the baseline map and steps from it', async () => {
+  mockGovanRelease();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '0');
+  await user.click(await screen.findByRole('button', { name: /open govan on the map, 70 out of 100/i }));
+
+  expect(await screen.findByRole('heading', { name: 'Govan' })).toBeInTheDocument();
+  expect(slider()).toHaveValue('0');
+  expect(slider()).toHaveAttribute('aria-valuetext', 'Baseline');
+  expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', '');
+  expect(new URLSearchParams(window.location.search).get('layers')).toBeNull();
+
+  // The next stop to the right of the displayed Baseline stop is the first release year.
+  selectStop(Number(slider().value) + 1);
+  await expectGovanForecast('1', 'FY 2026/27', 37);
 });
 
 it.each([
@@ -676,4 +767,70 @@ it('moves a shared Model link to Sample in a sample-only deployment', async () =
   await waitFor(() => expect(new URLSearchParams(window.location.search).get('source')).toBe('mock'));
   expect(new URLSearchParams(window.location.search).has('fy')).toBe(false);
   expect(fetch.mock.calls.some(([url]) => url.includes('source=model'))).toBe(false);
+});
+
+const releaseWard = (version, financialYear, forecast) => ({
+  ...wardFeatures[0],
+  properties: {
+    ...wardFeatures[0].properties,
+    prediction: {
+      source: 'model',
+      period_unit: 'financial_year',
+      projections: [{ lead: 1, financial_year: financialYear, forecast, lower: null, upper: null }],
+    },
+  },
+});
+const releaseStatus = (version, year) => ({
+  model_loaded: true, source_version: version, ward_projection_periods: [{ lead: 1, financial_years: [year] }],
+});
+const releaseWards = (version, year, forecast) => ({
+  data_source: 'model', source_version: version, features: [releaseWard(version, year, forecast)],
+});
+
+it('never shows an earlier release count under a newer year and recovers on retry', async () => {
+  let statusCalls = 0;
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      statusCalls += 1;
+      return ok(releaseStatus('new', '2027/2028'));
+    }
+    // A response cached before the rollover still describes the earlier release.
+    return ok(url.includes('version=new') && statusCalls > 1
+      ? releaseWards('new', '2027/2028', 41)
+      : releaseWards('old', '2026/2027', 99));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const user = userEvent.setup();
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The forecast data was updated while the map was loading.');
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Retry ward scores' }));
+
+  expect(await screen.findByText('41')).toBeInTheDocument();
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+  const wardCalls = fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'));
+  expect(wardCalls.at(-1)[1]).toMatchObject({ cache: 'no-cache' });
+});
+
+it('rejects map data whose forecast year differs from the published period', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? releaseStatus('v1', '2027/2028')
+    : releaseWards('v1', '2026/2027', 99))));
+  render(<App />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The forecast data was updated while the map was loading.');
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+});
+
+it('keys cached map data to the status release and reuses it while versions agree', async () => {
+  const fetch = vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? releaseStatus('v1', '2026/2027')
+    : releaseWards('v1', '2026/2027', 12)));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  expect(await screen.findByText('12')).toBeInTheDocument();
+  const wardCalls = fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'));
+  expect(wardCalls).toHaveLength(1);
+  expect(wardCalls[0][0]).toBe('https://forecast.test/api/strategic/wards.geojson?source=model&version=v1');
+  expect(wardCalls[0][1]).not.toHaveProperty('cache');
 });
