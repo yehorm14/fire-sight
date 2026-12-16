@@ -13,9 +13,9 @@ Glasgow dwelling-fire risk dashboard: a FastAPI API serving precomputed DataZone
 Python 3.13 is required (CI and Render use 3.13; 3.9 cannot install the pins). With uv: `uv venv -p 3.13 .venv && . .venv/bin/activate`.
 - Install: `python -m pip install -r requirements.txt` (backend + pipeline + test pins) and `cd frontend/fire_website && npm ci --ignore-scripts`
 - Run locally: `python -m uvicorn main:app --app-dir backend --reload --port 8000` and, in `frontend/fire_website`, `cp .env.example .env.local && npm run dev`
-- Test (full suite): `python backend/data_contract.py && python -m pytest -q && (cd frontend/fire_website && npm run lint && npm test && npm run build)`
+- Test (full suite): `ruff check && python backend/data_contract.py && python -m pytest -q && (cd frontend/fire_website && npm run lint && npm test && npm run build)`
 - Test (one area): `python -m pytest -q backend/tests/test_api.py` or `cd frontend/fire_website && npx vitest run src/components/Map`
-- Lint / format: `cd frontend/fire_website && npm run lint` (ESLint). No Python linter or formatter is configured yet.
+- Lint: `ruff check` from the repository root (Python in `backend/`, `data-pipeline/`, `scripts/`; config in `ruff.toml`) and `cd frontend/fire_website && npm run lint` (ESLint, `.js`, `.jsx` and `.mjs`). No formatter is configured.
 
 ## Rules
 - Never commit to or push `main`. Work on `task/<issue>-<slug>` branches from `dev`.

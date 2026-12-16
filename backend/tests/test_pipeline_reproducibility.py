@@ -1,6 +1,7 @@
 """Pipeline outputs are byte-stable across operating systems; downloads and coverage are checked (#96)."""
 
 import ast
+import hashlib
 import io
 import logging
 import shutil
@@ -25,6 +26,7 @@ import ward_forecasts  # noqa: E402
 from test_zone_pipeline import FakeResponse  # noqa: E402
 
 COMMITTED_CSVS = [dc.ZONES_CSV, dc.WARD_FORECASTS_CSV]
+URL = download_datasets.SIMD_DECILES_URL
 
 
 # --- line endings and encoding -------------------------------------------------
@@ -277,27 +279,27 @@ def test_fetch_capped_rejects_declared_and_streamed_oversize(monkeypatch):
     monkeypatch.setattr(download_datasets.requests, "get", Mock(
         return_value=FakeResponse(b"x" * 10, headers={"Content-Length": "10"})))
     with pytest.raises(download_datasets.DownloadError, match="limit"):
-        download_datasets.fetch_capped("u", max_bytes=5, timeout=1)
+        download_datasets.fetch_capped(URL, max_bytes=5, timeout=1)
     # No Content-Length: the stream itself is cut off.
     monkeypatch.setattr(download_datasets.requests, "get", Mock(return_value=FakeResponse(b"x" * 10)))
     with pytest.raises(download_datasets.DownloadError, match="limit"):
-        download_datasets.fetch_capped("u", max_bytes=5, timeout=1)
-    assert download_datasets.fetch_capped("u", max_bytes=10, timeout=1) == b"x" * 10
+        download_datasets.fetch_capped(URL, max_bytes=5, timeout=1)
+    assert download_datasets.fetch_capped(URL, max_bytes=10, timeout=1) == b"x" * 10
 
 
 def test_oversize_download_is_refused_without_touching_the_destination(tmp_path, monkeypatch):
     dest = tmp_path / "file.csv"
     monkeypatch.setattr(download_datasets.requests, "get", Mock(return_value=FakeResponse(b"x" * 10)))
-    assert not download_datasets.download("u", dest, "fixture", max_bytes=5)
+    assert not download_datasets.download(URL, dest, "fixture", max_bytes=5)
     assert list(tmp_path.iterdir()) == []
 
 
 def test_os_errors_are_reported_as_failed_downloads(tmp_path, monkeypatch):
     monkeypatch.setattr(download_datasets.requests, "get", Mock(side_effect=ConnectionResetError("reset")))
-    assert not download_datasets.download("u", tmp_path / "a.csv", "fixture")
+    assert not download_datasets.download(URL, tmp_path / "a.csv", "fixture")
     monkeypatch.setattr(download_datasets.requests, "get", Mock(return_value=FakeResponse(b"data")))
     monkeypatch.setattr(download_datasets.os, "replace", Mock(side_effect=PermissionError("locked")))
-    assert not download_datasets.download("u", tmp_path / "a.csv", "fixture")
+    assert not download_datasets.download(URL, tmp_path / "a.csv", "fixture")
     assert list(tmp_path.iterdir()) == []
 
 
@@ -319,6 +321,99 @@ def test_extraction_needs_exactly_one_shapefile(tmp_path):
     for members in ({"zones.dbf": b"d"}, {"a.shp": b"1", "b.shp": b"2"}):
         with pytest.raises(FileNotFoundError, match="exactly one"):
             download_datasets.extract_single_shapefile(make_zip(members), tmp_path / "b")
+
+
+def forge_file_sizes(data: bytes, size: int) -> bytes:
+    """Rewrite every declared uncompressed size, in both header copies, to `size`."""
+    forged = bytearray(data)
+    for signature, offset in ((b"PK\x03\x04", 22), (b"PK\x01\x02", 24)):
+        start = forged.find(signature)
+        while start != -1:
+            forged[start + offset:start + offset + 4] = size.to_bytes(4, "little")
+            start = forged.find(signature, start + 4)
+    return bytes(forged)
+
+
+def bomb_zip(size: int) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("zones.shp", b"\0" * size)
+    return buffer.getvalue()
+
+
+def test_forged_file_size_zip_bomb_is_refused_without_writing_past_the_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(download_datasets, "MAX_UNCOMPRESSED_BYTES", 4096)
+    forged = forge_file_sizes(bomb_zip(1 << 20), 10)
+    # The headers now claim 10 bytes, so the declared-size check is fooled.
+    download_datasets.check_zip_limits(zipfile.ZipFile(io.BytesIO(forged)))
+    with pytest.raises((download_datasets.DownloadError, zipfile.BadZipFile)):
+        download_datasets.extract_single_shapefile(forged, tmp_path)
+    assert sum(path.stat().st_size for path in tmp_path.rglob("*") if path.is_file()) <= 4096
+
+
+def test_extraction_limit_counts_streamed_bytes_not_declared_sizes(tmp_path, monkeypatch):
+    # Stand in for headers that lie: the declared-size check passes whatever
+    # the archive holds, so only the streamed count can stop it.
+    monkeypatch.setattr(download_datasets, "check_zip_limits", lambda archive: None)
+    monkeypatch.setattr(download_datasets, "MAX_UNCOMPRESSED_BYTES", 150)
+    with pytest.raises(download_datasets.DownloadError, match="expanded past"):
+        download_datasets.extract_single_shapefile(make_zip({"a.shp": b"x" * 100, "a.dbf": b"y" * 100}), tmp_path)
+    assert sum(path.stat().st_size for path in tmp_path.rglob("*") if path.is_file()) <= 150
+
+
+@pytest.mark.parametrize("name", [
+    "../evil.shp", "a/../../evil.shp", "/abs/evil.shp", "..\\evil.shp", "\\abs\\evil.shp",
+    "C:/evil.shp", "C:evil.shp", "zones.shp:stream",
+])
+def test_extraction_refuses_paths_that_leave_the_work_directory(tmp_path, name):
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(zipfile.ZipInfo(name), b"payload")
+    with pytest.raises(download_datasets.DownloadError, match="unsafe path"):
+        download_datasets.extract_single_shapefile(buffer.getvalue(), workdir)
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")) == ["work"]
+
+
+def redirect(location, status=302):
+    return FakeResponse(b"", headers={"Location": location}, status_code=status)
+
+
+@pytest.mark.parametrize("location", [
+    "http://www.opendata.nhs.scot/simd.csv",
+    "https://attacker.example/simd.csv",
+    "https://www.opendata.nhs.scot.attacker.example/simd.csv",
+    "//attacker.example/simd.csv",
+    "ftp://www.opendata.nhs.scot/simd.csv",
+])
+def test_redirect_to_plain_http_or_another_host_is_refused(monkeypatch, location):
+    get = Mock(side_effect=[redirect(location), FakeResponse(b"payload")])
+    monkeypatch.setattr(download_datasets.requests, "get", get)
+    with pytest.raises(download_datasets.DownloadError, match="not an allowed HTTPS host"):
+        download_datasets.fetch_capped(URL, max_bytes=100, timeout=1)
+    assert get.call_count == 1
+    assert get.call_args.kwargs["allow_redirects"] is False
+
+
+def test_redirects_within_allowed_https_hosts_are_followed_and_bounded(monkeypatch):
+    get = Mock(side_effect=[redirect("/moved/simd.csv", 301), FakeResponse(b"payload")])
+    monkeypatch.setattr(download_datasets.requests, "get", get)
+    assert download_datasets.fetch_capped(URL, max_bytes=100, timeout=1) == b"payload"
+    assert get.call_args.args[0] == "https://www.opendata.nhs.scot/moved/simd.csv"
+
+    monkeypatch.setattr(download_datasets.requests, "get", Mock(side_effect=lambda *a, **k: redirect(URL)))
+    with pytest.raises(download_datasets.DownloadError, match="redirects"):
+        download_datasets.fetch_capped(URL, max_bytes=100, timeout=1)
+
+
+def test_initial_url_must_be_https_on_an_allowed_host(monkeypatch):
+    get = Mock(return_value=FakeResponse(b"payload"))
+    monkeypatch.setattr(download_datasets.requests, "get", get)
+    for url in ("http://www.opendata.nhs.scot/simd.csv", "https://attacker.example/simd.csv"):
+        with pytest.raises(download_datasets.DownloadError, match="not an allowed HTTPS host"):
+            download_datasets.fetch_capped(url, max_bytes=100, timeout=1)
+    get.assert_not_called()
 
 
 class FakeFrame:
@@ -384,6 +479,41 @@ def test_oversize_boundary_archive_is_refused(raw_dir, monkeypatch):
         return_value=FakeResponse(make_zip({"fresh.shp": b"new"}))))
     download_datasets.download_boundaries()
     assert list(raw_dir.iterdir()) == []
+
+
+def test_boundary_archive_must_match_the_pin_when_one_is_set(raw_dir, monkeypatch):
+    archive = make_zip({"fresh.shp": b"new"})
+    seen = install_fake_geopandas(monkeypatch, FakeFrame())
+    monkeypatch.setattr(download_datasets.requests, "get", Mock(
+        side_effect=lambda *a, **k: FakeResponse(archive, chunk_size=64)))
+
+    monkeypatch.setenv("DATAZONE_BOUNDARIES_SHA256", "0" * 64)
+    download_datasets.download_boundaries()
+    assert seen == [] and list(raw_dir.iterdir()) == []
+
+    monkeypatch.setenv("DATAZONE_BOUNDARIES_SHA256", "not-a-digest")
+    download_datasets.download_boundaries()
+    assert seen == [] and list(raw_dir.iterdir()) == []
+
+    monkeypatch.delenv("DATAZONE_BOUNDARIES_SHA256")
+    monkeypatch.setattr(download_datasets, "DATAZONE_BOUNDARIES_SHA256", "f" * 64)
+    download_datasets.download_boundaries()
+    assert seen == [] and list(raw_dir.iterdir()) == []
+
+    monkeypatch.setenv("DATAZONE_BOUNDARIES_SHA256", hashlib.sha256(archive).hexdigest().upper())
+    download_datasets.download_boundaries()
+    assert [path.name for path in seen] == ["fresh.shp"]
+    assert [p.name for p in raw_dir.iterdir()] == ["scotland_datazones.geojson"]
+
+
+def test_unpinned_boundary_archive_logs_its_digest_for_recording(raw_dir, monkeypatch, caplog):
+    archive = make_zip({"fresh.shp": b"new"})
+    install_fake_geopandas(monkeypatch, FakeFrame())
+    monkeypatch.delenv("DATAZONE_BOUNDARIES_SHA256", raising=False)
+    monkeypatch.setattr(download_datasets.requests, "get", Mock(return_value=FakeResponse(archive, chunk_size=64)))
+    with caplog.at_level(logging.WARNING):
+        download_datasets.download_boundaries()
+    assert hashlib.sha256(archive).hexdigest() in caplog.text
 
 
 # --- logging --------------------------------------------------------------------
