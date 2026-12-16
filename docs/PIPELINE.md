@@ -114,7 +114,7 @@ The [housing exposure audit](HOUSING_EXPOSURE_AUDIT.md) matches observed counts 
 
 Pipeline scripts write UTF-8 CSV with LF line endings on every operating system, and `.gitattributes` keeps CSV, JSON and GeoJSON files LF on checkout, so the manifest hashes hold on Windows as well. Writers replace their output atomically. `run_model.py` refuses to write anything unless the scored output covers 746 DataZones, each with a score, population and housing indicators, and at least three of the five score components. A DataZone without a row in the indicators workbook is an error, not a silent blank. `backend/data_contract.py` enforces the same coverage on the committed CSV.
 
-`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits, and boundary archives are extracted into a fresh temporary directory. Scripts log progress at INFO; pass `-v` for debug detail.
+`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits and only follow redirects that stay on HTTPS and on the publishers' hosts. Boundary archives are extracted into a fresh temporary directory, with the size limit counted on the bytes actually decompressed and any member path that would leave that directory refused. No SHA-256 is recorded for the boundary archive yet: an unpinned run logs the digest it saw, and setting `DATAZONE_BOUNDARIES_SHA256` (or the constant of the same name in `download_datasets.py`) makes the downloader refuse any other archive. Scripts log progress at INFO; pass `-v` for debug detail.
 
 ## Limitations
 

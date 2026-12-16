@@ -529,7 +529,6 @@ def test_explain_reports_the_source_that_supplies_the_record(client):
 
 
 def test_empty_forecast_row_is_unavailable(client, monkeypatch):
-    import main
 
     monkeypatch.setitem(client.app.state.ward_forecasts.rows, GOVAN, {"ward_id": GOVAN})
     for url, extra in _all_source_urls():
@@ -548,7 +547,6 @@ def test_empty_forecast_row_is_unavailable(client, monkeypatch):
     ("financial_year_2yr", None),
 ])
 def test_only_usable_ward_projection_leads_can_be_requested(client, monkeypatch, field, value):
-    import main
 
     monkeypatch.setitem(client.app.state.ward_forecasts.rows[GOVAN], field, value)
     params = {"mode": "ward", "id": GOVAN, "source": "model"}
