@@ -4,7 +4,7 @@ import { EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../con
 import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary, shortPeriodLabel } from '../../wardProjection';
-import '../Dashboard/TopRiskAreas.css';
+import '../Dashboard/WardPanels.css';
 import ForecastTimeline from './ForecastTimeline';
 import MapOptionsCard from './MapOptionsCard';
 import RiskMap from './RiskMap';
