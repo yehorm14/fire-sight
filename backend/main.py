@@ -10,7 +10,7 @@ import threading
 import time
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
@@ -53,6 +53,14 @@ ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
 # Comma-separated list of allowed browser origins, e.g.
 # CORS_ORIGINS=https://<your-frontend-host>,http://localhost:5173
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+
+
+def mock_mode_enabled() -> bool:
+    """Deliberate sample-only mode. Read per request because operators flip it at runtime."""
+    return os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+
+
+SAMPLE_ONLY_REASON = "this deployment is configured for sample data only (FIRE_SIGHT_MOCK_MODE)"
 
 
 def _production_environment() -> bool:
@@ -116,6 +124,7 @@ _bind_startup_data(loaders.load_startup_data(
     premises_file=PREMISES_FILE,
     zones_csv=ZONES_CSV,
     lookup_csv=DATAZONE_WARD_LOOKUP_CSV,
+    manifest_path=data_contract.MANIFEST_JSON,
 ))
 
 
@@ -135,6 +144,9 @@ class WardForecastData:
     release_problems: List[str]
     readiness_problems: List[str]
     source_version: Optional[str] = None
+    # Release checks of the DataZone scores (schema, coverage, pinned digest), run once per
+    # lifespan. Non-empty means the loaded scores are not the released ones and are not served.
+    zone_problems: List[str] = field(default_factory=list)
 
 
 def _load_ward_forecast_rows(csv_path: Path) -> Dict[str, Dict[str, Any]]:
@@ -482,9 +494,14 @@ def model_unavailable_reasons(
     lead: Optional[int] = None,
 ) -> List[str]:
     """Why the requested model result cannot be served right now."""
+    if mock_mode_enabled():
+        # Sample-only mode never serves model data, even when valid model files are installed.
+        return [SAMPLE_ONLY_REASON]
     reasons = []
     if not zones:
         reasons.append("DataZone scores are not loaded")
+    elif ward_forecast_data.zone_problems:
+        reasons.append("DataZone scores failed release verification")
     elif ward_forecast_data.source_version is None:
         reasons.append("model source version is unavailable")
     if ward_ids is None:
@@ -674,9 +691,9 @@ def fallback_ward_explanation_model(feature, lead, prediction):
         )
     else:
         capacity_line = (
-            f"Allocate prevention capacity proportional to the ward's model risk score; "
-            f"coordinate with housing, health, and social care partners to maximise Safe and Well "
-            f"referral volume."
+            "Allocate prevention capacity proportional to the ward's model risk score; "
+            "coordinate with housing, health, and social care partners to maximise Safe and Well "
+            "referral volume."
         )
         key_line = (
             f"Target smoke detector installation and Home Fire Safety Checks in private rented and "
@@ -1093,18 +1110,25 @@ def read_root():
     return {"message": "FireSight backend is running"}
 
 
-def readiness_problems(data: WardForecastData, manifest_path: Path) -> List[str]:
-    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
-    runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
-    return list(dict.fromkeys([
-        *STARTUP_PROBLEMS,
-        *data.readiness_problems,
+def zone_input_problems(manifest_path: Path) -> List[str]:
+    """Release checks for the DataZone scores: schema, coverage and the pinned digest."""
+    return [
         *_safe_check("DataZone scores", data_contract.check_zones, ZONES_CSV),
         *_safe_check(
             "provenance manifest", data_contract.check_manifest,
             manifest_path, [ZONES_CSV], validate_ward_release=False,
         ),
-    ]))
+    ]
+
+
+def readiness_problems(
+    data: WardForecastData, manifest_path: Path, zone_problems: Optional[List[str]] = None,
+) -> List[str]:
+    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
+    runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
+    if zone_problems is None:
+        zone_problems = zone_input_problems(manifest_path)
+    return list(dict.fromkeys([*STARTUP_PROBLEMS, *data.readiness_problems, *zone_problems]))
 
 
 def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List[str]) -> Dict[str, Any]:
@@ -1120,7 +1144,7 @@ def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List
         problems.append("ward forecasts were not loaded into the API")
     if not problems and not zones:
         problems.append("DataZone scores were not loaded into the API")
-    mock_enabled = os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+    mock_enabled = mock_mode_enabled()
     mode = "mock" if mock_enabled else ("degraded" if problems else "model")
     return {
         "ready": mode != "degraded",
@@ -1172,13 +1196,16 @@ def model_projection_periods(ward_forecast_data: WardForecastData):
 def api_status(request: Request):
     ward_forecast_data = request.app.state.ward_forecasts
     n_components = max((z.get("n_score_components") or 0 for z in zones), default=0)
-    periods = model_projection_periods(ward_forecast_data)
+    # Model data is advertised only when the ward model can actually be served from verified
+    # inputs (DataZone scores, ward lookup, ward geography); lead 0 needs no forecast rows.
+    model_loaded = not model_unavailable_reasons(ward_forecast_data, list(wards_by_id), lead=0)
+    periods = model_projection_periods(ward_forecast_data) if model_loaded else {}
     release_active = periods and not ward_forecast_data.release_problems and any(
         data_contract.release_row_matches(row, ward_forecast_data.release)
         for row in ward_forecast_data.rows.values()
     )
     return {
-        "model_loaded": len(zones) > 0,
+        "model_loaded": model_loaded,
         "zones_count": len(zones),
         "forecast_available": bool(periods),
         "ward_forecast_release": ward_forecast_data.release if release_active else None,
@@ -1274,11 +1301,14 @@ def list_ward_zones(request: Request, ward_id: str):
     """Serve scored 2011 DataZones assigned to this ward by the official lookup."""
     if ward_id not in wards_by_id:
         raise HTTPException(status_code=404, detail="Ward not found")
+    resolved = resolve_source("model", request.app.state.ward_forecasts)
+    if ward_lookup_invalid:
+        reason = "DataZone-to-ward lookup is invalid"
+        raise _model_unavailable([reason], reason)
     if ward_lookup is None:
         reason = "DataZone-to-ward lookup is unavailable"
         raise _model_unavailable([reason], reason)
 
-    resolved = resolve_source("model", request.app.state.ward_forecasts)
     mapping = ward_lookup["mapping"]
     names = ward_lookup["names"]
     members = [
@@ -1405,33 +1435,40 @@ def _riskrank_key(zone: Dict[str, Any]):
     return (rank is None, rank if rank is not None else 0)
 
 
-def _ranked_zones() -> List[Dict[str, Any]]:
+def _require_zone_data(request: Request) -> None:
+    """DataZone endpoints serve model data, so they share the model-unavailable response."""
     if not zones:
         raise HTTPException(status_code=503, detail="Zone data not loaded — run the data pipeline first")
+    resolve_source("model", request.app.state.ward_forecasts)
+
+
+def _ranked_zones(request: Request) -> List[Dict[str, Any]]:
+    _require_zone_data(request)
     return sorted(zones, key=_riskrank_key)
 
 
 @router.get("/api/zones")
-def list_zones(top: Optional[int] = Query(None, ge=1)):
+def list_zones(request: Request, top: Optional[int] = Query(None, ge=1)):
     """
     Return all 746 Glasgow DataZones with baseline vulnerability scores and drivers.
     Optional ?top=N filters to the N highest-risk zones (by riskrank).
     """
-    result = _ranked_zones()
+    result = _ranked_zones(request)
     if top is not None:
         result = result[:top]
     return result
 
 
 @router.get("/api/zones/top")
-def top_zones(n: int = Query(20, ge=1)):
+def top_zones(request: Request, n: int = Query(20, ge=1)):
     """Return the N highest-risk DataZones (default 20)."""
-    return _ranked_zones()[:n]
+    return _ranked_zones(request)[:n]
 
 
 @router.get("/api/zones/{zoneid}")
-def get_zone(zoneid: str):
+def get_zone(request: Request, zoneid: str):
     """Return a single DataZone by its S01xxxxxx identifier."""
+    _require_zone_data(request)
     zone = zones_by_id.get(zoneid)
     if zone is None:
         raise HTTPException(status_code=404, detail="Zone not found")
@@ -1454,9 +1491,10 @@ def create_app(
         except Exception:
             logger.exception("Could not fingerprint model sources")
             data.source_version = None  # reported as "model source version is unavailable"
+        data.zone_problems = zone_input_problems(manifest_path)
         app.state.ward_forecasts = data
         app.state.manifest_path = manifest_path
-        app.state.readiness_problems = readiness_problems(data, manifest_path)
+        app.state.readiness_problems = readiness_problems(data, manifest_path, data.zone_problems)
         yield
 
     api_docs_enabled = not _production_environment() or os.getenv(ENABLE_API_DOCS_ENV, "").strip() == "1"

@@ -65,7 +65,9 @@ function App() {
   const modelStatus = statusLoad.status === 'ready' && typeof statusLoad.data?.model_loaded !== 'boolean'
     ? { ...statusLoad, status: 'error', data: null }
     : statusLoad;
-  const modelLoaded = modelStatus.data?.model_loaded === true;
+  // A deployment configured for sample data only never opens or switches to Model.
+  const sampleOnly = modelStatus.data?.data_mode === 'mock';
+  const modelLoaded = modelStatus.data?.model_loaded === true && !sampleOnly;
   const dataSource = source === 'mock' ? 'mock'
     : modelLoaded ? 'model'
       : modelStatus.status === 'loading' ? null : 'mock';
@@ -282,7 +284,8 @@ function App() {
             disabled={!modelLoaded}
             title={modelLoaded ? 'Switch to linear model output'
               : modelStatus.status === 'error' ? 'Forecast service unreachable'
-                : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
+                : sampleOnly ? 'This deployment serves sample data only'
+                  : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
           >
             Model
           </button>

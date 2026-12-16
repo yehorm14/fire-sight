@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: pip
+    # /backend holds requirements.in (direct runtime pins) and the hash-locked
+    # requirements.txt compiled from it with `uv pip compile`; Dependabot
+    # updates both and reruns the command recorded in the lock's header.
     directories:
       - "/"
       - "/backend"
