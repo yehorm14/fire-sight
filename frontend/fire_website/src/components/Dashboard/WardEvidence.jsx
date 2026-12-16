@@ -4,6 +4,7 @@ import './TopRiskAreas.css';
 import { getRiskBand, getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
+import { contributionLabels } from '../../scoreContributions';
 
 function Projection({ prediction, lead }) {
   if (!lead) return null;
@@ -72,7 +73,7 @@ export function WardZones({ wardId }) {
               </span>
             )}
             <p>{zone.datazone_id}</p>
-            {!!zone.drivers?.length && <p>{zone.drivers.join(' · ')}</p>}
+            {!!contributionLabels(zone).length && <p>{contributionLabels(zone).join(' · ')}</p>}
           </li>
         ))}
       </ul>
@@ -127,7 +128,7 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
           ) : 'Score unavailable'}
           {isModel && <p>{highDataZoneSummary(ward)}. High means 75/100 or more.</p>}
           {isModel && ward.score_method_note && <p>{ward.score_method_note}</p>}
-          {!!ward.drivers?.length && <p>{ward.drivers.join(' · ')}</p>}
+          {!!contributionLabels(ward).length && <p>{contributionLabels(ward).join(' · ')}</p>}
         </dd>
         {isModel && (
           <>

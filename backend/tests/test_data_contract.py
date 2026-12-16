@@ -289,6 +289,11 @@ def test_app_lifespans_have_independent_rows_and_metadata(data_copy):
     ("drivers", "['unclosed'"),
     ("drivers", "('not a list',)"),
     ("drivers", ""),
+    ("drivers", "['other']"),
+    ("score_contributions", ""),
+    ("score_contributions", "{'example': 0}"),
+    ("score_contributions", "{'example': 5.0}"),
+    ("score_contributions", "{'other': 1.0, 'example': 9.0}"),
 ])
 def test_invalid_zone_values_are_reported(tmp_path, field, value):
     zone_csv = tmp_path / "zones.csv"
@@ -298,6 +303,7 @@ def test_invalid_zone_values_are_reported(tmp_path, field, value):
         "simddecile": "5",
         "riskscore": "10.0",
         "drivers": "['example']",
+        "score_contributions": "{'example': 10.0}",
         "riskrank": "1",
         "population": "",
         "n_score_components": "4",

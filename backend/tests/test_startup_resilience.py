@@ -243,11 +243,11 @@ def test_load_zones_keeps_text_identifiers_and_nullable_historic_fields(tmp_path
     )
     first, second = loaders.load_zones(path, [])
     assert first == {
-        "zoneid": "001", "drivers": [], "forecast6mo": 0, "population": 900.0,
+        "zoneid": "001", "drivers": [], "score_contributions": [], "forecast6mo": 0, "population": 900.0,
         "cif_rate": 0.33, "pctover65": 16.5, "pctsingleocc": 28,
     }
     assert second == {
-        "zoneid": "002", "drivers": [], "forecast6mo": None, "population": None,
+        "zoneid": "002", "drivers": [], "score_contributions": [], "forecast6mo": None, "population": None,
         "cif_rate": None, "pctover65": None, "pctsingleocc": None,
     }
 

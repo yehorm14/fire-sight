@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
 import { wardFill } from './wardAppearance';
+import { contributionLabels } from '../../scoreContributions';
 import { WardExplanation, WardZones } from '../Dashboard/WardEvidence';
 
 const RELEASE_DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/PIPELINE.md#glasgow-ward-forecast-release';
@@ -108,8 +109,12 @@ function EvidenceGroups({ ward, dataSource, lead }) {
         </div>
       )}
       <div className="explorer-detail-group">
-        <h3>Baseline drivers</h3>
-        <p>{ward.drivers?.length ? ward.drivers.join(' · ') : 'Baseline drivers unavailable.'}</p>
+        <h3>{model ? 'Largest score contributions' : 'Baseline drivers'}</h3>
+        <p>
+          {contributionLabels(ward).length
+            ? contributionLabels(ward).join(' · ')
+            : model ? 'Score contributions unavailable.' : 'Baseline drivers unavailable.'}
+        </p>
         {model && <>
           {ward.score_method_note && <p className="explorer-note">{ward.score_method_note}</p>}
           <p className="explorer-note">Scottish Index of Multiple Deprivation (SIMD) 2020</p>
