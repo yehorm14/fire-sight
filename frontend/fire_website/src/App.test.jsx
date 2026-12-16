@@ -653,8 +653,8 @@ const govan = {
     prediction: {
       period_unit: 'financial_year',
       projections: [
-        { lead: 1, financial_year: '2026/27', forecast: 37 },
-        { lead: 2, financial_year: '2027/28', forecast: 39 },
+        { lead: 1, financial_year: '2026/2027', forecast: 37 },
+        { lead: 2, financial_year: '2027/2028', forecast: 39 },
       ],
     },
   },
