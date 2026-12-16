@@ -275,7 +275,7 @@ describe('EventLayer feed states', () => {
     rows[MAX_FEED_RECORDS] = ev('beyond', dayOffset(2))
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ events: rows })))
     render(<EventLayer months={1} />)
-    expect(await screen.findByRole('status')).toHaveTextContent('Only its first 5,000 entries were read.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Only its first 5,000 entries were processed.')
     expect(screen.getByText('Event first')).toBeInTheDocument()
     expect(screen.queryByText('Event beyond')).not.toBeInTheDocument()
   })

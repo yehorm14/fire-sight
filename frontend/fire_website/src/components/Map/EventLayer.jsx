@@ -122,7 +122,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
   const markersTruncated = eventsInWindow.length > filteredEvents.length;
   const subsetNotice = [
     markersTruncated && `Showing the first ${MAX_EVENT_MARKERS} of ${eventsInWindow.length} events in this window.`,
-    recordsTruncated && `The events feed is very large. Only its first ${MAX_FEED_RECORDS.toLocaleString('en-GB')} entries were read.`,
+    recordsTruncated && `The events feed is very large. Only its first ${MAX_FEED_RECORDS.toLocaleString('en-GB')} entries were processed.`,
   ].filter(Boolean).join(' ') || null;
   const layerStatus = error ? 'Could not load'
     : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
