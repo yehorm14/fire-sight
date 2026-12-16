@@ -205,8 +205,12 @@ def ward_model_provenance(props) -> Dict[str, Any]:
     if agg is not None:
         return {
             "score_method": "datazone_aggregate",
-            "score_method_note": f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones.",
+            "score_method_note": (
+                f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones. "
+                f"{ward_aggregation.CONTRIBUTION_RULE}"
+            ),
             "drivers": agg["drivers"],
+            "score_contributions": agg["score_contributions"],
             "zone_count": agg["zone_count"],
             "high_zone_count": agg["high_zone_count"],
         }
@@ -217,9 +221,21 @@ def ward_model_provenance(props) -> Dict[str, Any]:
             "ward's sample SIMD decile. No geographic score is available for this ward."
         ),
         "drivers": [],
+        "score_contributions": [],
         "zone_count": None,
         "high_zone_count": None,
     }
+
+
+def contribution_text(contributions, limit: int = 2) -> str:
+    """'A (18.8 points) and B (10.1 points)' for the largest score contributions."""
+    parts = [f"{item['component']} ({item['points']:.1f} points)" for item in contributions[:limit]]
+    return " and ".join(parts) if len(parts) < 3 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def contribution_context(contributions, limit: int = 2) -> str:
+    """Compact 'A 18.8, B 10.1' list for the provider context, or 'unavailable'."""
+    return ", ".join(f"{item['component']} {item['points']:.1f}" for item in contributions[:limit]) or "unavailable"
 
 
 def model_ward_props(props) -> Dict[str, Any]:
@@ -651,19 +667,22 @@ def _priority_label(band: Optional[str]) -> str:
 def fallback_ward_explanation(feature, lead=6):
     props = feature["properties"]
     drivers = props.get("drivers", [])
-    driver1 = drivers[0] if drivers else "high deprivation"
-    driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
+    named = ", ".join(drivers[:2])
     forecast = prediction_for(feature)
     band = risk_band(props["risk_score"])
     priority = _priority_label(band)
+    driver_note = (
+        f" The sample record lists {named} as its largest score components; they show how the "
+        "illustrative index is built, not what causes fires."
+        if named else ""
+    )
     return (
-        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority — deploy "
-        f"community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
-        f"referrals for households flagged by social care and housing registers.\n"
+        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority in this "
+        f"illustrative sample.{driver_note}\n"
         f"• Capacity planning: {projection_text(forecast, lead)}\n"
-        f"• Key intervention: Prioritise smoke alarm installation and Home Fire Safety Check campaigns "
-        f"targeting the highest-risk households in this ward. Re-assess quarterly as new incident and "
-        f"housing data becomes available — this is a planning signal, not a prediction of specific incidents."
+        f"• Key intervention: Home Fire Safety Checks and smoke alarm checks are the usual prevention "
+        f"options; this sample does not measure which intervention would work best. It is a planning "
+        f"signal, not a prediction of specific incidents."
     )
 
 
@@ -673,38 +692,41 @@ def fallback_ward_explanation_model(feature, lead, prediction):
     model_score = ward_model_score(props)
     band = risk_band(model_score)
     provenance = ward_model_provenance(props)
-    drivers = provenance["drivers"]
-    driver1 = drivers[0] if drivers else "area deprivation"
+    contributions = contribution_text(provenance["score_contributions"])
     basis = (
         f"the {ward_aggregation.AGGREGATION_RULE} for this ward"
         if provenance["score_method"] == "datazone_aggregate"
         else f"a SIMD-decile proxy (decile {decile}), not a geographic ward aggregate"
     )
     priority = _priority_label(band)
+    contribution_note = (
+        f" The largest measured contributions to the score are {contributions}, population-weighted "
+        "means of DataZone contributions in points out of 100. They show how the index is built, "
+        "not what causes fires."
+        if contributions else ""
+    )
 
     if lead == 0 or selected_projection(prediction, lead):
         capacity_line = projection_text(prediction, lead)
         key_line = (
-            f"Prioritise smoke alarm installation and Home Fire Safety Check campaigns in this ward; "
-            f"risk score ({model_score}/100) is based on {basis} — "
-            "review it alongside current local incident and housing information."
+            "Home Fire Safety Checks and smoke alarm checks are the usual prevention options; "
+            f"the risk score ({model_score}/100) is based on {basis} and does not measure which "
+            "intervention would work best, so review it alongside current local incident and housing information."
         )
     else:
         capacity_line = (
-            "Allocate prevention capacity proportional to the ward's model risk score; "
-            "coordinate with housing, health, and social care partners to maximise Safe and Well "
-            "referral volume."
+            "Use the ward's model risk score alongside local incident, housing, health and social care "
+            "information when allocating prevention capacity."
         )
         key_line = (
-            f"Target smoke detector installation and Home Fire Safety Checks in private rented and "
-            f"social housing stock; score uses {basis} — incident forecast will be "
-            f"available once SFRS ward data is matched."
+            f"Home Fire Safety Checks are the usual prevention option; the score uses {basis} and does not "
+            "measure which intervention would work best. The incident forecast will be "
+            "available once SFRS ward data is matched."
         )
 
     return (
         f"• Prevention targeting: {props['ward_name']} scores {model_score}/100 ({priority} priority) "
-        f"based on {basis} — prioritise proactive community safety "
-        f"outreach here, focusing on {driver1} as the primary modifiable risk factor.\n"
+        f"based on {basis}.{contribution_note}\n"
         f"• Capacity planning: {capacity_line}\n"
         f"• Key intervention: {key_line}"
     )
@@ -738,9 +760,13 @@ def fallback_zone_explanation(zone: Dict[str, Any]) -> str:
     name = zone_label(zone)
     score = zone.get("riskscore")
     band = risk_band(score)
-    drivers = ", ".join((zone.get("drivers") or [])[:2])
+    contributions = contribution_text(zone.get("score_contributions") or [])
     assessment = f"scores {score}/100 for baseline vulnerability" if band else "has no usable baseline score"
-    driver_note = f" The leading score drivers are {drivers}." if drivers else ""
+    driver_note = (
+        f" The largest measured contributions to the score are {contributions}, in points out of 100. "
+        "They show how the index is built, not what causes fires."
+        if contributions else ""
+    )
     coverage = " The score uses a limited set of indicators." if zone.get("data_quality") == "limited" else ""
     return (
         f"• Prevention targeting: {name} {assessment}.{driver_note}\n"
@@ -754,11 +780,11 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
     if mode == "ward":
         props = record["properties"]
         drivers = props.get("drivers", [])
-        d = ", ".join(drivers[:2]) or "deprivation"
+        d = ", ".join(drivers[:2]) or "unavailable"
         if source == "model":
             score = ward_model_score(props)
             provenance = ward_model_provenance(props)
-            d = ", ".join(provenance["drivers"][:2]) or "deprivation"
+            d = contribution_context(provenance["score_contributions"])
             band = risk_band(score)
             # The sample decile is model evidence only when it is what the score was built from.
             decile_part = (
@@ -766,7 +792,10 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
                 if provenance["score_method"] == "simd_decile_proxy" else ""
             )
             forecast = projection_text(ward_prediction, 1 if lead is None else lead)
-            return f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}){decile_part} | Drivers: {d} | {forecast}"
+            return (
+                f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}){decile_part} "
+                f"| Largest score contributions (population-weighted mean DataZone points of 100): {d} | {forecast}"
+            )
         score = props["risk_score"]
         forecast = projection_text(prediction_for(record), 6 if lead is None else lead)
         return f"Ward: {props['ward_name']} | Risk: {score}/100 ({risk_band(score)}) | Drivers: {d} | {forecast}"
@@ -776,11 +805,12 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
         band = risk_band(score)
         vulnerability = f"{score}/100 ({band})" if band else "unavailable"
         decile = record.get("simddecile")
-        drivers = ", ".join((record.get("drivers") or [])[:2]) or "unavailable"
+        drivers = contribution_context(record.get("score_contributions") or [])
         quality = record.get("data_quality") or "unavailable"
         return (
             f"DataZone: {zone_label(record)} | Baseline vulnerability: {vulnerability} "
-            f"| SIMD decile: {decile if decile is not None else 'unavailable'} | Drivers: {drivers} "
+            f"| SIMD decile: {decile if decile is not None else 'unavailable'} "
+            f"| Largest score contributions (points of 100): {drivers} "
             f"| Indicator coverage: {quality} | Annual dwelling-fire forecasts are published at ward level."
         )
 
@@ -1068,7 +1098,9 @@ def openai_explanation(
     system_prompt = (
         "UK fire service analyst. Given area risk data, write exactly 3 bullet points (•) covering: "
         f"(1) where to target prevention activity, (2) how to plan capacity using {capacity_basis}, "
-        "(3) the single most impactful intervention. One sentence each. No incident predictions."
+        "(3) a prevention option to consider, without claiming it is the most effective. One sentence each. "
+        "No incident predictions. Score contributions show how a heuristic index is built from area "
+        "indicators: do not call them causes of fires or modifiable risk factors."
     )
 
     # Configuration errors raised before dispatch (e.g. no API key) are not charged to the budget.
@@ -1262,6 +1294,7 @@ def list_strategic_wards(request: Request, source: str = "mock"):
             "risk_score": props["risk_score"],
             "risk_band": props["risk_band"],
             "drivers": props["drivers"],
+            "score_contributions": props["score_contributions"],
             "score_method": props["score_method"],
             "score_method_note": props["score_method_note"],
             "zone_count": props["zone_count"],
@@ -1320,6 +1353,7 @@ def list_ward_zones(request: Request, ward_id: str):
             "name": names.get(zone["zoneid"]),
             "risk_score": zone["riskscore"],
             "drivers": zone["drivers"],
+            "score_contributions": zone.get("score_contributions", []),
         }
         for zone in zones
         if mapping.get(zone["zoneid"]) == ward_id and zone.get("riskscore") is not None

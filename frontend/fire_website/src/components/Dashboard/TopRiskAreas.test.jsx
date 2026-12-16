@@ -8,7 +8,8 @@ const ward = (id, name, score) => ({
   ward_id: id,
   ward_name: name,
   risk_score: score,
-  drivers: ['Deprivation'],
+  drivers: ['Area deprivation'],
+  score_contributions: [{ component: 'Area deprivation', points: 20.5 }],
   score_method: 'datazone_aggregate',
   score_method_note: 'Population-weighted mean',
   zone_count: 1,
@@ -211,7 +212,8 @@ describe('TopRiskAreas', () => {
     await user.click(screen.getByRole('button', { name: 'Show evidence' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
     const linn = screen.getByRole('region', { name: 'Linn evidence' })
-    expect(within(linn).getByText('Baseline drivers')).toBeVisible()
+    expect(within(linn).getByText('Largest score contributions')).toBeVisible()
+    expect(within(linn).getByText('Area deprivation 20.5 points')).toBeVisible()
     expect(within(linn).getByText('23 fires').parentElement).toHaveTextContent('FY 2025/2026')
     await user.click(screen.getByRole('button', { name: 'Hide evidence' }))
     expect(screen.queryByRole('region', { name: 'Linn evidence' })).not.toBeInTheDocument()
