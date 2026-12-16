@@ -71,3 +71,27 @@ it('offers only a known ward using the currently loaded name', async () => {
   await user.click(screen.getByRole('button', { name: 'View Calton' }));
   expect(onSelectWard).toHaveBeenCalledWith('w1', undefined);
 });
+
+it('sends each committed sample marker to the ward it lies in', async () => {
+  const { default: fixture } = await import('../../../../../backend/data/city_centre_premises.json');
+  const { default: wardsText } = await import('../../../../../backend/data/glasgow_wards.geojson?raw');
+  const wards = JSON.parse(wardsText);
+  const wardNames = new Map(wards.features.map(({ properties: p }) => [p.ward_id, p.ward_name]));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => fixture }));
+  const onSelectWard = vi.fn();
+  const user = userEvent.setup();
+  render(<PremisesLayer wardNames={wardNames} onSelectWard={onSelectWard} />);
+
+  await screen.findByRole('heading', { name: fixture[0].name });
+  const actions = screen.getAllByRole('button', { name: /^View / });
+  expect(actions).toHaveLength(fixture.length);
+  for (const [index, item] of fixture.entries()) {
+    expect(actions[index]).toHaveTextContent(`View ${item.ward_name}`);
+    await user.click(actions[index]);
+    expect(onSelectWard).toHaveBeenLastCalledWith(item.ward_id, undefined);
+  }
+  for (const id of ['P002', 'P012', 'P014']) {
+    const index = fixture.findIndex((item) => item.id === id);
+    expect(actions[index]).toHaveTextContent('View Anderston/City/Yorkhill');
+  }
+});
