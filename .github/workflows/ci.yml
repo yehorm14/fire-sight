@@ -122,3 +122,47 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # 375 px touch-target, focus and recovery check (docs/explorer-layout/controls.md)
+  # against a production build served with the Vercel header policy and the
+  # local API on the released data.
+  explorer-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_BACKEND_URL: http://localhost:18692
+      VITE_EVENTS_DEMO: "true"
+      FIRE_SIGHT_BACKEND_URL: http://localhost:18692
+      FIRE_SIGHT_FRONTEND_URL: http://localhost:15692
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/fire_website/package-lock.json
+      - run: python -m pip install --require-hashes -r backend/requirements.txt
+      - run: npm ci --ignore-scripts
+        working-directory: frontend/fire_website
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend/fire_website
+      - run: npm run build
+        working-directory: frontend/fire_website
+      - name: Start the API
+        env:
+          CORS_ORIGINS: http://localhost:15692
+        run: |
+          nohup python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 18692 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for attempt in $(seq 30); do
+            curl -fsS http://localhost:18692/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+      - run: npm run check:controls
+        working-directory: frontend/fire_website
