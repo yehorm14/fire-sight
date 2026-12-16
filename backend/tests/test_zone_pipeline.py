@@ -49,8 +49,13 @@ def test_nonfinite_components_do_not_affect_quantiles():
 class FakeResponse:
     """Just enough of requests.Response for streamed downloads."""
 
-    def __init__(self, content: bytes, headers=None, chunk_size=4):
+    def __init__(self, content: bytes, headers=None, chunk_size=4, status_code=200):
         self.content, self.headers, self.chunk_size = content, headers or {}, chunk_size
+        self.status_code = status_code
+
+    @property
+    def is_redirect(self):
+        return "Location" in self.headers and self.status_code in (301, 302, 303, 307, 308)
 
     def __enter__(self):
         return self
@@ -80,14 +85,14 @@ def test_download_replaces_corrupt_cache_only_with_verified_bytes(tmp_path, monk
     get = Mock(return_value=response)
     monkeypatch.setattr(download_datasets.requests, "get", get)
 
-    assert not download_datasets.download("fixture", dest, "fixture")
+    assert not download_datasets.download(download_datasets.SIMD_DECILES_URL, dest, "fixture")
     assert dest.read_bytes() == b"corrupt cache"
     assert list(tmp_path.iterdir()) == [dest]
 
     response.content = expected
-    assert download_datasets.download("fixture", dest, "fixture")
+    assert download_datasets.download(download_datasets.SIMD_DECILES_URL, dest, "fixture")
     assert dest.read_bytes() == expected
 
     get.reset_mock()
-    assert download_datasets.download("fixture", dest, "fixture")
+    assert download_datasets.download(download_datasets.SIMD_DECILES_URL, dest, "fixture")
     get.assert_not_called()

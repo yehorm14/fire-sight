@@ -66,8 +66,10 @@ No hosted demo URL is published yet. To publish one, follow the checklist in [do
 
 ## Run locally
 
+Python 3.13 is required (CI and Render use it, and `.python-version` pins it). Older versions cannot install the pinned dependencies.
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m uvicorn main:app --app-dir backend --port 8000   # terminal 1
 
