@@ -2,7 +2,13 @@
 
 The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) exercises the actual Chromium touch layout. It checks map controls in both themes, retry targets with the legend and sheet open or closed, the single-scroll point popup, a Glasgow event date in a US-locale browser, and ward navigation with its history and focus.
 
-Use the released local backend data. Start the backend on localhost port 18692 (with CORS set to `http://localhost:15692`) and run the following from the repository root. The test deliberately fails the first forecast, ward and premises requests and prevents the external Day street style from loading in its own browser session.
+Use the released local backend data. From the repository root, start the backend on localhost port 18692 with `CORS_ORIGINS` set to the frontend origin `http://localhost:15692`.
+
+```sh
+CORS_ORIGINS=http://localhost:15692 python -m uvicorn main:app --app-dir backend --host localhost --port 18692
+```
+
+In another terminal, run the following from the repository root. The test deliberately fails the first forecast, ward and premises requests and prevents the OpenFreeMap Liberty street style (the light theme; the night theme uses OpenFreeMap Dark) from loading in its own browser session.
 
 ```sh
 VITE_BACKEND_URL=http://localhost:18692 VITE_EVENTS_DEMO=true \
