@@ -18,7 +18,7 @@ export function useApiResource(path, failureMessage, { external = false, modelRe
   ]);
 
   useEffect(() => {
-    const { url, failureMessage, modelRequest, timeoutMs } = request;
+    const { url, attempt, failureMessage, modelRequest, timeoutMs } = request;
     if (!url) return;
     const controller = new AbortController();
     const publish = (state) => {
@@ -33,7 +33,10 @@ export function useApiResource(path, failureMessage, { external = false, modelRe
 
     async function fetchResource() {
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        // A retry revalidates with the server so a stale cached response is not reused.
+        const response = await fetch(url, attempt
+          ? { signal: controller.signal, cache: 'no-cache' }
+          : { signal: controller.signal });
         if (!response.ok) {
           const error = modelRequest ? await describeFailure(response, failureMessage) : failureMessage;
           publish({ status: 'error', error });

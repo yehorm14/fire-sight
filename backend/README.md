@@ -276,6 +276,10 @@ Response shape:
 `source` identifies how the explanation was written (`live` or `fallback`).
 `data_source` identifies the data (`model` or `mock`). `source_version` is
 `sample` for sample data and identifies the loaded artefacts for model data.
+`/api/status` reports the same model `source_version` (or `null` when model data cannot
+be served). The frontend adds it to the ward GeoJSON address as `version`, so cached
+map data is reused only within one release, and it refuses to show map data or an
+explanation whose version, source, ward or financial year differs from what is on screen.
 A published annual model ward explanation also includes `forecast_release`
 and the selected `projection`. [Ward projections](#ward-projections)
 

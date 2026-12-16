@@ -1206,6 +1206,9 @@ def api_status(request: Request):
     )
     return {
         "model_loaded": model_loaded,
+        # The model source version that ward GeoJSON and explanations report, so the frontend
+        # can keep cached map data, status and explanations on the same data release.
+        "source_version": ward_forecast_data.source_version if model_loaded else None,
         "zones_count": len(zones),
         "forecast_available": bool(periods),
         "ward_forecast_release": ward_forecast_data.release if release_active else None,
