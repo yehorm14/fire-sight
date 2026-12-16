@@ -1,6 +1,6 @@
 # Everything needed to run the API, the data pipeline, the tests and the Python lint.
-# The backend manifest supplies the same runtime pins used by Render.
--r backend/requirements.txt
+# backend/requirements.in holds the direct runtime pins; Render installs the hash-locked backend/requirements.txt compiled from it.
+-r backend/requirements.in
 -r data-pipeline/requirements.txt
 pytest==9.2.0
 httpx==0.29.0
