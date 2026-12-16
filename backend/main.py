@@ -10,7 +10,7 @@ import threading
 import time
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
@@ -53,6 +53,14 @@ ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
 # Comma-separated list of allowed browser origins, e.g.
 # CORS_ORIGINS=https://<your-frontend-host>,http://localhost:5173
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+
+
+def mock_mode_enabled() -> bool:
+    """Deliberate sample-only mode. Read per request because operators flip it at runtime."""
+    return os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+
+
+SAMPLE_ONLY_REASON = "this deployment is configured for sample data only (FIRE_SIGHT_MOCK_MODE)"
 
 
 def _production_environment() -> bool:
@@ -116,6 +124,7 @@ _bind_startup_data(loaders.load_startup_data(
     premises_file=PREMISES_FILE,
     zones_csv=ZONES_CSV,
     lookup_csv=DATAZONE_WARD_LOOKUP_CSV,
+    manifest_path=data_contract.MANIFEST_JSON,
 ))
 
 
@@ -135,6 +144,9 @@ class WardForecastData:
     release_problems: List[str]
     readiness_problems: List[str]
     source_version: Optional[str] = None
+    # Release checks of the DataZone scores (schema, coverage, pinned digest), run once per
+    # lifespan. Non-empty means the loaded scores are not the released ones and are not served.
+    zone_problems: List[str] = field(default_factory=list)
 
 
 def _load_ward_forecast_rows(csv_path: Path) -> Dict[str, Dict[str, Any]]:
@@ -193,8 +205,12 @@ def ward_model_provenance(props) -> Dict[str, Any]:
     if agg is not None:
         return {
             "score_method": "datazone_aggregate",
-            "score_method_note": f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones.",
+            "score_method_note": (
+                f"{ward_aggregation.AGGREGATION_RULE} over {agg['zone_count']} DataZones. "
+                f"{ward_aggregation.CONTRIBUTION_RULE}"
+            ),
             "drivers": agg["drivers"],
+            "score_contributions": agg["score_contributions"],
             "zone_count": agg["zone_count"],
             "high_zone_count": agg["high_zone_count"],
         }
@@ -205,9 +221,21 @@ def ward_model_provenance(props) -> Dict[str, Any]:
             "ward's sample SIMD decile. No geographic score is available for this ward."
         ),
         "drivers": [],
+        "score_contributions": [],
         "zone_count": None,
         "high_zone_count": None,
     }
+
+
+def contribution_text(contributions, limit: int = 2) -> str:
+    """'A (18.8 points) and B (10.1 points)' for the largest score contributions."""
+    parts = [f"{item['component']} ({item['points']:.1f} points)" for item in contributions[:limit]]
+    return " and ".join(parts) if len(parts) < 3 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def contribution_context(contributions, limit: int = 2) -> str:
+    """Compact 'A 18.8, B 10.1' list for the provider context, or 'unavailable'."""
+    return ", ".join(f"{item['component']} {item['points']:.1f}" for item in contributions[:limit]) or "unavailable"
 
 
 def model_ward_props(props) -> Dict[str, Any]:
@@ -482,9 +510,14 @@ def model_unavailable_reasons(
     lead: Optional[int] = None,
 ) -> List[str]:
     """Why the requested model result cannot be served right now."""
+    if mock_mode_enabled():
+        # Sample-only mode never serves model data, even when valid model files are installed.
+        return [SAMPLE_ONLY_REASON]
     reasons = []
     if not zones:
         reasons.append("DataZone scores are not loaded")
+    elif ward_forecast_data.zone_problems:
+        reasons.append("DataZone scores failed release verification")
     elif ward_forecast_data.source_version is None:
         reasons.append("model source version is unavailable")
     if ward_ids is None:
@@ -634,19 +667,22 @@ def _priority_label(band: Optional[str]) -> str:
 def fallback_ward_explanation(feature, lead=6):
     props = feature["properties"]
     drivers = props.get("drivers", [])
-    driver1 = drivers[0] if drivers else "high deprivation"
-    driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
+    named = ", ".join(drivers[:2])
     forecast = prediction_for(feature)
     band = risk_band(props["risk_score"])
     priority = _priority_label(band)
+    driver_note = (
+        f" The sample record lists {named} as its largest score components; they show how the "
+        "illustrative index is built, not what causes fires."
+        if named else ""
+    )
     return (
-        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority — deploy "
-        f"community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
-        f"referrals for households flagged by social care and housing registers.\n"
+        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority in this "
+        f"illustrative sample.{driver_note}\n"
         f"• Capacity planning: {projection_text(forecast, lead)}\n"
-        f"• Key intervention: Prioritise smoke alarm installation and Home Fire Safety Check campaigns "
-        f"targeting the highest-risk households in this ward. Re-assess quarterly as new incident and "
-        f"housing data becomes available — this is a planning signal, not a prediction of specific incidents."
+        f"• Key intervention: Home Fire Safety Checks and smoke alarm checks are the usual prevention "
+        f"options; this sample does not measure which intervention would work best. It is a planning "
+        f"signal, not a prediction of specific incidents."
     )
 
 
@@ -656,38 +692,41 @@ def fallback_ward_explanation_model(feature, lead, prediction):
     model_score = ward_model_score(props)
     band = risk_band(model_score)
     provenance = ward_model_provenance(props)
-    drivers = provenance["drivers"]
-    driver1 = drivers[0] if drivers else "area deprivation"
+    contributions = contribution_text(provenance["score_contributions"])
     basis = (
         f"the {ward_aggregation.AGGREGATION_RULE} for this ward"
         if provenance["score_method"] == "datazone_aggregate"
         else f"a SIMD-decile proxy (decile {decile}), not a geographic ward aggregate"
     )
     priority = _priority_label(band)
+    contribution_note = (
+        f" The largest measured contributions to the score are {contributions}, population-weighted "
+        "means of DataZone contributions in points out of 100. They show how the index is built, "
+        "not what causes fires."
+        if contributions else ""
+    )
 
     if lead == 0 or selected_projection(prediction, lead):
         capacity_line = projection_text(prediction, lead)
         key_line = (
-            f"Prioritise smoke alarm installation and Home Fire Safety Check campaigns in this ward; "
-            f"risk score ({model_score}/100) is based on {basis} — "
-            "review it alongside current local incident and housing information."
+            "Home Fire Safety Checks and smoke alarm checks are the usual prevention options; "
+            f"the risk score ({model_score}/100) is based on {basis} and does not measure which "
+            "intervention would work best, so review it alongside current local incident and housing information."
         )
     else:
         capacity_line = (
-            f"Allocate prevention capacity proportional to the ward's model risk score; "
-            f"coordinate with housing, health, and social care partners to maximise Safe and Well "
-            f"referral volume."
+            "Use the ward's model risk score alongside local incident, housing, health and social care "
+            "information when allocating prevention capacity."
         )
         key_line = (
-            f"Target smoke detector installation and Home Fire Safety Checks in private rented and "
-            f"social housing stock; score uses {basis} — incident forecast will be "
-            f"available once SFRS ward data is matched."
+            f"Home Fire Safety Checks are the usual prevention option; the score uses {basis} and does not "
+            "measure which intervention would work best. The incident forecast will be "
+            "available once SFRS ward data is matched."
         )
 
     return (
         f"• Prevention targeting: {props['ward_name']} scores {model_score}/100 ({priority} priority) "
-        f"based on {basis} — prioritise proactive community safety "
-        f"outreach here, focusing on {driver1} as the primary modifiable risk factor.\n"
+        f"based on {basis}.{contribution_note}\n"
         f"• Capacity planning: {capacity_line}\n"
         f"• Key intervention: {key_line}"
     )
@@ -721,9 +760,13 @@ def fallback_zone_explanation(zone: Dict[str, Any]) -> str:
     name = zone_label(zone)
     score = zone.get("riskscore")
     band = risk_band(score)
-    drivers = ", ".join((zone.get("drivers") or [])[:2])
+    contributions = contribution_text(zone.get("score_contributions") or [])
     assessment = f"scores {score}/100 for baseline vulnerability" if band else "has no usable baseline score"
-    driver_note = f" The leading score drivers are {drivers}." if drivers else ""
+    driver_note = (
+        f" The largest measured contributions to the score are {contributions}, in points out of 100. "
+        "They show how the index is built, not what causes fires."
+        if contributions else ""
+    )
     coverage = " The score uses a limited set of indicators." if zone.get("data_quality") == "limited" else ""
     return (
         f"• Prevention targeting: {name} {assessment}.{driver_note}\n"
@@ -737,11 +780,11 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
     if mode == "ward":
         props = record["properties"]
         drivers = props.get("drivers", [])
-        d = ", ".join(drivers[:2]) or "deprivation"
+        d = ", ".join(drivers[:2]) or "unavailable"
         if source == "model":
             score = ward_model_score(props)
             provenance = ward_model_provenance(props)
-            d = ", ".join(provenance["drivers"][:2]) or "deprivation"
+            d = contribution_context(provenance["score_contributions"])
             band = risk_band(score)
             # The sample decile is model evidence only when it is what the score was built from.
             decile_part = (
@@ -749,7 +792,10 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
                 if provenance["score_method"] == "simd_decile_proxy" else ""
             )
             forecast = projection_text(ward_prediction, 1 if lead is None else lead)
-            return f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}){decile_part} | Drivers: {d} | {forecast}"
+            return (
+                f"Ward: {props['ward_name']} | Risk: {score}/100 ({band}){decile_part} "
+                f"| Largest score contributions (population-weighted mean DataZone points of 100): {d} | {forecast}"
+            )
         score = props["risk_score"]
         forecast = projection_text(prediction_for(record), 6 if lead is None else lead)
         return f"Ward: {props['ward_name']} | Risk: {score}/100 ({risk_band(score)}) | Drivers: {d} | {forecast}"
@@ -759,11 +805,12 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
         band = risk_band(score)
         vulnerability = f"{score}/100 ({band})" if band else "unavailable"
         decile = record.get("simddecile")
-        drivers = ", ".join((record.get("drivers") or [])[:2]) or "unavailable"
+        drivers = contribution_context(record.get("score_contributions") or [])
         quality = record.get("data_quality") or "unavailable"
         return (
             f"DataZone: {zone_label(record)} | Baseline vulnerability: {vulnerability} "
-            f"| SIMD decile: {decile if decile is not None else 'unavailable'} | Drivers: {drivers} "
+            f"| SIMD decile: {decile if decile is not None else 'unavailable'} "
+            f"| Largest score contributions (points of 100): {drivers} "
             f"| Indicator coverage: {quality} | Annual dwelling-fire forecasts are published at ward level."
         )
 
@@ -1051,7 +1098,9 @@ def openai_explanation(
     system_prompt = (
         "UK fire service analyst. Given area risk data, write exactly 3 bullet points (•) covering: "
         f"(1) where to target prevention activity, (2) how to plan capacity using {capacity_basis}, "
-        "(3) the single most impactful intervention. One sentence each. No incident predictions."
+        "(3) a prevention option to consider, without claiming it is the most effective. One sentence each. "
+        "No incident predictions. Score contributions show how a heuristic index is built from area "
+        "indicators: do not call them causes of fires or modifiable risk factors."
     )
 
     # Configuration errors raised before dispatch (e.g. no API key) are not charged to the budget.
@@ -1093,18 +1142,25 @@ def read_root():
     return {"message": "FireSight backend is running"}
 
 
-def readiness_problems(data: WardForecastData, manifest_path: Path) -> List[str]:
-    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
-    runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
-    return list(dict.fromkeys([
-        *STARTUP_PROBLEMS,
-        *data.readiness_problems,
+def zone_input_problems(manifest_path: Path) -> List[str]:
+    """Release checks for the DataZone scores: schema, coverage and the pinned digest."""
+    return [
         *_safe_check("DataZone scores", data_contract.check_zones, ZONES_CSV),
         *_safe_check(
             "provenance manifest", data_contract.check_manifest,
             manifest_path, [ZONES_CSV], validate_ward_release=False,
         ),
-    ]))
+    ]
+
+
+def readiness_problems(
+    data: WardForecastData, manifest_path: Path, zone_problems: Optional[List[str]] = None,
+) -> List[str]:
+    """Every data problem known at startup. This parses the CSVs and checks their hashes, so it
+    runs once in the lifespan (a restart refreshes it) and /api/ready and /api/status reuse it."""
+    if zone_problems is None:
+        zone_problems = zone_input_problems(manifest_path)
+    return list(dict.fromkeys([*STARTUP_PROBLEMS, *data.readiness_problems, *zone_problems]))
 
 
 def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List[str]) -> Dict[str, Any]:
@@ -1120,7 +1176,7 @@ def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List
         problems.append("ward forecasts were not loaded into the API")
     if not problems and not zones:
         problems.append("DataZone scores were not loaded into the API")
-    mock_enabled = os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+    mock_enabled = mock_mode_enabled()
     mode = "mock" if mock_enabled else ("degraded" if problems else "model")
     return {
         "ready": mode != "degraded",
@@ -1172,13 +1228,19 @@ def model_projection_periods(ward_forecast_data: WardForecastData):
 def api_status(request: Request):
     ward_forecast_data = request.app.state.ward_forecasts
     n_components = max((z.get("n_score_components") or 0 for z in zones), default=0)
-    periods = model_projection_periods(ward_forecast_data)
+    # Model data is advertised only when the ward model can actually be served from verified
+    # inputs (DataZone scores, ward lookup, ward geography); lead 0 needs no forecast rows.
+    model_loaded = not model_unavailable_reasons(ward_forecast_data, list(wards_by_id), lead=0)
+    periods = model_projection_periods(ward_forecast_data) if model_loaded else {}
     release_active = periods and not ward_forecast_data.release_problems and any(
         data_contract.release_row_matches(row, ward_forecast_data.release)
         for row in ward_forecast_data.rows.values()
     )
     return {
-        "model_loaded": len(zones) > 0,
+        "model_loaded": model_loaded,
+        # The model source version that ward GeoJSON and explanations report, so the frontend
+        # can keep cached map data, status and explanations on the same data release.
+        "source_version": ward_forecast_data.source_version if model_loaded else None,
         "zones_count": len(zones),
         "forecast_available": bool(periods),
         "ward_forecast_release": ward_forecast_data.release if release_active else None,
@@ -1232,6 +1294,7 @@ def list_strategic_wards(request: Request, source: str = "mock"):
             "risk_score": props["risk_score"],
             "risk_band": props["risk_band"],
             "drivers": props["drivers"],
+            "score_contributions": props["score_contributions"],
             "score_method": props["score_method"],
             "score_method_note": props["score_method_note"],
             "zone_count": props["zone_count"],
@@ -1274,11 +1337,14 @@ def list_ward_zones(request: Request, ward_id: str):
     """Serve scored 2011 DataZones assigned to this ward by the official lookup."""
     if ward_id not in wards_by_id:
         raise HTTPException(status_code=404, detail="Ward not found")
+    resolved = resolve_source("model", request.app.state.ward_forecasts)
+    if ward_lookup_invalid:
+        reason = "DataZone-to-ward lookup is invalid"
+        raise _model_unavailable([reason], reason)
     if ward_lookup is None:
         reason = "DataZone-to-ward lookup is unavailable"
         raise _model_unavailable([reason], reason)
 
-    resolved = resolve_source("model", request.app.state.ward_forecasts)
     mapping = ward_lookup["mapping"]
     names = ward_lookup["names"]
     members = [
@@ -1287,6 +1353,7 @@ def list_ward_zones(request: Request, ward_id: str):
             "name": names.get(zone["zoneid"]),
             "risk_score": zone["riskscore"],
             "drivers": zone["drivers"],
+            "score_contributions": zone.get("score_contributions", []),
         }
         for zone in zones
         if mapping.get(zone["zoneid"]) == ward_id and zone.get("riskscore") is not None
@@ -1405,33 +1472,40 @@ def _riskrank_key(zone: Dict[str, Any]):
     return (rank is None, rank if rank is not None else 0)
 
 
-def _ranked_zones() -> List[Dict[str, Any]]:
+def _require_zone_data(request: Request) -> None:
+    """DataZone endpoints serve model data, so they share the model-unavailable response."""
     if not zones:
         raise HTTPException(status_code=503, detail="Zone data not loaded — run the data pipeline first")
+    resolve_source("model", request.app.state.ward_forecasts)
+
+
+def _ranked_zones(request: Request) -> List[Dict[str, Any]]:
+    _require_zone_data(request)
     return sorted(zones, key=_riskrank_key)
 
 
 @router.get("/api/zones")
-def list_zones(top: Optional[int] = Query(None, ge=1)):
+def list_zones(request: Request, top: Optional[int] = Query(None, ge=1)):
     """
     Return all 746 Glasgow DataZones with baseline vulnerability scores and drivers.
     Optional ?top=N filters to the N highest-risk zones (by riskrank).
     """
-    result = _ranked_zones()
+    result = _ranked_zones(request)
     if top is not None:
         result = result[:top]
     return result
 
 
 @router.get("/api/zones/top")
-def top_zones(n: int = Query(20, ge=1)):
+def top_zones(request: Request, n: int = Query(20, ge=1)):
     """Return the N highest-risk DataZones (default 20)."""
-    return _ranked_zones()[:n]
+    return _ranked_zones(request)[:n]
 
 
 @router.get("/api/zones/{zoneid}")
-def get_zone(zoneid: str):
+def get_zone(request: Request, zoneid: str):
     """Return a single DataZone by its S01xxxxxx identifier."""
+    _require_zone_data(request)
     zone = zones_by_id.get(zoneid)
     if zone is None:
         raise HTTPException(status_code=404, detail="Zone not found")
@@ -1454,9 +1528,10 @@ def create_app(
         except Exception:
             logger.exception("Could not fingerprint model sources")
             data.source_version = None  # reported as "model source version is unavailable"
+        data.zone_problems = zone_input_problems(manifest_path)
         app.state.ward_forecasts = data
         app.state.manifest_path = manifest_path
-        app.state.readiness_problems = readiness_problems(data, manifest_path)
+        app.state.readiness_problems = readiness_problems(data, manifest_path, data.zone_problems)
         yield
 
     api_docs_enabled = not _production_environment() or os.getenv(ENABLE_API_DOCS_ENV, "").strip() == "1"
