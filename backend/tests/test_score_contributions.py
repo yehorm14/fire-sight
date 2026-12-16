@@ -111,3 +111,13 @@ def test_provider_prompt_and_context_carry_contributions_not_causes(client, monk
     assert "do not call them causes of fires" in system
     assert "Largest score contributions (points of 100): Comparative illness factor 0.8" in user
     main._explanation_cache.clear()
+
+
+def test_sample_ward_explanation_makes_no_intervention_claims():
+    feature = {"properties": {"ward_name": "Sample ward", "risk_score": 80,
+                              "drivers": ["Area deprivation", "Crime rate"]}}
+    text = main.fallback_ward_explanation(feature, lead=0)
+    assert "Area deprivation, Crime rate" in text
+    assert "not what causes fires" in text
+    for claim in ("Prioritise", "focused on", "deploy", "Key intervention: Prioritise"):
+        assert claim not in text
