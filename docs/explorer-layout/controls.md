@@ -4,10 +4,10 @@ The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-con
 
 CI runs it on every pull request (`explorer-controls` job in `.github/workflows/ci.yml`); a failed touch-target, focus or recovery assertion fails the job.
 
-To run it locally, use the released local backend data. Start the backend on localhost port 18692 with CORS set to `http://localhost:15692`. The test deliberately fails the first forecast, ward and premises requests and prevents the external Day street style from loading in its own browser session.
+To run it locally, use the released local backend data. From the repository root, start the backend on localhost port 18692 with `CORS_ORIGINS` set to the frontend origin `http://localhost:15692`. The test deliberately fails the first forecast, ward and premises requests and prevents the OpenFreeMap Liberty street style (the light theme; the night theme uses OpenFreeMap Dark) from loading in its own browser session.
 
 ```sh
-CORS_ORIGINS=http://localhost:15692 python -m uvicorn main:app --app-dir backend --port 18692
+CORS_ORIGINS=http://localhost:15692 python -m uvicorn main:app --app-dir backend --host localhost --port 18692
 ```
 
 Then, in another terminal, install Playwright's Chromium once, build with the check's settings and run the check. `npm run check:controls` serves `dist/` on port 15692 with the same headers as `vercel.mjs` (Content Security Policy included, with the local API allowed over loopback HTTP) and runs the script against it.
