@@ -10,6 +10,13 @@ import { isEventInWindow, parseEventRange } from './eventFeed';
 /** Only show “big” events (major crowd / demand signal). */
 const MIN_ATTENDANCE = 1000;
 
+// Feed bounds (documented in docs/DEPLOY.md): a larger response is refused before it is fully
+// buffered, only the first records are read, and only the first markers in the window are drawn.
+export const MAX_FEED_BYTES = 1_000_000;
+export const MAX_FEED_RECORDS = 5_000;
+export const MAX_EVENT_MARKERS = 200;
+const FEED_TOO_LARGE = 'The events feed is too large to show.';
+
 const eventAlertIcon = L.divIcon({
   className: 'event-marker-icon-root',
   html: `
@@ -90,7 +97,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
   const result = useApiResource(
     EVENTS_DEMO_MODE ? null : EVENTS_API_URL,
     'Events could not be loaded.',
-    { external: true },
+    { external: true, maxBytes: MAX_FEED_BYTES, tooLargeMessage: FEED_TOO_LARGE },
   );
   const [now, setNow] = useState(() => new Date());
   const rawEvents = Array.isArray(result.data) ? result.data : result.data?.events;
@@ -99,20 +106,28 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
   const events = useMemo(() => {
     if (EVENTS_DEMO_MODE) return bigEvents(buildFallbackEvents());
     if (!Array.isArray(rawEvents)) return [];
-    return bigEvents(rawEvents.map(normalizeEvent).filter((event) =>
+    return bigEvents(rawEvents.slice(0, MAX_FEED_RECORDS).map(normalizeEvent).filter((event) =>
       event && parseEventRange(event.date, event.endDate)
     ));
   }, [rawEvents]);
+  const recordsTruncated = !EVENTS_DEMO_MODE && Array.isArray(rawEvents) && rawEvents.length > MAX_FEED_RECORDS;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
-  const filteredEvents = events.filter((event) => isEventInWindow(event, now, months, until));
+  const eventsInWindow = events.filter((event) => isEventInWindow(event, now, months, until));
+  const filteredEvents = eventsInWindow.slice(0, MAX_EVENT_MARKERS);
+  const markersTruncated = eventsInWindow.length > filteredEvents.length;
+  const subsetNotice = [
+    markersTruncated && `Showing the first ${MAX_EVENT_MARKERS} of ${eventsInWindow.length} events in this window.`,
+    recordsTruncated && `The events feed is very large. Only its first ${MAX_FEED_RECORDS.toLocaleString('en-GB')} entries were processed.`,
+  ].filter(Boolean).join(' ') || null;
   const layerStatus = error ? 'Could not load'
     : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
-      : filteredEvents.length ? 'Available' : 'No events in this window';
+      : subsetNotice ? 'Showing a subset'
+        : filteredEvents.length ? 'Available' : 'No events in this window';
 
   useEffect(() => {
     onStatus?.(layerStatus);
@@ -127,6 +142,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
       )}
       <MapNotice target={noticeTarget}>
         {result.waking && <div className="event-feed-status" role="status">{SERVER_WAKE_HINT}</div>}
+        {!error && subsetNotice && <div className="event-feed-status" role="status">{subsetNotice}</div>}
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}

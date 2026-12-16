@@ -136,3 +136,34 @@ it('navigates matching wards without moving focus into the popup', async () => {
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(screen.getByRole('button', { name: 'Browse wards' })).toHaveFocus();
 });
+
+it('leads a long ward card with its year and estimate and wraps the name after slashes', () => {
+  const ward = {
+    ward_id: 'S13002976', ward_name: 'Anderston/City/Yorkhill', risk_score: 46,
+    prediction: { period_unit: 'financial_year', projections: [{ lead: 2, financial_year: '2027/28', forecast: 23 }] },
+  };
+  render(
+    <WardExplorer
+      result={{ status: 'ready', data: { features: [{ properties: ward }] } }}
+      dataSource="model" lead={2} periods={periods} onSelectLead={() => {}}
+      activePanel="ward" onChangePanel={() => {}} layers={['forecast']} onChangeLayer={() => {}}
+      overlayMonths={24} nightMode={false} selectedWardId={ward.ward_id} onSelectWard={() => {}}
+      getWardLink={() => 'https://example.test/'}
+    />,
+  );
+
+  const heading = screen.getByRole('heading', { name: 'Anderston/City/Yorkhill' });
+  expect(heading.querySelectorAll('wbr')).toHaveLength(2);
+  expect(heading.innerHTML).toBe('Anderston/<wbr>City/<wbr>Yorkhill');
+
+  // The summary right after the heading carries the year and estimate.
+  expect(heading.parentElement.querySelector('.explorer-peek-summary'))
+    .toHaveTextContent('FY 2027/28 · 23 dwelling fires');
+
+  // Sharing follows the headline forecast instead of preceding it.
+  const forecast = screen.getByText('23', { selector: '.explorer-forecast-figure' });
+  const copy = screen.getByRole('button', { name: 'Copy link' });
+  expect(forecast.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(copy.compareDocumentPosition(screen.getByRole('button', { name: 'Show evidence' }))
+    & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+});

@@ -57,7 +57,10 @@ export default function MapOptionsCard({
           onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
           <span />
         </div>
-        <h2 id={id + '-title'} ref={headingRef} tabIndex={-1}>{title}</h2>
+        <h2 id={id + '-title'} ref={headingRef} tabIndex={-1}>
+          {/* Let names such as Anderston/City/Yorkhill wrap after a slash, not mid-word. */}
+          {title.split('/').flatMap((part, index) => index ? ['/', <wbr key={index} />, part] : [part])}
+        </h2>
         <div className="explorer-panel-buttons">
           <button ref={snapButton} className="explorer-snap" type="button" aria-controls={id + '-body'}
             aria-expanded={snap !== 'peek'}

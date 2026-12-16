@@ -12,7 +12,7 @@ vi.mock('./PointMarker', () => ({
   default: ({ name, children }) => <div data-testid="marker"><h3>{name}</h3>{children}</div>,
 }))
 
-import EventLayer from './EventLayer'
+import EventLayer, { MAX_EVENT_MARKERS, MAX_FEED_BYTES, MAX_FEED_RECORDS } from './EventLayer'
 
 const pad = (n) => String(n).padStart(2, '0')
 const dayOffset = (n) => {
@@ -23,7 +23,23 @@ const dayOffset = (n) => {
 const ev = (id, date, attendance = 5000) => ({
   id, name: `Event ${id}`, date, lat: 55.86, lng: -4.25, estimatedAttendance: attendance,
 })
-const ok = (body) => ({ ok: true, json: async () => body })
+// A real Response, so the bounded streaming reader is exercised.
+const ok = (body) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+// A response whose body arrives in chunks with no Content-Length header.
+const chunked = (text, chunkSize = 64 * 1024) => {
+  const bytes = new TextEncoder().encode(text)
+  let offset = 0
+  const body = new ReadableStream({
+    pull(controller) {
+      if (offset >= bytes.length) return controller.close()
+      controller.enqueue(bytes.slice(offset, offset + chunkSize))
+      offset += chunkSize
+    },
+  })
+  const response = new Response(body)
+  expect(response.headers.get('content-length')).toBeNull()
+  return { response, pulledBytes: () => Math.min(offset, bytes.length) }
+}
 
 describe('EventLayer feed states', () => {
   beforeEach(() => {
@@ -206,5 +222,68 @@ describe('EventLayer feed states', () => {
     render(<EventLayer months={18} />)
     expect(await screen.findByRole('note')).toHaveTextContent('Demo mode')
     expect((await screen.findAllByTestId('marker')).length).toBeGreaterThan(0)
+  })
+
+  it('refuses a response whose declared length is over the limit without reading it', async () => {
+    const json = vi.fn()
+    const headers = new Headers({ 'content-length': String(MAX_FEED_BYTES + 1) })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, headers, body: null, json, text: json }))
+    render(<EventLayer months={1} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('too large')
+    expect(json).not.toHaveBeenCalled()
+    expect(screen.queryAllByTestId('marker')).toHaveLength(0)
+  })
+
+  it('stops reading an oversized response that has no length header, and retries', async () => {
+    const big = JSON.stringify([ev('a', dayOffset(3))]).padEnd(MAX_FEED_BYTES * 3, ' ')
+    const oversized = chunked(big)
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(oversized.response)
+      .mockResolvedValueOnce(ok([ev('a', dayOffset(3))]))
+    vi.stubGlobal('fetch', fetchMock)
+    const onStatus = vi.fn()
+    render(<EventLayer months={1} onStatus={onStatus} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The events feed is too large to show.')
+    expect(oversized.pulledBytes()).toBeLessThan(MAX_FEED_BYTES * 2)
+    expect(onStatus).toHaveBeenLastCalledWith('Could not load')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findAllByTestId('marker')).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('reads a chunked response within the limit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(chunked(JSON.stringify([ev('a', dayOffset(3))]), 16).response))
+    render(<EventLayer months={1} />)
+    expect(await screen.findAllByTestId('marker')).toHaveLength(1)
+  })
+
+  it('caps the markers shown and says the map shows a subset', async () => {
+    const total = MAX_EVENT_MARKERS + 25
+    const onStatus = vi.fn()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      ok(Array.from({ length: total }, (_, i) => ev(`m${i}`, dayOffset(2))))))
+    render(<EventLayer months={1} onStatus={onStatus} />)
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      `Showing the first ${MAX_EVENT_MARKERS} of ${total} events in this window.`)
+    expect(screen.getAllByTestId('marker')).toHaveLength(MAX_EVENT_MARKERS)
+    expect(onStatus).toHaveBeenLastCalledWith('Showing a subset')
+  })
+
+  it('processes only the first records of a very long feed and says so', async () => {
+    const rows = Array.from({ length: MAX_FEED_RECORDS + 1 }, (_, i) => ev(`r${i}`, dayOffset(-30)))
+    rows[0] = ev('first', dayOffset(2))
+    rows[MAX_FEED_RECORDS] = ev('beyond', dayOffset(2))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ events: rows })))
+    render(<EventLayer months={1} />)
+    expect(await screen.findByRole('status')).toHaveTextContent('Only its first 5,000 entries were processed.')
+    expect(screen.getByText('Event first')).toBeInTheDocument()
+    expect(screen.queryByText('Event beyond')).not.toBeInTheDocument()
+  })
+
+  it('shows no subset notice for a feed within the limits', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('a', dayOffset(3)), ev('b', dayOffset(4))])))
+    render(<EventLayer months={1} />)
+    expect(await screen.findAllByTestId('marker')).toHaveLength(2)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })

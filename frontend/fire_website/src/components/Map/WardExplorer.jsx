@@ -313,7 +313,6 @@ export default function WardExplorer({
         activeLead={showForecastBands || dataSource === 'mock' ? lead : 0} onSelectLead={changeYear} />}>
       {panel === 'ward' && selected && (
         <>
-          <WardLink key={'link-' + selected.ward_id} getLink={getWardLink} />
           <WardForecastDetails
             key={selected.ward_id}
             ward={selected}
@@ -325,6 +324,7 @@ export default function WardExplorer({
             nightMode={nightMode}
             onPin={togglePin}
           />
+          <WardLink key={'link-' + selected.ward_id} getLink={getWardLink} />
         </>
       )}
       {panel === 'ward' && !selected && <p>Find a ward to see its forecast and evidence.</p>}
