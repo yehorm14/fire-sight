@@ -7,20 +7,60 @@ const TIMEOUT_MS = 15_000;
 // Allow the API's provider timeout (15 seconds) and the subsequent local fallback.
 export const EXPLANATION_TIMEOUT_MS = 35_000;
 export const SERVER_WAKE_HINT = 'Waking the server. This can take up to a minute.';
+const UNREADABLE = 'The server returned an unreadable response. Please try again.';
 
-export function useApiResource(path, failureMessage, { external = false, modelRequest = false, timeoutMs = TIMEOUT_MS } = {}) {
+class ResponseTooLarge extends Error {}
+
+/**
+ * Read a JSON body without buffering more than `maxBytes`. A declared Content-Length over the
+ * limit is refused before reading; otherwise the stream is read chunk by chunk and cancelled as
+ * soon as the running total passes the limit, so a missing or false length header is still bounded.
+ */
+async function readJsonWithin(response, maxBytes) {
+  const declared = Number(response.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) throw new ResponseTooLarge();
+  const reader = response.body?.getReader?.();
+  if (!reader) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) throw new ResponseTooLarge();
+    return JSON.parse(text);
+  }
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      reader.cancel().catch(() => {});
+      throw new ResponseTooLarge();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+export function useApiResource(path, failureMessage, {
+  external = false, modelRequest = false, timeoutMs = TIMEOUT_MS, maxBytes, tooLargeMessage,
+} = {}) {
   // Retries count per URL, so only a retry of the same request skips the HTTP cache.
   const [retries, setRetries] = useState({ url: null, count: 0 });
   const [result, setResult] = useState(null);
   const url = external ? path : path && BACKEND_URL !== null ? BACKEND_URL + path : null;
   const attempt = retries.url === url ? retries.count : 0;
 
-  const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest, timeoutMs }), [
-    url, attempt, failureMessage, modelRequest, timeoutMs,
+  const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage }), [
+    url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage,
   ]);
 
   useEffect(() => {
-    const { url, attempt, failureMessage, modelRequest, timeoutMs } = request;
+    const { url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage } = request;
     if (!url) return;
     const controller = new AbortController();
     const publish = (state) => {
@@ -45,10 +85,11 @@ export function useApiResource(path, failureMessage, { external = false, modelRe
           return;
         }
         try {
-          const data = await response.json();
+          const data = maxBytes ? await readJsonWithin(response, maxBytes) : await response.json();
           publish({ status: 'ready', data });
-        } catch {
-          publish({ status: 'error', error: 'The server returned an unreadable response. Please try again.' });
+        } catch (error) {
+          const tooLarge = error instanceof ResponseTooLarge;
+          publish({ status: 'error', error: tooLarge ? tooLargeMessage ?? 'The response was too large to load.' : UNREADABLE });
         }
       } catch {
         publish({ status: 'error', error: failureMessage });
