@@ -667,19 +667,22 @@ def _priority_label(band: Optional[str]) -> str:
 def fallback_ward_explanation(feature, lead=6):
     props = feature["properties"]
     drivers = props.get("drivers", [])
-    driver1 = drivers[0] if drivers else "high deprivation"
-    driver2 = drivers[1] if len(drivers) > 1 else "housing risk factors"
+    named = ", ".join(drivers[:2])
     forecast = prediction_for(feature)
     band = risk_band(props["risk_score"])
     priority = _priority_label(band)
+    driver_note = (
+        f" The sample record lists {named} as its largest score components; they show how the "
+        "illustrative index is built, not what causes fires."
+        if named else ""
+    )
     return (
-        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority — deploy "
-        f"community fire safety visits focused on {driver1} and {driver2}, prioritising Safe and Well "
-        f"referrals for households flagged by social care and housing registers.\n"
+        f"• Prevention targeting: {props['ward_name']} is a {priority} prevention priority in this "
+        f"illustrative sample.{driver_note}\n"
         f"• Capacity planning: {projection_text(forecast, lead)}\n"
-        f"• Key intervention: Prioritise smoke alarm installation and Home Fire Safety Check campaigns "
-        f"targeting the highest-risk households in this ward. Re-assess quarterly as new incident and "
-        f"housing data becomes available — this is a planning signal, not a prediction of specific incidents."
+        f"• Key intervention: Home Fire Safety Checks and smoke alarm checks are the usual prevention "
+        f"options; this sample does not measure which intervention would work best. It is a planning "
+        f"signal, not a prediction of specific incidents."
     )
 
 
