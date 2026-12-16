@@ -1,0 +1,45 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createVercelConfig } from '../csp-config.mjs';
+import { createDistServer, headersFor, resolveAsset } from './serve-dist.mjs';
+import packageJson from '../package.json' with { type: 'json' };
+
+const config = createVercelConfig(
+  { VITE_BACKEND_URL: 'http://localhost:18692', VITE_EVENTS_DEMO: 'true' },
+  { allowLoopbackHttp: true },
+);
+
+describe('serving dist/ for the controls check', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dist-'));
+  let server;
+  let base;
+  beforeAll(async () => {
+    writeFileSync(join(root, 'index.html'), '<!doctype html><title>t</title>');
+    server = createDistServer({ root, config });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  afterAll(() => new Promise((done) => server.close(done)));
+
+  it('sends the Vercel security headers, including the CSP for the local API', async () => {
+    const response = await fetch(`${base}/?view=map`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-security-policy')).toContain('connect-src \'self\' http://localhost:18692');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(headersFor(config, '/assets/x.js').map(({ key }) => key)).toContain('Content-Security-Policy');
+  });
+
+  it('never serves files outside dist/', async () => {
+    expect(resolveAsset(root, '/../package.json')).toBeNull();
+    expect(resolveAsset(root, '/%2e%2e/package.json')).toBeNull();
+    expect((await fetch(`${base}/%2e%2e%2fpackage.json`)).status).toBe(404);
+    expect((await fetch(`${base}/missing.js`)).status).toBe(404);
+  });
+});
+
+it('pins Playwright and exposes the check as an npm script', () => {
+  expect(packageJson.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(packageJson.scripts['check:controls']).toBe('node scripts/check-controls.mjs');
+});
