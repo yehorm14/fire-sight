@@ -1036,8 +1036,12 @@ def _client_id(request: Request) -> str:
     return _bucket_address(host) if host else "unknown"
 
 
-def _acquire_provider_slot(client_id: str, cache_key: tuple) -> bool:
-    """Reserve one upstream attempt for an uncached explanation within all limits."""
+def _acquire_provider_slot(client_id: str, cache_key: tuple) -> Optional[float]:
+    """Reserve one upstream attempt for an uncached explanation within all limits.
+
+    Returns the admission time (pass it to _refund_provider_slot if the attempt never reaches
+    the provider), or None when the call is not admitted.
+    """
     per_client = _env_int("EXPLAIN_CLIENT_LIMIT", 5)
     window = _env_int("EXPLAIN_CLIENT_WINDOW_SECONDS", 60)
     daily = _env_int("EXPLAIN_DAILY_BUDGET", 200)
@@ -1045,33 +1049,57 @@ def _acquire_provider_slot(client_id: str, cache_key: tuple) -> bool:
 
     with _spend_lock:
         if not window or len(_inflight_keys) >= max_inflight or cache_key in _inflight_keys:
-            return False
+            return None
         # A completion may have filled the cache since the caller checked.
         if _explanation_cache_get(cache_key) is not None:
-            return False
+            return None
 
         now = time.monotonic()
         _global_calls[:] = [t for t in _global_calls if now - t < 86400]
         recent = [t for t in _client_calls.get(client_id, []) if now - t < window]
         if len(recent) >= per_client or len(_global_calls) >= daily:
-            return False
+            return None
         if client_id not in _client_calls and len(_client_calls) >= _MAX_TRACKED_CLIENTS:
             expired = [key for key, calls in _client_calls.items() if now - calls[-1] >= window]
             for key in expired:
                 del _client_calls[key]
             if len(_client_calls) >= _MAX_TRACKED_CLIENTS:
-                return False
+                return None
 
         recent.append(now)
         _client_calls[client_id] = recent
         _global_calls.append(now)
         _inflight_keys.add(cache_key)
-        return True
+        return now
 
 
 def _release_provider_slot(cache_key: tuple) -> None:
     with _spend_lock:
         _inflight_keys.remove(cache_key)
+
+
+def _refund_provider_slot(client_id: str, cache_key: tuple, admitted_at: float) -> None:
+    """Undo an admission whose call never reached the provider (client setup failed)."""
+    with _spend_lock:
+        _inflight_keys.discard(cache_key)
+        calls = _client_calls.get(client_id)
+        if calls and admitted_at in calls:
+            calls.remove(admitted_at)
+            if not calls:
+                del _client_calls[client_id]
+        if admitted_at in _global_calls:
+            _global_calls.remove(admitted_at)
+
+
+def _close_provider_client(client) -> None:
+    """Close a provider client's transport; a failure to close never fails the request."""
+    close = getattr(client, "close", None)
+    if close is None:
+        return
+    try:
+        close()
+    except Exception as exc:
+        logger.warning("explain provider client close failed: %s", type(exc).__name__)
 
 
 def openai_explanation(
@@ -1103,16 +1131,20 @@ def openai_explanation(
         "indicators: do not call them causes of fires or modifiable risk factors."
     )
 
+    # Admit first, so a rejected or rate-limited request never builds a client. The client is
+    # short-lived and closed below, so its HTTP transport is not left to the garbage collector.
+    admitted_at = _acquire_provider_slot(client_id, cache_key)
+    if admitted_at is None:
+        return _explanation_cache_get(cache_key)
+
     # Configuration errors raised before dispatch (e.g. no API key) are not charged to the budget.
     try:
         client = OpenAI(timeout=15.0, max_retries=0)
     except Exception as exc:
+        _refund_provider_slot(client_id, cache_key, admitted_at)
         # Class name only: SDK messages can echo request or credential details.
         _warn_client_error_once(exc)
         return None
-
-    if not _acquire_provider_slot(client_id, cache_key):
-        return _explanation_cache_get(cache_key)
 
     try:
         response = client.chat.completions.create(
@@ -1134,6 +1166,7 @@ def openai_explanation(
         logger.warning("explain provider failed: %s", type(exc).__name__)
         return None
     finally:
+        _close_provider_client(client)
         _release_provider_slot(cache_key)
 
 
