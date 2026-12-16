@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
@@ -55,6 +55,17 @@ function isWardFeature(feature) {
     && displayNumbers.every((value) => value == null || Number.isFinite(value));
 }
 
+// Map data must come from the source, release and financial years that status reports,
+// so a count from an earlier release is never shown under a newer year.
+function matchesRelease(payload, dataSource, statusVersion, modelPeriods) {
+  if (payload?.data_source !== undefined && payload.data_source !== dataSource) return false;
+  if (dataSource !== 'model') return true;
+  if (statusVersion && payload.source_version !== undefined && payload.source_version !== statusVersion) return false;
+  const years = new Map(modelPeriods.map(({ lead, financial_years: fys }) => [lead, fys]));
+  return payload.features.every(({ properties }) => (properties.prediction?.projections ?? [])
+    .every((step) => !years.has(step?.lead) || years.get(step.lead).includes(step.financial_year)));
+}
+
 function App() {
   const { entry, update, dismissPanel } = useAppLocation(MAP_LAYERS);
   const { view, ward, pin, source, panel, layers } = entry;
@@ -65,21 +76,24 @@ function App() {
   const modelStatus = statusLoad.status === 'ready' && typeof statusLoad.data?.model_loaded !== 'boolean'
     ? { ...statusLoad, status: 'error', data: null }
     : statusLoad;
-  const modelLoaded = modelStatus.data?.model_loaded === true;
+  // A deployment configured for sample data only never opens or switches to Model.
+  const sampleOnly = modelStatus.data?.data_mode === 'mock';
+  const modelLoaded = modelStatus.data?.model_loaded === true && !sampleOnly;
   const dataSource = source === 'mock' ? 'mock'
     : modelLoaded ? 'model'
       : modelStatus.status === 'loading' ? null : 'mock';
+  const statusVersion = typeof modelStatus.data?.source_version === 'string' && modelStatus.data.source_version
+    ? modelStatus.data.source_version : null;
+  // The version in the address keys the cached map data to the release that status reports,
+  // so a cached map from an earlier release is not reused after a rollover.
   const wardLoad = useApiResource(
-    dataSource ? '/api/strategic/wards.geojson?source=' + dataSource : null,
+    dataSource
+      ? '/api/strategic/wards.geojson?source=' + dataSource
+        + (dataSource === 'model' && statusVersion ? '&version=' + encodeURIComponent(statusVersion) : '')
+      : null,
     'Could not load Glasgow wards.',
     { modelRequest: dataSource === 'model' },
   );
-  const features = wardLoad.data?.features;
-  const invalidWards = wardLoad.status === 'ready'
-    && (!Array.isArray(features) || !features.every(isWardFeature));
-  const wardResult = invalidWards
-    ? { ...wardLoad, data: null, status: 'error', error: 'Could not read Glasgow ward data.' }
-    : wardLoad.status === 'idle' ? { ...wardLoad, status: 'loading' } : wardLoad;
   const [nightMode, setNightMode] = useState(() => {
     try {
       const stored = window.localStorage.getItem('fireSightNightMode');
@@ -97,6 +111,37 @@ function App() {
       && period.lead > 0
       && period.financial_years.every((year) => typeof year === 'string'))
     : [];
+  // Each ward carries the version of the payload it came from, so its explanation can be
+  // checked against the same release.
+  const wardData = useMemo(() => {
+    const data = wardLoad.data;
+    if (!Array.isArray(data?.features) || typeof data.source_version !== 'string') return data;
+    return {
+      ...data,
+      features: data.features.map((feature) => (feature?.properties
+        ? { ...feature, properties: { ...feature.properties, source_version: data.source_version } }
+        : feature)),
+    };
+  }, [wardLoad.data]);
+  const features = wardData?.features;
+  const invalidWards = wardLoad.status === 'ready'
+    && (!Array.isArray(features) || !features.every(isWardFeature));
+  const otherRelease = wardLoad.status === 'ready' && !invalidWards
+    && !matchesRelease(wardData, dataSource, statusVersion, modelPeriods);
+  const wardResult = invalidWards
+    ? { ...wardLoad, data: null, status: 'error', error: 'Could not read Glasgow ward data.' }
+    : otherRelease
+      ? {
+          ...wardLoad,
+          data: null,
+          status: 'error',
+          error: 'The forecast data was updated while the map was loading.',
+          retry: () => {
+            statusLoad.retry();
+            wardLoad.retry();
+          },
+        }
+      : wardLoad.status === 'idle' ? { ...wardLoad, status: 'loading' } : { ...wardLoad, data: wardData };
   const periods = dataSource === 'model'
     ? modelPeriods.map(({ lead, financial_years: years }) => {
         const fy = years.length === 1 ? FINANCIAL_YEAR.exec(years[0]) : null;
@@ -282,7 +327,8 @@ function App() {
             disabled={!modelLoaded}
             title={modelLoaded ? 'Switch to linear model output'
               : modelStatus.status === 'error' ? 'Forecast service unreachable'
-                : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
+                : sampleOnly ? 'This deployment serves sample data only'
+                  : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
           >
             Model
           </button>

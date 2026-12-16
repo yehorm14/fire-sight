@@ -133,7 +133,7 @@ function EvidenceGroups({ ward, dataSource, lead }) {
             <a href={RELEASE_DOCS}>Forecast release and sources</a>
           </>
         ) : <p>Illustrative sample estimates for demonstration.</p>}
-        <WardExplanation wardId={wardId} dataSource={dataSource} lead={lead} />
+        <WardExplanation wardId={wardId} ward={ward} dataSource={dataSource} lead={lead} />
       </div>
     </section>
   );
