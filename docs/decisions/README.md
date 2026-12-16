@@ -1,0 +1,14 @@
+# Architecture decision records
+
+| ADR | Title | Status | Date |
+|---|---|---|---|
+| [ADR-001](ADR-001-precomputed-data-read-only-api.md) | Serve precomputed, committed data from a read-only API | accepted | 2026-12-15 |
+| [ADR-002](ADR-002-hash-pinned-offline-pipeline.md) | Offline, hash-pinned data pipeline | accepted | 2026-12-15 |
+| [ADR-003](ADR-003-react-vite-leaflet-frontend.md) | React, Vite and Leaflet single-page frontend with URL state | accepted | 2026-12-15 |
+| [ADR-004](ADR-004-render-api-vercel-frontend.md) | Host the API on Render and the frontend on Vercel | accepted (unverified) | 2026-12-15 |
+| [ADR-005](ADR-005-opt-in-live-explanations.md) | Template explanations by default, live LLM explanations opt-in and bounded | accepted | 2026-12-15 |
+| [ADR-006](ADR-006-weighted-trend-release-model.md) | Release the recency-weighted ward trend as the point forecast, with intervals withheld | accepted | 2026-12-15 |
+
+Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
+New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
+ADR-001 to ADR-006 were recorded retroactively during onboarding on 2026-12-15.
