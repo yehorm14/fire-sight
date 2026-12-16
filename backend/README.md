@@ -122,7 +122,9 @@ Missing, malformed or unvalidated model data returns 503 with `"mode": "degraded
 and a list of data problems. Parser details go to the server log. The file
 checks run at startup, so restart after correcting an artefact. With
 `FIRE_SIGHT_MOCK_MODE=1`, readiness returns 200 in `"mock"` mode and includes
-any model-data problems in the report.
+any model-data problems in the report. In that sample-only mode model data is never
+served, even when it is installed and valid: `/api/status` reports `model_loaded: false`
+and model requests return the structured `model_unavailable` 503.
 
 Each released input is verified once at startup: the DataZone scores against their
 manifest digest and schema, and the DataZone-to-ward lookup against the digest,

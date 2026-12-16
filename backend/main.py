@@ -55,6 +55,14 @@ ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
+def mock_mode_enabled() -> bool:
+    """Deliberate sample-only mode. Read per request because operators flip it at runtime."""
+    return os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+
+
+SAMPLE_ONLY_REASON = "this deployment is configured for sample data only (FIRE_SIGHT_MOCK_MODE)"
+
+
 def _production_environment() -> bool:
     return bool(os.getenv("RENDER")) or os.getenv("ENVIRONMENT") == "production"
 
@@ -486,6 +494,9 @@ def model_unavailable_reasons(
     lead: Optional[int] = None,
 ) -> List[str]:
     """Why the requested model result cannot be served right now."""
+    if mock_mode_enabled():
+        # Sample-only mode never serves model data, even when valid model files are installed.
+        return [SAMPLE_ONLY_REASON]
     reasons = []
     if not zones:
         reasons.append("DataZone scores are not loaded")
@@ -1133,7 +1144,7 @@ def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List
         problems.append("ward forecasts were not loaded into the API")
     if not problems and not zones:
         problems.append("DataZone scores were not loaded into the API")
-    mock_enabled = os.getenv(MOCK_MODE_ENV, "").lower() in {"1", "true", "yes"}
+    mock_enabled = mock_mode_enabled()
     mode = "mock" if mock_enabled else ("degraded" if problems else "model")
     return {
         "ready": mode != "degraded",
@@ -1290,6 +1301,7 @@ def list_ward_zones(request: Request, ward_id: str):
     """Serve scored 2011 DataZones assigned to this ward by the official lookup."""
     if ward_id not in wards_by_id:
         raise HTTPException(status_code=404, detail="Ward not found")
+    resolved = resolve_source("model", request.app.state.ward_forecasts)
     if ward_lookup_invalid:
         reason = "DataZone-to-ward lookup is invalid"
         raise _model_unavailable([reason], reason)
@@ -1297,7 +1309,6 @@ def list_ward_zones(request: Request, ward_id: str):
         reason = "DataZone-to-ward lookup is unavailable"
         raise _model_unavailable([reason], reason)
 
-    resolved = resolve_source("model", request.app.state.ward_forecasts)
     mapping = ward_lookup["mapping"]
     names = ward_lookup["names"]
     members = [
