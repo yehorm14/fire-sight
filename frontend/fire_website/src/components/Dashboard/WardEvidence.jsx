@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import ExplanationResult from '../ExplanationResult';
-import './TopRiskAreas.css';
+import './WardPanels.css';
 import { getRiskBand, getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { forecastReleaseDescription, projectionSummary } from '../../wardProjection';
