@@ -9,9 +9,11 @@ export const EXPLANATION_TIMEOUT_MS = 35_000;
 export const SERVER_WAKE_HINT = 'Waking the server. This can take up to a minute.';
 
 export function useApiResource(path, failureMessage, { external = false, modelRequest = false, timeoutMs = TIMEOUT_MS } = {}) {
-  const [attempt, setAttempt] = useState(0);
+  // Retries count per URL, so only a retry of the same request skips the HTTP cache.
+  const [retries, setRetries] = useState({ url: null, count: 0 });
   const [result, setResult] = useState(null);
   const url = external ? path : path && BACKEND_URL !== null ? BACKEND_URL + path : null;
+  const attempt = retries.url === url ? retries.count : 0;
 
   const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest, timeoutMs }), [
     url, attempt, failureMessage, modelRequest, timeoutMs,
@@ -66,6 +68,6 @@ export function useApiResource(path, failureMessage, { external = false, modelRe
 
   return {
     ...(result?.request === request ? result.state : { status: url ? 'loading' : 'idle' }),
-    retry: () => setAttempt((current) => current + 1),
+    retry: () => setRetries((current) => ({ url, count: current.url === url ? current.count + 1 : 1 })),
   };
 }
