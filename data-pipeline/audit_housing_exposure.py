@@ -259,11 +259,17 @@ def audit(raw):
     if lookup.index.has_duplicates or lookup22.index.has_duplicates or set(lookup) != set(wards) or set(lookup22) != set(wards):
         raise ValueError("Published DataZone mappings must have unique keys and cover the map")
 
+    # Sheet lists are read while each workbook is still open; the report uses
+    # these copies, never the closed workbooks.
+    available = {}
     with closing(load_workbook(raw / "dwellings-estimates.xlsx", read_only=True, data_only=True)) as old_stock:
-        archive_stock, stock_gaps = ward_sums(old_stock, sheets(old_stock), lookup, [4])
+        available["archived_2011_datazone_stock"] = sheets(old_stock)
+        archive_stock, stock_gaps = ward_sums(old_stock, available["archived_2011_datazone_stock"], lookup, [4])
     with closing(load_workbook(raw / "household-estimates-2023-release.xlsx",
                                read_only=True, data_only=True)) as old_homes:
-        vacancies, vacancy_gaps = ward_sums(old_homes, sheets(old_homes), lookup, [4, 6])
+        available["archived_2011_datazone_occupancy"] = sheets(old_homes)
+        vacancies, vacancy_gaps = ward_sums(old_homes, available["archived_2011_datazone_occupancy"],
+                                            lookup, [4, 6])
     if vacancy_gaps:
         raise ValueError(f"Missing historic vacancy source data in {sorted(vacancy_gaps)}")
 
@@ -271,7 +277,8 @@ def audit(raw):
     # mapping used to create the versioned SFRS numerator.
     with closing(load_workbook(raw / "dwelling-estimates-by-2022-data-zones-24-25.xlsx",
                                read_only=True, data_only=True)) as current22:
-        totals22, gaps22 = ward_sums(current22, sheets(current22), lookup22, [4])
+        available["current_2022_datazone_stock"] = sheets(current22)
+        totals22, gaps22 = ward_sums(current22, available["current_2022_datazone_stock"], lookup22, [4])
     if gaps22:
         raise ValueError(f"Missing Glasgow 2022 DataZone stock in {sorted(gaps22)}")
 
@@ -281,7 +288,9 @@ def audit(raw):
         closing(ward_workbook(current_zip, "dwellings-electoral-wards-24-25-2022DZ.xlsx")) as current_stock,
         closing(ward_workbook(current_zip, "hh-electoral-wards-24-25-2022DZ.xlsx")) as current_homes,
     ):
-        for year in sheets(current_stock):
+        available["current_2022_based_ward_stock"] = sheets(current_stock)
+        available["current_2022_based_ward_occupancy"] = sheets(current_homes)
+        for year in available["current_2022_based_ward_stock"]:
             direct = ward_values(current_stock, year, wards)[2]
             if not direct.eq(totals22[year][4]).all():
                 raise ValueError(f"Published ward stock differs from the #46 DataZone assignment in {year}")
@@ -309,13 +318,15 @@ def audit(raw):
     older_zip = raw / "electoral-wards-2024-release.zip"
     older_2011_2024 = None
     with closing(ward_workbook(older_zip, "dwellings-electoral-wards-24-2011-based-tabs.xlsx")) as older_2011:
-        for year in sheets(older_2011):
+        available["archived_2011_based_ward_stock"] = sheets(older_2011)
+        for year in available["archived_2011_based_ward_stock"]:
             stock = ward_values(older_2011, year, wards)[2]
             if year == 2024:
                 older_2011_2024 = stock
     if older_2011_2024 is None:
         raise ValueError("Expected the 2024 stock in both DataZone editions")
     with closing(ward_workbook(older_zip, "dwellings-electoral-wards-24-2022-based-tabs.xlsx")) as older_2022:
+        available["archived_2022_based_ward_stock"] = sheets(older_2022)
         older_2022_2024 = ward_values(older_2022, 2024, wards)[2]
     edition_delta = older_2022_2024 - older_2011_2024
     legacy_current = {}
@@ -335,13 +346,15 @@ def audit(raw):
         "datazones_by_edition": {"2011": len(lookup), "2022": len(lookup22)},
         "available_sheets": {
             **legacy_current,
-            "archived_2011_datazone_stock": sheets(old_stock),
-            "archived_2011_datazone_occupancy": sheets(old_homes),
-            "archived_2011_based_ward_stock": sheets(older_2011),
-            "archived_2022_based_ward_stock": sheets(older_2022),
-            "current_2022_datazone_stock": sheets(current22),
-            "current_2022_based_ward_stock": sheets(current_stock),
-            "current_2022_based_ward_occupancy": sheets(current_homes),
+            **{key: available[key] for key in (
+                "archived_2011_datazone_stock",
+                "archived_2011_datazone_occupancy",
+                "archived_2011_based_ward_stock",
+                "archived_2022_based_ward_stock",
+                "current_2022_datazone_stock",
+                "current_2022_based_ward_stock",
+                "current_2022_based_ward_occupancy",
+            )},
         },
         "archived_december_stock_missing_zones": stock_gaps,
         "change_in_december_2024_across_datazone_editions": {
