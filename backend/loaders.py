@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
+import data_contract
 import ward_aggregation
 from data_contract import is_whole_count
 from model_csv import finite_csv_number, read_model_csv
@@ -49,7 +50,8 @@ class StartupData:
     zones_by_id: Dict[str, Any] = field(default_factory=dict)
     decile_to_model_score: Dict[int, int] = field(default_factory=dict)
     ward_lookup: Optional[Dict[str, Any]] = None
-    # True when the lookup file exists but cannot be used (vs. simply absent).
+    # True when the lookup file exists but cannot be used or fails its release checks
+    # (pinned digest, approved vintages, coverage), as opposed to simply being absent.
     ward_lookup_invalid: bool = False
     ward_aggregates: Dict[str, Any] = field(
         default_factory=lambda: {"wards": {}, "unmatched_zones": [], "wards_without_zones": []}
@@ -192,6 +194,7 @@ def _guard(default: Callable[[], T], problem: str, problems: List[str], fn: Call
 
 def load_startup_data(
     *, wards_file: Path, premises_file: Path, zones_csv: Path, lookup_csv: Path,
+    manifest_path: Path = data_contract.MANIFEST_JSON,
 ) -> StartupData:
     """Load every startup artefact. Never raises; faults are listed in ``problems``."""
     problems: List[str] = []
@@ -235,6 +238,21 @@ def load_startup_data(
         data.ward_lookup = None
         data.ward_lookup_invalid = True
         problems.append(lookup_problem)
+
+    if data.ward_lookup is not None:
+        # A readable lookup must still be the approved, pinned edition covering the scored
+        # DataZones and wards. An unverified lookup is never used, not even for zone names.
+        lookup_problems = _guard(
+            lambda: [lookup_problem], lookup_problem, [],
+            lambda: data_contract.check_ward_lookup(
+                lookup_csv, manifest_path, zones_csv, wards_file, required=False,
+            ),
+        )
+        if lookup_problems:
+            logger.warning("DataZone-to-ward lookup failed verification: %s", lookup_problems)
+            data.ward_lookup = None
+            data.ward_lookup_invalid = True
+            problems.extend(lookup_problems)
 
     if data.ward_lookup is not None:
         try:
