@@ -418,3 +418,80 @@ def test_client_identity_log_works_while_live_calls_are_disabled(client, monkeyp
     assert client.get(_explain_url(1)).json()["source"] == "fallback"
     assert "explain client identity" in caplog.text
     assert _FakeOpenAI.calls == 0
+
+
+# --- provider client lifecycle (#134) ----------------------------------------
+
+
+class _TrackedOpenAI(_FakeOpenAI):
+    """Counts clients built and closed."""
+
+    built = 0
+    closed = 0
+    fail = False
+
+    def __init__(self, **kwargs):
+        _TrackedOpenAI.built += 1
+        super().__init__(**kwargs)
+
+    def create(self, **kwargs):
+        if _TrackedOpenAI.fail:
+            raise RuntimeError("provider down")
+        return super().create(**kwargs)
+
+    def close(self):
+        _TrackedOpenAI.closed += 1
+
+
+@pytest.fixture
+def tracked_sdk(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    _TrackedOpenAI.built = _TrackedOpenAI.closed = 0
+    _TrackedOpenAI.fail = False
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_TrackedOpenAI))
+    return _TrackedOpenAI
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_provider_client_is_closed_after_each_call(client, tracked_sdk, fail):
+    tracked_sdk.fail = fail
+    body = client.get(_explain_url(1)).json()
+    assert body["source"] == ("fallback" if fail else "live")
+    assert tracked_sdk.built == 1
+    assert tracked_sdk.closed == 1
+    assert not main._inflight_keys
+
+
+def test_rejected_and_cached_calls_build_no_client(client, tracked_sdk, monkeypatch):
+    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "1")
+    assert client.get(_explain_url(1)).json()["source"] == "live"
+    assert client.get(_explain_url(1)).json()["source"] == "live"  # cache hit
+    assert client.get(_explain_url(2)).json()["source"] == "fallback"  # over the client limit
+    assert tracked_sdk.built == 1
+
+
+def test_disabled_live_calls_build_no_client(client, tracked_sdk, monkeypatch):
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "0")
+    assert client.get(_explain_url(1)).json()["source"] == "fallback"
+    assert tracked_sdk.built == 0
+
+
+def test_close_failure_does_not_fail_the_request(client, tracked_sdk, monkeypatch, caplog):
+    def bad_close(self):
+        raise OSError("socket")
+
+    monkeypatch.setattr(_TrackedOpenAI, "close", bad_close)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    assert client.get(_explain_url(1)).json()["source"] == "live"
+    assert "explain provider client close failed: OSError" in caplog.text
+    assert not main._inflight_keys
+
+
+def test_refund_keeps_other_admissions(monkeypatch):
+    _reset_state(monkeypatch)
+    first = main._acquire_provider_slot("a", ("k1",))
+    second = main._acquire_provider_slot("a", ("k2",))
+    main._refund_provider_slot("a", ("k2",), second)
+    assert main._client_calls == {"a": [first]}
+    assert main._global_calls == [first]
+    assert main._inflight_keys == {("k1",)}

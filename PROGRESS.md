@@ -2,11 +2,17 @@
 
 ## Current state
 - **As of:** 2026-12-16
-- **Branch status:** `main` = last owner-approved release; `dev` = integration, 15 fixes ahead of `main` and waiting for the owner's release merge.
-- **Health:** good; 446 Python and 211 frontend tests pass, ruff and ESLint clean, npm and pip audits clean.
-- **Next up:** owner merges the `dev` to `main` release PR and checks the Render build (now hash-locked); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Remaining open issues are features, redesigns or refactors (#63 to #66, #82, #86, #87, #91, #134, #139, #140, #149).
+- **Branch status:** `main` = v1.0.0 release; `dev` = integration, level with `main` after the 2026-12-16 recruiter-cleanup release.
+- **Health:** good; 452 Python and 212 frontend tests pass, ruff and ESLint clean.
+- **Next up:** owner discovers Render's proxy CIDR and sets `FORWARDED_ALLOW_IPS` (#91, steps in `docs/DEPLOY.md`) before enabling live explanations; owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-16: Recruiter cleanup release (v1.0.0)
+- **Done:** cold-start retry so a sleeping Render API shows the wake hint for up to 90 s instead of an error (#173, PR #174 and the review fix); live-explanation client admitted before construction and closed after each call (#134, PR #175); dead CSS and the unused `TopRiskAreas` component removed (#82, PR #176). 76 stale branches deleted (all had merged or closed PRs). Feature, redesign and refactor issues closed as not planned (#63 to #66, #86, #87, #139, #140, #149).
+- **In progress:** none.
+- **Blocked:** #91 needs a Render deploy with `EXPLAIN_LOG_CLIENT_IDENTITY=1` to find the proxy CIDR; the code side is done and live explanations stay off on Render until then.
+- **Decisions:** #82's refactor items (WardRankRow, splitting WardExplorer, code-splitting, tokens, pipeline `common.py`, notebook) are out of scope for a fixes-only release.
 
 ### 2026-12-16: Fix sprint (sections 1 to 4 of the owner's fix list)
 - **Done:** security #127 #133 #135 #136; bugs #137 #138 #141 #142 #143 #144 #145; checks and docs #147 #148 #150 #151. One PR per issue into `dev` (PRs 154 to 168), each independently reviewed. #146 was already cleared on 2026-12-15.
