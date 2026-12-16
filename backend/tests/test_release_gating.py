@@ -151,8 +151,15 @@ def test_changed_datazone_scores_keep_deliberate_sample_mode_ready(tmp_path):
     out = _probe(root, mock_mode=True)
     assert out["ready"]["status"] == 200 and out["ready"]["body"]["mode"] == "mock"
     assert out["ready"]["body"]["problems"]
-    _model_unavailable(out["geojson_model"], "DataZone scores failed release verification")
+    # Sample-only mode refuses model data whatever its state (#145).
+    _model_unavailable(out["geojson_model"], main_sample_only_reason())
     _assert_sample_still_served(out)
+
+
+def main_sample_only_reason():
+    import main
+
+    return main.SAMPLE_ONLY_REASON
 
 
 def _swap_first_two_wards(rows):
