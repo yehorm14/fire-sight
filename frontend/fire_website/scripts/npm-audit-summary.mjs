@@ -49,7 +49,8 @@ export function blockingFindings(classified) {
     .filter((item) => BLOCKING_SEVERITIES.has(item.severity));
 }
 
-const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+// Escape backslashes first so an advisory title cannot undo the pipe escape in the Markdown table.
+export const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
 
 function counts(items) {
   return SEVERITIES.map((severity) => items.filter((item) => item.severity === severity).length);
