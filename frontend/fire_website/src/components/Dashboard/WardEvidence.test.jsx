@@ -105,3 +105,46 @@ it('announces request failure, retries, and labels semantic explanation text usi
   expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+it.each([
+  ['a newer source version', { source_version: 'new' }],
+  ['another financial year', { projection: { lead: 1, financial_year: '2027/2028' } }],
+  ['another source', { data_source: 'mock' }],
+  ['another ward', { id: 'W2' }],
+])('does not show an explanation from %s than the displayed ward', async (_label, change) => {
+  const ward = {
+    ward_id: 'W1',
+    source_version: 'old',
+    prediction: { period_unit: 'financial_year', projections: [{ lead: 1, financial_year: '2026/2027', forecast: 9 }] },
+  };
+  const body = {
+    id: 'W1', data_source: 'model', source_version: 'old', source: 'fallback', text: 'Matching explanation',
+    projection: { lead: 1, financial_year: '2026/2027' },
+  };
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...body, ...change, text: 'Mismatched explanation' }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => body }));
+  render(<WardExplanation wardId="W1" ward={ward} dataSource="model" lead={1} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('different data release than the map');
+  expect(screen.queryByText('Mismatched explanation')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry explanation' }));
+  expect(await screen.findByText('Matching explanation')).toBeInTheDocument();
+});
+
+it.each([
+  ['overview', WardEvidence],
+  ['map', WardForecastDetails],
+])('binds the %s ward panel explanation to the ward release', async (_view, Details) => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
+    id: 'W1', data_source: 'model', source_version: 'new', source: 'fallback', text: 'Newer release text',
+  }) })));
+  const ward = { ward_id: 'W1', ward_name: 'Linn', source_version: 'old' };
+  render(<Details ward={ward} dataSource="model" lead={0} periods={[]} />);
+  if (Details === WardForecastDetails) fireEvent.click(screen.getByRole('button', { name: 'Show evidence' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('different data release than the map');
+  expect(screen.queryByText('Newer release text')).not.toBeInTheDocument();
+});
