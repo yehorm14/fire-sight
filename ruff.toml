@@ -1,0 +1,13 @@
+# Python lint for the API, the data pipeline and the helper scripts.
+# Run from the repository root: `ruff check`.
+target-version = "py313"
+include = ["backend/**/*.py", "data-pipeline/**/*.py", "scripts/**/*.py"]
+
+[lint]
+# Ruff's long-standing default rule set (pyflakes and the syntax-level
+# pycodestyle checks), which the current code passes. Widen it in its own PR.
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# The test puts data-pipeline/ on sys.path before importing pipeline modules.
+"backend/tests/test_candidate_forecasts.py" = ["E402"]

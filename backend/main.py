@@ -674,9 +674,9 @@ def fallback_ward_explanation_model(feature, lead, prediction):
         )
     else:
         capacity_line = (
-            f"Allocate prevention capacity proportional to the ward's model risk score; "
-            f"coordinate with housing, health, and social care partners to maximise Safe and Well "
-            f"referral volume."
+            "Allocate prevention capacity proportional to the ward's model risk score; "
+            "coordinate with housing, health, and social care partners to maximise Safe and Well "
+            "referral volume."
         )
         key_line = (
             f"Target smoke detector installation and Home Fire Safety Checks in private rented and "
