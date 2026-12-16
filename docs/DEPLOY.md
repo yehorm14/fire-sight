@@ -49,6 +49,8 @@ The feed returns a JSON array or an object containing an `events` array. An inva
 
 Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO timestamp such as `2026-11-26T18:00:00Z` for a timed event. A timestamp without an offset uses the viewer's local time. An optional `endDate` gives a range. A date-only end includes the entire final calendar day.
 
+The browser bounds the feed (`frontend/fire_website/src/components/Map/EventLayer.jsx`). A response over 1,000,000 bytes is refused: a larger `Content-Length` is rejected before reading, and without that header the download stops once it passes the limit. The map then shows "The events feed is too large to show." with Retry. Only the first 5,000 entries are read, and at most 200 markers are drawn for the selected window; when either cap applies, a status message says the map shows a subset. The ward explorer keeps working whatever the feed returns.
+
 ## Backend on Render
 
 `render.yaml` defines the service. Set `CORS_ORIGINS` to your frontend URL, for example `https://<your-frontend-host>` (the exact origin, no trailing slash). If it is unset, the API only accepts requests from localhost, the browser blocks the deployed frontend, and the API logs a startup warning.
