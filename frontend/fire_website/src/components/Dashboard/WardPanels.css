@@ -1,78 +1,10 @@
-/* TopRiskAreas — light default */
-.top-areas h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.top-areas-status {
-  font-size: 12px;
-  color: #64748b;
-  margin: 0;
-}
-
-.top-areas .ward-rankings {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+/* Ward evidence, explanation and ranking styles shared by the overview and the explorer, light default */
 
 .top-area-item {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 9px 10px;
-}
-
-.top-area-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.top-area-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: #0f172a;
-  line-height: 1.3;
-}
-
-.top-area-risk {
-  display: grid;
-  justify-items: end;
-  flex-shrink: 0;
-  color: #0f172a;
-}
-
-.night-mode .top-area-risk {
-  color: #e2e8f0;
-}
-
-.top-area-score {
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.top-area-band {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  line-height: 1.3;
-}
-
-.top-area-swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  border: 1px solid #64748b;
 }
 
 .top-area-ai-btn {
@@ -114,21 +46,10 @@
 }
 
 /* ── Dark theme overrides ── */
-.night-mode .top-areas h3 {
-  color: rgba(248, 250, 252, 0.9);
-}
-
-.night-mode .top-areas-status {
-  color: rgba(148, 163, 184, 0.8);
-}
 
 .night-mode .top-area-item {
   background: rgba(30, 41, 59, 0.55);
   border-color: rgba(71, 85, 105, 0.45);
-}
-
-.night-mode .top-area-name {
-  color: rgba(226, 232, 240, 0.95);
 }
 
 .night-mode .top-area-ai-btn {
@@ -148,7 +69,6 @@
   border-color: rgba(71, 85, 105, 0.4);
 }
 
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -160,45 +80,15 @@
   white-space: nowrap;
 }
 
-.top-areas .ward-rankings {
-  margin-block: 8px;
-}
-
-.ward-rank-button {
-  text-align: left;
-  cursor: pointer;
-  width: 100%;
-  min-height: 38px;
-}
-
-.ward-rank-button[aria-pressed='true'] {
-  border-color: #0284c7;
-  box-shadow: inset 0 0 0 1px #0284c7;
-}
-
-.night-mode .ward-rank-button[aria-pressed='true'] {
-  border-color: #38bdf8;
-  box-shadow: inset 0 0 0 1px #38bdf8;
-}
-
-.ward-rank-button:focus-visible,
 .top-area-ai-btn:focus-visible,
 #all-ward-select:focus-visible {
   outline: 2px solid #0284c7;
   outline-offset: 2px;
 }
 
-.night-mode .ward-rank-button:focus-visible,
 .night-mode .top-area-ai-btn:focus-visible,
 .night-mode #all-ward-select:focus-visible {
   outline-color: #38bdf8;
-}
-
-.ward-picker {
-  display: block;
-  margin-block: 10px 5px;
-  font-size: 12px;
-  font-weight: 700;
 }
 
 #all-ward-select {
@@ -218,7 +108,7 @@
   background: #1e293b;
 }
 
-.ward-evidence, .ward-comparison {
+.ward-evidence {
   margin-block: 10px 0;
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -259,10 +149,6 @@
   flex-basis: 100%;
 }
 
-.ward-comparison .top-area-ai-btn {
-  display: block;
-}
-
 .zone-summary {
   font-weight: 600;
 }
@@ -299,7 +185,8 @@
 }
 
 @media (max-width: 720px) {
-  .ward-rank-button, .top-area-ai-btn, #all-ward-select {
+  .top-area-ai-btn,
+  #all-ward-select {
     min-height: 44px;
   }
 }
