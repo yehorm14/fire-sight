@@ -64,7 +64,7 @@ flowchart LR
 4. **Explaining a ward:** `/api/explain?mode=ward&id=...&lead=...` returns template text, or live OpenAI text when enabled and within limits, with `source` and version fields.
 
 ## Data model
-- **DataZone** (746, `glasgowzones.csv`): `zoneid`, `riskscore` 0 to 100, `riskrank`, five component values, `drivers` (Python-list string), SIMD decile, plus seven always-blank legacy forecast columns.
+- **DataZone** (746, `glasgowzones.csv`): `zoneid`, `riskscore` 0 to 100, `riskrank`, five component values, `drivers` (Python-list string) and `score_contributions` (points out of 100 per component, Python-dict string), SIMD decile, plus seven always-blank legacy forecast columns.
 - **Ward forecast** (23, `glasgow_ward_forecasts.csv`): `ward_id`, `ward_name`, `forecast_1yr..3yr`, blank interval columns (`interval_status=withheld_after_evaluation`), release metadata.
 - **Ward geometry** (`backend/data/glasgow_wards.geojson`, WD24) and the DataZone to ward lookup (`data-pipeline/reference/datazone_ward_lookup.csv`).
 - **Sample data:** 14 illustrative premises (`city_centre_premises.json`) and mock ward incident histories used by Sample mode.

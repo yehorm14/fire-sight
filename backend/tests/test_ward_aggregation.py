@@ -6,11 +6,18 @@ import pytest
 import main
 import ward_aggregation as wa
 
+def points(**contributions):
+    return [{"component": name, "points": value} for name, value in contributions.items()]
+
+
 ZONES = [
-    {"zoneid": "Z1", "riskscore": 80, "population": 300, "drivers": ["A", "B"]},
-    {"zoneid": "Z2", "riskscore": 20, "population": 100, "drivers": ["B", "C"]},
-    {"zoneid": "Z3", "riskscore": 50, "population": 500, "drivers": ["C"]},
-    {"zoneid": "Z4", "riskscore": 90, "population": 50, "drivers": []},
+    {"zoneid": "Z1", "riskscore": 80, "population": 300, "drivers": ["A", "B"],
+     "score_contributions": points(A=50.0, B=30.0)},
+    {"zoneid": "Z2", "riskscore": 20, "population": 100, "drivers": ["B", "C"],
+     "score_contributions": points(B=12.0, C=8.0)},
+    {"zoneid": "Z3", "riskscore": 50, "population": 500, "drivers": ["C"],
+     "score_contributions": points(C=50.0)},
+    {"zoneid": "Z4", "riskscore": 90, "population": 50, "drivers": [], "score_contributions": []},
 ]
 
 
@@ -23,9 +30,15 @@ def test_population_weighted_ward_score_and_unmatched_reporting():
     assert result["wards_without_zones"] == ["W3"]
 
 
-def test_drivers_come_from_the_wards_own_zones():
+def test_drivers_are_population_weighted_mean_contributions_not_label_frequency():
     result = wa.aggregate_wards(ZONES, {"Z1": "W1", "Z2": "W1", "Z3": "W2"}, ["W1", "W2"])
-    assert result["wards"]["W1"]["drivers"] == ["B", "A", "C"]  # weights B=400, A=300, C=100
+    ward = result["wards"]["W1"]
+    # A = 50*300/400 = 37.5, B = (30*300 + 12*100)/400 = 25.5, C = 8*100/400 = 2.0.
+    # B appears in both zones, so label frequency would have ranked it first.
+    assert ward["score_contributions"] == points(A=37.5, B=25.5, C=2.0)
+    assert ward["drivers"] == ["A", "B", "C"]
+    assert sum(item["points"] for item in ward["score_contributions"]) == pytest.approx(65)
+    assert ward["risk_score"] == 65
     assert result["wards"]["W2"]["drivers"] == ["C"]
 
 
@@ -33,6 +46,30 @@ def test_zero_weight_zones_do_not_supply_drivers():
     zones = [{**ZONES[0], "population": 0}, ZONES[2]]
     result = wa.aggregate_wards(zones, {"Z1": "W1", "Z3": "W1"}, ["W1"])
     assert result["wards"]["W1"]["drivers"] == ["C"]
+    assert result["wards"]["W1"]["score_contributions"] == points(C=50.0)
+
+
+def test_zero_missing_and_malformed_contributions_are_omitted():
+    zones = [
+        {"zoneid": "zero", "riskscore": 10, "population": 100,
+         "score_contributions": points(A=10.0, B=0.0)},
+        {"zoneid": "missing", "riskscore": 20, "population": 100,
+         "score_contributions": points(A=20.0)},  # B unavailable for this zone: counts as 0 points
+        {"zoneid": "absent", "riskscore": 30, "population": 100},
+        {"zoneid": "bad", "riskscore": 40, "population": 100,
+         "score_contributions": [{"component": "C", "points": float("nan")}, {"component": None, "points": 1}, "x"]},
+    ]
+    ward = wa.aggregate_wards(zones, {zone["zoneid"]: "W1" for zone in zones}, ["W1"])["wards"]["W1"]
+    assert ward["score_contributions"] == points(A=7.5)
+    assert ward["drivers"] == ["A"]
+
+
+def test_unequal_contributions_keep_their_order_and_ties_are_stable():
+    zones = [{"zoneid": "Z", "riskscore": 30, "population": 1,
+              "score_contributions": points(B=10.0, A=10.0, C=9.9, D=0.1)}]
+    ward = wa.aggregate_wards(zones, {"Z": "W1"}, ["W1"], top_drivers=3)["wards"]["W1"]
+    assert ward["drivers"] == ["A", "B", "C"]
+    assert [item["points"] for item in ward["score_contributions"]] == [10.0, 10.0, 9.9, 0.1]
 
 
 def test_high_zone_count_is_absolute_and_ignores_population_weighting():
@@ -110,7 +147,9 @@ def test_model_mode_with_lookup_uses_ward_zones(client, monkeypatch):
     expected = agg["wards"][ward]["risk_score"]
     assert props["risk_score"] == expected
     assert props["drivers"] == agg["wards"][ward]["drivers"]
+    assert props["score_contributions"] == agg["wards"][ward]["score_contributions"]
     assert "population-weighted" in props["score_method_note"]
+    assert "points out of 100" in props["score_method_note"]
 
 
 def test_committed_lookup_covers_every_modeled_zone_and_ward(client):
