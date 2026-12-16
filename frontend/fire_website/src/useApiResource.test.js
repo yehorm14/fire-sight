@@ -57,3 +57,23 @@ it('shows a friendly parse error and recovers on retry', async () => {
   await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', data: { model_loaded: true } }));
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it('revalidates only a retried URL and uses the normal cache after the URL changes', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 503 })
+    .mockResolvedValueOnce(ok('retried'))
+    .mockResolvedValueOnce(ok('next'));
+  vi.stubGlobal('fetch', fetch);
+  const { result, rerender } = renderHook(({ path }) => useApiResource(path, failure, { external: true }), {
+    initialProps: { path: '/first' },
+  });
+
+  await waitFor(() => expect(result.current.status).toBe('error'));
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.data).toBe('retried'));
+  expect(fetch.mock.calls[1][1]).toMatchObject({ cache: 'no-cache' });
+
+  rerender({ path: '/second' });
+  await waitFor(() => expect(result.current.data).toBe('next'));
+  expect(fetch.mock.calls[2][1].cache).toBeUndefined();
+});
