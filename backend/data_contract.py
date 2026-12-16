@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import ward_aggregation
 from model_csv import finite_csv_number, read_model_csv
 
 logger = logging.getLogger("uvicorn.error")
@@ -32,6 +33,9 @@ MANIFEST_JSON = OUTPUT_DIR / "manifest.json"
 WARDS_FILE = BASE_DIR / "data" / "glasgow_wards.geojson"
 REFERENCE_DIR = OUTPUT_DIR.parent / "reference"
 WARD_RELEASE_JSON = REFERENCE_DIR / "ward_forecast_release.json"
+WARD_LOOKUP_CSV = REFERENCE_DIR / "datazone_ward_lookup.csv"
+# The approved DataZone-to-ward lookup: 2011 DataZones to May 2024 (WD24) wards.
+WARD_LOOKUP_VINTAGES = {"datazone_vintage": "DZ2011", "ward_vintage": "WD24"}
 INTERVAL_WITHHELD = "withheld_after_evaluation"
 WARD_RELEASE_COLUMNS = {"forecast_release_id", "interval_status", "interval_method", "interval_nominal_level"}
 
@@ -379,6 +383,66 @@ def check_zones(csv_path: Path = ZONES_CSV, *, expected_rows: Optional[int] = EX
     return problems
 
 
+LOOKUP_PROBLEM = "DataZone-to-ward lookup"
+
+
+def _lookup_edition_problems(lookup: Dict[str, Any], zones_csv: Path, wards_file: Path) -> List[str]:
+    """Approved vintages, and exact coverage of the scored DataZones and the mapped wards."""
+    problems = []
+    if any(lookup[key] != value for key, value in WARD_LOOKUP_VINTAGES.items()):
+        problems.append(f"{LOOKUP_PROBLEM} vintage is not the approved DZ2011 to WD24 edition")
+    try:
+        _, zone_rows = read_model_csv(zones_csv)
+        zone_ids = {row.get("zoneid") for row in zone_rows}
+    except (OSError, ValueError, csv.Error):
+        zone_ids = None  # The DataZone check reports this file.
+    if zone_ids and set(lookup["mapping"]) != zone_ids:
+        problems.append(f"{LOOKUP_PROBLEM} does not cover exactly the scored DataZones")
+    try:
+        ward_ids = set(_ward_ids(wards_file))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        ward_ids = None  # The ward boundary checks report this file.
+    if ward_ids and set(lookup["mapping"].values()) != ward_ids:
+        problems.append(f"{LOOKUP_PROBLEM} does not cover exactly the mapped wards")
+    return problems
+
+
+def check_ward_lookup(
+    lookup_path: Path = WARD_LOOKUP_CSV,
+    manifest_path: Path = MANIFEST_JSON,
+    zones_csv: Path = ZONES_CSV,
+    wards_file: Path = WARDS_FILE,
+    *,
+    required: bool = True,
+) -> List[str]:
+    """Verify the lookup against its pinned digest, approved vintages and coverage.
+
+    An absent lookup is a problem only when ``required``: the API serves a separately
+    labelled SIMD-decile proxy without it. Problem strings are public, so they stay coarse.
+    """
+    if not lookup_path.exists():
+        return [f"{LOOKUP_PROBLEM} is missing: {lookup_path.name}"] if required else []
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding=ENCODING))
+        entry = manifest.get("ward_lookup") if isinstance(manifest, dict) else None
+    except (OSError, ValueError):
+        entry = None
+    if not isinstance(entry, dict) or entry.get("name") != lookup_path.name or not entry.get("sha256"):
+        return [f"{LOOKUP_PROBLEM} has no pinned digest in {manifest_path.name}"]
+    try:
+        if sha256_of(lookup_path) != entry["sha256"]:
+            return [f"{LOOKUP_PROBLEM} does not match its pinned SHA-256"]
+        lookup = ward_aggregation.load_lookup(lookup_path)
+    except (OSError, ValueError):
+        return [f"{LOOKUP_PROBLEM} is malformed or unreadable"]
+    if lookup is None:
+        return [f"{LOOKUP_PROBLEM} is malformed or unreadable"]
+    problems = _lookup_edition_problems(lookup, zones_csv, wards_file)
+    if entry.get("rows") != len(lookup["mapping"]):
+        problems.append(f"{LOOKUP_PROBLEM} row count differs from the manifest")
+    return problems
+
+
 def build_manifest() -> Dict[str, Any]:
     columns, wards = read_model_csv(WARD_FORECASTS_CSV)
     _, zones = read_model_csv(ZONES_CSV)
@@ -408,6 +472,13 @@ def build_manifest() -> Dict[str, Any]:
     }
     if versioned:
         manifest["ward_forecast_release"] = read_ward_release()
+    lookup = ward_aggregation.load_lookup(WARD_LOOKUP_CSV)
+    manifest["ward_lookup"] = {
+        "name": WARD_LOOKUP_CSV.name,
+        "sha256": sha256_of(WARD_LOOKUP_CSV),
+        "rows": len(lookup["mapping"]),
+        **{key: lookup[key] for key in WARD_LOOKUP_VINTAGES},
+    }
     return manifest
 
 
@@ -481,12 +552,20 @@ def check_manifest(
 
 
 def check_all() -> List[str]:
-    return check_ward_forecasts() + check_zones() + check_manifest()
+    return check_ward_forecasts() + check_zones() + check_manifest() + check_ward_lookup()
 
 
 if __name__ == "__main__":
     if "--write-manifest" in sys.argv:
         found = check_ward_forecasts() + check_zones()
+        try:
+            lookup = ward_aggregation.load_lookup(WARD_LOOKUP_CSV)
+        except ValueError:
+            lookup = None
+        if lookup is None:
+            found.append(f"{LOOKUP_PROBLEM} is missing, malformed or unreadable")
+        else:
+            found += _lookup_edition_problems(lookup, ZONES_CSV, WARDS_FILE)
         if not found:
             with WARD_FORECASTS_CSV.open(newline="", encoding=ENCODING) as handle:
                 if WARD_RELEASE_COLUMNS & set(csv.DictReader(handle).fieldnames or []):
