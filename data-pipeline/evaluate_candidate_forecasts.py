@@ -24,6 +24,13 @@ MIN_MAE_IMPROVEMENT = 0.05
 MAX_LEAD_MAE_REGRESSION = 0.05
 MAX_CITY_BIAS_FRACTION = 0.10
 GATE_VERSION = 2
+# Promotion rules version 1 (docs/CANDIDATE_FORECAST_EVALUATION.md#promotion-rules-version-1), written on
+# 2026-12-16 before FY2026/27 observations were published. A separate gate: it does not change the
+# gate version 2 decision above or the pinned report.
+PROMOTION_RULES_VERSION = 1
+PROMOTION_RULES_DATE = "2026-12-16"
+LAST_TARGET_BEFORE_RULES = "2025/2026"
+MIN_PROSPECTIVE_TARGET_YEARS = 1
 MODEL = "pooled_poisson"
 INCUMBENT = "weighted_trend"
 MODELS = (INCUMBENT, "last_value", "moving_average_3yr", MODEL)
@@ -320,7 +327,111 @@ def last_interval_targets(wards, cities):
     return result
 
 
-def evaluate():
+def point_rule_accuracy(wards):
+    """Equal-lead ward MAE comparison over every scored case, as in the version 2 accuracy gate."""
+    errors = (wards["forecast"] - wards["observed"]).abs()
+    mae = errors.groupby([wards["model"], wards["lead"]]).mean()
+    leads = sorted(wards.loc[wards["model"].eq(MODEL), "lead"].unique())
+    candidate = [float(mae[(MODEL, lead)]) for lead in leads]
+    current = [float(mae[(INCUMBENT, lead)]) for lead in leads]
+    improvement = 1 - sum(candidate) / sum(current)
+    return {
+        "leads": [int(lead) for lead in leads],
+        "target_years": sorted(wards["target"].unique().tolist()),
+        "candidate_mae_by_lead": candidate,
+        "incumbent_mae_by_lead": current,
+        "mean_mae_improvement_fraction": improvement,
+        "no_lead_regression_over_limit": all(
+            new <= old * (1 + MAX_LEAD_MAE_REGRESSION) for new, old in zip(candidate, current, strict=True)
+        ),
+    }
+
+
+def point_promotion_rule(wards, cities, *, last_target_before_rules=LAST_TARGET_BEFORE_RULES):
+    """Promotion rules version 1, point forecasts. Uses every scored target year, never one alone.
+
+    P1 accuracy and P2 city bias reuse the version 2 thresholds over the whole expanding-window
+    replay. P3 needs at least one target year observed after the rules were written, on which the
+    candidate's equal-lead ward MAE must be no more than MAX_LEAD_MAE_REGRESSION worse than the
+    incumbent's. A failure outranks waiting for prospective data, which outranks a pass.
+    """
+    wards = wards.loc[wards["model"].isin([MODEL, INCUMBENT])]
+    accuracy = point_rule_accuracy(wards)
+    accuracy["passed"] = (
+        accuracy["mean_mae_improvement_fraction"] >= MIN_MAE_IMPROVEMENT and accuracy["no_lead_regression_over_limit"]
+    )
+
+    bias = {}
+    for lead, data in city_bias_by_origin(cities.loc[cities["model"].eq(MODEL)])[MODEL].items():
+        mean_absolute = float(np.abs(np.array(data["signed_fraction"])).mean())
+        bias[lead] = {
+            "target_years": len(data["targets"]),
+            "mean_absolute_fraction": mean_absolute,
+            "status": "passed" if mean_absolute <= MAX_CITY_BIAS_FRACTION else "failed",
+        }
+    city_bias = {"passed": bool(bias) and all(item["status"] == "passed" for item in bias.values()), "by_lead": bias}
+
+    later = wards.loc[wards["target"].gt(last_target_before_rules)]
+    years = int(later["target"].nunique())
+    prospective = {"last_target_before_rules": last_target_before_rules, "target_years": years}
+    if years < MIN_PROSPECTIVE_TARGET_YEARS:
+        prospective["status"] = "awaiting_prospective_data"
+        prospective["earliest_evaluable_target"] = next_financial_year(
+            last_target_before_rules, MIN_PROSPECTIVE_TARGET_YEARS,
+        )
+    else:
+        prospective["accuracy"] = point_rule_accuracy(later)
+        # Rounded like the interval gate so a shortfall of exactly the limit passes.
+        within = round(prospective["accuracy"]["mean_mae_improvement_fraction"], 9) >= -MAX_LEAD_MAE_REGRESSION
+        prospective["status"] = "passed" if within else "failed"
+
+    if not (accuracy["passed"] and city_bias["passed"]) or prospective["status"] == "failed":
+        status = "failed"
+    else:
+        status = prospective["status"]
+    return {
+        "status": status,
+        "accuracy": accuracy,
+        "city_bias": city_bias,
+        "prospective": prospective,
+        "released_point_model": MODEL if status == "passed" else INCUMBENT,
+    }
+
+
+def interval_publication_rule(by_lead):
+    """Promotion rules version 1, intervals: decided per lead from the version 2 interval gate.
+
+    A lead's intervals are published only if its ward and city coverage both passed and every
+    shorter lead is also published. Anything else, including insufficient target years, withholds them.
+    """
+    result = {}
+    earlier_published = True
+    for lead in sorted(by_lead, key=int):
+        status = by_lead[lead]["status"]
+        publish = earlier_published and status == "passed"
+        result[lead] = {
+            "gate_status": status,
+            "publish": publish,
+            "reason": "passed" if publish else (status if status != "passed" else "shorter_lead_withheld"),
+        }
+        earlier_published = publish
+    return result
+
+
+def promotion_rules(wards, cities, intervals):
+    """Run promotion rules version 1 on scored cases and the version 2 interval gate results."""
+    points = point_promotion_rule(wards, cities)
+    model = points["released_point_model"]
+    return {
+        "promotion_rules_version": PROMOTION_RULES_VERSION,
+        "promotion_rules_date": PROMOTION_RULES_DATE,
+        "point_forecasts": points,
+        "intervals": {"model": model, "by_lead": interval_publication_rule(intervals[model]["by_lead"])},
+    }
+
+
+def scored_cases():
+    """Matched ward and city cases with empirical intervals, from the hash-checked candidate series."""
     manifest = json.loads(CANDIDATE_CSV.with_suffix(".manifest.json").read_text(encoding="utf-8"))
     if sha256(CANDIDATE_CSV) != manifest["artifact"]["sha256"]:
         raise ValueError("Candidate CSV differs from the versioned release")
@@ -331,13 +442,24 @@ def evaluate():
         var_name="model",
         value_name="forecast",
     )
-    incumbent_ranges = paired.loc[paired["origin"].ge(FIRST_SCORED_ORIGIN)].rename(columns={
-        INCUMBENT: "forecast", "weighted_trend_lower": "lower", "weighted_trend_upper": "upper",
-    })
     wards = add_intervals(points, scale_by_forecast=True)
     cities = add_intervals(city_cases(points), scale_by_forecast=False)
     wards = wards.loc[wards["origin"].ge(FIRST_SCORED_ORIGIN)]
     cities = cities.loc[cities["origin"].ge(FIRST_SCORED_ORIGIN)]
+    return manifest, paired, wards, cities
+
+
+def evaluate_promotion_rules():
+    _, _, wards, cities = scored_cases()
+    intervals = interval_gate(summarize(wards, cities), last_interval_targets(wards, cities))
+    return promotion_rules(wards, cities, intervals)
+
+
+def evaluate():
+    manifest, paired, wards, cities = scored_cases()
+    incumbent_ranges = paired.loc[paired["origin"].ge(FIRST_SCORED_ORIGIN)].rename(columns={
+        INCUMBENT: "forecast", "weighted_trend_lower": "lower", "weighted_trend_upper": "upper",
+    })
     full = summarize(wards, cities)
     development = summarize(wards.loc[wards["target"].le(HOLDOUT_ORIGIN)],
                             cities.loc[cities["target"].le(HOLDOUT_ORIGIN)])
@@ -397,8 +519,13 @@ def precision(value):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="write the JSON report to this path instead of stdout")
+    parser.add_argument(
+        "--promotion-rules", action="store_true",
+        help=f"report promotion rules version {PROMOTION_RULES_VERSION} instead of the gate version {GATE_VERSION} report",
+    )
     arguments = parser.parse_args()
-    report = json.dumps(precision(evaluate()), indent=2, allow_nan=False) + "\n"
+    result = evaluate_promotion_rules() if arguments.promotion_rules else evaluate()
+    report = json.dumps(precision(result), indent=2, allow_nan=False) + "\n"
     if arguments.output:
         arguments.output.write_text(report, encoding="utf-8")
     else:
