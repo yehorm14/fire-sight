@@ -202,8 +202,11 @@ function App() {
     }
   };
 
+  // An annual overview year opens the explorer on the same year's forecast colours.
+  const annualOverview = view === 'overview' && dataSource === 'model' && hasSelectedPeriod;
   const openExplorer = (wardId = '') => update({
     view: 'explorer', ward: wardId, panel: wardId ? 'ward' : '',
+    ...(annualOverview ? { lead, layers: [...layers.filter((layer) => layer !== 'forecast'), 'forecast'] } : {}),
   }, true);
 
   function openOverview(event) {

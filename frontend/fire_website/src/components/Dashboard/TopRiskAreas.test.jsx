@@ -179,7 +179,7 @@ describe('TopRiskAreas', () => {
     await user.click(screen.getByRole('button', { name: 'Open Linn on the map, 29 dwelling fires' }))
     expect(screen.getByLabelText('Map selection')).toHaveTextContent('w1')
     expect(screen.getByRole('heading', { name: 'Linn' })).toHaveFocus()
-    expect(screen.getByRole('slider', { name: 'Forecast timeline' })).toHaveAttribute('aria-valuetext', 'Baseline')
+    expect(screen.getByRole('slider', { name: 'Forecast timeline' })).toHaveAttribute('aria-valuetext', 'FY 2027/28, annual estimate')
     await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }))
     expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2')
