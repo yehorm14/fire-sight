@@ -56,6 +56,8 @@ When upstream inputs change:
 
 The Scottish Government defines the Comparative Illness Factor (CIF) as an age- and sex-standardised ratio of observed to expected benefit claims. Version 2 stores the workbook's value on its published scale as `cif_ratio`. It removes the previous division by population. The existing percentile clipping, component weights and rounding still apply. Suppressed or missing measurements are omitted and the available weights are rescaled. `n_score_components` gives the number of inputs used for each zone. [SIMD technical notes, page 31](https://www.gov.scot/publications/simd-2020-technical-notes/)
 
+`score_contributions` records each component's measured share of the score in points out of 100: weight × normalised value ÷ (sum of the available weights) × 100, rounded to 0.1. The contributions add up to the unrounded score. Components with no value or zero points are omitted. `drivers` lists the names of the three largest, using neutral component names (Area deprivation, Housing overcrowding, Comparative illness factor, No central heating, Crime rate). A listed component adds points to the score; it is not a finding that the area is high on that indicator, and the score is not evidence that changing it would change fire risk. `backend/data_contract.py` checks that the drivers match the contributions and that the contributions add up to the score within 1 point.
+
 The exported `crime_rate_norm` is the Glasgow DataZone crime-rate component used in the score, clipped at the 2nd and 98th percentiles and scaled to [0, 1]. Missing or non-finite rates produce a blank component.
 
 The version 2 inputs used for the checked-in CSV had these SHA-256 hashes:
@@ -98,7 +100,7 @@ The generator pins the workbook SHA-256 (`0a64937af60fb339a1be85cd2f65b6a3d410a3
 python data-pipeline/build_ward_lookup.py '/path/to/SIMD 2020v2 - datazone lookup - updated 2025.xlsx'
 ```
 
-Each DataZone is assigned to one ward by the published lookup. The ward explorer uses the workbook’s `DZname` field with the stable 2011 DataZone code. The ward vulnerability score is the population-weighted mean of its assigned DataZone scores, with an unweighted mean when the ward has no positive population weights. Drivers use population-weighted frequency of the assigned DataZones' model drivers. The API reports unmatched zones and wards without scored zones at startup.
+Each DataZone is assigned to one ward by the published lookup. The ward explorer uses the workbook’s `DZname` field with the stable 2011 DataZone code. The ward vulnerability score is the population-weighted mean of its assigned DataZone scores, with an unweighted mean when the ward has no positive population weights. Ward score contributions use the same weights: each component's ward contribution is the weighted mean of its DataZones' contributions, counting a DataZone without that component as zero points. The ward's drivers are its three largest contributions. The API reports unmatched zones and wards without scored zones at startup. The lookup's SHA-256, row count and vintages are pinned in `data-pipeline/output/manifest.json` (`ward_lookup`); after an approved lookup update, refresh them with `python backend/data_contract.py --write-manifest`.
 
 The UI displays an absolute 0–100 ward score with a fixed five-step colour scale clipped to 20–60.
 The breakpoints are 28, 36, 44 and 52, and scores outside the displayed range share its end colours.
@@ -114,7 +116,7 @@ The [housing exposure audit](HOUSING_EXPOSURE_AUDIT.md) matches observed counts 
 
 Pipeline scripts write UTF-8 CSV with LF line endings on every operating system, and `.gitattributes` keeps CSV, JSON and GeoJSON files LF on checkout, so the manifest hashes hold on Windows as well. Writers replace their output atomically. `run_model.py` refuses to write anything unless the scored output covers 746 DataZones, each with a score, population and housing indicators, and at least three of the five score components. A DataZone without a row in the indicators workbook is an error, not a silent blank. `backend/data_contract.py` enforces the same coverage on the committed CSV.
 
-`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits, and boundary archives are extracted into a fresh temporary directory. Scripts log progress at INFO; pass `-v` for debug detail.
+`trend_pct` is blank in the ward CSV (null in the API) when the latest annual count is zero, because a percentage change from zero is undefined. Downloads stream with size limits and only follow redirects that stay on HTTPS and on the publishers' hosts. Boundary archives are extracted into a fresh temporary directory, with the size limit counted on the bytes actually decompressed and any member path that would leave that directory refused. No SHA-256 is recorded for the boundary archive yet: an unpinned run logs the digest it saw, and setting `DATAZONE_BOUNDARIES_SHA256` (or the constant of the same name in `download_datasets.py`) makes the downloader refuse any other archive. Scripts log progress at INFO; pass `-v` for debug detail.
 
 ## Limitations
 
