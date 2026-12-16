@@ -52,9 +52,13 @@ planning into building-level prevention and inspection prioritisation.
 
 ## Running Locally
 
-From the repository root, with dependencies installed (`pip install -r backend/requirements.txt`):
+Python 3.13 is required (CI and Render use it, and the repository's `.python-version` pins it). Older
+versions cannot install the pinned dependencies. From the repository root, create a virtual environment
+and install the backend pins:
 
 ```bash
+python3.13 -m venv .venv && source .venv/bin/activate
+pip install -r backend/requirements.txt   # or requirements.txt for the pipeline and tests too
 python -m uvicorn main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -64,11 +68,14 @@ Health check:
 http://127.0.0.1:8000/api/health
 ```
 
-Interactive FastAPI docs:
+Interactive FastAPI docs (`/docs`, `/redoc` and `/openapi.json`):
 
 ```text
 http://127.0.0.1:8000/docs
 ```
+
+These routes are served by default in local development. In production (when `RENDER` is set or
+`ENVIRONMENT=production`) they are off and return 404 unless `FIRE_SIGHT_ENABLE_API_DOCS=1`.
 
 ## Frontend Contract
 
@@ -308,13 +315,24 @@ GET /api/zones/{zoneid}       one DataZone
 
 ## Configuration
 
-Copy `.env.example` to `.env`:
+Copy `.env.example` to `backend/.env` (loaded at startup; variables already set in the environment
+take precedence). These are every environment variable the backend reads. Limits, proxy setup and
+deployment details are in [docs/DEPLOY.md](../docs/DEPLOY.md#environment-variables).
 
 ```text
-EXPLAIN_LIVE_ENABLED  defaults to 0 (template explanations)
-OPENAI_API_KEY        required when live explanations are enabled
-OPENAI_MODEL          default gpt-4o-mini
-CORS_ORIGINS          comma-separated allowed origins, defaults to localhost and 127.0.0.1 on port 5173
+CORS_ORIGINS                   comma-separated allowed origins, defaults to localhost and 127.0.0.1 on port 5173
+FIRE_SIGHT_MOCK_MODE           1 to deliberately serve sample data only (/api/ready reports mode "mock"); default unset
+FIRE_SIGHT_ENABLE_API_DOCS     1 to serve /docs, /redoc and /openapi.json in production; local development serves them by default
+RENDER, ENVIRONMENT            production is detected when RENDER is set (Render sets it) or ENVIRONMENT=production
+EXPLAIN_LIVE_ENABLED           defaults to 0 (template explanations); 1 allows live provider calls
+OPENAI_API_KEY                 required when live explanations are enabled
+OPENAI_MODEL                   default gpt-4o-mini
+EXPLAIN_CLIENT_LIMIT           provider calls per client address per window, default 5
+EXPLAIN_CLIENT_WINDOW_SECONDS  length of that window in seconds, default 60
+EXPLAIN_MAX_CONCURRENCY        provider calls in flight at once, default 2
+EXPLAIN_DAILY_BUDGET           provider calls per rolling 24 h across all clients, default 200
+FORWARDED_ALLOW_IPS            trusted proxy IPs or CIDRs, read by uvicorn and the app; never "*". Required on Render before live explanations
+EXPLAIN_LOG_CLIENT_IDENTITY    temporary: 1 logs resolved client addresses (personal data) while discovering the proxy CIDR
 ```
 
 ## Tests
