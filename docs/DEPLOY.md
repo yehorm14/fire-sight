@@ -53,6 +53,18 @@ Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO t
 
 `render.yaml` defines the service. Set `CORS_ORIGINS` to your frontend URL, for example `https://<your-frontend-host>` (the exact origin, no trailing slash). If it is unset, the API only accepts requests from localhost, the browser blocks the deployed frontend, and the API logs a startup warning.
 
+### Runtime dependencies (hash-locked)
+
+Render runs `pip install --require-hashes -r backend/requirements.txt`. That file is a lock: every runtime package, transitive ones included, pinned with SHA-256 hashes for Python 3.13. It is compiled from the direct pins in `backend/requirements.in` and holds no pipeline or test packages (those stay in `data-pipeline/requirements.txt` and the root `requirements.txt`, which takes `backend/requirements.in`). The CI `runtime` job installs the same lock the same way into a clean environment, imports the app, and runs `pip-audit` against that environment.
+
+To change a runtime dependency, edit `backend/requirements.in`, then regenerate the lock from the repository root with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile --generate-hashes --universal --python-version 3.13 backend/requirements.in -o backend/requirements.txt
+```
+
+`--universal` keeps the output the same on macOS, Linux and Windows. To refresh transitive versions without changing direct pins, add `--upgrade`. Review the diff: new packages under `# via` lines, version jumps, and that no pipeline or test package appears (`backend/tests/test_runtime_lock.py` checks the hashes, the direct pins and the exclusions). Dependabot's weekly pip updates cover `/backend` and regenerate the lock from the command in its header; if a Dependabot PR changes only `requirements.in`, that test fails until the lock is regenerated.
+
 The backend adds `X-Content-Type-Options: nosniff`. Successful GET responses for the public ward, DataZone and premises lists, ward GeoJSON and map modes are cacheable for five minutes, with `Vary: Origin` on every cacheable response. The remaining responses use `Cache-Control: no-store`, including the root route and any enabled API docs.
 
 ## Frontend on Vercel
