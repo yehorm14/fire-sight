@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockingFindings, classify, renderSummary } from './npm-audit-summary.mjs';
+import { blockingFindings, cell, classify, renderSummary } from './npm-audit-summary.mjs';
 
 const advisory = (title) => ({ title, url: `https://github.com/advisories/${title}`, severity: 'high' });
 const report = (vulnerabilities) => ({ auditReportVersion: 2, vulnerabilities, metadata: {} });
@@ -41,5 +41,13 @@ describe('npm audit summary', () => {
     const failed = { error: { code: 'ENOAUDIT', summary: 'audit endpoint returned an error' } };
     expect(() => classify(failed, production)).toThrow(/full lockfile report is not usable: audit endpoint/);
     expect(() => classify(full, {})).toThrow(/production report is not usable/);
+  });
+});
+
+describe('cell', () => {
+  it('escapes backslashes before pipes so a title cannot break out of its table cell', () => {
+    expect(cell('a|b')).toBe('a\\|b');
+    expect(cell('a\\|b')).toBe('a\\\\\\|b');
+    expect(cell('line\none')).toBe('line one');
   });
 });
