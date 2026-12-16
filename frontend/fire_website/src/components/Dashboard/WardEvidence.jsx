@@ -80,18 +80,40 @@ export function WardZones({ wardId }) {
   );
 }
 
-export function WardExplanation({ wardId, dataSource, lead }) {
-  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead }).toString();
-  return <WardExplanationRequest key={query} query={query} modelRequest={dataSource === 'model'} />;
+// The explanation must describe the ward, source, release and financial year on screen.
+function explanationMatches(data, { wardId, dataSource, sourceVersion, financialYear }) {
+  const differs = (value, expected) => value !== undefined && expected != null && value !== expected;
+  return !differs(data?.id, wardId) && !differs(data?.data_source, dataSource)
+    && !differs(data?.source_version, sourceVersion)
+    && !differs(data?.projection?.financial_year, financialYear);
 }
 
-function WardExplanationRequest({ query, modelRequest }) {
+export function WardExplanation({ wardId, ward, dataSource, lead }) {
+  const query = new URLSearchParams({ mode: 'ward', id: wardId, source: dataSource, lead }).toString();
+  const expected = {
+    wardId,
+    dataSource,
+    sourceVersion: typeof ward?.source_version === 'string' ? ward.source_version : null,
+    financialYear: lead ? projectionSummary(ward?.prediction, lead)?.step.financial_year ?? null : null,
+  };
+  return <WardExplanationRequest key={query} query={query} modelRequest={dataSource === 'model'} expected={expected} />;
+}
+
+function WardExplanationRequest({ query, modelRequest, expected }) {
   const [requested, setRequested] = useState(false);
-  const result = useApiResource(
+  const loaded = useApiResource(
     requested ? '/api/explain?' + query : null,
     'Could not load the explanation.',
     { modelRequest, timeoutMs: EXPLANATION_TIMEOUT_MS },
   );
+  const result = loaded.status === 'ready' && !explanationMatches(loaded.data, expected)
+    ? {
+        ...loaded,
+        data: null,
+        status: 'error',
+        error: 'This explanation comes from a different data release than the map. Reload the page to see the latest data.',
+      }
+    : loaded;
   const loading = result.status === 'loading';
 
   return (
@@ -166,7 +188,7 @@ export default function WardEvidence({ ward, dataSource, lead, onPin, pinned }) 
             {showZones ? 'Hide DataZones' : 'Show DataZones (' + ward.zone_count + ')'}
           </button>
         )}
-        <WardExplanation wardId={wardId} dataSource={dataSource} lead={lead} />
+        <WardExplanation wardId={wardId} ward={ward} dataSource={dataSource} lead={lead} />
       </div>
       {hasWardZones && (
         <div id="ward-zone-details" hidden={!showZones}>
