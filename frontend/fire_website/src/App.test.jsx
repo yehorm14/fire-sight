@@ -677,3 +677,69 @@ it('moves a shared Model link to Sample in a sample-only deployment', async () =
   expect(new URLSearchParams(window.location.search).has('fy')).toBe(false);
   expect(fetch.mock.calls.some(([url]) => url.includes('source=model'))).toBe(false);
 });
+
+const releaseWard = (version, financialYear, forecast) => ({
+  ...wardFeatures[0],
+  properties: {
+    ...wardFeatures[0].properties,
+    prediction: {
+      source: 'model',
+      period_unit: 'financial_year',
+      projections: [{ lead: 1, financial_year: financialYear, forecast, lower: null, upper: null }],
+    },
+  },
+});
+const releaseStatus = (version, year) => ({
+  model_loaded: true, source_version: version, ward_projection_periods: [{ lead: 1, financial_years: [year] }],
+});
+const releaseWards = (version, year, forecast) => ({
+  data_source: 'model', source_version: version, features: [releaseWard(version, year, forecast)],
+});
+
+it('never shows an earlier release count under a newer year and recovers on retry', async () => {
+  let statusCalls = 0;
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) {
+      statusCalls += 1;
+      return ok(releaseStatus('new', '2027/2028'));
+    }
+    // A response cached before the rollover still describes the earlier release.
+    return ok(url.includes('version=new') && statusCalls > 1
+      ? releaseWards('new', '2027/2028', 41)
+      : releaseWards('old', '2026/2027', 99));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const user = userEvent.setup();
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The forecast data was updated while the map was loading.');
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Retry ward scores' }));
+
+  expect(await screen.findByText('41')).toBeInTheDocument();
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+  const wardCalls = fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'));
+  expect(wardCalls.at(-1)[1]).toMatchObject({ cache: 'no-cache' });
+});
+
+it('rejects map data whose forecast year differs from the published period', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? releaseStatus('v1', '2027/2028')
+    : releaseWards('v1', '2026/2027', 99))));
+  render(<App />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The forecast data was updated while the map was loading.');
+  expect(screen.queryByText('99')).not.toBeInTheDocument();
+});
+
+it('keys cached map data to the status release and reuses it while versions agree', async () => {
+  const fetch = vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? releaseStatus('v1', '2026/2027')
+    : releaseWards('v1', '2026/2027', 12)));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  expect(await screen.findByText('12')).toBeInTheDocument();
+  const wardCalls = fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'));
+  expect(wardCalls).toHaveLength(1);
+  expect(wardCalls[0][0]).toBe('https://forecast.test/api/strategic/wards.geojson?source=model&version=v1');
+  expect(wardCalls[0][1]).not.toHaveProperty('cache');
+});

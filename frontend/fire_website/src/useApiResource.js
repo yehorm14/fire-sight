@@ -49,16 +49,18 @@ async function readJsonWithin(response, maxBytes) {
 export function useApiResource(path, failureMessage, {
   external = false, modelRequest = false, timeoutMs = TIMEOUT_MS, maxBytes, tooLargeMessage,
 } = {}) {
-  const [attempt, setAttempt] = useState(0);
+  // Retries count per URL, so only a retry of the same request skips the HTTP cache.
+  const [retries, setRetries] = useState({ url: null, count: 0 });
   const [result, setResult] = useState(null);
   const url = external ? path : path && BACKEND_URL !== null ? BACKEND_URL + path : null;
+  const attempt = retries.url === url ? retries.count : 0;
 
   const request = useMemo(() => ({ url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage }), [
     url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage,
   ]);
 
   useEffect(() => {
-    const { url, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage } = request;
+    const { url, attempt, failureMessage, modelRequest, timeoutMs, maxBytes, tooLargeMessage } = request;
     if (!url) return;
     const controller = new AbortController();
     const publish = (state) => {
@@ -73,7 +75,10 @@ export function useApiResource(path, failureMessage, {
 
     async function fetchResource() {
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        // A retry revalidates with the server so a stale cached response is not reused.
+        const response = await fetch(url, attempt
+          ? { signal: controller.signal, cache: 'no-cache' }
+          : { signal: controller.signal });
         if (!response.ok) {
           const error = modelRequest ? await describeFailure(response, failureMessage) : failureMessage;
           publish({ status: 'error', error });
@@ -104,6 +109,6 @@ export function useApiResource(path, failureMessage, {
 
   return {
     ...(result?.request === request ? result.state : { status: url ? 'loading' : 'idle' }),
-    retry: () => setAttempt((current) => current + 1),
+    retry: () => setRetries((current) => ({ url, count: current.url === url ? current.count + 1 : 1 })),
   };
 }
