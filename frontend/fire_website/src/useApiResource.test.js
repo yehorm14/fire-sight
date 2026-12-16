@@ -86,6 +86,24 @@ it('retries a request that times out while the API wakes', async () => {
   expect(result.current).toMatchObject({ status: 'ready', data: 'awake' });
 });
 
+it('retries, without an unreadable-response error, when the timeout cuts off a slow body', async () => {
+  vi.useFakeTimers();
+  const slowBody = (_url, { signal }) => Promise.resolve({
+    ok: true,
+    json: () => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    }),
+  });
+  const fetch = vi.fn().mockImplementationOnce(slowBody).mockResolvedValueOnce(ok('awake'));
+  vi.stubGlobal('fetch', fetch);
+  const { result } = renderHook(() => useApiResource('/api/status', failure));
+
+  await act(() => vi.advanceTimersByTimeAsync(15_000));
+  expect(result.current).toMatchObject({ status: 'loading', waking: true });
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  expect(result.current).toMatchObject({ status: 'ready', data: 'awake' });
+});
+
 it('does not retry the API\'s own 503, which means model data is unavailable', async () => {
   const fetch = vi.fn().mockResolvedValue({
     ok: false, status: 503, headers: { get: () => 'application/json' }, json: async () => ({ detail: {} }),
