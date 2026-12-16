@@ -187,6 +187,12 @@ properties.drivers
 properties.prediction
 ```
 
+In model mode, `drivers` names the components with the largest measured score contributions, and
+`score_contributions` lists every component that adds points as `{"component", "points"}`, largest
+first. Points are out of 100: a ward's points are the population-weighted mean of its DataZones'
+points, so they add up to the ward score before rounding. Components with zero points or no data are
+omitted. Contributions describe how the index is built, not causes of fires.
+
 Ward summaries and features report `zone_count` for mapped DataZones with a valid model score, and
 `high_zone_count` for those scoring at least 75/100. The counts disregard population weights.
 A measured zero is returned as `0`. Both counts are `null` for sample wards and model wards without
@@ -246,7 +252,7 @@ GET /api/premises/P001
 ### `GET /api/explain`
 
 Returns a human-readable explanation for a ward, DataZone or premises. DataZone
-explanations describe the baseline vulnerability score and its drivers.
+explanations describe the baseline vulnerability score and its largest measured score contributions.
 Annual dwelling-fire forecasts are published at ward level.
 
 Ward example:
@@ -373,6 +379,7 @@ annual history. The `projections` array contains estimates for later financial y
 `GET /api/strategic/wards/{ward_id}/zones` returns `data_source`,
 `source_version`, `ward_id`, `datazone_vintage`, `ward_vintage` and a `zones`
 array. Each scored member has a stable 2011 `datazone_id`, a `name` from the
-Scottish Government lookup when available, a `risk_score` and `drivers`.
+Scottish Government lookup when available, a `risk_score`, `drivers` and
+`score_contributions` (the DataZone's points out of 100 per component, as in `/api/zones`).
 Members are ordered by descending score, then ID. Unknown ward IDs return
 404. Unavailable lookup or model data returns 503.

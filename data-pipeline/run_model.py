@@ -26,13 +26,19 @@ RISK_WEIGHTS = {
     "crime_rate": 0.15,
 }
 
-DRIVER_LABELS = {
-    "simddecile_inv": "High area deprivation",
-    "overcrowded_rate": "High housing overcrowding",
-    "cif_ratio": "High comparative illness factor",
-    "nocentralheat_rate": "Poor housing condition (no central heating)",
-    "crime_rate": "Elevated crime rate",
+# Neutral component names. A listed component is one that adds points to the
+# score; it is not a finding that the area is high on that indicator.
+COMPONENT_NAMES = {
+    "simddecile_inv": "Area deprivation",
+    "overcrowded_rate": "Housing overcrowding",
+    "cif_ratio": "Comparative illness factor",
+    "nocentralheat_rate": "No central heating",
+    "crime_rate": "Crime rate",
 }
+# Contributions are score points out of 100, rounded to this many decimals.
+# A component that rounds to zero points, or has no value, is not listed.
+CONTRIBUTION_DECIMALS = 1
+TOP_DRIVERS = 3
 
 # Coverage the published DataZone score must keep. backend/data_contract.py
 # repeats these two numbers for the committed CSV; a test keeps them in step.
@@ -46,7 +52,7 @@ REQUIRED_ZONE_COLUMNS = [
 ]
 
 ZONE_OUTPUT_COLUMNS = [
-    "zoneid", "zonename", "simddecile", "riskscore", "drivers",
+    "zoneid", "zonename", "simddecile", "riskscore", "drivers", "score_contributions",
     "population", "overcrowded_rate", "nocentralheat_rate",
     "cif_ratio", "crime_rate_norm", "n_score_components",
 ]
@@ -91,16 +97,24 @@ def compute_riskscore(row: pd.Series) -> pd.Series:
     })
 
 
-def extract_drivers(row: pd.Series) -> list[str] | None:
-    contributions = {
-        col: row[f"{col}_norm"] * weight
-        for col, weight in RISK_WEIGHTS.items()
-        if pd.notna(row[f"{col}_norm"])
+def score_contributions(row: pd.Series) -> dict[str, float]:
+    """Each available component's share of the score, in points out of 100.
+
+    A component adds weight * normalised value / (sum of available weights) * 100
+    points, so the contributions add up to the unrounded score. Components with
+    no value or with zero points are omitted. Largest first; ties keep the
+    order of RISK_WEIGHTS.
+    """
+    available = {col: row[f"{col}_norm"] for col in RISK_WEIGHTS if pd.notna(row[f"{col}_norm"])}
+    total_w = sum(RISK_WEIGHTS[col] for col in available)
+    if not total_w:
+        return {}
+    points = {
+        COMPONENT_NAMES[col]: round(float(RISK_WEIGHTS[col] * value / total_w * 100), CONTRIBUTION_DECIMALS)
+        for col, value in available.items()
     }
-    if not contributions:
-        return None
-    top_three = sorted(contributions, key=contributions.get, reverse=True)[:3]
-    return [DRIVER_LABELS[col] for col in top_three]
+    ranked = sorted(points.items(), key=lambda item: -item[1])
+    return {name: value for name, value in ranked if value > 0}
 
 
 def build_zones(simd: pd.DataFrame, indicators: pd.DataFrame) -> pd.DataFrame:
@@ -137,7 +151,8 @@ def build_zones(simd: pd.DataFrame, indicators: pd.DataFrame) -> pd.DataFrame:
         features[f"{col}_norm"] = normalise_component(features[col])
 
     features[["riskscore", "n_score_components"]] = features.apply(compute_riskscore, axis=1)
-    features["drivers"] = features.apply(extract_drivers, axis=1)
+    features["score_contributions"] = features.apply(score_contributions, axis=1)
+    features["drivers"] = features["score_contributions"].apply(lambda points: list(points)[:TOP_DRIVERS])
     zones = features[ZONE_OUTPUT_COLUMNS].copy()
     zones["riskrank"] = zones["riskscore"].rank(ascending=False, method="min").astype("Int64")
     zones["data_quality"] = zones["n_score_components"].apply(
