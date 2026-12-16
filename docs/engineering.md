@@ -37,7 +37,7 @@ Conventions found in the repo:
 - Validate all external input (query params, ward and zone IDs, external event feeds, downloaded archives).
 - The API is read-only and unauthenticated by design (GET only, CORS allow-list). Any new write or admin route needs an ADR.
 - Live LLM explanations stay opt-in (`EXPLAIN_LIVE_ENABLED`) with per-client, concurrency and daily limits. Never log keys or prompts.
-- New dependencies need a reason in the PR and, if runtime, an ADR. CI audits Python (`pip-audit`) and production npm dependencies.
+- New dependencies need a reason in the PR and, if runtime, an ADR. CI audits Python (`pip-audit`) and npm dependencies: production (`npm audit --omit=dev --audit-level=high`) and the full lockfile including development tools (`scripts/npm-audit-summary.mjs`, results in the job summary). High and critical findings in either scope fail CI.
 - This repository is public: exploitable findings go to the owner privately, never in issues.
 
 ## Review
