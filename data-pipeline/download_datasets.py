@@ -17,13 +17,16 @@ GeoJSON (needs geopandas). run_model.py does not use them.
 """
 
 import argparse
+import hashlib
 import io
 import logging
 import os
+import re
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
@@ -59,24 +62,53 @@ FIRE_STATS_URL = (
 )
 DATAZONE_BOUNDARIES_URL = "https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry_2011.zip"
 
+# Downloads, and every redirect they follow, must stay on HTTPS and on one of
+# the publishers' hosts above. A redirect anywhere else is refused.
+ALLOWED_HOSTS = frozenset(urlsplit(url).hostname for url in (
+    SIMD_DECILES_URL, SIMD_INDICATORS_URL, FIRE_STATS_URL, DATAZONE_BOUNDARIES_URL))
+MAX_REDIRECTS = 5
+
+# SHA-256 of the boundary archive. No digest has been recorded for it yet, so
+# the pin is empty and can be supplied with the DATAZONE_BOUNDARIES_SHA256
+# environment variable. When either is set the archive must match it.
+DATAZONE_BOUNDARIES_SHA256 = ""
+
 
 class DownloadError(Exception):
     """A download was refused or failed in a way the caller should report."""
 
 
+def check_url(url: str) -> None:
+    """Refuse anything but HTTPS to one of the publishers' hosts."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        raise DownloadError(f"refusing to fetch {parts.scheme}://{parts.hostname}: not an allowed HTTPS host")
+
+
 def fetch_capped(url: str, max_bytes: int, timeout: int) -> bytes:
-    """GET `url` and refuse to hold more than `max_bytes` of body in memory."""
-    with requests.get(url, headers=HEADERS, timeout=timeout, stream=True) as response:
-        response.raise_for_status()
-        declared = response.headers.get("Content-Length", "")
-        if declared.isdigit() and int(declared) > max_bytes:
-            raise DownloadError(f"server reports {int(declared)} bytes; the limit is {max_bytes}")
-        body = bytearray()
-        for chunk in response.iter_content(chunk_size=1 << 20):
-            body += chunk
-            if len(body) > max_bytes:
-                raise DownloadError(f"response exceeded the {max_bytes}-byte limit")
-    return bytes(body)
+    """GET `url` and refuse to hold more than `max_bytes` of body in memory.
+
+    Redirects are followed by hand so each hop can be checked against
+    `check_url` before it is requested.
+    """
+    for _ in range(MAX_REDIRECTS + 1):
+        check_url(url)
+        with requests.get(url, headers=HEADERS, timeout=timeout, stream=True,
+                          allow_redirects=False) as response:
+            if response.is_redirect:
+                url = urljoin(url, response.headers["Location"])
+                continue
+            response.raise_for_status()
+            declared = response.headers.get("Content-Length", "")
+            if declared.isdigit() and int(declared) > max_bytes:
+                raise DownloadError(f"server reports {int(declared)} bytes; the limit is {max_bytes}")
+            body = bytearray()
+            for chunk in response.iter_content(chunk_size=1 << 20):
+                body += chunk
+                if len(body) > max_bytes:
+                    raise DownloadError(f"response exceeded the {max_bytes}-byte limit")
+        return bytes(body)
+    raise DownloadError(f"more than {MAX_REDIRECTS} redirects")
 
 
 def download(url: str, dest: Path, label: str, max_bytes: int = MAX_DOWNLOAD_BYTES) -> bool:
@@ -116,15 +148,66 @@ def check_zip_limits(archive: zipfile.ZipFile) -> None:
         raise DownloadError(f"archive expands to {total} bytes; the limit is {MAX_UNCOMPRESSED_BYTES}")
 
 
+def member_path(workdir: Path, name: str) -> Path:
+    """Map a ZIP member name to a path inside `workdir`, refusing traversal."""
+    parts = PurePosixPath(name.replace("\\", "/")).parts
+    if not parts or name.startswith(("/", "\\")) or ".." in parts or any(":" in part for part in parts):
+        raise DownloadError(f"unsafe path in archive: {name!r}")
+    target = workdir.joinpath(*parts).resolve()
+    if not target.is_relative_to(workdir.resolve()):
+        raise DownloadError(f"unsafe path in archive: {name!r}")
+    return target
+
+
+def extract_members(archive: zipfile.ZipFile, workdir: Path) -> None:
+    """Extract every member, counting the bytes actually decompressed.
+
+    `member.file_size` comes from the archive itself and can be forged, so the
+    limit is enforced on the streamed output rather than on the headers.
+    """
+    written = 0
+    for member in archive.infolist():
+        target = member_path(workdir, member.filename)
+        if member.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with archive.open(member) as source, open(target, "wb") as sink:
+            while chunk := source.read(1 << 20):
+                written += len(chunk)
+                if written > MAX_UNCOMPRESSED_BYTES:
+                    raise DownloadError(f"archive expanded past the {MAX_UNCOMPRESSED_BYTES}-byte limit")
+                sink.write(chunk)
+
+
 def extract_single_shapefile(archive_bytes: bytes, workdir: Path) -> Path:
     """Extract a size-checked ZIP into `workdir` and return its only .shp file."""
     with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
         check_zip_limits(archive)
-        archive.extractall(workdir)
+        extract_members(archive, workdir)
     shp_files = sorted(workdir.rglob("*.shp"))
     if len(shp_files) != 1:
         raise FileNotFoundError(f"Expected exactly one .shp file in ZIP, found {len(shp_files)}")
     return shp_files[0]
+
+
+def boundaries_pin() -> str:
+    """The pinned archive digest, from the environment or the constant ("" if none)."""
+    pin = os.environ.get("DATAZONE_BOUNDARIES_SHA256", "").strip().lower() or DATAZONE_BOUNDARIES_SHA256
+    if pin and not re.fullmatch(r"[0-9a-f]{64}", pin):
+        raise ValueError("DATAZONE_BOUNDARIES_SHA256 must be a 64-character hex SHA-256 digest")
+    return pin
+
+
+def verify_boundaries_archive(archive_bytes: bytes) -> None:
+    """Check the archive against the pin; without one, log its digest for recording."""
+    pin = boundaries_pin()
+    actual = hashlib.sha256(archive_bytes).hexdigest()
+    if not pin:
+        logger.warning("Boundary archive is not pinned; record its SHA-256 %s in "
+                       "DATAZONE_BOUNDARIES_SHA256 to pin it", actual)
+    elif actual != pin:
+        raise DownloadError(f"boundary archive: SHA-256 mismatch (expected {pin}, got {actual})")
 
 
 def download_boundaries() -> None:
@@ -141,6 +224,7 @@ def download_boundaries() -> None:
 
     try:
         archive_bytes = fetch_capped(DATAZONE_BOUNDARIES_URL, MAX_ZIP_BYTES, timeout=180)
+        verify_boundaries_archive(archive_bytes)
         # A fresh, uniquely named directory per run: nothing a killed run left
         # behind can be picked up, and it is removed on every exit path.
         with TemporaryDirectory(dir=RAW) as tmp:
