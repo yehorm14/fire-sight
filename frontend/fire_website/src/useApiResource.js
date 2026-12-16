@@ -165,8 +165,11 @@ export function useApiResource(path, failureMessage, {
         }
         try {
           const data = maxBytes ? await readJsonWithin(response, maxBytes) : await response.json();
+          if (timedOut) return;
           publish({ status: 'ready', data });
         } catch (error) {
+          // The timeout aborts a body that is still arriving; it has already been handled.
+          if (cancelled || timedOut) return;
           const tooLarge = error instanceof ResponseTooLarge;
           publish({ status: 'error', error: tooLarge ? tooLargeMessage ?? 'The response was too large to load.' : UNREADABLE });
         }
