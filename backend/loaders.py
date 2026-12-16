@@ -143,6 +143,29 @@ def parse_drivers(value: Any) -> List[Any]:
         return []
 
 
+def parse_score_contributions(value: Any) -> List[Dict[str, Any]]:
+    """Parse the score_contributions column ({component: points} as a Python dict string).
+
+    Returns [{"component": name, "points": points}] in file order (largest first),
+    keeping only finite positive points. Anything malformed gives an empty list.
+    """
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return []
+    try:
+        result = ast.literal_eval(str(value))
+    except (ValueError, SyntaxError, RecursionError):
+        return []
+    if not isinstance(result, dict):
+        return []
+    parsed = []
+    for component, points in result.items():
+        if not isinstance(component, str) or isinstance(points, bool) or not isinstance(points, (int, float)):
+            return []
+        if math.isfinite(points) and points > 0:
+            parsed.append({"component": component, "points": float(points)})
+    return parsed
+
+
 def load_zones(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
     """Load DataZone vulnerability scores from the data-pipeline output CSV."""
     if not path.exists():
@@ -158,6 +181,7 @@ def load_zones(path: Path, problems: List[str]) -> List[Dict[str, Any]]:
                 **row,
                 **{column: finite_csv_number(row[column]) for column in numeric_columns},
                 "drivers": parse_drivers(row["drivers"]),
+                "score_contributions": parse_score_contributions(row.get("score_contributions")),
             }
             for row in rows if row["zoneid"] is not None
         ]

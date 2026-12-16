@@ -51,9 +51,14 @@ FY_RE = re.compile(r"^(\d{4})/(\d{4})$")
 HORIZON_LEADS = (1, 2, 3)
 
 ZONE_COLUMNS = {
-    "zoneid", "zonename", "simddecile", "riskscore", "drivers", "riskrank",
+    "zoneid", "zonename", "simddecile", "riskscore", "drivers", "score_contributions", "riskrank",
     "n_score_components", "cif_ratio",
 }
+# Listed drivers are the first few score contributions (data-pipeline/run_model.py).
+ZONE_DRIVER_COUNT = 3
+# Contributions are rounded to 0.1 points and the score to a whole point, so their
+# sum can differ from the score by up to 0.5 + 5 * 0.05 points.
+CONTRIBUTION_SUM_TOLERANCE = 1.0
 WARD_COLUMNS = {
     "ward_id", "ward_name", "history_annual", "years_of_data", "first_year", "last_year",
     "first_financial_year", "last_financial_year",
@@ -380,7 +385,35 @@ def check_zones(csv_path: Path = ZONES_CSV, *, expected_rows: Optional[int] = EX
             values = None
         if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
             problems.append(f"{csv_path.name} {row['zoneid']}: drivers must be a list of strings")
+            continue
+        problem = _contribution_problem(row, values)
+        if problem:
+            problems.append(f"{csv_path.name} {row['zoneid']}: {problem}")
     return problems
+
+
+def _contribution_problem(row: Dict[str, Any], drivers: List[str]) -> Optional[str]:
+    """Score contributions must be positive points that match the drivers and add up to the score."""
+    try:
+        contributions = ast.literal_eval(row["score_contributions"] or "")
+    except (SyntaxError, ValueError, RecursionError):
+        contributions = None
+    if not isinstance(contributions, dict) or not all(
+        isinstance(name, str) and not isinstance(points, bool) and isinstance(points, (int, float))
+        and finite_csv_number(str(points)) is not None and points > 0
+        for name, points in contributions.items()
+    ):
+        return "score_contributions must map component names to positive points"
+    points = list(contributions.values())
+    if points != sorted(points, reverse=True):
+        return "score_contributions must be listed largest first"
+    if drivers != list(contributions)[:ZONE_DRIVER_COUNT]:
+        return "drivers must be the largest score contributions"
+    score = finite_csv_number(row["riskscore"])
+    # An invalid score is reported by the riskscore check.
+    if score is not None and 0 <= score <= 100 and abs(sum(points) - score) > CONTRIBUTION_SUM_TOLERANCE:
+        return "score_contributions must add up to riskscore"
+    return None
 
 
 LOOKUP_PROBLEM = "DataZone-to-ward lookup"

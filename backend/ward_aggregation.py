@@ -10,15 +10,26 @@ procedure described in docs/PIPELINE.md.
 Aggregation rule (``AGGREGATION_RULE``): a ward's score is the population-weighted
 mean of the risk scores of the DataZones mapped to it. If no zone in a ward has a
 positive population the plain mean is used.
+
+Score contributions (``CONTRIBUTION_RULE``) use the same weights: a ward's
+contribution from a component is the weighted mean of its DataZones' contributions
+from that component, counting a DataZone without that component as zero points.
+The contributions therefore add up to the ward score before rounding. The listed
+drivers are the components with the largest ward contributions.
 """
 import csv
 import math
 import numbers
-from collections import Counter
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 AGGREGATION_RULE = "population-weighted mean of DataZone risk scores"
+CONTRIBUTION_RULE = (
+    "Components are listed by their population-weighted mean DataZone score contribution, "
+    "in points out of 100. They show how the index is built, not what causes fires."
+)
+CONTRIBUTION_DECIMALS = 1
 HIGH_DATAZONE_SCORE = 75
 LOOKUP_COLUMNS = {"datazone_id", "ward_id", "datazone_vintage", "ward_vintage"}
 
@@ -79,6 +90,21 @@ def _finite_number(value: Any) -> Optional[float]:
     return number if math.isfinite(number) else None
 
 
+def mean_contributions(weights: List[float], members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Weighted mean score contribution per component, largest first, zero points omitted."""
+    total = sum(weights)
+    sums: Dict[str, float] = defaultdict(float)
+    for weight, zone in zip(weights, members):
+        for item in zone.get("score_contributions") or []:
+            points = _finite_number(item.get("points")) if isinstance(item, dict) else None
+            component = item.get("component") if isinstance(item, dict) else None
+            if isinstance(component, str) and points is not None and points > 0:
+                sums[component] += weight * points
+    means = {name: round(value / total, CONTRIBUTION_DECIMALS) for name, value in sums.items()}
+    ranked = sorted(means.items(), key=lambda item: (-item[1], item[0]))
+    return [{"component": name, "points": points} for name, points in ranked if points > 0]
+
+
 def aggregate_wards(
     zones: Iterable[Dict[str, Any]],
     mapping: Dict[str, str],
@@ -115,17 +141,13 @@ def aggregate_wards(
             weights = [1.0] * len(members)
         total = sum(weights)
         score = sum(w * scores[id(z)] for w, z in zip(weights, members)) / total
-        driver_weight: Counter = Counter()
-        for w, z in zip(weights, members):
-            if not w:
-                continue
-            for driver in z.get("drivers") or []:
-                driver_weight[driver] += w
+        contributions = mean_contributions(weights, members)
         wards[ward] = {
             "risk_score": int(round(score)),
             "zone_count": len(members),
             "high_zone_count": sum(scores[id(zone)] >= HIGH_DATAZONE_SCORE for zone in members),
-            "drivers": [d for d, _ in driver_weight.most_common(top_drivers)],
+            "drivers": [item["component"] for item in contributions[:top_drivers]],
+            "score_contributions": contributions,
         }
     return {
         "wards": wards,
