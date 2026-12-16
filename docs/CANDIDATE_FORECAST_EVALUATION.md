@@ -33,6 +33,34 @@ We chose this over a bootstrap interval because five to seven serially correlate
 
 This amendment was made after the fixed-holdout failure had been seen, so it is not a prespecified test. Any promotion that relies on it should first be confirmed on the FY2026/27 target year.
 
+## Promotion rules (version 1)
+
+**Written 2026-12-16, before FY2026/27 observations were published. Proposed thresholds, to be confirmed by the project owner before that publication.** These rules decide the next releases. They are a separate, versioned gate (`PROMOTION_RULES_VERSION = 1` in `data-pipeline/evaluate_candidate_forecasts.py`) and do not change the gate version 2 results above or the pinned report. Point forecasts and intervals are decided separately: the pooled model can be promoted for point forecasts while intervals stay withheld.
+
+Run them at every release that adds a target year, on the full expanding-window replay (all scored origins from FY2018/19, every target year observed so far). No rule rests on the fixed FY2022/23 holdout or on any one target year alone. Any change to a threshold, a metric or the interval method needs a new dated version of this section before the data it will be judged on is published.
+
+### Point forecasts
+
+Release the pooled Poisson point forecasts in place of the weighted trend only if all three hold:
+
+- **P1 accuracy:** over every scored case, the pooled model's equal-lead ward MAE is at least 5% lower than the weighted trend's, and no lead's ward MAE is more than 5% higher (the version 2 thresholds, now over the whole replay).
+- **P2 city bias:** at every lead, the mean absolute fractional city bias over every scored target year is at most 10% (the version 2 statistic and limit).
+- **P3 prospective confirmation:** at least one target year observed after this section was written (FY2026/27 onwards) has been scored. On those target years only, the pooled model's equal-lead ward MAE is at most 5% higher than the weighted trend's. This is a non-inferiority check, so one new year can only stop a promotion that is clearly worse there, and it also confirms the gate version 2 amendment on data it had not seen.
+
+Status is `passed`, `failed` (P1 or P2 fails on all years, or P3 fails) or `awaiting_prospective_data` (P1 and P2 pass but no new target year exists yet). A failure outranks waiting. Anything other than `passed` keeps the weighted trend. A single FY2026/27 observation gives new cases at all three point leads (from origins FY2025/26, FY2024/25 and FY2023/24), so point forecasts can be decided for every lead from FY2026/27, including lead 3.
+
+### Intervals
+
+Intervals are decided per lead, for the model whose point forecasts are released, using the version 2 interval gate (gate 3: at least five evaluated target years, ward and city coverage both within 10 points of nominal 80%).
+
+- **I1:** publish a lead's intervals only if its interval status is `passed`.
+- **I2:** publish a lead only if every shorter lead is also published, so a longer horizon never shows a range when a nearer one does not.
+- **I3:** `insufficient_target_years` withholds the lead; its observed coverage is descriptive only.
+
+**Lead 3 before FY2028/29:** lead 3 has two of the five evaluated target years it needs, so its intervals stay withheld until the FY2028/29 observation, whatever happens at leads 1 and 2. Lead 3 point forecasts are still published under the point rule, without a range. Lead 2 can first be evaluated with FY2026/27. Lead 1 failed on over-coverage with six target years, which is a property of the method and not a data shortfall: more years may or may not bring it into tolerance, and leads 2 and 3 stay withheld until lead 1 passes (I2).
+
+On the data available on 2026-12-16 the rules give: point forecasts `awaiting_prospective_data` (P1 improvement 24.83%, P2 mean absolute city bias 5.50%, 5.25% and 7.76%), so the weighted trend stays; intervals withheld at lead 1 (`failed`) and leads 2 and 3 (`insufficient_target_years`). This matches the current release.
+
 ## Point forecasts
 
 Each cell reports **MAE / signed bias** in fires. Positive bias means overprediction.
@@ -104,4 +132,4 @@ Install `data-pipeline/requirements.txt` and run from the repository root:
 python data-pipeline/evaluate_candidate_forecasts.py --output data-pipeline/reference/sfrs_candidate_forecast_evaluation_fy2025_26.json
 ```
 
-The CLI verifies the candidate's hash and writes the [checked-in JSON report](../data-pipeline/reference/sfrs_candidate_forecast_evaluation_fy2025_26.json) including all models, split-specific errors and prediction ranges, per-origin city bias and the gate results. Without `--output` it prints the same JSON to stdout. The release manifest pins the report's SHA-256, so run `python backend/data_contract.py --write-manifest` after regenerating. The [direct-ward evaluation](FORECAST_EVALUATION.md) is a separate benchmark.
+The CLI verifies the candidate's hash and writes the [checked-in JSON report](../data-pipeline/reference/sfrs_candidate_forecast_evaluation_fy2025_26.json) including all models, split-specific errors and prediction ranges, per-origin city bias and the gate results. Without `--output` it prints the same JSON to stdout. Add `--promotion-rules` to print the [promotion rules version 1](#promotion-rules-version-1) result instead; it is not part of the pinned report. The release manifest pins the report's SHA-256, so run `python backend/data_contract.py --write-manifest` after regenerating. The [direct-ward evaluation](FORECAST_EVALUATION.md) is a separate benchmark.
