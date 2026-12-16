@@ -84,5 +84,12 @@
       "name": "sfrs_candidate_forecast_evaluation_fy2025_26.json",
       "sha256": "0a296ae1f99e07dc7455c5731dd6b6cddd8793609064a4c6b5a39b9affed2fed"
     }
+  },
+  "ward_lookup": {
+    "name": "datazone_ward_lookup.csv",
+    "sha256": "c5c2135fa77461310ec37afb84a2dab04c514b5ff7f6ced92c4222107e0d6253",
+    "rows": 746,
+    "datazone_vintage": "DZ2011",
+    "ward_vintage": "WD24"
   }
 }
