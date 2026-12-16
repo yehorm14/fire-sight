@@ -644,3 +644,36 @@ it('keeps keyboard focus on a persistent control when the street map is removed'
   expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
   expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries');
 });
+
+it.each([
+  ['a sample-only status', { model_loaded: false, data_mode: 'mock' }],
+  ['an older status that still reports model data in sample-only mode', { model_loaded: true, data_mode: 'mock' }],
+])('opens in Sample and never requests model wards for %s', async (scenario, status) => {
+  const fetch = vi.fn(async (url) => ok(url.endsWith('/api/status') ? status : { features: wardFeatures }));
+  vi.stubGlobal('fetch', fetch);
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(await screen.findByRole('button', { name: 'Explore the map' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sample' })).toHaveAttribute('aria-pressed', 'true'));
+  expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
+  const model = screen.getByRole('button', { name: 'Model' });
+  expect(model).toBeDisabled();
+  expect(model).toHaveAttribute('title', 'This deployment serves sample data only');
+  const wardRequests = fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('wards.geojson'));
+  expect(wardRequests.length).toBeGreaterThan(0);
+  expect(wardRequests.every((url) => url.endsWith('source=mock'))).toBe(true);
+});
+
+it('moves a shared Model link to Sample in a sample-only deployment', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=forecast');
+  const fetch = vi.fn(async (url) => ok(url.endsWith('/api/status')
+    ? { model_loaded: true, data_mode: 'mock', ward_projection_periods: [{ lead: 2, financial_years: ['2027/2028'] }] }
+    : { features: wardFeatures }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  await waitFor(() => expect(new URLSearchParams(window.location.search).get('source')).toBe('mock'));
+  expect(new URLSearchParams(window.location.search).has('fy')).toBe(false);
+  expect(fetch.mock.calls.some(([url]) => url.includes('source=model'))).toBe(false);
+});
