@@ -74,7 +74,7 @@ flowchart LR
 | Service | Used for | Config (env var names only) |
 |---|---|---|
 | OpenAI | Optional live explanations | `OPENAI_API_KEY`, `OPENAI_MODEL`, `EXPLAIN_LIVE_ENABLED`, `EXPLAIN_*` limits |
-| Render proxy | Client IP for rate limits | `FORWARDED_ALLOW_IPS` (unset, TODO #91) |
+| Render proxy | Client IP for rate limits | `FORWARDED_ALLOW_IPS` (`render.yaml`: loopback, Render 10.0.0.0/8, Cloudflare ranges) |
 | Browser origin | CORS allow-list | `CORS_ORIGINS` |
 | API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
 | Frontend | API base and optional event feed | `VITE_BACKEND_URL`, `VITE_EVENTS_API_URL` |
@@ -85,7 +85,7 @@ Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn
 
 ## Known limits
 - Render free tier cold start (about 1 minute); one worker; in-process rate limits reset on restart and multiply with workers.
-- Live explanations cannot be enabled safely on Render until the proxy CIDR is configured (#91).
+- Per-client explain limits depend on `FORWARDED_ALLOW_IPS` matching Render's hops (loopback, 10.0.0.0/8, Cloudflare); re-check if the "may be shared" warning appears.
 - Release consistency across readiness, status and data endpoints is not fully enforced (#142, #143, #145).
 - `backend/main.py` (1481 lines), `App.jsx`, `WardExplorer.jsx` and the large CSS files are hard to change safely.
 - The forecast model is a simple per-ward trend on about 17 annual points; intervals are withheld; the pooled candidate is not promoted.
