@@ -1,12 +1,18 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-16
+- **As of:** 2026-12-18
 - **Branch status:** `main` = v1.0.0 release; `dev` = integration, level with `main` after the 2026-12-16 recruiter-cleanup release.
 - **Health:** good; 452 Python and 212 frontend tests pass, ruff and ESLint clean.
-- **Next up:** owner discovers Render's proxy CIDR and sets `FORWARDED_ALLOW_IPS` (#91, steps in `docs/DEPLOY.md`) before enabling live explanations; owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Next up:** owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-18: Render proxy hops measured (#91)
+- **Done:** logged client identity on the live Render service. Render presets `FORWARDED_ALLOW_IPS=*` (spoofable), the peer is `127.0.0.1`, and `X-Forwarded-For` ends with a Cloudflare edge and a Render 10.x hop. `render.yaml` now trusts loopback, `10.0.0.0/8` and Cloudflare's ranges; verified live that the client's own address is resolved and forged entries are ignored. Test pins the observed hop chain to the `render.yaml` value. #91 closed.
+- **In progress:** none.
+- **Blocked:** none.
+- **Decisions:** live explanations stay off (`EXPLAIN_LIVE_ENABLED=0`) until the owner chooses to turn them on.
 
 ### 2026-12-16: Recruiter cleanup release (v1.0.0)
 - **Done:** cold-start retry so a sleeping Render API shows the wake hint for up to 90 s instead of an error (#173, PR #174 and the review fix); live-explanation client admitted before construction and closed after each call (#134, PR #175); dead CSS and the unused `TopRiskAreas` component removed (#82, PR #176). 76 stale branches deleted (all had merged or closed PRs). Feature, redesign and refactor issues closed as not planned (#63 to #66, #86, #87, #139, #140, #149).
