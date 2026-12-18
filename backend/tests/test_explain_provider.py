@@ -103,6 +103,53 @@ def test_forged_entry_inside_trusted_range_is_skipped(monkeypatch):
     assert set(main._client_calls) == {"203.0.113.5"}
 
 
+def _render_blueprint_forwarded_allow_ips():
+    import yaml
+
+    blueprint = yaml.safe_load((Path(main.__file__).parents[1] / "render.yaml").read_text())
+    (service,) = [s for s in blueprint["services"] if s["name"] == "fire-sight-api"]
+    (entry,) = [e for e in service["envVars"] if e["key"] == "FORWARDED_ALLOW_IPS"]
+    return entry["value"]
+
+
+def test_render_blueprint_proxy_config_is_safe(monkeypatch):
+    _reset_state(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", _render_blueprint_forwarded_allow_ips())
+    assert main._proxy_config_problem() is None
+
+
+def test_render_observed_chain_resolves_real_client(monkeypatch, caplog):
+    """The hop chain observed on Render on 2026-12-18 (#91): client -> Cloudflare -> Render.
+
+    X-Forwarded-For arrived as "<client>, <Cloudflare edge>, <Render 10.x hop>" from a 10.x
+    peer, with any client-sent entries further left.
+    """
+    _use_fake_openai(monkeypatch)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "2")
+    trusted = _render_blueprint_forwarded_allow_ips()
+    with _proxied_client("127.0.0.1", trusted=trusted) as c:
+        sources = [
+            c.get(
+                _explain_url(lead),
+                headers={
+                    "X-Forwarded-For": f"198.51.100.{lead}, 203.0.113.5, 172.71.151.66, 10.199.102.5",
+                    "CF-Connecting-IP": "203.0.113.5",
+                },
+            ).json()["source"]
+            for lead in (1, 2, 3)
+        ]
+        other = c.get(
+            _explain_url(0),
+            headers={"X-Forwarded-For": "203.0.113.9, 162.158.1.2, 10.199.102.5", "CF-Connecting-IP": "203.0.113.9"},
+        ).json()["source"]
+    assert sources == ["live", "live", "fallback"]
+    assert other == "live"
+    assert set(main._client_calls) == {"203.0.113.5", "203.0.113.9"}
+    assert "may be shared" not in caplog.text
+
+
 def test_untrusted_peer_cannot_set_identity(monkeypatch):
     _use_fake_openai(monkeypatch)
     with _proxied_client("192.0.2.7") as c:

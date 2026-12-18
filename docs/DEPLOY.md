@@ -16,8 +16,8 @@
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | backend, optional | Live explanations, model defaults to `gpt-4o-mini`. A key alone does nothing: also set `EXPLAIN_LIVE_ENABLED=1` |
 | `EXPLAIN_LIVE_ENABLED` | backend, optional | Default off: `/api/explain` serves templates only and never calls the provider. Set `1` to allow live calls |
 | `EXPLAIN_CLIENT_LIMIT`, `EXPLAIN_CLIENT_WINDOW_SECONDS` | backend, optional | Provider calls per client address per window, default 5 per 60 s. The address is the one uvicorn resolves (see `FORWARDED_ALLOW_IPS`) |
-| `FORWARDED_ALLOW_IPS` | backend, required on Render before enabling live explanations | Comma-separated IP addresses or CIDRs of trusted proxies. Uvicorn reads this from the environment and defaults to `127.0.0.1` when unset. |
-| `EXPLAIN_LOG_CLIENT_IDENTITY` | backend, temporary | Set `1` only while discovering Render's proxy CIDR (see below): logs the resolved client address and the tail of `X-Forwarded-For` per explain request (capped at 20 lines per process). Logs IP addresses, so unset it afterwards |
+| `FORWARDED_ALLOW_IPS` | backend, set in `render.yaml` | Comma-separated IP addresses or CIDRs of trusted proxies. Uvicorn reads this from the environment and defaults to `127.0.0.1` when unset; Render presets it to `*` unless the service sets it. See [the measured Render value](#per-client-identity-behind-renders-proxy) |
+| `EXPLAIN_LOG_CLIENT_IDENTITY` | backend, temporary | Set `1` only while re-checking Render's proxy hops (see below): logs the resolved client address and the tail of `X-Forwarded-For` per explain request (capped at 20 lines per process). Logs IP addresses, so unset it afterwards |
 | `EXPLAIN_MAX_CONCURRENCY` | backend, optional | Provider calls in flight at once, default 2 |
 | `EXPLAIN_DAILY_BUDGET` | backend, optional | Provider calls per rolling 24 h across all clients, default 200 |
 
@@ -31,15 +31,20 @@ uvicorn only trusts `X-Forwarded-For` when the direct peer is listed in `FORWARD
 
 Set `FORWARDED_ALLOW_IPS` through the environment so both the app and Uvicorn read the same rules. A wildcard, a network with a `/0` prefix or an invalid entry disables live explanations and logs a startup warning. Render also requires an explicit allowlist before live explanations can be enabled. Resolved IPv6 addresses are bucketed by /64 (IPv4-mapped ones as IPv4), because one subscriber normally holds a whole /64.
 
-TODO(#91): the Render proxy CIDR has not been discovered yet, so `FORWARDED_ALLOW_IPS` is not set in `render.yaml` and live explanations cannot be enabled. One-time steps:
+Measured on Render on 2026-12-18 (#91), with `EXPLAIN_LOG_CLIENT_IDENTITY=1`:
 
-1. With `EXPLAIN_LIVE_ENABLED` still `0`, set `EXPLAIN_LOG_CLIENT_IDENTITY=1` in the Render dashboard and redeploy. Each `/api/explain` request then logs `explain client identity: resolved=... x_forwarded_for_count=N x_forwarded_for_tail=[...] x_forwarded_for_lines=N other_forwarding_headers=[...]`: the address uvicorn resolved (the peer, while `FORWARDED_ALLOW_IPS` is unset), the number of `X-Forwarded-For` entries and lines, the right-most three entries (truncated, the left ones are client-controlled), and the names (not values) of other forwarding headers such as `cf-connecting-ip`. These are client IP addresses (personal data): the log is capped at 20 lines per process, but still unset the flag as soon as you have the answer. The request must reach the explain route with a valid ward and period, for example `/api/explain?mode=ward&id=S13002971&source=model&lead=1`.
-2. Call the service from two different networks. Record the peer address range Render connects from (and its exact form, since an IPv4-mapped IPv6 peer does not match an IPv4 CIDR) and the shape of `X-Forwarded-For`.
-3. Edge-hop check: if the right-most `X-Forwarded-For` entry is not the caller's own address but an edge or CDN address (or `cf-connecting-ip` and similar headers appear), trusting only Render's internal range would resolve every visitor to the edge address and the limit would stay effectively shared. Find the edge ranges too and trust those as well. The app logs a one-time warning ("explain client identity may be shared") when forwarding headers disagree with the resolved address.
-4. Set `FORWARDED_ALLOW_IPS=<those CIDRs>` (comma-separated) in the Render dashboard (preferred, so it can be overridden without a code change) or in `render.yaml`, and redeploy. Never `*`.
-5. Check that the two networks get separate buckets, that a forged `X-Forwarded-For: 1.2.3.4` prefix sent by the client does not change the bucket, and that sending two separate `X-Forwarded-For` header lines does not either (uvicorn 0.55 joins repeated lines; re-check after a uvicorn upgrade). No "may be shared" warning should appear.
-6. Unset `EXPLAIN_LOG_CLIENT_IDENTITY`. Check whether Render can delete the discovery log lines; if not, note the log retention period. Record the CIDRs and the date here: `CIDR: <unknown>, verified: <date>`.
-7. Only then set `EXPLAIN_LIVE_ENABLED=1`. Re-check this section if Render's network ranges change: a stale CIDR silently puts every visitor back in one bucket, which the one-time warning above is meant to surface.
+- Render presets `FORWARDED_ALLOW_IPS=*` for Python services. Before this fix the app logged the `*` warning, and a request with a forged `X-Forwarded-For: 1.2.3.4` resolved to `1.2.3.4`.
+- The direct peer uvicorn sees is `127.0.0.1` (a local proxy on the instance), not an address in Render's network.
+- `X-Forwarded-For` arrives as `<client-sent entries…>, <client>, <Cloudflare edge>, <Render 10.x hop>`, for example `…, 172.71.151.66, 10.199.102.5`. Requests also carry `cf-connecting-ip` and `true-client-ip`: Render's edge is Cloudflare.
+
+So `render.yaml` sets `FORWARDED_ALLOW_IPS` to `127.0.0.1`, `10.0.0.0/8` (Render's internal hop) and Cloudflare's published ranges (<https://www.cloudflare.com/ips/>, IPv4 and IPv6). Uvicorn then skips those trusted hops from the right and resolves the client's own address. Checked on the live service after the change: the resolved address was the caller's, a forged left-most `X-Forwarded-For` entry did not change it, and no "may be shared" warning appeared. `CIDR: 127.0.0.1, 10.0.0.0/8 and Cloudflare's ranges, verified: 2026-12-18`.
+
+Keep it current:
+
+1. Cloudflare's list changes rarely, but a missing edge range would resolve those visitors to the edge address (a shared bucket). The app logs a one-time "explain client identity may be shared" warning when forwarding headers disagree with the resolved address. If it appears, compare the list in `render.yaml` with <https://www.cloudflare.com/ips/>.
+2. To re-check the hops, set `EXPLAIN_LOG_CLIENT_IDENTITY=1` in the Render dashboard and redeploy. Each `/api/explain` request (for example `/api/explain?mode=ward&id=S13002971&source=model&lead=1`) then logs `explain client identity: resolved=... x_forwarded_for_count=N x_forwarded_for_tail=[...] x_forwarded_for_lines=N other_forwarding_headers=[...]`. These are client IP addresses (personal data): the log is capped at 20 lines per process, but unset the flag as soon as you have the answer. The lines stay in Render's logs until the plan's log retention period ends.
+3. `render.yaml` is the source of the value; a value set in the dashboard is overwritten on the next Blueprint sync. Never set `*`.
+4. Only then set `EXPLAIN_LIVE_ENABLED=1` (with `OPENAI_API_KEY`), if you want live explanations.
 
 `backend/tests/test_explain_provider.py` covers the app side of this (separate buckets per forwarded address, forged left-most entries and repeated header lines ignored, untrusted peers cannot set their identity, fail-closed configuration, startup and drift warnings, capped identity log) using uvicorn's real middleware with a CIDR.
 
