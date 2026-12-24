@@ -38,7 +38,7 @@ flowchart LR
 | Pipeline | pandas, numpy, openpyxl, requests | 3.1.1, 2.5.4, 3.1.5, 2.34.2 | `data-pipeline/requirements.txt`; geopandas optional, undeclared |
 | Tests (Python) | pytest, httpx | 9.2.0, 0.28.1 | Root `requirements.txt` |
 | Frontend | React, Vite | 19.2, 8.0 | Node 22.x |
-| Maps | Leaflet, react-leaflet, maplibre-gl | 1.9.4, 5.0.0, 6.21 | Vector basemap lazy loaded |
+| Maps | Leaflet, react-leaflet, maplibre-gl | 1.9.4, 5.0.0, 6.22.0 (exact) | Vector basemap lazy loaded |
 | Tests (frontend) | Vitest, Testing Library, jsdom | 5.1.1, 16.3, 31 | |
 | CI | GitHub Actions | | `.github/workflows/ci.yml`, SHA-pinned actions, Dependabot |
 | Hosting | Render (API), Vercel (frontend) | | Free tiers |
