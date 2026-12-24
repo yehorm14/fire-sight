@@ -58,3 +58,6 @@ data-pipeline/raw/
 .claude/worktrees/
 .claude/settings.local.json
 docs/onboarding/SECURITY-PRIVATE.md
+
+# Autopilot run state
+.claude/autopilot/
