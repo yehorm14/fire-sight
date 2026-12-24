@@ -1,0 +1,8 @@
+# Send only what the image copies, and never a local .env.
+*
+!backend
+!data-pipeline/output
+!data-pipeline/reference
+backend/tests
+**/.env
+**/__pycache__
