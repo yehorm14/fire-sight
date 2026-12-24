@@ -335,6 +335,7 @@ OPENAI_API_KEY                 required when live explanations are enabled
 OPENAI_MODEL                   default gpt-4o-mini
 EXPLAIN_CLIENT_LIMIT           provider calls per client address per window, default 5
 EXPLAIN_CLIENT_WINDOW_SECONDS  length of that window in seconds, default 60
+EXPLAIN_CLIENT_DAILY_LIMIT     provider calls per client address per rolling 24 h, default 15, never above EXPLAIN_DAILY_BUDGET
 EXPLAIN_MAX_CONCURRENCY        provider calls in flight at once, default 2
 EXPLAIN_DAILY_BUDGET           provider calls per rolling 24 h across all clients, default 200
 FORWARDED_ALLOW_IPS            trusted proxy IPs or CIDRs, read by uvicorn and the app; never "*". Required on Render before live explanations
