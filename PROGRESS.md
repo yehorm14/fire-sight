@@ -14,7 +14,7 @@
 - **Decisions (owner, 2026-12-23):** SEPA's flood layers are published with the credits SEPA requires; a `traffic=1` link loads the council readings at once.
 - **Known limits:** each building is one flat-topped block from a 2020 to 2021 laser scan, so newer buildings are missing; no roof shapes. No buildings are drawn below zoom 13, so most whole-ward views show none. Zoomed out, less surface water is drawn than SEPA maps. SEPA statements were taken from the coastal download and the all-sources document only. The council feed states no unit or time zone. One curved block is drawn about 8 m high at one end. CI skips the geo tests and does not run `check:city3d`.
 - **Not tested:** a real phone or GPU, a screen reader, Safari, Firefox, Node 22.
-- **Next:** owner accepts or changes ADR-007; try it on a real phone, with a screen reader and in Safari and Firefox; measure memory and frame rate on a phone; decide cache headers for the data files; review whether both map stacks are still needed.
+- **Next:** owner accepts or changes ADR-007; try it on a real phone, with a screen reader and in Safari and Firefox; measure memory and frame rate on a phone; decide cache headers for the data files; run `check:city3d` in CI; review whether both map stacks are still needed. Screenshots: `docs/city3d/`.
 
 ### 2026-12-22: Forecast model experiment (offline)
 - **Done:** four candidate ward forecast models compared on the pinned FY2025/26 series ([report](docs/FORECAST_EXPERIMENT_2026-12.md), code in `data-pipeline/experiments/`, test in `backend/tests/test_forecast_experiment.py`). None is ready to promote.
