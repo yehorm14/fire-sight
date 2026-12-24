@@ -65,7 +65,7 @@ flowchart LR
 4. **Explaining a ward:** `/api/explain?mode=ward&id=...&lead=...` returns template text, or live OpenAI text when enabled and within limits, with `source` and version fields.
 
 ## 3D city view
-A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md), proposed). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
+A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md)). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
 
 ```mermaid
 flowchart LR
