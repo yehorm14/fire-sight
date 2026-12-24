@@ -1,6 +1,8 @@
 import { tileSubdomains } from './src/mapTileSubdomains.mjs';
 
 const openFreeMap = 'https://tiles.openfreemap.org';
+// The 3D view's optional live traffic feed. Only the two paths under this one, and only for connections.
+const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
@@ -55,6 +57,8 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
       for (const url of urls) addOrigin(images, 'VITE_MAP_TILE_URL', url);
     }
   }
+
+  connections.add(councilTraffic);
 
   const policy = [
     "default-src 'self'",

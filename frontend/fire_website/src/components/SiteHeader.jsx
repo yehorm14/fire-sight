@@ -11,13 +11,13 @@ function FireSightBrand({ href, onClick }) {
     : <span className="site-brand">{mark}</span>;
 }
 
-export default function SiteHeader({ overviewHref, onOverview, headingRef, nightMode, onNightModeChange, children }) {
+export default function SiteHeader({ overviewHref, onOverview, headingRef, nightMode, onNightModeChange, title = 'Glasgow ward map', children }) {
   return (
     <header className={`site-header${overviewHref ? ' site-header-map' : ''}`}>
       <div className="site-header-inner">
         <div className="site-header-brand">
           <FireSightBrand href={overviewHref} onClick={onOverview} />
-          {overviewHref && <h1 ref={headingRef} tabIndex={-1}>Glasgow ward map</h1>}
+          {overviewHref && <h1 ref={headingRef} tabIndex={-1}>{title}</h1>}
         </div>
         <div className="site-header-controls">
           <label className="site-night-toggle">
