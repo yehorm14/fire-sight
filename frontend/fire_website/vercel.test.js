@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createVercelConfig } from './csp-config.mjs';
+import { headersFor } from './scripts/serve-dist.mjs';
 
 const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 
@@ -118,6 +119,15 @@ it('uses the hardened install command and sets security headers on every route',
   });
 });
 
+it('has the 3D data files revalidated, and leaves other paths to the platform', () => {
+  const cacheFor = (path) => headersFor(createVercelConfig({}), path)
+    .filter(({ key }) => key === 'Cache-Control').map(({ value }) => value);
+
+  for (const path of ['/data/city3d/wards.geojson', '/data/city3d/buildings/14/7998/5108.pbf', '/data/city3d/terrain.json']) {
+    expect(cacheFor(path)).toEqual(['public, max-age=0, must-revalidate']);
+  }
+  for (const path of ['/', '/assets/index-abc.js', '/data/wards.geojson']) expect(cacheFor(path)).toEqual([]);
+});
 
 it('uses canonical punycode hostnames in CSP', () => {
   const rules = directives({
