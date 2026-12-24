@@ -1,0 +1,17 @@
+import { firesLayer } from './fires/firesLayer';
+import { floodLayer } from './flood/floodLayer';
+import { trafficLayer } from './traffic/trafficLayer';
+
+/**
+ * Layer module contract (ADR-007). Every function is pure: no map object, no fetch.
+ *   id                      new source and layer ids start with it (fires keeps `wards` and `ward-*`)
+ *   sources(state)          MapLibre sources, {} when off
+ *   layers(state)           { ground, overStreets, above, labels }; omit unused slots
+ *   flaggedBlocks?(state)   uids the core marks as 'flooded'
+ *   missingImage?(id)       ImageData for a style image this module names, or null
+ *   pickable                style layer id -> 'ward' | 'detector'
+ * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic }.
+ * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
+ * Bottom to top within each slot, in this order.
+ */
+export const CITY_LAYERS = [firesLayer, floodLayer, trafficLayer];

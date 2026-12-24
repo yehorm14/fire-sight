@@ -1,0 +1,69 @@
+{
+  "id": "buildings",
+  "title": "Large-scale 3D building and tree datasets constructed from airborne LiDAR point clouds in Glasgow, UK: building footprints",
+  "publisher": "Urban Big Data Centre, University of Glasgow, with Glasgow City Council (published on Zenodo)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Li, Q., Zhao, Q., Quintas Zon, M., Jablon, P. E., Wang, M., Hu, C., Ou, Y. and Sen, S. (2025) Large-scale 3D building and tree datasets constructed from airborne LiDAR point clouds in Glasgow, UK. Zenodo. https://doi.org/10.5281/zenodo.15000747. Licensed under CC BY 4.0. Changed by Fire Sight: footprints simplified by about 0.4 m, duplicates removed, cut into vector tiles.",
+  "source_url": "https://doi.org/10.5281/zenodo.15000747",
+  "source_date": "2025-03-10",
+  "retrieved_on": "2026-12-22",
+  "inputs": [
+    {
+      "name": "building_footprints.zip",
+      "url": "https://zenodo.org/api/records/15000747/files/building_footprints.zip/content",
+      "sha256": "f6a84e8417896ab3f16fc10b5e5b7da13953a52df59bec4682b60b0e7200fff3"
+    },
+    {
+      "name": "uk_os_OSTN15_NTv2_OSGBtoETRS.tif",
+      "url": "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif",
+      "sha256": "5d6ed64d2119952c4c559fa1fccbc594b6520fc3ec3ef2fc10be13202c4384fa"
+    }
+  ],
+  "outputs": {
+    "files": 272,
+    "bytes": 4538156,
+    "sha256": "91d2ccaa64883647ea7af4513c937bb1d9dc11e6bda51c9a01aaf1a87ac022d6"
+  },
+  "counts": {
+    "source_layers": 23,
+    "source_footprints": 119777,
+    "repaired_invalid": 58,
+    "partial_overlaps_kept": 32,
+    "duplicates_removed": 20,
+    "duplicates_across_layers": 12,
+    "lost_in_simplifying": 0,
+    "outside_wards": 58287,
+    "buildings": 61470,
+    "estimated": 0,
+    "height_over_60m": 29,
+    "height_under_2m": 97,
+    "ground_missing": 0,
+    "ground_below_zero": 4,
+    "multi_part": 208,
+    "features_z14": 59406,
+    "nudged_vertices_z14": 0,
+    "edges_at_risk_z14": 0,
+    "features_z12": 2038,
+    "nudged_vertices_z12": 75,
+    "edges_at_risk_z12": 75,
+    "features_z13": 1635,
+    "nudged_vertices_z13": 0,
+    "edges_at_risk_z13": 0,
+    "features_z11": 26,
+    "nudged_vertices_z11": 0,
+    "edges_at_risk_z11": 0,
+    "remark_change": 100,
+    "remark_powerline": 5,
+    "fallback_height_m": null
+  },
+  "limits": [
+    "Heights come from an aerial laser scan flown in 2020 to 2021, so a building built or knocked down since then shows as it was.",
+    "Each building is one flat-topped block at its average measured height. Roof shapes are not shown, and one footprint can cover a whole street block.",
+    "Outlines are simplified by about 0.4 m. Only footprints whose middle point lies inside one of the 23 wards are drawn (61,470 of 119,777 in the source).",
+    "20 footprints that repeated a larger one were removed, 12 of them copies of a building that crosses the edge of a scan tile.",
+    "Every building drawn has a measured height; none is estimated.",
+    "105 footprints carry a remark in the source, 'change' or 'powerline', which the source does not explain. They are drawn at their measured height.",
+    "29 buildings measure over 60 m and are drawn as measured."
+  ]
+}

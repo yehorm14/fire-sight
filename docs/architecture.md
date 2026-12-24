@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-24_
 
 ## Overview
 Fire Sight helps Glasgow fire-safety planners see where dwelling-fire risk concentrates. An offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and Leaflet frontend shows a city overview and a full-bleed ward map explorer.
@@ -54,6 +54,7 @@ flowchart LR
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
 | `frontend/fire_website/src/App.jsx` | Status load, source choice, overview vs explorer, Night mode | useApiResource, useAppLocation | `App.test.jsx` |
 | `src/components/Dashboard/` | Overview, rankings, ward evidence | | co-located tests |
+| `src/components/City3D/` | 3D city view at `/?view=3d` (ADR-007, lazy loaded): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/` | maplibre | co-located tests, `npm run check:city3d` |
 | `src/components/Map/` | Ward explorer, layers (risk, premises, events), basemaps, legend, timeline | Leaflet, maplibre | co-located tests |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
@@ -62,6 +63,22 @@ flowchart LR
 2. **Startup:** at module import, `loaders.load_startup_data()` loads ward geometry, premises, DataZones and the ward lookup into module globals in `main.py` (tests rebind them with monkeypatch). The FastAPI lifespan then loads the ward forecast release, fingerprints the model sources and stores readiness problems on `app.state`. Neither step raises: faults become readiness problems. `/api/ready` returns 503 when any check fails; `/api/health` stays 200.
 3. **Viewing a ward:** the frontend calls `/api/status`, chooses Model or Sample, loads `/api/strategic/wards.geojson?source=...`, and on selection loads `/api/strategic/wards/{id}/zones`. The selected ward, year and measure are written to the URL.
 4. **Explaining a ward:** `/api/explain?mode=ward&id=...&lead=...` returns template text, or live OpenAI text when enabled and within limits, with `source` and version fields.
+
+## 3D city view
+A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md), proposed). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
+
+```mermaid
+flowchart LR
+  IN["Pinned inputs\nbuilding footprints, LiDAR DTM,\nSEPA flood maps, OS Open Roads,\nreleased fire data"] --> B["data-pipeline/city3d/*.py"]
+  B --> F["public/data/city3d/\ntiles, ward files, source records"]
+  F --> V["components/City3D\nMapLibre map + text panels"]
+  S["OpenFreeMap street style and tiles"] -.-> V
+  T["Glasgow council traffic feed\n(only while traffic is on)"] -.-> V
+```
+
+- `CityView.jsx` owns the view state (URL query params) and the panels, which read the data files and never the map, so they work without WebGL2.
+- `cityMap.js` owns the MapLibre map; `cityStyle.js` builds the whole style from the state, with one pure layer module per folder (`fires/`, `flood/`, `traffic/`).
+- One failed layer never hides another. The map is made without the third-party street style and adds it when it arrives; a bad or missing one costs only the streets, with Retry.
 
 ## Data model
 - **DataZone** (746, `glasgowzones.csv`): `zoneid`, `riskscore` 0 to 100, `riskrank`, five component values, `drivers` (Python-list string) and `score_contributions` (points out of 100 per component, Python-dict string), SIMD decile, plus seven always-blank legacy forecast columns.
@@ -79,6 +96,7 @@ flowchart LR
 | API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
 | Frontend | API base and optional event feed | `VITE_BACKEND_URL`, `VITE_EVENTS_API_URL` |
 | OpenFreeMap, OSM | Basemap tiles and styles | none (hard-coded, attributed) |
+| Glasgow City Council traffic API | Optional live traffic in the 3D view | none (hard-coded, attributed) |
 
 ## Running and deploying
 Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn main:app --app-dir backend --reload --port 8000`; in `frontend/fire_website`, `npm ci` and `npm run dev`. Deploy: Render builds from `render.yaml`; Vercel builds `frontend/fire_website`; then set `CORS_ORIGINS` and run `python scripts/smoke_check.py --api ... --frontend ...`. See `docs/DEPLOY.md`.
