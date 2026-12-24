@@ -4,7 +4,7 @@
 - **As of:** 2026-12-24
 - **3D view, release 1:** a whole-city view at `/?view=3d` beside the Leaflet map; see the 2026-12-24 log entry.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 536 Python (with the geo packages) and 408 frontend tests pass with the 3D view, ruff and ESLint clean.
+- **Health:** good; 536 Python (with the geo packages) and 409 frontend tests pass with the 3D view, ruff and ESLint clean.
 - **Next up:** owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
