@@ -72,6 +72,8 @@ const report = (label, ok, detail) => {
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // A CI runner draws with no graphics card, which can take longer than the usual 30 s.
+  page.setDefaultTimeout(120_000);
   page.on('pageerror', (error) => console.error('page error:', error.message));
   page.on('console', (message) => message.type() === 'error' && console.error('console:', message.text()));
   await page.goto(origin);
