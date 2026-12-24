@@ -9,6 +9,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-24: API metrics and local dashboard
+- **Done:** Prometheus metrics at `/metrics` (`backend/metrics.py`), and a local Docker stack with Prometheus and a Grafana dashboard in `monitoring/` ([guide](docs/MONITORING.md)). New runtime dependency: `prometheus-client`.
+- **Decisions:** [ADR-008](docs/decisions/ADR-008-prometheus-metrics.md) (proposed): `/metrics` is off in production unless `FIRE_SIGHT_ENABLE_METRICS=1`, because it has no login. The live demo is unchanged.
+- **Next:** alert rules, if wanted.
+
 ### 2026-12-24: 3D city view, release 1
 - **Contains:** a separate view at `/?view=3d` beside the Leaflet map (ADR-007, accepted): 23 wards, 61,470 building blocks on LiDAR terrain with relief; dwelling fires by year, 2009/10 to 2028/29, with forecasts marked; SEPA flood extents (rivers, surface water and small watercourses, coast; three likelihoods) with the touched blocks and streets listed; optional live council traffic; text form and keyboard route for everything on the map; phone layout; fallback without WebGL2; source records and credits. Static data built by `data-pipeline/city3d/` ([contract](docs/CITY3D.md)). Since review: the map no longer waits for the street style, and a failed street style costs only the streets, with Retry; a click or hover on the map picks the block drawn under the pointer in tilted views too, where MapLibre's own hit test named blocks behind the camera.
 - **Decisions (owner, 2026-12-23):** SEPA's flood layers are published with the credits SEPA requires; a `traffic=1` link loads the council readings at once.

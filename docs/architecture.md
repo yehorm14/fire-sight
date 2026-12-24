@@ -50,12 +50,14 @@ flowchart LR
 | `backend/loaders.py` | Load GeoJSON, premises, zones, ward forecasts, lookup; record problems instead of raising | model_csv | `test_startup_resilience.py` |
 | `backend/data_contract.py` | Validate releases against manifest and release JSON; CLI writes the manifest | model_csv | `test_data_contract.py` |
 | `backend/ward_aggregation.py` | DataZone to ward aggregation, high-score concentration | stdlib csv | `test_ward_aggregation.py` |
+| `backend/metrics.py` | Prometheus metrics and the middleware that records requests (ADR-008) | prometheus-client | `test_metrics.py` |
 | `backend/response_headers.py` | Security and cache headers, plain-text 500 | | `test_response_headers.py` |
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
 | `frontend/fire_website/src/App.jsx` | Status load, source choice, overview vs explorer, Night mode | useApiResource, useAppLocation | `App.test.jsx` |
 | `src/components/Dashboard/` | Overview, rankings, ward evidence | | co-located tests |
 | `src/components/City3D/` | 3D city view at `/?view=3d` (ADR-007, lazy loaded): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/` | maplibre | co-located tests, `npm run check:city3d` |
 | `src/components/Map/` | Ward explorer, layers (risk, premises, events), basemaps, legend, timeline | Leaflet, maplibre | co-located tests |
+| `monitoring/` | Local Docker stack: the API, Prometheus and a Grafana dashboard ([guide](MONITORING.md)) | Docker | `test_metrics.py` (names, data source, ports) |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
 ## Data flow
@@ -93,7 +95,7 @@ flowchart LR
 | OpenAI | Optional live explanations | `OPENAI_API_KEY`, `OPENAI_MODEL`, `EXPLAIN_LIVE_ENABLED`, `EXPLAIN_*` limits |
 | Render proxy | Client IP for rate limits | `FORWARDED_ALLOW_IPS` (`render.yaml`: loopback, Render 10.0.0.0/8, Cloudflare ranges) |
 | Browser origin | CORS allow-list | `CORS_ORIGINS` |
-| API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
+| API behaviour | Sample-only mode, API docs, metrics | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `FIRE_SIGHT_ENABLE_METRICS`, `RENDER`, `ENVIRONMENT` |
 | Frontend | API base and optional event feed | `VITE_BACKEND_URL`, `VITE_EVENTS_API_URL` |
 | OpenFreeMap, OSM | Basemap tiles and styles | none (hard-coded, attributed) |
 | Glasgow City Council traffic API | Optional live traffic in the 3D view | none (hard-coded, attributed) |

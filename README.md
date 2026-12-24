@@ -95,7 +95,7 @@ To publish your own copy, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.m
 - Backend: Python 3.13, FastAPI, pandas, optional OpenAI API
 - Frontend: React 19, Vite, Leaflet
 - Data: SIMD 2020, SFRS fire statistics
-- Tooling: pytest, GitHub Actions, Render and Vercel configs
+- Tooling: pytest, GitHub Actions, Docker Compose, Prometheus, Grafana, Render and Vercel configs
 
 ## Run locally
 
@@ -110,6 +110,16 @@ cd frontend/fire_website && cp .env.example .env.local && npm ci && npm run dev 
 ```
 
 Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Monitoring
+
+With Docker running, this starts the API with Prometheus and a Grafana dashboard of its traffic, errors and response times:
+
+```bash
+docker compose -f monitoring/compose.yaml up --build
+```
+
+Open http://localhost:3000. How it works, and how to break it on purpose: [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Tests
 
