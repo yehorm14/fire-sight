@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { createVercelConfig } from './csp-config.mjs';
 
+const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
+
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);
   const policy = setup.headers[0].headers.find(({ key }) => key === 'Content-Security-Policy').value;
@@ -22,11 +24,19 @@ it('allows exact active origins and keeps executable assets same-origin', () => 
   expect(rules.get('font-src')).toEqual(["'self'"]);
   expect(rules.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
   expect(rules.get('connect-src')).toEqual([
-    "'self'", 'https://api.example.test', 'https://events.example.test:444', 'https://tiles.openfreemap.org',
+    "'self'", 'https://api.example.test', 'https://events.example.test:444', 'https://tiles.openfreemap.org', COUNCIL,
   ]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org']);
   for (const key of ['frame-ancestors', 'base-uri', 'form-action', 'object-src']) {
     expect(rules.get(key)).toEqual(["'none'"]);
+  }
+});
+
+it.each([{}, { VITE_MAP_BASEMAP: 'boundaries' }])('allows the council traffic feed by its path only, for connections only', (values) => {
+  const rules = directives(values);
+  expect(rules.get('connect-src').filter((source) => source.includes('glasgow'))).toEqual([COUNCIL]);
+  for (const [directive, sources] of rules) {
+    if (directive !== 'connect-src') expect(sources.join(' ')).not.toContain('glasgow');
   }
 });
 
@@ -41,7 +51,7 @@ it('allows the Leaflet raster subdomains only for images and keeps the Night pro
     "'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org',
     'https://a.tiles.example.test', 'https://b.tiles.example.test', 'https://c.tiles.example.test',
   ]);
-  expect(rules.get('connect-src')).toEqual(["'self'", 'https://tiles.openfreemap.org']);
+  expect(rules.get('connect-src')).toEqual(["'self'", 'https://tiles.openfreemap.org', COUNCIL]);
 });
 
 it('allows only explicitly configured raster subdomains for a custom provider', () => {
@@ -70,7 +80,7 @@ it.each([
     VITE_EVENTS_API_URL: 'https://events.example.test/feed',
   });
 
-  expect(rules.get('connect-src')).toEqual(["'self'"]);
+  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
 });
 
