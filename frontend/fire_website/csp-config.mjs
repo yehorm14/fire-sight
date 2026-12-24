@@ -89,6 +89,11 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
       ],
+    }, {
+      // The 3D view's data files have no content hash in their names and refer to each other, so a
+      // cached copy is checked with the server before each use: never old files beside new ones.
+      source: '/data/city3d/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     }],
   };
 }
