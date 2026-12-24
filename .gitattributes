@@ -1,3 +1,4 @@
 *.csv text eol=lf
 *.json text eol=lf
 *.geojson text eol=lf
+*.pdf binary

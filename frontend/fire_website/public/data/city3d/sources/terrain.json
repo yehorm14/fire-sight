@@ -1,0 +1,258 @@
+{
+  "id": "terrain",
+  "title": "LiDAR for Scotland Phase 5, digital terrain model (0.5 m), resampled to Terrarium tiles",
+  "publisher": "Scottish Government (Scottish Remote Sensing Portal). Captured by Fugro for Scottish Power Energy Networks, 2020 to 2021.",
+  "licence": "Open Government Licence v3.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Crown copyright Scottish Government and Fugro (2021).",
+  "source_url": "https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm",
+  "source_date": "2021-09-17",
+  "retrieved_on": "2026-12-22",
+  "inputs": [
+    {
+      "name": "NS45NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS45NE_50CM_DTM_PHASE5.tif",
+      "sha256": "72d34637a4d0867054d6fead1a14767e8d13ddc839137a03affeced9b3d1b751",
+      "etag": "754a95a94f9ced31ca856de6dafb5913-3",
+      "bytes": 24661137,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS46NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS46NE_50CM_DTM_PHASE5.tif",
+      "sha256": "9b42d6f3395916d992b9785526e4a832add6e9ef23342264f3f604af1ef94536",
+      "etag": "7e94d206ed7a53804855720e42d0dbdf-45",
+      "bytes": 372531842,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS46SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS46SE_50CM_DTM_PHASE5.tif",
+      "sha256": "a6afa52901b12c88554acff9c4628a3a0bee90ba198522fb7f28b8299ccaaee2",
+      "etag": "8fd11410d5dd4b49bb0a4e22830eb5d9-36",
+      "bytes": 297027083,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS47SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS47SE_50CM_DTM_PHASE5.tif",
+      "sha256": "6d1533ef96e61132ed2e172e92a4a9b0470eec698ba926f21e1383c116546aa7",
+      "etag": "6c84162c4815c58cfdde4022b84bc2b4-47",
+      "bytes": 386393835,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS55NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS55NE_50CM_DTM_PHASE5.tif",
+      "sha256": "651f9fae7c93108aa383cf1c1f0f05dad033022f5d91d47a2a1440c00775d3c4",
+      "etag": "24f486adf8fb57ab9d77b378ca6f6fe0-51",
+      "bytes": 426602334,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS55NW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS55NW_50CM_DTM_PHASE5.tif",
+      "sha256": "7d1bf772384fec4bfcd0ff1680e96557ccfea781596bd2a3d293b08835b2ff6b",
+      "etag": "8d6a54db9dcc4c06a02bde34075da96e-39",
+      "bytes": 325617042,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS56NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS56NE_50CM_DTM_PHASE5.tif",
+      "sha256": "d2a03c948b28259061b0c361676e3c783e3c15697605be9a977a17f01a6edf73",
+      "etag": "7cf6efcb78b4c27df69735504c7a2e14-51",
+      "bytes": 423632234,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS56NW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS56NW_50CM_DTM_PHASE5.tif",
+      "sha256": "fc73c51f38f611285a9feacb6e4499dae46e6ab6ce2464c4e1ece801d4ef377f",
+      "etag": "4881977f06bda74f95e2198eb2d6e8c8-48",
+      "bytes": 399688284,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS56SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS56SE_50CM_DTM_PHASE5.tif",
+      "sha256": "a1691213645923ae85ffa0643da966e21e9f5eb2e1009ad9de9ab70ddc5b8b87",
+      "etag": "a1539bb3e2dfae73ce2cb1ca11ebe668-50",
+      "bytes": 413651306,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS56SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS56SW_50CM_DTM_PHASE5.tif",
+      "sha256": "5b0424837ca4aeadee25518ca9c526f18fbb93a4789c5917e4922d85529fd6ed",
+      "etag": "2a8ada1a563e9d9a3f0cc21734d7f640-49",
+      "bytes": 407014441,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS57SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS57SE_50CM_DTM_PHASE5.tif",
+      "sha256": "8b1edccbd61738ded05ef51842679454c72818d24d39654f05e2f55c5916209f",
+      "etag": "27d4c2ee32ddab41fb3e8e1ef85fe4a4-49",
+      "bytes": 407052238,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS57SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS57SW_50CM_DTM_PHASE5.tif",
+      "sha256": "0c1658328578e65a6c1bb53cf49d3e0dbc53c223443783852b03efff12e5ea2b",
+      "etag": "b36ad29596bbb299e2d17de4a547234a-51",
+      "bytes": 427678635,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS65NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS65NE_50CM_DTM_PHASE5.tif",
+      "sha256": "bd93bb0be1cf4c362a00679db214e8ffbedd61bd43aff23f68a08b3843ea3455",
+      "etag": "664fa89854cae7634e37fc5126f25165-16",
+      "bytes": 126650810,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS65NW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS65NW_50CM_DTM_PHASE5.tif",
+      "sha256": "755c3a020f2ea152f1af6b022061f24702d0a3ab6e0c85bd7519b3556cb15a41",
+      "etag": "24961029445f851901ceeda84c48fcb2-30",
+      "bytes": 247121045,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS65SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS65SW_50CM_DTM_PHASE5.tif",
+      "sha256": "e49b2f7c3520b9ba2db0aefb5f4610bb904f067b0ed5e14b2f2e3bccf3bf1077",
+      "etag": "867f397fb29d44fdb4535f5b05b0d709-3",
+      "bytes": 22715214,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS66NE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS66NE_50CM_DTM_PHASE5.tif",
+      "sha256": "172ed2a7d93ed2e89f7f3f2338a885d21633bac1c732e485f97106bf58b8548f",
+      "etag": "8cd8641d4882d00c5732a56939a9cb04-48",
+      "bytes": 401220209,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS66NW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS66NW_50CM_DTM_PHASE5.tif",
+      "sha256": "e12b023e8f7833961c4b50f5e055a978deb3bd4fa6e815032c5055c02723d074",
+      "etag": "395f031342a2d766b956da2dc02d9381-49",
+      "bytes": 410931892,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS66SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS66SE_50CM_DTM_PHASE5.tif",
+      "sha256": "0a499caa33526810441ddfb284d2b5e9fa43c47670c61c95b51c1973984af138",
+      "etag": "078faefc31c6908c20f4ce291870b4a2-49",
+      "bytes": 407280636,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS66SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS66SW_50CM_DTM_PHASE5.tif",
+      "sha256": "abdf593cb7b50c034111cfc13f84004be3ec5bc3d02f9f7ec14b0f55ff787078",
+      "etag": "ed4e6fab369fdc721488f5def438bfa6-49",
+      "bytes": 408176055,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS67SE",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS67SE_50CM_DTM_PHASE5.tif",
+      "sha256": "e99df9fec6ef281bc629ab5ece06f930f8a6481f6ced43fb2f1142a5243b7ff5",
+      "etag": "ab9b4fc700e1b5235b970f0c35d9ad6f-50",
+      "bytes": 412215139,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS67SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS67SW_50CM_DTM_PHASE5.tif",
+      "sha256": "467e5a2769710670bf7573ae3468d7108c61f6bf396aa725e5140d571215df9f",
+      "etag": "a4535336c9ec171b03ccb0bbdaf7c1d3-48",
+      "bytes": 399087440,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS76NW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS76NW_50CM_DTM_PHASE5.tif",
+      "sha256": "c624dfa145072a87c42273c21dac1f2b7b54eaaf92ea8f817edcbe48aa99ab3b",
+      "etag": "877aa595e0d9d76c58412db497d282e9-50",
+      "bytes": 414071312,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    },
+    {
+      "name": "NS76SW",
+      "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/dtm/27700/gridded/NS76SW_50CM_DTM_PHASE5.tif",
+      "sha256": "188b84d290518e5aedf0c05438ad7420e9f1e1fcc31d496b487be10d77d1dcf5",
+      "etag": "49a4992a60c44fe440cd341c23e1fe4b-50",
+      "bytes": 415919704,
+      "note": "sha256 of the 2 m (4x overview) float32 pixels read, not of the file"
+    }
+  ],
+  "outputs": {
+    "files": 47,
+    "bytes": 6281122,
+    "sha256": "f68a4df5a89d072b7951a177a58a19442f5190ca0801b0abde41d24ca032bac7"
+  },
+  "counts": {
+    "wards": 23,
+    "source_quarters": 23,
+    "zooms": [
+      8,
+      12
+    ],
+    "tile_size": 512,
+    "tiles_per_zoom": {
+      "8": 4,
+      "9": 4,
+      "10": 4,
+      "11": 9,
+      "12": 25
+    },
+    "height_step_m": 0.0625,
+    "cell_size_m_at_max_zoom": 10.73,
+    "largest_file_bytes": 266482,
+    "source_cells_dropped_at_survey_edge": 2344529,
+    "survey_edge_trim_m": 200.0,
+    "cells_filled_at_max_zoom": {
+      "cells": 6553600,
+      "filled": 2673149,
+      "filled_in_wards": 0,
+      "filled_in_buffer": 53865
+    },
+    "accuracy_vs_0_5m_source": {
+      "points_drawn": 2000,
+      "points_with_source_data": 1976,
+      "points_in_trimmed_survey_edge": 16,
+      "windows_sha256": "e9f0ba892bdf89da63e5465d202eaf042b9d215db7962a662e7bcb21e7e0f195",
+      "open_ground": {
+        "points": 1795,
+        "median_m": 0.069,
+        "mean_m": 0.125,
+        "p90_m": 0.291,
+        "p99_m": 0.888,
+        "max_m": 2.39
+      },
+      "all_ground": {
+        "points": 1960,
+        "median_m": 0.077,
+        "mean_m": 0.143,
+        "p90_m": 0.342,
+        "p99_m": 1.008,
+        "max_m": 2.47
+      }
+    }
+  },
+  "limits": [
+    "Heights are bare ground in metres above Ordnance Datum Newlyn (OSGM15 geoid), so buildings, trees and bridges are not in them.",
+    "Cells are about 10.7 m across at the finest zoom and heights are rounded to 0.0625 m, so small banks, kerbs and walls are smoothed away.",
+    "The survey does not reach the south-west and south edges of the 1.5 km buffer (about 6.2 square km). Those cells, and the tile area beyond the buffer, are a smooth extension of the nearest surveyed ground and are not measured. Every ward has measured terrain.",
+    "The source has interpolation errors (heights down to -278 m) within 100 m of the edge of the survey, so the outer 200 m of surveyed ground there is dropped and filled like the unsurveyed cells.",
+    "The LiDAR was flown in 2020 and 2021, so later earthworks are not shown."
+  ]
+}

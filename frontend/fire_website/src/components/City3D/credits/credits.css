@@ -1,0 +1,43 @@
+.city-credits {
+  padding: 4px 22px 8px;
+  font-size: .875rem;
+  color: var(--city-muted);
+}
+
+.city-credits p {
+  margin: 4px 0 0;
+}
+
+.city-credits a,
+.city-credits-line a {
+  color: inherit;
+}
+
+.city-credits summary {
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+}
+
+.city-credits-scroll {
+  max-height: 40dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.city-credits ul {
+  max-width: 80ch;
+  margin: 6px 0;
+  padding-left: 1.2rem;
+}
+
+.city-credits li {
+  margin-bottom: 4px;
+}
+
+.city-credits-line {
+  margin: 6px 0 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

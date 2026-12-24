@@ -8,6 +8,7 @@
 | [ADR-004](ADR-004-render-api-vercel-frontend.md) | Host the API on Render and the frontend on Vercel | accepted (unverified) | 2026-12-15 |
 | [ADR-005](ADR-005-opt-in-live-explanations.md) | Template explanations by default, live LLM explanations opt-in and bounded | accepted | 2026-12-15 |
 | [ADR-006](ADR-006-weighted-trend-release-model.md) | Release the recency-weighted ward trend as the point forecast, with intervals withheld | accepted | 2026-12-15 |
+| [ADR-007](ADR-007-maplibre-3d-view-beside-leaflet.md) | MapLibre 3D city view beside the Leaflet map | proposed | 2026-12-23 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.

@@ -1,0 +1,42 @@
+.city-traffic-list summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.city-traffic-scroll {
+  max-height: 18rem;
+  overflow: auto;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+}
+
+.city-traffic-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+  text-align: left;
+}
+
+.city-traffic-scroll :is(th, td) {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--city-line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.city-traffic-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--city-surface);
+  white-space: nowrap;
+}
+
+.city-traffic-scroll tbody th {
+  font-weight: 400;
+}
+
+.city-traffic-scroll td {
+  white-space: nowrap;
+}
