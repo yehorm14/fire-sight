@@ -315,7 +315,8 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
   render(<CityView />);
   await screen.findByRole('slider');
   fireEvent.click(screen.getByLabelText('Live traffic'));
-  expect(await screen.findByText(/feed is not available right now/)).toBeInTheDocument();
+  // The feed is asked a second time, after a pause, before the message shows.
+  expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
   expect(screen.getByLabelText('Live traffic')).toBeChecked();
   expect(window.location.search).toContain('traffic=1');
 });
