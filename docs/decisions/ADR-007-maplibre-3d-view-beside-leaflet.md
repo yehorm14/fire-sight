@@ -2,7 +2,8 @@
 
 - **Status:** proposed
 - **Date:** 2026-12-23
-- **Advisor review:** Approve with changes (2026-12-23)
+- **Advisor review:** Approve with changes (2026-12-23); release approved (2026-12-24)
+- **Relation:** amends ADR-003 (adds a second view), does not supersede it
 
 ## Context
 Planners asked to see ward fire counts, building heights, ground shape and flood extents together for the whole city. Leaflet draws flat maps only. ADR-003 rejected "MapLibre GL only" because it would rewrite working Leaflet layers and their tests. It did not consider MapLibre as a second view. `maplibre-gl` is already a runtime dependency (the lazy vector basemap), so a 3D view adds no package.
@@ -36,13 +37,15 @@ Harder:
 - `wards.geojson` repeats released counts and forecasts. `backend/tests/test_city3d_fires.py` fails if they drift from the release, so `fires.py` must be rerun with every forecast release.
 - The view downloads the MapLibre chunk (about 1.08 MB) and worker (about 0.52 MB), before compression, on top of the data budget. Both stay lazy.
 - The Content Security Policy allows one council path for connections only, `https://api.glasgow.gov.uk/traffic/v1/movement/`, not the whole host (`frontend/fire_website/csp-config.mjs`).
+- `nearbyTiles.js` wraps a private MapLibre method (`_updateRetainedTiles`) so that blocks reaching past their tile stay drawn. `maplibre-gl` is therefore pinned to exactly 6.22.0, and `npm run check:city3d` must pass before any upgrade.
+- On an emulated phone with slow 4G and a 4 times slower processor, the ward figures show at about 2 s and the map is ready at about 13 s.
 - Building tiles start at zoom 13, so the whole-city camera shows wards and terrain but no buildings.
 - Two views can disagree in colour or wording. The 3D view therefore reuses `forecastBands.js` and `wardAppearance.js`.
 
-Follow-up: review the need for both map stacks after release 1 has been used. Data files have no content hash in their names, so long cache times need a separate decision.
+Follow-up: review the need for both map stacks when release 2 is planned. Data files have no content hash in their names, so long cache times need a separate decision.
 
 ## Advisor notes
-Approve with changes. Required before release:
+Approve with changes. Required before release, all done by 2026-12-24:
 1. Remove the opening flight. With whole-city data it downloads 3.98 MB; a still camera over the centre at zoom 15 needs 1.32 MB on desktop and 1.17 MB on a phone (measured 2026-12-23, MapLibre 6.22).
 2. Correct the terrain bounds. The north bound is rounded past a tile edge, so tilted views request two tiles that do not exist.
 3. Check for WebGL2 before downloading MapLibre, and keep every panel working without it.
