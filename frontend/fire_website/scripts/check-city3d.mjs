@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createVercelConfig } from '../csp-config.mjs';
+import { recordAnnouncements } from './record-announcements.mjs';
 import { createDistServer } from './serve-dist.mjs';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -107,6 +108,7 @@ const arrive = async (page) => {
   await page.waitForTimeout(500);
   await page.waitForFunction(() => !window.cityMap.isMoving(), undefined, { timeout: 60_000 });
 };
+const announced = (page) => page.evaluate(() => window.cityAnnounced.at(-1));
 const figure = (page) => page.getByTestId('ward-figure').textContent();
 const slider = (page) => page.getByRole('slider', { name: 'Financial year' });
 /** Clicks around the middle of the map until a block is picked, and returns its uid. */
@@ -728,11 +730,12 @@ try {
     const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24', { viewport: PHONE });
     await settle(page);
     const start = await moved(page);
+    await page.evaluate(recordAnnouncements);
     await page.getByText('Fly to a place').click();
     await page.getByRole('button', { name: 'The Clyde' }).click();
     await page.waitForFunction(() => !window.cityMap.isMoving(), undefined, { timeout: 20_000 });
     const closed = await page.locator('.city-places-menu').evaluate((menu) => !menu.open);
-    report(closed && await moved(page) !== start && (await page.getByRole('status').filter({ hasText: 'Moved the map to The Clyde.' }).count()) === 1,
+    report(closed && await moved(page) !== start && await announced(page) === 'Moved the map to The Clyde.',
       '390x844 a place in the menu moves the map, closes the menu and is announced');
     await context.close();
   }
@@ -1005,10 +1008,11 @@ try {
     await choose('Anderston/City/Yorkhill');
     await page.waitForTimeout(800);
     await choose('Calton');
+    await page.evaluate(recordAnnouncements);
     await back();
     const shown = await moved(page);
     const named = new URL(page.url()).searchParams.get('ward') === 'S13002976';
-    const said = await page.locator('[role="status"][aria-atomic="true"]').textContent();
+    const said = await announced(page);
     const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
     // Without an entry of its own, the next step Back would leave the page.
     if (named) await back();
