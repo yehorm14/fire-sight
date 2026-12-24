@@ -314,6 +314,7 @@ GET /api/modes                the two map modes
 GET /api/zones?top=N          746 Glasgow DataZones with risk scores (from the pipeline)
 GET /api/zones/top?n=20       highest-risk DataZones
 GET /api/zones/{zoneid}       one DataZone
+GET /metrics                  Prometheus metrics, off in production by default (docs/MONITORING.md)
 ```
 
 `source=model` on the ward endpoints switches from the prototype scores in
@@ -329,6 +330,7 @@ deployment details are in [docs/DEPLOY.md](../docs/DEPLOY.md#environment-variabl
 CORS_ORIGINS                   comma-separated allowed origins, defaults to localhost and 127.0.0.1 on port 5173
 FIRE_SIGHT_MOCK_MODE           1 to deliberately serve sample data only (/api/ready reports mode "mock"); default unset
 FIRE_SIGHT_ENABLE_API_DOCS     1 to serve /docs, /redoc and /openapi.json in production; local development serves them by default
+FIRE_SIGHT_ENABLE_METRICS      1 to serve /metrics in production, 0 to turn it off locally; local development serves it by default
 RENDER, ENVIRONMENT            production is detected when RENDER is set (Render sets it) or ENVIRONMENT=production
 EXPLAIN_LIVE_ENABLED           defaults to 0 (template explanations); 1 allows live provider calls
 OPENAI_API_KEY                 required when live explanations are enabled

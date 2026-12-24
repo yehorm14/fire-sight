@@ -1,0 +1,39 @@
+# The API with Prometheus and Grafana, for this computer only. See docs/MONITORING.md.
+# From the repository root: docker compose -f monitoring/compose.yaml up --build
+name: fire-sight-monitoring
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: monitoring/api.Dockerfile
+    environment:
+      # 1 serves sample data only, so model requests fail with 503. Useful to see errors on the dashboard.
+      FIRE_SIGHT_MOCK_MODE: ${FIRE_SIGHT_MOCK_MODE:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  prometheus:
+    image: prom/prometheus:v3.13.7 # long-term support release
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.4.1 # the -slim image downloads its Prometheus plugin at start-up
+    environment:
+      # Open the dashboard without signing in. Viewers cannot change anything.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/fire-sight.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  prometheus-data:

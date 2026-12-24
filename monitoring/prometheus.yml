@@ -1,0 +1,8 @@
+# Prometheus asks the API for its current numbers every 5 seconds and stores the history.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: fire-sight-api
+    static_configs:
+      - targets: ["api:8000"] # the compose service name; the path defaults to /metrics
