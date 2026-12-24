@@ -49,6 +49,14 @@ export function createDistServer({ root, config }) {
       response.end(info?.isFile() ? 'Method not allowed' : 'Not found');
       return;
     }
+    // A validator, as Vercel sends, so that revalidating an unchanged file costs no download.
+    const etag = `W/"${info.size}-${Math.trunc(info.mtimeMs)}"`;
+    response.setHeader('ETag', etag);
+    if (request.headers['if-none-match'] === etag) {
+      response.writeHead(304);
+      response.end();
+      return;
+    }
     response.writeHead(200, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Content-Length': info.size,
