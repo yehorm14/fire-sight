@@ -40,7 +40,7 @@ function retryDelay(retryIndex) {
  * limit is refused before reading; otherwise the stream is read chunk by chunk and cancelled as
  * soon as the running total passes the limit, so a missing or false length header is still bounded.
  */
-async function readJsonWithin(response, maxBytes) {
+export async function readJsonWithin(response, maxBytes) {
   const declared = Number(response.headers?.get?.('content-length'));
   if (Number.isFinite(declared) && declared > maxBytes) throw new ResponseTooLarge();
   const reader = response.body?.getReader?.();

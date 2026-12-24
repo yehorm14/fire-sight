@@ -1,0 +1,70 @@
+import { useContext } from 'react';
+import Limits from './Limits';
+import { SourcesContext } from './useSources';
+import './credits.css';
+
+// Every layer of the view. One without a source record is named as such, never left out.
+const LAYERS = [
+  ['buildings', 'Buildings'],
+  ['terrain', 'Terrain'],
+  ['fires', 'Fires and ward shapes'],
+  ['floods', 'Flood extents'],
+  ['wards_text', 'Ward text (block lists and street names)'],
+  ['openstreetmap', 'Streets, river and names'],
+  ['openmaptiles', 'Street tile schema'],
+  ['openfreemap', 'Street tile service'],
+  ['traffic', 'Live traffic'],
+];
+const Link = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
+
+/** A record that combines sources lists each one's licence; the others have the one. */
+function Licences({ source }) {
+  if (!source.licences?.length) return <>Licence: <Link href={source.licence_url}>{source.licence}</Link>.</>;
+  return (
+    <>
+      Licences:{' '}
+      {source.licences.map((item, at) => (
+        <span key={item.for}>{at > 0 && '; '}{item.for} <Link href={item.url}>{item.name}</Link></span>
+      ))}.
+    </>
+  );
+}
+
+export default function SourceCredits() {
+  const sources = useContext(SourcesContext);
+  // Credit lines a licence asks for, shown without opening anything.
+  const credits = Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean);
+  return (
+    <div className="city-credits">
+      <p>
+        © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
+        {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA and Glasgow City Council.
+        {credits.map((credit) => ` ${credit}.`)}
+      </p>
+      <details>
+        <summary>All sources, licences and limits</summary>
+        <div className="city-credits-scroll" role="region" aria-label="Sources, licences and limits" tabIndex={0}>
+          <ul>
+            {LAYERS.map(([id, name, missing]) => {
+              const source = sources[id];
+              return (
+                <li key={id}>
+                  <strong>{name}</strong>:{' '}
+                  {source ? (
+                    <>
+                      <Link href={source.source_url}>{source.title}</Link>. {source.attribution.replace(/\.?$/, '.')}
+                      {' '}<Licences source={source} /> Date: {source.source_date}.
+                      {source.documents?.map((item) => <span key={item.url}>{' '}<Link href={item.url}>{item.name}</Link>.</span>)}
+                      {source.limits?.length > 0 && <Limits name={name.toLowerCase()} limits={source.limits} />}
+                    </>
+                  ) : `no source record is available in this version, so its source, licence and date cannot be shown.${missing ?? ''}`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </details>
+    </div>
+  );
+}
