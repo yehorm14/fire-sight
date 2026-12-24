@@ -5,6 +5,7 @@
 // side. Without it, all of them run.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { argv, env, exit } from 'node:process';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
@@ -107,6 +108,12 @@ const idle = (page) => page.evaluate(() => new Promise((done) => {
 const settle = async (page) => {
   await page.waitForTimeout(400);
   await idle(page);
+  // Idle can come with drawing still queued, which a screenshot would then wait for, against its time limit.
+  // Reading one pixel waits for it here, where there is none. The run as a whole is no shorter for it.
+  await page.evaluate(() => {
+    const gl = window.cityMap.getCanvas().getContext('webgl2');
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  });
 };
 /** Waits for a camera move that has just been asked for to start and to end. */
 const arrive = async (page) => {
@@ -226,19 +233,35 @@ const sideways = (page) => page.evaluate(() => Math.max(document.documentElement
 const frames = (page) => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
 /** A simulated finger that goes down at (x, y) and travels up to the top edge. */
 const swipeUp = (client, x, y) => client.send('Input.synthesizeScrollGesture', { x, y, yDistance: -(y - 10), speed: 4000, gestureSourceType: 'touch' });
-/** Whether this machine's simulated finger scrolls anything at all: the same swipe on a bare, tall page. */
-async function fingerScrolls(context, x, y) {
-  const bare = await context.newPage();
-  await bare.setContent('<div style="height: 400vh"></div>');
-  await frames(bare);
-  const client = await context.newCDPSession(bare);
-  let scrolls = false;
-  for (let attempt = 0; attempt < 3 && !scrolls; attempt += 1) {
-    await swipeUp(client, x, y);
-    scrolls = await bare.waitForFunction(() => scrollY > 0, undefined, { timeout: 5_000, polling: 100 }).then(() => true, () => false);
+/** The same travel sent as separate touch events: a second finger, where the gesture above scrolls nothing. */
+async function dragUp(client, x, y) {
+  const touch = (type, at) => client.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
+  await touch('touchStart', y);
+  for (let step = 1; step <= 8; step += 1) {
+    await pause(20);
+    await touch('touchMove', Math.round(y - ((y - 10) * step) / 8));
   }
-  await bare.close();
-  return scrolls;
+  // Held still before lifting, so that no fling carries the page on for an uncertain distance.
+  await pause(100);
+  await touch('touchMove', 10);
+  await touch('touchEnd');
+}
+/** The first simulated finger that scrolls a bare, tall page on this machine, or null where neither does. */
+async function workingFinger(context, x, y) {
+  for (const swipe of [swipeUp, dragUp]) {
+    const bare = await context.newPage();
+    await bare.setContent('<div style="height: 400vh"></div>');
+    await frames(bare);
+    const client = await context.newCDPSession(bare);
+    let scrolls = false;
+    for (let attempt = 0; attempt < 3 && !scrolls; attempt += 1) {
+      await swipe(client, x, y);
+      scrolls = await bare.waitForFunction(() => scrollY > 0, undefined, { timeout: 5_000, polling: 100 }).then(() => true, () => false);
+    }
+    await bare.close();
+    if (scrolls) return swipe;
+  }
+  return null;
 }
 /**
  * What on the page would keep one finger on the map from scrolling it, or '' for nothing: CSS that takes
@@ -263,8 +286,8 @@ const heldBy = (page) => page.evaluate(() => {
   if (kept.includes(false)) faults.push('a drag is cancelled');
   return faults.join(', ');
 });
-/** Scrolls down from the middle of the map with a real wheel or finger until the end of the credits is on screen. */
-async function reachCredits(page, touch) {
+/** Scrolls down from the middle of the map with a real wheel, or a finger, until the end of the credits is on screen. */
+async function reachCredits(page, swipe) {
   // Every scroll position back to the top, whichever box holds it.
   await page.evaluate(() => [document.documentElement, document.body, document.querySelector('.city-main')].forEach((box) => { box.scrollTop = 0; }));
   await frames(page);
@@ -272,14 +295,14 @@ async function reachCredits(page, touch) {
   const { height } = page.viewportSize();
   const x = Math.round(box.x + box.width / 2);
   const y = Math.round((Math.max(box.y, 0) + Math.min(box.y + box.height, height)) / 2);
-  const client = touch ? await page.context().newCDPSession(page) : null;
+  const client = swipe ? await page.context().newCDPSession(page) : null;
   await page.mouse.move(x, y);
   const left = () => page.evaluate(() => Math.round(document.querySelector('.city-credits').getBoundingClientRect().bottom - innerHeight));
   let still = 0;
   let below = await left();
   while (below > 0 && still < 5) {
     // From the map the finger can only travel up to the top edge.
-    if (touch) await swipeUp(client, x, y);
+    if (swipe) await swipe(client, x, y);
     else await page.mouse.wheel(0, 600);
     // A slow machine can take seconds to show a scroll. A page that is held never does.
     await page.waitForFunction((was) => Math.round(document.querySelector('.city-credits').getBoundingClientRect().bottom - innerHeight) < was,
@@ -695,7 +718,7 @@ try {
 
   // 13: with floods on, at short and small sizes, the fires legend can be read in full, and an opened
   // block card is shown in full and covers neither the flood key nor the ward's controls.
-  if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [375, 667], [360, 640], [320, 568]]) {
+  if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [375, 667], [360, 640], [350, 550], [320, 568]]) {
     const faults = [];
     const { page, context, seen } = await open('/?view=3d&ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
     const layout = () => page.evaluate(() => {
@@ -794,20 +817,24 @@ try {
     const after2 = await page.evaluate(() => [window.scrollY, window.cityMap.getZoom()]);
     if (!(after2[0] > before2[0]) || Math.abs(after2[1] - before2[1]) > 0.01) faults.push(`a wheel over the map did not scroll the page (scroll ${before2[0]} to ${after2[0]}, zoom ${before2[1]} to ${after2[1]})`);
     if (shots) await page.screenshot({ path: join(shots, `check-phone-${size}.png`) });
-    const wheeled = await reachCredits(page, false);
+    const wheeled = await reachCredits(page);
     if (wheeled > 0) faults.push(`the wheel left the end of the credits ${wheeled}px below the screen`);
     let unswiped = false;
+    let dragged = false;
     if (touch) {
-      // Where the simulated finger moves no page at all it says nothing about this one, and what the page
+      // Where neither simulated finger moves any page at all they say nothing about this one, and what the page
       // itself does with a finger on the map, asked in every case, has to answer alone.
-      unswiped = !await fingerScrolls(context, Math.round(width / 2), Math.round(height / 3));
-      const swiped = unswiped ? 0 : await reachCredits(page, true);
+      const finger = await workingFinger(context, Math.round(width / 2), Math.round(height / 3));
+      unswiped = !finger;
+      dragged = finger === dragUp;
+      const swiped = finger ? await reachCredits(page, finger) : 0;
       if (swiped > 0) faults.push(`a finger left the end of the credits ${swiped}px below the screen, though it scrolls a bare page`);
       const held = await heldBy(page);
       if (held) faults.push(`the map holds a finger: ${held}`);
     }
     report(faults.length === 0, `${size} the card, places and legend leave the map free, nothing scrolls sideways and the page scrolls over the map`,
-      [...faults, ...(unswiped ? ['no simulated finger moves any page on this machine, so none was swiped'] : [])].join('; '));
+      [...faults, ...(dragged ? ['swiped with separate touch events, as the scroll gesture moves no page on this machine'] : []),
+        ...(unswiped ? ['no simulated finger moves any page on this machine, so none was swiped'] : [])].join('; '));
     quiet.push(...seen.errors);
     await context.close();
   }
