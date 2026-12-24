@@ -1,0 +1,104 @@
+.city-flood fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.city-flood legend {
+  padding: 0 0 4px;
+  font-weight: 600;
+}
+
+.city-flood .city-toggle {
+  padding-block: 8px;
+  text-align: start;
+}
+
+.city-flood .city-toggle input {
+  flex: none;
+}
+
+.city-flood-gap {
+  border-left: 4px solid var(--city-ink);
+  padding-left: 8px;
+}
+
+.city-flood-credit {
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.city-flood a,
+.city-flood-key a {
+  color: inherit;
+}
+
+.city-flood-document a {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+.city-flood details {
+  margin-top: 8px;
+}
+
+.city-flood summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-flood details ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+}
+
+.city-flood-scroll {
+  /* Holds the hidden button labels, which would otherwise lengthen the page. */
+  position: relative;
+  max-height: 18rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.city-flood-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  padding: 8px 22px;
+  border-top: 1px solid var(--city-line);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.city-flood-key p {
+  margin: 0;
+}
+
+/* Small print, so that the key and SEPA's line still fit under the map on a 320 px phone. */
+.city-flood-key p.city-flood-required {
+  font-size: .75rem;
+}
+
+@media (max-width: 360px) {
+  .city-flood-key {
+    padding-block: 4px;
+  }
+}
+
+.city-flood-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 1px solid var(--city-muted);
+}

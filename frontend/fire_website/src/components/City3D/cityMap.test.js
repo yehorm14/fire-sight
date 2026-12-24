@@ -1,0 +1,451 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createCityMap } from './cityMap';
+import { loadBasemap } from './cityStyle';
+
+const made = vi.hoisted(() => ({ map: null }));
+const blockAt = vi.hoisted(() => vi.fn());
+vi.mock('./pickRay', () => ({ blockPicker: () => blockAt, mercator: vi.fn() }));
+const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
+// Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
+// and setStyle fires style.load before it returns whenever the diff changes something.
+vi.mock('maplibre-gl', () => ({
+  setWorkerUrl: () => {},
+  NavigationControl: class {},
+  Map: class {
+    handlers = {};
+    states = new Map();
+    style = {};
+    terrain = { source: 'terrain' };
+    calls = [];
+    constructor({ style, ...options }) { made.map = this; this.sheet = style; this.options = options; }
+    on(type, handler) { (this.handlers[type] ??= []).push(handler); }
+    once(type, handler) {
+      const only = (event) => {
+        this.handlers[type] = this.handlers[type].filter((known) => known !== only);
+        handler(event);
+      };
+      this.on(type, only);
+    }
+    off(type, handler) { this.handlers[type] = (this.handlers[type] ?? []).filter((known) => known !== handler); }
+    emit(type, event) { for (const handler of [...this.handlers[type] ?? []]) handler(event); }
+    loaded() { if (!this.style || this.style.loading) throw new TypeError('the style is gone'); }
+    finishRebuild() { this.sheet = this.style.sheet; this.style = {}; this.emit('style.load'); }
+    setStyle(sheet, { diff } = {}) {
+      // As MapLibre does without a diff, or when a step of one throws: a new style, loaded later.
+      if (diff === false || sheet.streets === 'unbuildable') {
+        this.style = { sheet, loading: true };
+        this.states.clear();
+        return;
+      }
+      this.loaded();
+      if (JSON.stringify(sheet) === JSON.stringify(this.sheet)) return;
+      // As MapLibre does with a style that fails validation: it reports why and changes nothing.
+      if (sheet.streets === 'faulty') {
+        this.emit('error', { error: new Error('layers[4]: source "other" not found') });
+        return;
+      }
+      this.sheet = sheet;
+      this.emit('style.load');
+    }
+    sources = new Set();
+    setFeatureState({ source, id }, state) {
+      this.loaded();
+      this.sources.add(source);
+      this.states.set(id, { ...this.states.get(id), ...state });
+    }
+    getTerrain() { return this.terrain; }
+    setTerrain(terrain) { this.loaded(); this.calls.push(terrain); this.terrain = terrain; }
+    lose() { this.style = null; this.states.clear(); this.emit('webglcontextlost'); }
+    restore() { this.style = {}; this.emit('webglcontextrestored'); this.emit('style.load'); }
+    addControl() {}
+    jumpTo = vi.fn();
+    flyTo = vi.fn();
+    cameraForBounds = vi.fn(() => ({ center: [-4.25, 55.85], zoom: 13, bearing: 0 }));
+    cooperativeGestures = { enable: vi.fn(), disable: vi.fn() };
+    setMissingStyleImageResolver() {}
+    canvas = { setAttribute: () => {}, style: {} };
+    getCanvas() { return this.canvas; }
+    moving = false;
+    isMoving() { return this.moving; }
+    getLayer(id) { return { id }; }
+    unanswered = new Set();
+    isSourceLoaded(id) { return !this.unanswered.has(id); }
+    hits = [];
+    queryRenderedFeatures() { return this.hits; }
+    getCenter() { return { lng: -4.25, lat: 55.86 }; }
+    getZoom() { return 16; }
+    getPitch() { return 60; }
+    getBearing() { return 0; }
+    remove() {}
+  },
+}));
+vi.mock('../../config', () => config);
+vi.mock('./cityStyle', () => ({
+  BUILDING_LAYERS: ['buildings', 'buildings-wide'],
+  WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
+  cityStyle: (state, basemap) => ({ ...state, ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
+}));
+vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{ flaggedBlocks: (state) => state.flooded, pickable: { wards: 'ward', traffic: 'detector' } }] }));
+
+const media = { matches: false, touch: true, listeners: new Set() };
+beforeEach(() => {
+  vi.useFakeTimers();
+  media.matches = false;
+  media.touch = true;
+  media.listeners.clear();
+  config.MAP_BASEMAP_ENABLED = false;
+  vi.mocked(loadBasemap).mockReset();
+  vi.stubGlobal('matchMedia', (query) => ({
+    get matches() { return media.matches && (media.touch || !query.includes('pointer: coarse')); },
+    addEventListener: (_, listener) => media.listeners.add(listener),
+    removeEventListener: (_, listener) => media.listeners.delete(listener),
+  }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function start() {
+  const callbacks = { onPick: vi.fn(), onCamera: vi.fn(), onContextLost: vi.fn(), onReady: vi.fn() };
+  const city = await createCityMap({
+    container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, ...callbacks,
+  });
+  made.map.emit('style.load');
+  city.setPicked('b');
+  return { city, map: made.map, ...callbacks };
+}
+
+it('rebuilds the terrain and the block marks after a lost context', async () => {
+  const { map, onContextLost } = await start();
+  map.lose();
+  map.restore();
+  expect(map.calls).toEqual([null, { source: 'terrain' }]);
+  expect(Object.fromEntries(map.states)).toEqual({ a: { flooded: true }, b: { picked: true } });
+  // A block may be in either building source.
+  expect([...map.sources]).toEqual(['buildings', 'buildings-wide']);
+  vi.advanceTimersByTime(60_000);
+  expect(onContextLost).not.toHaveBeenCalled();
+});
+
+it('keeps changes made while the context is lost and ignores clicks', async () => {
+  const { city, map, onPick } = await start();
+  map.lose();
+  city.update({ flooded: ['c'] });
+  city.setPicked('d');
+  map.emit('click', { point: {} });
+  map.emit('mousemove', { point: {} });
+  expect(onPick).not.toHaveBeenCalled();
+  map.restore();
+  expect(Object.fromEntries(map.states)).toEqual({ c: { flooded: true }, d: { picked: true } });
+});
+
+it('clears the marks of blocks that leave the flood scenario', async () => {
+  const { city, map } = await start();
+  const setStyle = vi.spyOn(map, 'setStyle');
+  city.update({ flooded: ['c'] });
+  expect(Object.fromEntries(map.states)).toEqual({ a: { flooded: false }, b: { picked: true }, c: { flooded: true } });
+  city.update({ flooded: [] });
+  expect(map.states.get('c')).toEqual({ flooded: false });
+  expect(setStyle).toHaveBeenCalledTimes(2);
+  map.lose();
+  map.restore();
+  city.update({ flooded: ['a'] });
+  city.update({ flooded: [] });
+  expect(map.states.get('a')).toEqual({ flooded: false });
+});
+
+it('gives up on a context that does not come back', async () => {
+  const { map, onContextLost } = await start();
+  map.lose();
+  vi.advanceTimersByTime(5_000);
+  expect(onContextLost).toHaveBeenCalledTimes(1);
+});
+
+it('lets one finger scroll the page when the map is a block in a one-column page', async () => {
+  media.matches = true;
+  vi.stubGlobal('devicePixelRatio', 3);
+  const { map } = await start();
+  expect(map.options.cooperativeGestures).toBe(true);
+  // A phone draws at 1.5, not at its own 3 or at the cap of 2 that a laptop screen gets.
+  expect(map.options.pixelRatio).toBe(1.5);
+});
+
+it('never lets MapLibre slice the tiles, which would cut blocks that reach past their tile', async () => {
+  const { map } = await start();
+  // The option has to be present and undefined: left out, MapLibre's default of 4 applies.
+  expect(Object.hasOwn(map.options, 'zoomLevelsToOverscale')).toBe(true);
+  expect(map.options.zoomLevelsToOverscale).toBeUndefined();
+});
+
+it('picks a detector over a block, a block over its ward, and else the ward', async () => {
+  const { map, onPick } = await start();
+  const detector = { layer: { id: 'traffic' }, properties: { flow: 9 } };
+  const ward = { layer: { id: 'wards' }, properties: { ward_id: 'w' } };
+  const block = { properties: { uid: 'NS56NE_1', ward_id: 'v' } };
+  blockAt.mockReturnValue(block);
+  map.hits = [ward];
+  map.emit('click', { point: 'p', lngLat: 'g' });
+  expect(blockAt).toHaveBeenLastCalledWith('p', 'g');
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, wardId: 'v' });
+  expect(map.states.get('NS56NE_1')).toEqual({ picked: true });
+  map.hits = [detector, ward];
+  map.emit('click', {});
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'detector', properties: detector.properties, wardId: 'w' });
+  expect(map.states.get('NS56NE_1')).toEqual({ picked: false });
+  blockAt.mockReturnValue(null);
+  map.hits = [ward];
+  map.emit('click', {});
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'ward', properties: ward.properties, wardId: 'w' });
+  map.hits = [];
+  map.emit('click', {});
+  expect(onPick).toHaveBeenLastCalledWith(null);
+});
+
+it('shows a hand over a block, but looks for none while the map moves', async () => {
+  const { map } = await start();
+  blockAt.mockReturnValue({});
+  map.emit('mousemove', {});
+  expect(map.canvas.style.cursor).toBe('pointer');
+  blockAt.mockClear();
+  map.moving = true;
+  map.emit('mousemove', {});
+  expect(blockAt).not.toHaveBeenCalled();
+  map.moving = false;
+  blockAt.mockReturnValue(null);
+  map.emit('mousemove', {});
+  expect(map.canvas.style.cursor).toBe('');
+});
+
+it('reports the camera once the map is still, not in the middle of the next flight', async () => {
+  const { map, onCamera } = await start();
+  map.emit('moveend');
+  map.moving = true;
+  vi.advanceTimersByTime(1000);
+  expect(onCamera).not.toHaveBeenCalled();
+  map.moving = false;
+  map.emit('moveend');
+  vi.advanceTimersByTime(1000);
+  expect(onCamera).toHaveBeenCalledWith('55.86000,-4.25000,16.00,60,0');
+});
+
+it('reports a failed tile of any building source as the buildings', async () => {
+  const onSourceError = vi.fn();
+  await createCityMap({
+    container: null, state: {}, camera: {}, signal: new AbortController().signal, onSourceError,
+  });
+  for (const sourceId of ['buildings', 'buildings-wide', 'terrain']) made.map.emit('error', { sourceId });
+  expect(onSourceError.mock.calls).toEqual([['buildings'], ['buildings'], ['terrain']]);
+});
+
+it('fits a ward given as bounds before drawing, and flies to it later', async () => {
+  const bounds = [[-4.3, 55.8], [-4.2, 55.9]];
+  const view = { bounds, pitch: 45, bearing: 0, zoomOut: 0.2 };
+  const city = await createCityMap({
+    container: null, state: {}, camera: view, signal: new AbortController().signal,
+  });
+  expect(made.map.options.center).toBeUndefined();
+  const framed = { center: [-4.25, 55.85], zoom: 12.8, pitch: 45, bearing: 0 };
+  expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
+  expect(made.map.cameraForBounds).toHaveBeenCalledWith(bounds, { padding: 24, bearing: 0 });
+  city.fly(view);
+  expect(made.map.flyTo).toHaveBeenCalledWith(expect.objectContaining(framed));
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  made.map.jumpTo.mockClear();
+  city.fly(view);
+  expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
+  expect(made.map.flyTo).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a narrow or zoomed desktop window at full sharpness', async () => {
+  media.matches = true;
+  media.touch = false;
+  vi.stubGlobal('devicePixelRatio', 3);
+  const { map } = await start();
+  expect(map.options.pixelRatio).toBe(2);
+});
+
+it('keeps the map to itself in the wide layout, and follows the layout when it changes', async () => {
+  vi.stubGlobal('devicePixelRatio', 3);
+  const { map } = await start();
+  expect(map.options.cooperativeGestures).toBe(false);
+  expect(map.options.pixelRatio).toBe(2);
+  media.listeners.forEach((listener) => listener({ matches: true }));
+  expect(map.cooperativeGestures.enable).toHaveBeenCalled();
+  media.listeners.forEach((listener) => listener({ matches: false }));
+  expect(map.cooperativeGestures.disable).toHaveBeenCalled();
+});
+
+it('stops listening for the layout when the map is removed', async () => {
+  const { city } = await start();
+  expect(media.listeners.size).toBe(1);
+  city.remove();
+  expect(media.listeners.size).toBe(0);
+});
+
+const deferred = () => {
+  let resolve;
+  let reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+};
+const flush = () => vi.advanceTimersByTimeAsync(0);
+
+/** A map with the street style still on its way. */
+async function startWithStreets() {
+  config.MAP_BASEMAP_ENABLED = true;
+  const style = deferred();
+  vi.mocked(loadBasemap).mockReturnValue(style.promise);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const onSourceError = vi.fn();
+  const city = await createCityMap({
+    container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, onSourceError, onReady: vi.fn(), onContextLost: vi.fn(),
+  });
+  return { city, map: made.map, style, onSourceError };
+}
+
+it('makes the map without waiting for the street style, and adds the streets when it arrives', async () => {
+  const { map, style, onSourceError } = await startWithStreets();
+  expect(map.sheet).toEqual({ flooded: ['a'] });
+  map.emit('style.load');
+  style.resolve({ name: 'liberty' });
+  await flush();
+  expect(map.sheet).toEqual({ flooded: ['a'], streets: 'liberty' });
+  expect(map.states.get('a')).toEqual({ flooded: true });
+  expect(onSourceError).not.toHaveBeenCalled();
+});
+
+it('keeps streets that arrive before the map can take them', async () => {
+  const { map, style } = await startWithStreets();
+  style.resolve({ name: 'liberty' });
+  await flush();
+  expect(map.sheet.streets).toBeUndefined();
+  map.emit('style.load');
+  expect(map.sheet.streets).toBe('liberty');
+});
+
+it('costs only the streets when the street style cannot be fetched', async () => {
+  const { city, map, style, onSourceError } = await startWithStreets();
+  map.emit('style.load');
+  style.reject(new Error('Street map style could not load.'));
+  await flush();
+  expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
+  city.update({ flooded: ['c'] });
+  expect(map.sheet).toEqual({ flooded: ['c'] });
+});
+
+it.each([['before', true], ['after', false]])('drops a street style MapLibre refuses, arriving %s the map is ready', async (_, early) => {
+  const { city, map, style, onSourceError } = await startWithStreets();
+  if (!early) map.emit('style.load');
+  style.resolve({ name: 'faulty' });
+  await flush();
+  if (early) map.emit('style.load');
+  expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
+  city.update({ flooded: ['c'] });
+  expect(map.sheet).toEqual({ flooded: ['c'] });
+  expect(map.states.get('c')).toEqual({ flooded: true });
+});
+
+it.each([['before', true], ['after', false]])('rebuilds without the streets when their style breaks the diff, arriving %s the map is ready', async (_, early) => {
+  const { city, map, style, onSourceError } = await startWithStreets();
+  if (!early) map.emit('style.load');
+  style.resolve({ name: 'unbuildable' });
+  await flush();
+  if (early) map.emit('style.load');
+  expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
+  city.update({ flooded: ['c'] });
+  map.finishRebuild();
+  expect(map.sheet).toEqual({ flooded: ['c'] });
+  expect(map.states.get('c')).toEqual({ flooded: true });
+});
+
+/** What MapLibre reports for the street source, then the map settling. */
+async function settle(map, ...events) {
+  await flush();
+  for (const [type, event] of events) map.emit(type, { sourceId: 'openmaptiles', ...event });
+  map.emit('idle');
+}
+
+it('does not say the streets loaded on Retry when its tile index or a tile fails', async () => {
+  const { city, map, style } = await startWithStreets();
+  map.emit('style.load');
+  style.reject(new Error('no answer'));
+  await flush();
+  vi.mocked(loadBasemap).mockResolvedValue({ name: 'liberty' });
+  const answer = city.retryStreets();
+  await settle(map, ['error', { error: new Error('500') }]);
+  await expect(answer).resolves.toBe(false);
+});
+
+it('fetches the street style afresh on Retry', async () => {
+  const { city, map, style, onSourceError } = await startWithStreets();
+  map.emit('style.load');
+  style.reject(new Error('no answer'));
+  await flush();
+  vi.mocked(loadBasemap).mockResolvedValue({ name: 'liberty' });
+  let answered = false;
+  const answer = city.retryStreets().then((drawn) => { answered = drawn; return drawn; });
+  await flush();
+  expect(map.sheet.streets).toBe('liberty');
+  // The style being applied is not yet the streets being loaded.
+  expect(answered).toBe(false);
+  await settle(map);
+  await expect(answer).resolves.toBe(true);
+  // With streets already on the map they are taken off first, so that their tiles are asked for again.
+  const setStyle = vi.spyOn(map, 'setStyle');
+  const again = city.retryStreets();
+  await settle(map);
+  await again;
+  expect(setStyle.mock.calls.map(([sheet]) => sheet.streets)).toEqual([undefined, 'liberty']);
+  expect(onSourceError).toHaveBeenCalledTimes(1);
+});
+
+it('is ready once the map is idle, and only once', async () => {
+  const { map, onReady } = await start();
+  vi.advanceTimersByTime(9_000);
+  expect(onReady).not.toHaveBeenCalled();
+  map.emit('idle');
+  vi.advanceTimersByTime(60_000);
+  map.emit('render');
+  expect(onReady).toHaveBeenCalledTimes(1);
+});
+
+it('is ready without the street tiles when they never answer, but not without our own', async () => {
+  const { map, onReady } = await start();
+  map.unanswered = new Set(['openmaptiles', 'terrain']);
+  vi.advanceTimersByTime(60_000);
+  map.emit('render');
+  expect(onReady).not.toHaveBeenCalled();
+  map.unanswered.delete('terrain');
+  map.emit('render');
+  // Ready already, before the map has gone idle.
+  expect(onReady).toHaveBeenCalledTimes(1);
+  map.emit('render');
+  map.emit('idle');
+  expect(onReady).toHaveBeenCalledTimes(1);
+});
+
+it('does not say the streets loaded when MapLibre refuses their style after Retry', async () => {
+  const { city, map, style } = await startWithStreets();
+  map.emit('style.load');
+  style.reject(new Error('no answer'));
+  await flush();
+  // The context is lost, so the style waits for the map to be able to take it.
+  map.lose();
+  vi.mocked(loadBasemap).mockResolvedValue({ name: 'faulty' });
+  const answer = city.retryStreets();
+  await flush();
+  map.restore();
+  map.emit('idle');
+  await expect(answer).resolves.toBe(false);
+});
+
+it('gives up the street style request when the map is removed', async () => {
+  const { city, style, onSourceError } = await startWithStreets();
+  const [[signal]] = vi.mocked(loadBasemap).mock.calls;
+  city.remove();
+  expect(signal.aborted).toBe(true);
+  style.reject(new Error('aborted'));
+  await flush();
+  expect(onSourceError).not.toHaveBeenCalled();
+});

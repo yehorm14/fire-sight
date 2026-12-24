@@ -33,6 +33,35 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 - Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
 - "Explain" panel using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
+- A [3D view of the whole city](#3d-city-view) at `/?view=3d`.
+
+## 3D city view
+
+Open `/?view=3d`: all 23 wards in 3D, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), SEPA flood extents and optional live council traffic. Everything drawn on the map also has a text form, and the Leaflet ward map stays the default. The view needs WebGL2 and no backend: it reads committed files from the frontend, streets from OpenFreeMap and, only while traffic is on, the council feed. A link with `traffic=1` switches traffic on when it opens.
+
+SEPA's map shows where flood extents lie; it is not a forecast for any building or home, and no depth is shown.
+
+Checks, from `frontend/fire_website` after `npm ci --ignore-scripts`:
+
+```bash
+npx vitest run src/components/City3D
+npx playwright install chromium                      # once
+npm run build && npm run check:city3d                # the built view in headless Chromium
+npm run check:city3d-buildings                       # every building tile
+python -m pytest -q ../../backend/tests/test_city3d_*.py   # data records and size budgets
+```
+
+To rebuild the data, run these from the repository root with [uv](https://docs.astral.sh/uv/). Each script pins its packages and the SHA-256 of its inputs. Before running them, place files by hand in the local cache for `floods.py` (SEPA's guidance PDFs) and `wards_text.py` (the OS Open Roads zip): see the [data contract](docs/CITY3D.md#rebuild).
+
+```bash
+uv run data-pipeline/city3d/buildings.py
+uv run data-pipeline/city3d/terrain.py
+uv run data-pipeline/city3d/floods.py
+uv run data-pipeline/city3d/fires.py
+uv run data-pipeline/city3d/wards_text.py
+```
+
+Design: [ADR-007](docs/decisions/ADR-007-maplibre-3d-view-beside-leaflet.md). Data credits: [Credits / Licence](#credits--licence).
 
 ## How it works
 
@@ -115,8 +144,20 @@ After the hackathon I did the cleanup in this copy of the repo: tests, CI, deplo
 Fire Sight's original code is available under the [MIT License](LICENSE).
 
 - Fire statistics by type of incident: Scottish Fire and Rescue Service, via [data.gov.scot](https://data.gov.scot/dataset/fire___type_of_incident).
-- Scottish Index of Multiple Deprivation 2020 (SIMD 2020v2) and indicator data: Scottish Government.
-- Both are used under the Open Government Licence v3.0.
-- [Ward boundaries](https://www.data.gov.uk/dataset/faf874fd-aee8-4ca0-a4a9-4c8885ba3e82/wards-may-2024-boundaries-uk-bgc): Office for National Statistics. Contains OS data © Crown copyright and database right 2024.
+- Dwelling fires by ward in the 3D view: [SFRS best-fit ward counts](https://www.firescotland.gov.uk/publications/document/?id=9990), Scottish Fire and Rescue Service and Scottish Government.
+- Scottish Index of Multiple Deprivation 2020 (SIMD 2020v2): [Data Zone look-up](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-data-zone-look-up/), Scottish Government; [indicator data](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/), Scottish Government and Public Health Scotland.
+- [2022 DataZone to electoral ward lookup](https://data.gov.scot/dataset/2022_data_zone_lookup/resource/81b010f5-0207-4ee5-bd2d-e7821aa6a3dc): Scottish Government.
+- The sources above are used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- [Ward boundaries](https://www.data.gov.uk/dataset/faf874fd-aee8-4ca0-a4a9-4c8885ba3e82/wards-may-2024-boundaries-uk-bgc): Office for National Statistics, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Source: Office for National Statistics licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right 2024.
+
+The [3D city view](#3d-city-view) also uses the sources below. The page shows the attribution, date and limits of each, except the coordinate shift grid, which is used only to build the data. The committed [source records](frontend/fire_website/public/data/city3d/sources) cover the datasets built into the repository; the live streets and traffic services are described in [liveSources.js](frontend/fire_website/src/components/City3D/credits/liveSources.js).
+
+- Building blocks: Li, Q., Zhao, Q., Quintas Zon, M., Jablon, P. E., Wang, M., Hu, C., Ou, Y. and Sen, S. (2025), [Large-scale 3D building and tree datasets constructed from airborne LiDAR point clouds in Glasgow, UK](https://doi.org/10.5281/zenodo.15000747), Zenodo, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed by Fire Sight: footprints simplified, duplicates removed, cut into vector tiles.
+- Terrain: [LiDAR for Scotland Phase 5 DTM](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Crown copyright Scottish Government and Fugro (2021).
+- Flood extents: [SEPA flood maps](https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). ©SEPA 2025; this SEPA product is licenced under the Open Government Licence 3.0. Altered from SEPA's data: merged, cut to the Glasgow wards and rounded to map tiles; zoomed out, also simplified, with small patches left out. SEPA's [attribution statements](frontend/fire_website/public/data/city3d/floods/statements) name the data inside the maps.
+- Street names in the text lists: OS Open Roads, release 2026-10, [OS OpenData licence](http://os.uk/opendata/licence). Contains Ordnance Survey data © Crown copyright and database right 2026.
+- Coordinate shift used to build the data: OSTN15 grid from [PROJ-data](https://github.com/OSGeo/PROJ-data/tree/master/uk_os), derived from work by Ordnance Survey, [2-Clause BSD licence](https://opensource.org/licenses/bsd-license.php).
+- Live traffic: Glasgow City Council, [Traffic API: real time movement](https://open-data-design-glasgowgis.hub.arcgis.com/documents/a3f0b3d4ec154dca9771e0fa4ede23ca), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.
+- Streets, river and names on the map: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); tile schema [© OpenMapTiles](https://openmaptiles.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); served by [OpenFreeMap](https://openfreemap.org/).
 
 The code ("Code") in this repository was created solely by the student teams during a coding competition hosted by JPMorgan Chase Bank, N.A. ("JPMC"). JPMC did not create or contribute to the development of the Code. This Code is provided AS IS and JPMC makes no warranty of any kind, express or implied, as to the Code, including but not limited to, merchantability, satisfactory quality, non-infringement, title or fitness for a particular purpose or use.
