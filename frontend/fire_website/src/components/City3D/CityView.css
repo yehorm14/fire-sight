@@ -505,6 +505,15 @@
   }
 }
 
+/* A short 320 px phone: the map gives up height so that the flood key keeps two lines to spare under it, for
+   fonts that are drawn wider and wrap once more. Not for a zoomed desktop window, shorter still. */
+@media (max-width: 340px) and (min-height: 500px) and (max-height: 600px) {
+  .city-stage {
+    height: 15.5rem;
+    min-height: 15.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-view,
   .city-view *,

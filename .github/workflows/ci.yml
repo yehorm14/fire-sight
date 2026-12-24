@@ -35,6 +35,8 @@ jobs:
           "$RUNNER_TEMP/pip-audit/bin/python" -m pip install pip-audit==2.10.1
           "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r requirements.txt
       - run: python -m pip install -r requirements.txt
+      # For the tests of the 3D data build scripts, at the versions in their headers. Not runtime packages.
+      - run: python -m pip install numpy==2.5.5 pyogrio==0.11.1 pyproj==3.7.2 shapely==2.1.2
       - run: ruff check
       - run: python backend/data_contract.py
       - run: python -m pytest -q
@@ -122,6 +124,53 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # The 3D view in headless Chromium with software WebGL. The whole check takes long, so it runs as
+  # four parts side by side.
+  city3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: frontend/fire_website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/fire_website/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run check:city3d -- --part ${{ matrix.part }}
+
+  # Draws every committed building tile in MapLibre and counts its walls.
+  city3d-buildings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend/fire_website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/fire_website/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run check:city3d-buildings
 
   # 375 px touch-target, focus and recovery check (docs/explorer-layout/controls.md)
   # against a production build served with the Vercel header policy and the

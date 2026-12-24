@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import DetectorCard from './DetectorCard';
 import TrafficPanel from './TrafficPanel';
-import { useTraffic } from './useTraffic';
+import { RETRY_PAUSE_MS, useTraffic } from './useTraffic';
 import { useCityLocation } from '../useCityLocation';
 
 function Harness() {
@@ -17,7 +17,13 @@ const feed = () => vi.fn(async (url) => ({
   text: async () => JSON.stringify(url.endsWith('sites') ? [site('A'), site('B')] : [reading('A', 0), reading('B', 12), reading('GONE', 3)]),
 }));
 
+// A failed feed is asked once more after a pause, so what follows a failure arrives that much later.
+const AFTER_RETRY = { timeout: RETRY_PAUSE_MS + 2_000 };
+const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+const down = () => vi.fn(async () => ({ ok: false }));
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
@@ -74,7 +80,7 @@ it('offers Retry when the feed fails and recovers', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
   render(<Harness />);
   fireEvent.click(screen.getByLabelText('Live traffic'));
-  const retry = await screen.findByRole('button', { name: 'Retry' });
+  const retry = await screen.findByRole('button', { name: 'Retry' }, AFTER_RETRY);
   vi.stubGlobal('fetch', feed());
   fireEvent.click(retry);
   expect(await screen.findByText('2 of 3 council readings have a usable value, time and position.')).toBeInTheDocument();
@@ -120,7 +126,7 @@ it('keeps the last readings and says so when a refresh fails', async () => {
   await screen.findByText('2 of 3 council readings have a usable value, time and position.');
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
   fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('these are the readings from the last time it did');
+  expect(await screen.findByRole('alert', {}, AFTER_RETRY)).toHaveTextContent('these are the readings from the last time it did');
   expect(screen.getByText('2 of 3 council readings have a usable value, time and position.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Load new readings' })).toBeInTheDocument();
 });
@@ -137,4 +143,67 @@ it('forgets the readings when traffic is switched off', async () => {
   fireEvent.click(screen.getByLabelText('Live traffic'));
   expect(await screen.findByText('Loading council traffic readings…')).toBeInTheDocument();
   answer({ ok: false });
+});
+
+it('asks a failed feed once more after a pause, saying nothing in between', async () => {
+  vi.useFakeTimers();
+  const fetch = down();
+  vi.stubGlobal('fetch', fetch);
+  render(<Harness />);
+  fireEvent.click(screen.getByLabelText('Live traffic'));
+  await wait(RETRY_PAUSE_MS - 1);
+  // Each attempt asks for the sites and the readings.
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Loading council traffic readings…')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+
+  await wait(1);
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+
+  // One automatic attempt only.
+  await wait(60_000);
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+
+it('shows the readings when the second attempt succeeds', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', down());
+  render(<Harness />);
+  fireEvent.click(screen.getByLabelText('Live traffic'));
+  await wait(0);
+  vi.stubGlobal('fetch', feed());
+  await wait(RETRY_PAUSE_MS);
+  expect(screen.getByText('2 of 3 council readings have a usable value, time and position.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('asks again after a request that times out', async () => {
+  vi.useFakeTimers();
+  const fetch = vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('aborted')));
+  }));
+  vi.stubGlobal('fetch', fetch);
+  render(<Harness />);
+  fireEvent.click(screen.getByLabelText('Live traffic'));
+  await wait(20_000);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  vi.stubGlobal('fetch', feed());
+  await wait(RETRY_PAUSE_MS);
+  expect(screen.getByText('2 of 3 council readings have a usable value, time and position.')).toBeInTheDocument();
+});
+
+it('does not ask again once traffic is switched off', async () => {
+  vi.useFakeTimers();
+  const fetch = down();
+  vi.stubGlobal('fetch', fetch);
+  render(<Harness />);
+  fireEvent.click(screen.getByLabelText('Live traffic'));
+  await wait(RETRY_PAUSE_MS / 2);
+  fireEvent.click(screen.getByLabelText('Live traffic'));
+  await wait(60_000);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
