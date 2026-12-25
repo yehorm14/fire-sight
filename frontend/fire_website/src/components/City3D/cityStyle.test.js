@@ -131,8 +131,23 @@ const luminance = (color) => color.map((v) => v / 255)
   .reduce((total, v, i) => total + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
+// MapLibre builds no tiles for a hidden layer, so showing one after a change of year left the wards bare for a moment.
+it('keeps both ward fills built and shows the one for the kind of year', () => {
+  for (const year of [wards.years[0], wards.years.at(-1)]) {
+    const { layers } = cityStyle({ ...state, year }, null);
+    const [observed, forecast] = ['ward-observed', 'ward-forecast'].map((id) => layers.find((layer) => layer.id === id));
+    const [shown, unshown] = year.forecast ? [forecast, observed] : [observed, forecast];
+    for (const layer of [observed, forecast]) {
+      expect(layer.layout?.visibility).toBeUndefined();
+      expect(layer.paint['fill-opacity-transition']).toEqual({ duration: 0 });
+    }
+    expect(shown.paint['fill-opacity'].at(-1)).toBeGreaterThan(0);
+    expect(unshown.paint['fill-opacity']).toBe(0);
+  }
+});
+
 it('keeps night blocks apart from the ground under every fires colour', () => {
-  const layers = cityStyle({ ...state, nightMode: true }, null).layers;
+  const layers = cityStyle({ ...state, year: wards.years[0], nightMode: true }, null).layers;
   const ground = rgb(cityColors(true).ground);
   // The fill opacity at building zoom.
   const opacity = layers.find(({ id }) => id === 'ward-observed').paint['fill-opacity'].at(-1);
