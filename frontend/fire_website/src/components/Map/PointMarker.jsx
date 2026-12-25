@@ -15,7 +15,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   const markerRef = useRef(null);
   const popupRef = useRef(null);
   const firstLayout = useRef(false);
-  const noticeObserver = useRef(null);
+  const stopFollowingNotice = useRef(null);
   const [nearby, setNearby] = useState([]);
 
   const updateNearby = useCallback(() => {
@@ -62,6 +62,9 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     }
   }, []);
 
+  // Removing a marker drops its popupclose handler before the popup closes.
+  useEffect(() => () => stopFollowingNotice.current?.(), []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
     const popup = popupRef.current;
@@ -87,13 +90,23 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       popup.update();
       // The popup's height follows the notice, so pan again when the notice changes.
       if (feed) {
-        noticeObserver.current = new ResizeObserver(() => {
+        const observer = new ResizeObserver(() => {
           const top = clearTop();
           if (top === popup.options.autoPanPaddingTopLeft[1]) return;
           popup.options.autoPanPaddingTopLeft = [12, top];
           popup.update();
         });
-        noticeObserver.current.observe(feed);
+        observer.observe(feed);
+        // Once the person moves the map, leave it where they put it. The popup announces its own pans.
+        let ownPan = false;
+        const onAutoPan = () => { ownPan = true; };
+        const onMoveEnd = () => { ownPan = false; };
+        const onMoveStart = () => { if (!ownPan) stopFollowingNotice.current(); };
+        map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart);
+        stopFollowingNotice.current = () => {
+          observer.disconnect();
+          map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart);
+        };
       }
     }
     firstLayout.current = updateNearby() > 0;
@@ -104,7 +117,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   }
 
   function unsubscribe() {
-    noticeObserver.current?.disconnect();
+    stopFollowingNotice.current?.();
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);

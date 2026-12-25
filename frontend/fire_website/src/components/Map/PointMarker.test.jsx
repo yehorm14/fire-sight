@@ -122,7 +122,8 @@ describe('PointMarker popup placement', () => {
     vi.unstubAllGlobals()
   })
 
-  it('pans the open popup again when the street map notice goes, until the popup closes', async () => {
+  // Opens a popup under a street map notice; `resize` reports a change while the observer is connected.
+  const openUnderNotice = async () => {
     const rects = {
       'leaflet-container': { top: 0, height: 900 },
       'explorer-top': { bottom: 62 },
@@ -140,7 +141,7 @@ describe('PointMarker popup placement', () => {
       disconnect = disconnect
     })
     let map
-    const { container } = render(
+    const { container, unmount } = render(
       <div className="ward-map-explorer">
         <div className="explorer-top" />
         <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
@@ -153,19 +154,50 @@ describe('PointMarker popup placement', () => {
     await screen.findByRole('heading', { name: 'Fair' })
     const { popup } = opened.mock.calls[0][0]
     const update = vi.spyOn(popup, 'update')
+    const resize = () => { if (!disconnect.mock.calls.length) resized() }
+    const restore = () => { spy.mockRestore(); vi.unstubAllGlobals() }
+    const removeNotice = () => container.querySelector('.basemap-status').remove()
+    return { map, popup, update, disconnect, resize, removeNotice, unmount, restore }
+  }
 
-    resized()
+  it('pans the open popup again when the street map notice goes, until the popup closes', async () => {
+    const { map, popup, update, disconnect, resize, removeNotice, restore } = await openUnderNotice()
+
+    resize()
     expect(update).not.toHaveBeenCalled()
 
-    container.querySelector('.basemap-status').remove()
-    resized()
+    // A pan that the popup makes itself is not the person moving the map.
+    map.fire('autopanstart').panBy([0, 40], { animate: false })
+    removeNotice()
+    resize()
     expect(popup.options.autoPanPaddingTopLeft).toEqual([12, 70])
     expect(update).toHaveBeenCalledTimes(1)
 
     map.closePopup()
     expect(disconnect).toHaveBeenCalled()
-    spy.mockRestore()
-    vi.unstubAllGlobals()
+    restore()
+  })
+
+  it.each([
+    ['dragged or panned it', (map) => map.panBy([0, -150], { animate: false })],
+    ['zoomed it', (map) => map.setZoom(13, { animate: false })],
+  ])('leaves the map where it is when the notice changes after the person has %s', async (_, move) => {
+    const { map, update, resize, removeNotice, restore } = await openUnderNotice()
+    move(map)
+    update.mockClear()
+    removeNotice()
+    resize()
+    expect(update).not.toHaveBeenCalled()
+    restore()
+  })
+
+  it('stops watching the notice and the map when its marker is removed', async () => {
+    const { map, disconnect, unmount, restore } = await openUnderNotice()
+    const off = vi.spyOn(map, 'off')
+    unmount()
+    expect(disconnect).toHaveBeenCalled()
+    expect(off).toHaveBeenCalledWith('movestart', expect.any(Function))
+    restore()
   })
 
   it('draws the popup above every marker, not in the pane of its own marker', async () => {
