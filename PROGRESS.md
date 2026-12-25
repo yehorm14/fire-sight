@@ -5,16 +5,21 @@
 - **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 600 Python tests (in CI, which skips the three that need SEPA's PDFs) and 446 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 602 Python tests (in CI, which skips the three that need SEPA's PDFs) and 476 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-25: Small faults after the third release
+- **Done:** keyboard focus stays on the page after every Retry button on the overview and the ward map; the map keeps its place when late data arrives after the person has moved it; popups stay clear of the "Retry wards" notice and, at 375x553 and 360x560, of the zoom buttons; the 3D traffic card shows the current reading; the ward link field follows the view; wording fixes in the ward search, the traffic panel and the baseline explanation; two tests no longer depend on when mocked data arrives.
+- **Known limits:** a popup opened while the half sheet is open can sit under the sheet on phones. "Retry streets" and the wards Retry in the 3D view were not checked for focus.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-25: Popups, slow devices and a daily limit
 - **Done:** map popups open above the markers and clear of the page's controls (#208; at 1440x900 and 1280x800 every premises popup was partly covered); on phones the street map notice no longer covers popups or pushes the 3D flood key off the first screen; the 3D street style and traffic keep an answer that arrives while the page is frozen (#209); live explanations have a limit per visitor per day, default 15, and read the visitor's address by position on Render (#210; live explanations stay off).
 - **Known limits:** at 375x553 and 360x560, with the street map failing, the Zoom in button covers a popup's close button. The address by position has not been checked on the live service ([steps](docs/DEPLOY.md#per-client-identity-behind-renders-proxy)).
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
-- **Next:** small faults found by a review on 2026-12-25: keyboard focus after Retry buttons, a stale 3D traffic card, repeated words in the baseline explanation.
+- **Released:** #212, live 2026-12-25 14:30. Smoke check 20 of 20, live browser check clean, all 10 jobs passed on `main`.
 
 ### 2026-12-25: Improvements after the release
 - **Done:** the year comparison runs forwards when the last forecast year is chosen (#200; it showed falls as rises); map popups work by keyboard and show event end dates (#201, #204); premises advice without broken sentences (#202); forecast wards keep their colour in the 3D view (#194); steadier UI tests (#192); dependency updates (#193, `maplibre-gl` and `playwright` unchanged); tests for the manifest writer and the ward lookup builder (#203).
