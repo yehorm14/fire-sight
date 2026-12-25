@@ -1,6 +1,9 @@
 """Contract checks for committed forecast artefacts and API readiness. No downloads."""
 import csv
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -338,3 +341,90 @@ def test_boolean_zone_columns_are_not_numeric(tmp_path, field, values):
     problems = dc.check_zones(zone_csv, expected_rows=None)
     assert len(problems) == 1
     assert field in problems[0]
+
+
+def test_build_manifest_reproduces_the_committed_manifest():
+    text = dc.json.dumps(dc.build_manifest(), indent=2) + "\n"
+    assert text.encode("utf-8") == dc.MANIFEST_JSON.read_bytes()
+
+
+@pytest.fixture
+def repo_copy(tmp_path):
+    """A temporary tree for the command, which finds its files relative to its own location."""
+    root = dc.BASE_DIR.parent
+    sources = [dc.BASE_DIR / name for name in ("data_contract.py", "model_csv.py", "ward_aggregation.py")]
+    sources += [dc.WARDS_FILE, dc.ZONES_CSV, dc.WARD_FORECASTS_CSV]
+    sources += [path for path in dc.REFERENCE_DIR.iterdir() if path.is_file()]
+    for source in sources:
+        target = tmp_path / source.relative_to(root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    # A sentinel, so that any write shows, even one with the same content as the release.
+    (tmp_path / dc.MANIFEST_JSON.relative_to(root)).write_bytes(b"untouched\n")
+    return tmp_path
+
+
+def copied(repo_copy: Path, path: Path) -> Path:
+    return repo_copy / path.relative_to(dc.BASE_DIR.parent)
+
+
+def write_manifest(repo_copy):
+    script = repo_copy / dc.BASE_DIR.name / "data_contract.py"
+    return subprocess.run(
+        [sys.executable, str(script), "--write-manifest"], capture_output=True, text=True, timeout=60,
+    )
+
+
+def edit_bytes(path, old, new):
+    content = path.read_bytes()
+    assert old in content
+    path.write_bytes(content.replace(old, new))
+
+
+def drop_last_zone(repo_copy):
+    path = copied(repo_copy, dc.ZONES_CSV)
+    path.write_bytes(b"".join(path.read_bytes().splitlines(keepends=True)[:-1]))
+
+
+def remove_lookup(repo_copy):
+    copied(repo_copy, dc.WARD_LOOKUP_CSV).unlink()
+
+
+def use_wrong_lookup_edition(repo_copy):
+    edit_bytes(copied(repo_copy, dc.WARD_LOOKUP_CSV), b",WD24,", b",WD22,")
+
+
+def change_observation_input(repo_copy):
+    name = dc.read_ward_release()["observation_source"]["file"]["name"]
+    path = copied(repo_copy, dc.REFERENCE_DIR / name)
+    path.write_bytes(path.read_bytes() + b"\n")
+
+
+def change_release_id(repo_copy):
+    release_id = dc.read_ward_release()["release_id"].encode()
+    edit_bytes(copied(repo_copy, dc.WARD_RELEASE_JSON), release_id, b"other_release")
+
+
+@pytest.mark.parametrize(("damage", "reason"), [
+    (drop_last_zone, "must cover 746 DataZones, found 745"),
+    (remove_lookup, "DataZone-to-ward lookup is missing, malformed or unreadable"),
+    (use_wrong_lookup_edition, "vintage is not the approved DZ2011 to WD24 edition"),
+    (change_observation_input, "ward observation input: "),
+    (change_release_id, "forecast release or interval metadata is invalid"),
+])
+def test_write_manifest_refuses_bad_inputs(repo_copy, damage, reason):
+    damage(repo_copy)
+    result = write_manifest(repo_copy)
+    assert result.returncode == 1, result.stderr
+    assert reason in result.stdout
+    assert result.stderr == ""
+    assert copied(repo_copy, dc.MANIFEST_JSON).read_bytes() == b"untouched\n"
+
+
+def test_write_manifest_writes_the_committed_bytes_with_lf_endings(repo_copy):
+    manifest = copied(repo_copy, dc.MANIFEST_JSON)
+    result = write_manifest(repo_copy)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert str(manifest.resolve()) in result.stdout
+    assert b"\r" not in manifest.read_bytes()
+    assert manifest.read_bytes() == dc.MANIFEST_JSON.read_bytes()

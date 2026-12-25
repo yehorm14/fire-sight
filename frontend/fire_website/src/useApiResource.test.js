@@ -104,6 +104,25 @@ it('retries, without an unreadable-response error, when the timeout cuts off a s
   expect(result.current).toMatchObject({ status: 'ready', data: 'awake' });
 });
 
+it('reads an answer that came while the page stood still for longer than the time limit', async () => {
+  const soon = (value) => new Promise((resolve) => { setTimeout(() => resolve(value), 10); });
+  vi.stubGlobal('fetch', vi.fn((url, { signal }) => soon({
+    ok: true,
+    json: async () => {
+      await soon();
+      signal.throwIfAborted();
+      return { tallest: ['A'] };
+    },
+  })));
+  const { result } = renderHook(() => useApiResource('/data/ward.json', failure, { external: true, timeoutMs: 500 }));
+
+  // One long frame of the 3D map does this on a slow machine: no timer runs and no answer is read.
+  const thaw = performance.now() + 600;
+  while (performance.now() < thaw);
+  await waitFor(() => expect(result.current.status).not.toBe('loading'));
+  expect(result.current).toMatchObject({ status: 'ready', data: { tallest: ['A'] } });
+});
+
 it('does not retry the API\'s own 503, which means model data is unavailable', async () => {
   const fetch = vi.fn().mockResolvedValue({
     ok: false, status: 503, headers: { get: () => 'application/json' }, json: async () => ({ detail: {} }),

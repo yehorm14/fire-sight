@@ -5,6 +5,7 @@ import { getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { topBaselineWards } from '../../wardRanking';
 import { projectionSummary, shortPeriodLabel } from '../../wardProjection';
 import '../Dashboard/WardPanels.css';
+import { MIN_ATTENDANCE } from './eventFeed';
 import ForecastTimeline from './ForecastTimeline';
 import MapOptionsCard from './MapOptionsCard';
 import RiskMap from './RiskMap';
@@ -399,7 +400,11 @@ export default function WardExplorer({
               title="Sample premises" description={['Illustrative locations', showPremises && premisesStatus].filter(Boolean).join(' · ')} />
             <LayerOption swatch="events" checked={showEvents} onChange={(enabled) => onChangeLayer('events', enabled)}
               disabled={!eventsAvailable} title={EVENTS_API_URL && !EVENTS_DEMO_MODE ? 'Events' : 'Sample events'}
-              description={[eventAvailability, showEvents && eventsStatus].filter(Boolean).join(' · ')} />
+              description={[
+                eventAvailability,
+                eventsAvailable && `Only events over ${MIN_ATTENDANCE.toLocaleString('en-GB')} expected people`,
+                showEvents && eventsStatus,
+              ].filter(Boolean).join(' · ')} />
           </fieldset>
         </div>
       )}

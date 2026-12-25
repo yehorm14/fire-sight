@@ -7,6 +7,9 @@
 // months ahead (day clamped at month end, so 31 Jan + 1 month is 28/29 Feb, not 3 March), or to the
 // end of an explicit calendar date when one is given (used for "end of the financial year").
 
+/** The events layer shows only events expecting more than this many people. */
+export const MIN_ATTENDANCE = 1000;
+
 const ISO_DATE_TIME = /^(\d{4}-\d{2}-(\d{2}))(T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/;
 
 const parseOne = (value, isEnd) => {

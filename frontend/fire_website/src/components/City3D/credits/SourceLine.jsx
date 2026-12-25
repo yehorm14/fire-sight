@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { SourcesContext } from './useSources';
+import { dateLabel, SourcesContext } from './useSources';
 import './credits.css';
 
 export default function SourceLine({ id }) {
@@ -9,7 +9,7 @@ export default function SourceLine({ id }) {
     <p className="city-muted city-credits-line">
       Source: <a href={source.source_url} target="_blank" rel="noreferrer">{source.publisher}</a>.
       {' '}Licence: <a href={source.licence_url} target="_blank" rel="noreferrer">{source.licence}</a>.
-      {' '}Date: {source.source_date}.
+      {' '}{dateLabel(id)}: {source.source_date}.
     </p>
   );
 }
