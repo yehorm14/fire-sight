@@ -968,7 +968,13 @@ try {
       await page.waitForFunction(({ uids }) => {
         const items = [...document.querySelectorAll('.city-blocks li')];
         return items.length === uids.length && uids.every((uid, at) => items[at].textContent.includes(`(${uid})`));
-      }, { uids: want }).catch(() => wrong.push(`${name} list differs from its file`));
+      }, { uids: want }).catch(async () => {
+        // What the page shows instead: a lost choice names another ward, and a failed request its error.
+        const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
+        const linked = new URL(page.url()).searchParams.get('ward');
+        const shown = (await page.locator('.city-blocks').innerText()).replace(/\s+/g, ' ').slice(-300);
+        wrong.push(`${name} (${id}) list differs from its file: ward ${chosen} chosen, ${linked} in the link, panel ends "${shown}"`);
+      });
       if (text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
     }
     report(wrong.length === 0, 'all 23 wards show their tallest blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
