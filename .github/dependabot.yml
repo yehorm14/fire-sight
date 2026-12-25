@@ -25,6 +25,15 @@ updates:
     directory: "/frontend/fire_website"
     schedule:
       interval: weekly
+    ignore:
+      # The 3D view relies on one private MapLibre method (_updateRetainedTiles, wrapped in
+      # src/components/City3D/nearbyTiles.js), so maplibre-gl is pinned exactly and upgraded by hand
+      # with check:city3d and check:city3d-buildings. Security updates are still proposed.
+      - dependency-name: maplibre-gl
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
     groups:
       npm-minor-and-patch:
         patterns:

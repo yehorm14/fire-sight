@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,6 +17,7 @@ describe('serving dist/ for the controls check', () => {
   let base;
   beforeAll(async () => {
     writeFileSync(join(root, 'index.html'), '<!doctype html><title>t</title>');
+    writeFileSync(join(root, 'statement.pdf'), '%PDF-1.7');
     server = createDistServer({ root, config });
     await new Promise((done) => server.listen(0, '127.0.0.1', done));
     base = `http://127.0.0.1:${server.address().port}`;
@@ -29,6 +30,26 @@ describe('serving dist/ for the controls check', () => {
     expect(response.headers.get('content-security-policy')).toContain('connect-src \'self\' http://localhost:18692');
     expect(response.headers.get('x-frame-options')).toBe('DENY');
     expect(headersFor(config, '/assets/x.js').map(({ key }) => key)).toContain('Content-Security-Policy');
+  });
+
+  it('serves a hosted PDF as a PDF, under the same headers', async () => {
+    const response = await fetch(`${base}/statement.pdf`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('application/pdf');
+    expect(response.headers.get('content-security-policy')).toContain("object-src 'none'");
+    expect(await response.text()).toBe('%PDF-1.7');
+  });
+
+  it('has 3D data revalidated and answers 304 while the file is unchanged', async () => {
+    mkdirSync(join(root, 'data/city3d'), { recursive: true });
+    writeFileSync(join(root, 'data/city3d/wards.geojson'), '{}');
+    const first = await fetch(`${base}/data/city3d/wards.geojson`);
+    expect(first.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+    const again = await fetch(`${base}/data/city3d/wards.geojson`, { headers: { 'If-None-Match': first.headers.get('etag') } });
+    expect(again.status).toBe(304);
+    writeFileSync(join(root, 'data/city3d/wards.geojson'), '{"type":1}');
+    const changed = await fetch(`${base}/data/city3d/wards.geojson`, { headers: { 'If-None-Match': first.headers.get('etag') } });
+    expect(changed.status).toBe(200);
   });
 
   it('never serves files outside dist/', async () => {

@@ -7,9 +7,13 @@ import { extname, join, resolve, sep } from 'node:path';
 
 const TYPES = {
   '.css': 'text/css; charset=utf-8',
+  '.geojson': 'application/geo+json',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.pbf': 'application/x-protobuf',
+  '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
@@ -43,6 +47,14 @@ export function createDistServer({ root, config }) {
     if (!['GET', 'HEAD'].includes(request.method) || !info?.isFile()) {
       response.writeHead(info?.isFile() ? 405 : 404, { 'Content-Type': 'text/plain; charset=utf-8' });
       response.end(info?.isFile() ? 'Method not allowed' : 'Not found');
+      return;
+    }
+    // A validator, as Vercel sends, so that revalidating an unchanged file costs no download.
+    const etag = `W/"${info.size}-${Math.trunc(info.mtimeMs)}"`;
+    response.setHeader('ETag', etag);
+    if (request.headers['if-none-match'] === etag) {
+      response.writeHead(304);
+      response.end();
       return;
     }
     response.writeHead(200, {

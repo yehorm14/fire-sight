@@ -1,0 +1,204 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FORECAST_BANDS } from '../../forecastBands';
+import { wardFill } from '../Map/wardAppearance';
+import { BUILDINGS_SOURCE, cityColors, cityStyle, loadBasemap, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES } from './cityStyle';
+import { WHOLE_CITY } from './places';
+import { basemapFixture } from './testData';
+
+const DATA = 'public/data/city3d';
+const read = (name) => JSON.parse(readFileSync(`${DATA}/${name}`, 'utf8'));
+const wards = read('wards.geojson');
+const DRAPED = new Set(['background', 'fill', 'line', 'raster', 'hillshade', 'color-relief']);
+const traffic = { type: 'FeatureCollection', features: [] };
+const state = {
+  nightMode: false, wards, year: wards.years.at(-1), wardId: 'S13002976', flood: null, traffic,
+};
+
+describe.each([['with streets', basemapFixture], ['without streets', null]])('the city style %s', (_, basemap) => {
+  const { layers, sources } = cityStyle(state, basemap);
+  const ids = layers.map(({ id }) => id);
+
+  it('has unique layer ids and nothing draped above the buildings', () => {
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(layers.slice(ids.indexOf('buildings') + 1).filter(({ type }) => DRAPED.has(type))).toEqual([]);
+  });
+
+  it('draws terrain and building tiles, not the prototype buildings file', () => {
+    expect(sources.terrain.type).toBe('raster-dem');
+    expect(sources.buildings).toMatchObject({ type: 'vector', promoteId: 'uid' });
+    expect(sources.buildings.tiles[0]).toBe(`${window.location.origin}/data/city3d/buildings/{z}/{x}/{y}.pbf`);
+    expect(JSON.stringify(sources)).not.toContain('buildings.geojson');
+  });
+
+  it('asks for text only when the street style supplies the glyphs', () => {
+    expect(layers.some((layer) => layer.layout?.['text-field'])).toBe(Boolean(basemap));
+  });
+});
+
+it('draws ward fills under water and streets, and ward outlines over them', () => {
+  const ids = cityStyle(state, basemapFixture).layers.map(({ id }) => id);
+  const order = ['park', 'ward-observed', 'water', 'road_minor', 'ward-line', 'highway_name', 'buildings', 'traffic', 'label_village', 'ward-names'];
+  expect(ids.filter((id) => order.includes(id))).toEqual(order);
+});
+
+it('changes paint at once, so the ground draped on the terrain never keeps old colours', () => {
+  expect(cityStyle(state, basemapFixture).transition).toEqual({ duration: 0, delay: 0 });
+  expect(cityStyle({ ...state, nightMode: true }, null).transition).toEqual({ duration: 0, delay: 0 });
+});
+
+it('leaves the traffic source out when the layer is off', () => {
+  expect(cityStyle({ ...state, traffic: null }, null).sources).not.toHaveProperty('traffic');
+});
+
+it('matches terrain.json', () => {
+  const file = read('terrain.json');
+  expect(TERRAIN_SOURCE).toMatchObject({
+    tiles: file.tiles, tileSize: file.tileSize, encoding: file.encoding, minzoom: file.minzoom, maxzoom: file.maxzoom,
+    bounds: file.bounds,
+  });
+});
+
+it('draws every building source alike, with only the large blocks of the wide ones below zoom 14', () => {
+  const layers = cityStyle(state, null).layers.filter(({ type }) => type === 'fill-extrusion');
+  expect(layers.map(({ id, source, minzoom }) => [id, source, minzoom])).toEqual([
+    ['buildings', 'buildings', 13], ['buildings-wide', 'buildings-wide', 13], ['buildings-widest', 'buildings-widest', 13],
+  ]);
+  for (const wide of layers.slice(1)) {
+    expect(wide.paint).toEqual(layers[0].paint);
+    expect(wide.filter).toEqual(['step', ['zoom'], false, 13, ['get', 'large'], 14, true]);
+  }
+});
+
+it('matches the building index', () => {
+  const index = read('buildings-index.json');
+  expect([BUILDINGS_SOURCE.minzoom, BUILDINGS_SOURCE.maxzoom]).toEqual(index.zooms);
+  expect(Object.values(WIDE_BUILDINGS_SOURCES).map(({ minzoom, maxzoom }) => [minzoom, maxzoom]))
+    .toEqual(index.wide_zooms.map((zoom) => [zoom, zoom]));
+  expect(BUILDINGS_SOURCE.bounds).toEqual(index.bounds);
+  expect(WHOLE_CITY.bounds.flat()).toEqual(index.bounds);
+  expect(Object.values(index.counts.wards).reduce((total, count) => total + count, 0)).toBe(61470);
+  expect(Object.keys(index.counts.wards).sort()).toEqual(wards.features.map(({ properties }) => properties.ward_id).sort());
+});
+
+it('keeps the committed city data within 30 MB, with no file over 1 MB', () => {
+  const sizes = readdirSync(DATA, { recursive: true }).map((name) => statSync(join(DATA, name)))
+    .filter((info) => info.isFile()).map((info) => info.size);
+  expect(sizes.reduce((total, size) => total + size, 0)).toBeLessThanOrEqual(30_000_000);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(1_000_000);
+});
+
+describe.each([['with streets', basemapFixture], ['without streets', null]])('the relief %s', (_, basemap) => {
+  const layerIds = (night) => cityStyle({ ...state, nightMode: night }, basemap).layers.map(({ id }) => id);
+
+  it('is a hillshade from the terrain source, so no tile is downloaded twice, over the ward colours and under water, streets and buildings', () => {
+    const style = cityStyle(state, basemap);
+    const relief = style.layers.find(({ id }) => id === 'relief');
+    expect(relief).toMatchObject({ type: 'hillshade', source: 'terrain' });
+    expect(Object.values(style.sources).filter(({ type }) => type === 'raster-dem')).toHaveLength(1);
+    const ids = layerIds(false);
+    expect(ids.indexOf('ward-observed')).toBeLessThan(ids.indexOf('relief'));
+    expect(ids.indexOf('relief')).toBeLessThan(ids.indexOf('buildings'));
+    if (basemap) expect(ids.indexOf('relief')).toBeLessThan(ids.indexOf('road_minor'));
+  });
+
+  it('leaves the ground itself at exaggeration 1 and is lit from the map, not the screen', () => {
+    const style = cityStyle(state, basemap);
+    expect(style.terrain).toEqual({ source: 'terrain', exaggeration: 1 });
+    expect(style.layers.find(({ id }) => id === 'relief').paint).toMatchObject({
+      'hillshade-illumination-anchor': 'map', 'hillshade-illumination-direction': 315,
+    });
+  });
+
+  it('fades out by street level, where it would only slow drawing', () => {
+    const relief = cityStyle(state, basemap).layers.find(({ id }) => id === 'relief');
+    expect(relief.maxzoom).toBe(15);
+    expect(relief.paint['hillshade-exaggeration']).toEqual(['interpolate', ['linear'], ['zoom'], 13.5, 0.6, 15, 0]);
+  });
+
+  it('has its own colours in Night mode, so that shade shows on the dark ground', () => {
+    const paint = (night) => cityStyle({ ...state, nightMode: night }, basemap).layers.find(({ id }) => id === 'relief').paint;
+    expect(paint(true)['hillshade-shadow-color']).not.toBe(paint(false)['hillshade-shadow-color']);
+    expect(paint(true)['hillshade-highlight-color']).not.toBe(paint(false)['hillshade-highlight-color']);
+  });
+});
+
+// WCAG contrast of two colours; the ground is the night ground with a ward fill over it.
+const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const luminance = (color) => color.map((v) => v / 255)
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((total, v, i) => total + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+
+it('keeps night blocks apart from the ground under every fires colour', () => {
+  const layers = cityStyle({ ...state, nightMode: true }, null).layers;
+  const ground = rgb(cityColors(true).ground);
+  // The fill opacity at building zoom.
+  const opacity = layers.find(({ id }) => id === 'ward-observed').paint['fill-opacity'].at(-1);
+  for (const band of FORECAST_BANDS.filter(({ min }) => min !== undefined)) {
+    const fill = rgb(wardFill(band, true));
+    const under = ground.map((v, i) => v + (fill[i] - v) * opacity);
+    // A dwelling-fire count of zero is the lightest fill, which no ward has had in a recorded year.
+    const least = band.id === 'zero' ? 2.5 : 3;
+    for (const name of ['low', 'tall', 'flooded', 'picked']) {
+      expect(contrast(rgb(cityColors(true)[name]), under), `${name} on ${band.id}`).toBeGreaterThan(least);
+    }
+  }
+});
+
+describe('the third-party street style', () => {
+  const answer = (body, headers = {}) => vi.fn(async () => new Response(
+    typeof body === 'string' ? body : JSON.stringify(body), { headers: { 'content-type': 'application/json', ...headers } },
+  ));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is taken when it has the shape the map needs', async () => {
+    vi.stubGlobal('fetch', answer(basemapFixture));
+    await expect(loadBasemap()).resolves.toEqual(basemapFixture);
+  });
+
+  it.each([
+    ['empty', {}],
+    ['null', null],
+    ['not JSON', '<html>'],
+    ['without layers', { ...basemapFixture, layers: undefined }],
+    ['without its street source', { ...basemapFixture, sources: {} }],
+    ['without glyphs', { ...basemapFixture, glyphs: undefined }],
+    ['given a street source with no type', { ...basemapFixture, sources: { openmaptiles: {} } }],
+    ['given a street source that is a list', { ...basemapFixture, sources: { openmaptiles: [] } }],
+    ['given a street source with no address', { ...basemapFixture, sources: { openmaptiles: { type: 'vector' } } }],
+    ['given street tiles that are not addresses', { ...basemapFixture, sources: { openmaptiles: { type: 'vector', tiles: [1] } } }],
+    ['given a street source of another type', { ...basemapFixture, sources: { openmaptiles: { type: 'raster', url: 'https://a.test' } } }],
+  ])('is refused when it is %s', async (_, body) => {
+    vi.stubGlobal('fetch', answer(body));
+    await expect(loadBasemap()).rejects.toThrow();
+  });
+
+  it('is refused when it is oversized', async () => {
+    vi.stubGlobal('fetch', answer({ ...basemapFixture, padding: 'x'.repeat(2_000_001) }));
+    await expect(loadBasemap()).rejects.toThrow();
+  });
+
+  it('is refused when it does not arrive in time', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_, { signal }) => new Promise((done, fail) => {
+      signal.addEventListener('abort', () => fail(new Error('aborted')));
+    })));
+    const refused = expect(loadBasemap()).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await refused;
+    vi.useRealTimers();
+  });
+
+  it('gives only its background and the layers of its street source', () => {
+    const extra = [
+      { id: 'elsewhere', type: 'line', source: 'other', 'source-layer': 'transportation' },
+      { id: 'sourceless', type: 'fill' },
+      { type: 'line', source: 'openmaptiles' },
+      null,
+    ];
+    const ids = (basemap) => cityStyle(state, basemap).layers.map(({ id }) => id);
+    expect(ids({ ...basemapFixture, layers: [...basemapFixture.layers, ...extra] })).toEqual(ids(basemapFixture));
+  });
+});

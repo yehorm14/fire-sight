@@ -1,0 +1,129 @@
+{
+  "id": "fires",
+  "title": "Glasgow dwelling fires by ward, with forecasts and risk scores",
+  "publisher": "Fire Sight, from the Scottish Fire and Rescue Service, Scottish Government and Office for National Statistics",
+  "licence": "Open Government Licence v3.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Source: Scottish Fire and Rescue Service and Scottish Government; Scottish Government (SIMD 2020v2); Office for National Statistics (ward boundaries). Contains OS data © Crown copyright and database right 2024.",
+  "source_url": "https://www.firescotland.gov.uk/publications/document/?id=9990",
+  "source_date": "2026-10-30",
+  "retrieved_on": "2026-11-26",
+  "inputs": [
+    {
+      "name": "data-pipeline/reference/sfrs_best_fit_ward_dwelling_fires_fy2025_26.csv",
+      "url": "https://www.firescotland.gov.uk/publications/document/?id=9990",
+      "sha256": "9bd190e6305254500e680766dd830522b3d087fdc6bba1b4c25c269405ca0d00"
+    },
+    {
+      "name": "data-pipeline/reference/sfrs_best_fit_ward_dwelling_fires_fy2025_26.manifest.json",
+      "url": null,
+      "sha256": "95e2b31bbd3d31407f02de98ec6c00170e461dbd3ba6c08467c9ca17408132f3"
+    },
+    {
+      "name": "data-pipeline/output/glasgow_ward_forecasts.csv",
+      "url": null,
+      "sha256": "ae32e2f061c55769435e0d6b619185d083ae14fff1ad1aad0d12fb0690ba8158"
+    },
+    {
+      "name": "data-pipeline/output/glasgowzones.csv",
+      "url": null,
+      "sha256": "f24e74c2c06fee04b5470f4cb18010fb6ffda259613f9d2f5e0f04d6d07f1d26"
+    },
+    {
+      "name": "data-pipeline/reference/datazone_ward_lookup.csv",
+      "url": null,
+      "sha256": "c5c2135fa77461310ec37afb84a2dab04c514b5ff7f6ced92c4222107e0d6253"
+    },
+    {
+      "name": "data-pipeline/reference/ward_forecast_release.json",
+      "url": null,
+      "sha256": "d4d191a58072cd9061e2918c9ae00a96609c51abda599944c2f2a755afa99ba4"
+    },
+    {
+      "name": "data-pipeline/output/manifest.json",
+      "url": null,
+      "sha256": "9ef29b77a03fa56041a4b68b52a3fc8be258ec0310753fe57810dd7ec1e3d859"
+    },
+    {
+      "name": "backend/data/glasgow_wards.geojson",
+      "url": "https://www.data.gov.uk/dataset/faf874fd-aee8-4ca0-a4a9-4c8885ba3e82/wards-may-2024-boundaries-uk-bgc",
+      "sha256": "86fa0fc0112b1335cff186e06fc006249438ea37a31618894e9ac9f2b06c01cd"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 40440,
+    "sha256": "6f2bc8fe75cbf36ef646b12ce575d2da381c2e4eb99eb7f5054fef80418c3cd5"
+  },
+  "counts": {
+    "wards": 23,
+    "observed_years": 17,
+    "forecast_years": 3,
+    "ward_year_values": 460
+  },
+  "release": {
+    "release_id": "glasgow_ward_dwelling_fires_2026-11-26",
+    "issue_date": "2026-11-26",
+    "model": "recency_weighted_linear_trend version 1",
+    "unit": "dwelling fires per ward per financial year",
+    "observed_financial_years": "2009/2010 to 2025/2026",
+    "forecast_financial_years": [
+      "2026/2027",
+      "2027/2028",
+      "2028/2029"
+    ],
+    "interval_status": "withheld_after_evaluation"
+  },
+  "upstream": [
+    {
+      "name": "SFRS best-fit ward dwelling-fire counts, FY2009/2010 to FY2025/2026",
+      "publisher": "Scottish Fire and Rescue Service and Scottish Government",
+      "url": "https://www.firescotland.gov.uk/publications/document/?id=9990",
+      "published": "2026-10-30",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "note": "Each incident is assigned to a ward through its 2022 DataZone."
+    },
+    {
+      "name": "2022 DataZone to electoral ward lookup",
+      "publisher": "Scottish Government",
+      "url": "https://data.gov.scot/dataset/2022_data_zone_lookup/resource/81b010f5-0207-4ee5-bd2d-e7821aa6a3dc",
+      "published": "2026-08-19",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "note": "Assigns each 2022 DataZone, and so each observed fire count, to one ward."
+    },
+    {
+      "name": "SIMD 2020v2 Data Zone Look-up workbook",
+      "publisher": "Scottish Government",
+      "url": "https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-data-zone-look-up/",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "note": "Source of data-pipeline/reference/datazone_ward_lookup.csv, which links the 2011 DataZones scored for risk to wards. Updated January 2025."
+    },
+    {
+      "name": "SIMD 2020v2 indicators and population-weighted deciles",
+      "publisher": "Scottish Government and Public Health Scotland",
+      "url": "https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "note": "The baseline for the DataZone risk scores that make up each ward's risk_score."
+    },
+    {
+      "name": "Wards (May 2024) boundaries UK BGC, edition WD24",
+      "publisher": "Office for National Statistics",
+      "url": "https://www.data.gov.uk/dataset/faf874fd-aee8-4ca0-a4a9-4c8885ba3e82/wards-may-2024-boundaries-uk-bgc",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.ons.gov.uk/methodology/geography/licences",
+      "attribution": "Source: Office for National Statistics licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right 2024.",
+      "note": "Generalised (20 m) shapes, rounded to six decimal places."
+    }
+  ],
+  "limits": [
+    "Counts to FY2025/2026 are SFRS dwelling fires assigned to wards through whole 2022 DataZones, so a fire can be counted in a neighbouring ward if its DataZone crosses a ward boundary.",
+    "Counts from 2026/2027 are forecasts from the recency_weighted_linear_trend model, release glasgow_ward_dwelling_fires_2026-11-26 issued 2026-11-26. They are not observations.",
+    "Prediction intervals were withheld after evaluation, so no forecast shows a range.",
+    "risk_score is a heuristic vulnerability index (0 to 100) built from SIMD 2020v2 indicators and averaged over each ward's DataZones, weighted by population. It is not a fire probability.",
+    "Ward shapes are generalised, so they are for display and not for measuring or for deciding which ward an address is in."
+  ]
+}

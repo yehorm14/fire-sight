@@ -1,0 +1,246 @@
+.city-fires-grid {
+  display: grid;
+  grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.city-fires-ward label {
+  font-weight: 600;
+}
+
+.city-fires-ward select {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.city-fires-ward p {
+  margin: 6px 0 0;
+  line-height: 1.35;
+}
+
+.city-fires-figure strong {
+  font-size: 1.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-fires-years {
+  --thumb: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-content: end;
+}
+
+.city-fires-bars {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+}
+
+.city-fires-bars {
+  height: 92px;
+  border-bottom: 1px solid var(--city-muted);
+}
+
+.city-fires-bar {
+  min-width: 0;
+  padding: 0 1px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.city-fires-bar-count {
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.city-fires-bar-fill {
+  width: 100%;
+  max-width: 24px;
+  flex-shrink: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--bar);
+  opacity: .6;
+}
+
+.night-mode .city-fires-bar-fill {
+  opacity: .85;
+}
+
+.city-fires-swatch-forecast,
+.city-fires-bar-forecast .city-fires-bar-fill {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.city-fires-bar-forecast .city-fires-bar-fill {
+  border: 1.5px dashed var(--city-ink);
+  border-bottom: 0;
+}
+
+.city-fires-bar:hover .city-fires-bar-fill {
+  opacity: .85;
+}
+
+.city-fires-bar-selected .city-fires-bar-fill {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--city-ink);
+}
+
+/* The thumb centre lines up with the centre of each year's bar. */
+.city-fires-years input {
+  --inset: calc((100% / var(--years) - var(--thumb)) / 2);
+  grid-column: 1;
+  width: calc(100% - 2 * var(--inset));
+  min-height: 44px;
+  margin: 0 var(--inset);
+  appearance: none;
+  background: linear-gradient(var(--city-line), var(--city-line)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+.city-fires-years input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--city-surface);
+  border-radius: 50%;
+  background: var(--city-ink);
+  box-shadow: 0 0 0 1px var(--city-ink);
+}
+
+.city-fires-years input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--city-surface);
+  border-radius: 50%;
+  background: var(--city-ink);
+  box-shadow: 0 0 0 1px var(--city-ink);
+}
+
+/* The two labels share a line when they fit and wrap when they do not: they never overlap. */
+.city-fires-year-labels {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 14px;
+  font-size: .9375rem;
+  color: var(--city-muted);
+}
+
+.city-fires-play {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  min-width: 7rem;
+}
+
+.city-fires-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 8px 12px;
+  font-size: .9375rem;
+}
+
+.city-fires-legend ul {
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  list-style: none;
+}
+
+.city-fires-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.city-fires-swatch {
+  width: 18px;
+  height: 14px;
+  border: 1px solid var(--city-muted);
+  background-color: var(--bar);
+}
+
+.city-fires-swatch-forecast {
+  background-color: transparent;
+}
+
+.city-fires-table summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-fires-table-scroll {
+  border-block: 1px solid var(--city-line);
+}
+
+.city-fires-table table {
+  width: 100%;
+  max-width: 44rem;
+  border-collapse: collapse;
+  line-height: 1.3;
+}
+
+.city-fires-table caption {
+  padding: 6px 0;
+  text-align: start;
+}
+
+.city-fires-table :is(th, td) {
+  padding: 0 8px 0 0;
+  border-bottom: 1px solid var(--city-line);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-fires-table thead th {
+  padding-block: 6px;
+  background: var(--city-surface);
+  font-size: .9375rem;
+  vertical-align: bottom;
+}
+
+.city-fires-table button {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-inline-start: 4px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+
+.city-fires-table button:hover {
+  background: var(--city-hover);
+}
+
+.city-fires-table button:focus-visible {
+  outline-offset: -3px;
+}
+
+.city-fires-table button[aria-current] {
+  border-inline-start-color: var(--city-ink);
+  background: var(--city-hover);
+  font-weight: 700;
+}

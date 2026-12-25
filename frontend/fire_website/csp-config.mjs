@@ -1,6 +1,8 @@
 import { tileSubdomains } from './src/mapTileSubdomains.mjs';
 
 const openFreeMap = 'https://tiles.openfreemap.org';
+// The 3D view's optional live traffic feed. Only the two paths under this one, and only for connections.
+const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
@@ -56,6 +58,8 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
     }
   }
 
+  connections.add(councilTraffic);
+
   const policy = [
     "default-src 'self'",
     "script-src 'self'",
@@ -85,6 +89,11 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
       ],
+    }, {
+      // The 3D view's data files have no content hash in their names and refer to each other, so a
+      // cached copy is checked with the server before each use: never old files beside new ones.
+      source: '/data/city3d/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     }],
   };
 }

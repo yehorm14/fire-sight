@@ -12,12 +12,14 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "check:controls": "node scripts/check-controls.mjs"
+    "check:controls": "node scripts/check-controls.mjs",
+    "check:city3d-buildings": "node scripts/check-city3d-buildings.mjs",
+    "check:city3d": "node scripts/check-city3d.mjs"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "leaflet": "^1.9.4",
-    "maplibre-gl": "^6.21.0",
+    "maplibre-gl": "6.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0"
