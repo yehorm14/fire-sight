@@ -38,6 +38,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const go = (link) => act(() => {
+  window.history.replaceState(null, '', link);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+});
+
 async function mapOptions() {
   await vi.waitFor(() => expect(createCityMap).toHaveBeenCalled());
   // Lets the view take the map it was handed.
@@ -319,6 +324,61 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
   expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
   expect(screen.getByLabelText('Live traffic')).toBeChecked();
   expect(window.location.search).toContain('traffic=1');
+});
+
+// A council feed with one detector for each flow given, and the pick the map would report for detector A.
+function councilFeed(flows) {
+  const rows = Object.entries(flows);
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (!url.startsWith('https://api.glasgow.gov.uk/')) return answer(url);
+    const body = url.endsWith('sites')
+      ? rows.map(([siteId]) => ({ siteId, from: { description: `${siteId} Road`, long: '-4.25', lat: '55.86' } }))
+      : rows.map(([groupKey, value]) => ({ groupKey, time: '2026-12-22T19:05:11', measurements: { flow: [{ value }] } }));
+    return { ok: true, text: async () => JSON.stringify(body) };
+  }));
+}
+const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', flow: 5, time: '2026-12-22T19:05:11' }, wardId: null };
+
+async function pickDetector() {
+  councilFeed({ A: 5, B: 1 });
+  window.history.replaceState(null, '', '/?view=3d&traffic=1');
+  render(<CityView />);
+  const { onPick } = await mapOptions();
+  await screen.findByRole('button', { name: 'Load new readings' });
+  act(() => onPick(detectorPick));
+  expect(screen.getByRole('heading', { name: 'Traffic flow 5' })).toBeInTheDocument();
+}
+const detectorCard = () => screen.queryByRole('heading', { name: /^Traffic flow/ });
+
+it('shows the new reading on a picked detector after new readings load', async () => {
+  await pickDetector();
+  councilFeed({ A: 9, B: 1 });
+  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
+  expect(await screen.findByRole('heading', { name: 'Traffic flow 9' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Traffic flow 5' })).not.toBeInTheDocument();
+});
+
+it('drops a detector pick that new readings no longer hold, also if the detector comes back', async () => {
+  await pickDetector();
+  councilFeed({ B: 2 });
+  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
+  await vi.waitFor(() => expect(detectorCard()).not.toBeInTheDocument());
+  councilFeed({ A: 7, B: 2 });
+  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
+  await screen.findByText('2 of 2 council readings have a usable value, time and position.');
+  expect(detectorCard()).not.toBeInTheDocument();
+});
+
+it.each([
+  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live traffic')), () => fireEvent.click(screen.getByLabelText('Live traffic'))],
+  ['Back and Forward', () => go('/?view=3d'), () => go('/?view=3d&traffic=1')],
+])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
+  await pickDetector();
+  off();
+  expect(detectorCard()).not.toBeInTheDocument();
+  on();
+  await screen.findByRole('button', { name: 'Load new readings' });
+  expect(detectorCard()).not.toBeInTheDocument();
 });
 
 it('states source, licence and date for the fire and building data', async () => {

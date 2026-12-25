@@ -239,6 +239,16 @@ def test_ai_context_keeps_decile_when_it_is_the_score_basis(client, monkeypatch)
     assert "SIMD decile: 7" in main._ai_context("ward", feature, "model", 1, _model_prediction(client))
 
 
+@pytest.mark.parametrize("source", ["mock", "model"])
+def test_baseline_capacity_line_reads_well_after_its_label_and_in_ai_context(client, source):
+    line = "Based on the baseline risk score; no forecast period is selected."
+    response = client.get(f"/api/explain?mode=ward&id={GOVAN}&lead=0&source={source}")
+    assert f"\n• Capacity planning: {line}\n" in response.json()["text"]
+    prediction = _model_prediction(client) if source == "model" else None
+    context = main._ai_context("ward", main.wards_by_id[GOVAN], source, 0, prediction)
+    assert context.endswith(f" | {line}")
+
+
 def test_readiness_is_computed_once_not_per_request(client, monkeypatch):
     calls = []
     real = main.data_contract.check_zones

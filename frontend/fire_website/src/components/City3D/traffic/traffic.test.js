@@ -35,8 +35,10 @@ describe('joinTraffic', () => {
   });
 
   it('keeps the newest reading of a detector', () => {
-    const { features } = joinTraffic([site('A')], [reading('A', 1, '2026-12-22T19:05:12'), reading('a', 2)]);
+    const { features, total } = joinTraffic([site('A')], [reading('A', 1, '2026-12-22T19:05:12'), reading('a', 2)]);
     expect(features.map(({ properties }) => properties.flow)).toEqual([1]);
+    // The superseded reading is not one that could not be placed.
+    expect(total).toBe(1);
   });
 
   it('shortens feed text and strips control and direction characters', () => {
