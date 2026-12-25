@@ -15,6 +15,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   const markerRef = useRef(null);
   const popupRef = useRef(null);
   const firstLayout = useRef(false);
+  const noticeObserver = useRef(null);
   const [nearby, setNearby] = useState([]);
 
   const updateNearby = useCallback(() => {
@@ -75,11 +76,25 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       const sideWidth = side && getComputedStyle(side).position === 'absolute'
         ? frame.right - side.getBoundingClientRect().left : 0;
       // On a small screen the street map notice sits under the header, over the map: clear that too.
-      const notices = explorer.querySelector('.basemap-status')?.closest('.map-feed-notices')?.getBoundingClientRect();
-      const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
-      popup.options.autoPanPaddingTopLeft = [12, Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8];
+      const feed = explorer.querySelector('.map-feed-notices');
+      const clearTop = () => {
+        const notices = feed?.querySelector('.basemap-status') && feed.getBoundingClientRect();
+        const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
+        return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
+      };
+      popup.options.autoPanPaddingTopLeft = [12, clearTop()];
       popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
       popup.update();
+      // The popup's height follows the notice, so pan again when the notice changes.
+      if (feed) {
+        noticeObserver.current = new ResizeObserver(() => {
+          const top = clearTop();
+          if (top === popup.options.autoPanPaddingTopLeft[1]) return;
+          popup.options.autoPanPaddingTopLeft = [12, top];
+          popup.update();
+        });
+        noticeObserver.current.observe(feed);
+      }
     }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
@@ -89,6 +104,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   }
 
   function unsubscribe() {
+    noticeObserver.current?.disconnect();
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
