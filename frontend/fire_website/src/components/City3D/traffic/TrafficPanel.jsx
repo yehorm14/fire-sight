@@ -58,7 +58,7 @@ function Readings({ data, onRefresh, refreshing, refreshFailed }) {
   const zero = data.features.filter(({ properties }) => properties.flow === 0).length;
   return (
     <>
-      <p role="status">{number(shown)} of {number(data.total)} council readings have a usable value, time and position.</p>
+      <p role="status">{number(shown)} of {number(data.total)} council {data.total === 1 ? 'reading has' : 'readings have'} a usable value, time and position.</p>
       <p>
         {clock(oldest) === clock(newest) ? `Taken at ${clock(newest)}` : `Taken from ${clock(oldest)} to ${clock(newest)}`} UTC.
         {' '}{ageSentence(age(oldest, now), age(newest, now))}

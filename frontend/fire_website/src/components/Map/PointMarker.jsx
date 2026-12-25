@@ -107,7 +107,12 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
         const onMoveEnd = () => { ownPan = false; };
         const onFrameStart = () => { framing = true; };
         const onFrameEnd = () => { framing = false; };
-        const onMoveStart = () => { if (!ownPan && !framing) stopFollowingNotice.current(); };
+        const onMoveStart = () => {
+          if (ownPan || framing) return;
+          // react-leaflet updates an open popup on every re-render, so stop it panning too.
+          popup.options.autoPan = false;
+          stopFollowingNotice.current();
+        };
         map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
           .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
         stopFollowingNotice.current = () => {
@@ -126,6 +131,8 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
 
   function unsubscribe() {
     stopFollowingNotice.current?.();
+    // The next opening pans again.
+    if (popupRef.current) popupRef.current.options.autoPan = true;
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
