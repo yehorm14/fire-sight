@@ -18,6 +18,7 @@ export default function RiskLayer({
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
+  const framedData = useRef(null);
   const [svg, setSvg] = useState(null);
   const patternId = useId();
   const selectWard = useRef(onSelectWard);
@@ -82,10 +83,15 @@ export default function RiskLayer({
       const sidebar = explorer?.querySelector('.explorer-side')?.getBoundingClientRect();
       const canvas = container.getBoundingClientRect();
       const rightPadding = sidebar?.width ? Math.max(48, canvas.right - sidebar.left + 16) : 48;
+      // Framing newly arrived wards is the page's own move, which an open popup must tell apart.
+      const arrived = framedData.current !== geoData;
+      framedData.current = geoData;
+      if (arrived) map.fire('autoframestart');
       map.fitBounds(bounds, {
         paddingTopLeft: [48, 24], paddingBottomRight: [rightPadding, 24],
         maxZoom: selected ? 14 : 12, animate: false,
       });
+      if (arrived) map.fire('autoframeend');
     }
   }, [geoData, map, selectedWardId, frameRevision]);
 
