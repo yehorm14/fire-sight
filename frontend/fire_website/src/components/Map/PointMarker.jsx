@@ -48,7 +48,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     marker.getElement()?.focus({ preventScroll: true });
   }, []);
 
-  // Enter or Space on the close button (a click with no click count) removes the focused button.
+  // Enter on the close button (a click with no click count) removes the focused button.
   const keepFocusOnClose = useCallback((event) => {
     if (event.detail === 0 && event.target.closest('.leaflet-popup-close-button')) {
       markerRef.current?.getElement()?.focus({ preventScroll: true });

@@ -39,7 +39,7 @@ describe('PointMarker popup focus', () => {
     const marker = renderMarker()
     pressEnter(marker)
     await waitFor(() => expect(closeButton()).toHaveFocus())
-    // A button activated with Enter or Space gets a click with no click count.
+    // A button activated with Enter gets a click with no click count.
     fireEvent.click(closeButton(), { detail: 0 })
     expect(marker).toHaveFocus()
   })
