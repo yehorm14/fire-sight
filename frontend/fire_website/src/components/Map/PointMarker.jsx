@@ -48,6 +48,13 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     marker.getElement()?.focus({ preventScroll: true });
   }, []);
 
+  // Enter or Space on the close button (a click with no click count) removes the focused button.
+  const keepFocusOnClose = useCallback((event) => {
+    if (event.detail === 0 && event.target.closest('.leaflet-popup-close-button')) {
+      markerRef.current?.getElement()?.focus({ preventScroll: true });
+    }
+  }, []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
     const popup = popupRef.current;
@@ -63,17 +70,30 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     map.on('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
+    popupRef.current?.getElement()?.addEventListener('click', keepFocusOnClose, true);
   }
 
   function unsubscribe() {
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
+    popupRef.current?.getElement()?.removeEventListener('click', keepFocusOnClose, true);
+  }
+
+  function focusPopup(marker) {
+    marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
   }
 
   function openNearby(marker) {
     marker.openPopup();
-    marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
+    focusPopup(marker);
+  }
+
+  // Leaflet has already opened or closed the popup on Enter by the time this runs.
+  function focusOnEnter({ target, originalEvent }) {
+    if (originalEvent.keyCode !== 13 || !target.isPopupOpen()) return;
+    originalEvent.preventDefault();
+    focusPopup(target);
   }
 
   function openWard() {
@@ -90,7 +110,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       title={label}
       icon={icon}
       bubblingMouseEvents={false}
-      eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
+      eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe, keypress: focusOnEnter }}
     >
       <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
         <div className="event-popup" onKeyDownCapture={closeWithKeyboard}>
