@@ -174,13 +174,18 @@ describe('PointMarker popup placement', () => {
       disconnect = disconnect
     })
     let map
-    const { container, unmount } = render(
+    // A new element each time, as when the layer above re-renders with a ward or status response.
+    const page = (extra) => (
       <div className="ward-map-explorer">
         <div className="explorer-top" />
-        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>
+          <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed" />
+          {extra}
+        </MapContainer>
         <div className="map-feed-notices"><div className="basemap-status" /></div>
       </div>
     )
+    const { container, rerender, unmount } = render(page())
     const opened = vi.fn()
     map.on('popupopen', opened)
     fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
@@ -190,7 +195,12 @@ describe('PointMarker popup placement', () => {
     const resize = () => { if (!disconnect.mock.calls.length) resized() }
     const restore = () => { spy.mockRestore(); vi.unstubAllGlobals() }
     const removeNotice = () => container.querySelector('.basemap-status').remove()
-    return { map, popup, update, disconnect, resize, removeNotice, unmount, restore }
+    const pans = vi.fn()
+    map.on('autopanstart', pans)
+    const redraw = (extra) => { pans.mockClear(); rerender(page(extra)) }
+    // Puts the popup back under the header, as its growing does, without counting as the person's move.
+    const displace = () => { map.fire('autopanstart').panBy([0, -150], { animate: false }) }
+    return { map, popup, update, pans, redraw, displace, disconnect, resize, removeNotice, unmount, restore }
   }
 
   it('pans the open popup again when the street map notice goes, until the popup closes', async () => {
@@ -238,6 +248,38 @@ describe('PointMarker popup placement', () => {
     document.querySelector('.explorer-top').getBoundingClientRect = () => ({ bottom: 90 })
     resize()
     expect(update).not.toHaveBeenCalled()
+    restore()
+  })
+
+  it('does not pan again on a re-render after the person has moved the map, until it is reopened', async () => {
+    const { map, pans, redraw, displace, restore } = await openUnderNotice()
+    displace()
+    redraw()
+    expect(pans).toHaveBeenCalled()
+
+    map.panBy([0, -150], { animate: false })
+    redraw()
+    expect(pans).not.toHaveBeenCalled()
+    // A marker arriving close by changes what the popup lists.
+    redraw(<PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Market" name="Market" badge="Event feed" />)
+    expect(await screen.findByText('Nearby map points')).toBeInTheDocument()
+    expect(pans).not.toHaveBeenCalled()
+
+    fireEvent.click(closeButton())
+    map.panBy([0, -150], { animate: false })
+    pans.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    expect(pans).toHaveBeenCalled()
+    restore()
+  })
+
+  it('still pans on a re-render after the page has framed arriving ward data', async () => {
+    const { map, pans, redraw, restore } = await openUnderNotice()
+    map.fire('autoframestart').panBy([0, -150], { animate: false })
+    map.fire('autoframeend')
+    redraw()
+    expect(pans).toHaveBeenCalled()
     restore()
   })
 
