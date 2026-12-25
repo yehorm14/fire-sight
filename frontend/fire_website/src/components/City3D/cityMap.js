@@ -61,12 +61,13 @@ export async function createCityMap({
   map.getCanvas().setAttribute('aria-label', '3D map of Glasgow');
   map.getCanvas().setAttribute('aria-describedby', 'city-map-help');
 
-  map.setMissingStyleImageResolver((id) => {
+  const addImage = (id) => {
     for (const module of CITY_LAYERS) {
       const image = map.hasImage(id) ? null : module.missingImage?.(id);
       if (image) map.addImage(id, image, { pixelRatio: 2 });
     }
-  });
+  };
+  map.setMissingStyleImageResolver(addImage);
   // While the style with streets is being applied, MapLibre reports here why it refuses it.
   let applyingStreets = false;
   let refused = false;
@@ -215,12 +216,13 @@ export async function createCityMap({
       map.setTerrain(terrain);
     }
     flagged = new Set();
+    for (const id of CITY_LAYERS.flatMap((module) => module.imageIds ?? [])) addImage(id);
     apply();
     keepOverhangs();
   });
 
   // The map goes idle once every tile has answered, the streets' too. If those never do, our own tiles are
-  // enough. The ward shapes are not asked about: a forecast's stripes wait for the street style's icons.
+  // enough, and the ward shapes are not asked about.
   let isReady = false;
   let readyTimer;
   function ready() {
