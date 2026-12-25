@@ -53,6 +53,16 @@ it('asks the council nothing until the toggle is turned on, then describes the r
   ]);
 });
 
+it('says reading has when the feed holds a single reading', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => ({
+    ok: true,
+    text: async () => JSON.stringify(url.endsWith('sites') ? [site('A')] : [reading('A', 1)]),
+  })));
+  window.history.replaceState(null, '', '/?traffic=1');
+  render(<Harness />);
+  expect(await screen.findByText('1 of 1 council reading has a usable value, time and position.')).toBeInTheDocument();
+});
+
 it('says the age is unknown when a reading is dated ahead of the clock', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url) => ({
     ok: true,
