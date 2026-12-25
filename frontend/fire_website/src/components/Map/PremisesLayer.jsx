@@ -50,7 +50,7 @@ function PremisesExplanation({ premisesId }) {
       <ExplanationResult
         result={result}
         className="popup-ai-text"
-        idleText="View protection and capacity planning guidance."
+        idleText="View the recommended action and future pressure."
       />
     </div>
   );
