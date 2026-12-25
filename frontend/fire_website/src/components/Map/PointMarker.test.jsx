@@ -104,6 +104,7 @@ describe('PointMarker popup placement', () => {
       const name = Object.keys(rects).find((key) => this.classList.contains(key))
       return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
     })
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
     let map
     render(
       <div className="ward-map-explorer">
@@ -118,6 +119,53 @@ describe('PointMarker popup placement', () => {
     await screen.findByRole('heading', { name: 'Fair' })
     expect(opened.mock.calls[0][0].popup.options.autoPanPaddingTopLeft).toEqual([12, padding])
     spy.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('pans the open popup again when the street map notice goes, until the popup closes', async () => {
+    const rects = {
+      'leaflet-container': { top: 0, height: 900 },
+      'explorer-top': { bottom: 62 },
+      'map-feed-notices': { top: 108, bottom: 224 },
+    }
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const name = Object.keys(rects).find((key) => this.classList.contains(key))
+      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
+    })
+    let resized
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) { resized = callback }
+      observe() {}
+      disconnect = disconnect
+    })
+    let map
+    const { container } = render(
+      <div className="ward-map-explorer">
+        <div className="explorer-top" />
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <div className="map-feed-notices"><div className="basemap-status" /></div>
+      </div>
+    )
+    const opened = vi.fn()
+    map.on('popupopen', opened)
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    const { popup } = opened.mock.calls[0][0]
+    const update = vi.spyOn(popup, 'update')
+
+    resized()
+    expect(update).not.toHaveBeenCalled()
+
+    container.querySelector('.basemap-status').remove()
+    resized()
+    expect(popup.options.autoPanPaddingTopLeft).toEqual([12, 70])
+    expect(update).toHaveBeenCalledTimes(1)
+
+    map.closePopup()
+    expect(disconnect).toHaveBeenCalled()
+    spy.mockRestore()
+    vi.unstubAllGlobals()
   })
 
   it('draws the popup above every marker, not in the pane of its own marker', async () => {
