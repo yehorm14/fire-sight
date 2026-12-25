@@ -120,6 +120,18 @@ async function visibleMarker(page,cls){
   await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   await retry.tap();
   await alert.waitFor({state:'hidden'});
+  // With the street map notice still up, a popup on the shortest phone opens clear of it.
+  await page.setViewportSize({width:320,height:568});
+  const blockedPremise=page.locator('.premises-marker-icon-root').first();
+  await blockedPremise.focus();
+  await blockedPremise.press('Enter');
+  const blockedPopup=page.locator('.map-point-popup');
+  await centerHit(blockedPopup.getByRole('heading',{level:3}));
+  await centerHit(blockedPopup.getByRole('button',{name:'Close popup'}));
+  await blockedPopup.getByRole('button',{name:'Close popup'}).tap();
+  await blockedPopup.waitFor({state:'detached'});
+  await page.setViewportSize(viewport);
+  await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   await useBoundaries.tap();
   await page.waitForFunction(()=>document.activeElement?.classList.contains('map-options-opener'));
   await streetsRetry.waitFor({state:'hidden'});

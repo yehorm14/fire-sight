@@ -91,6 +91,35 @@ describe('PointMarker popup focus', () => {
 describe('PointMarker popup placement', () => {
   const marker = <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed" />
 
+  it.each([
+    ['below it, where it sits under the header', { top: 108, bottom: 224 }, 232],
+    ['below the header alone, where it sits at the foot of the map', { top: 800, bottom: 860 }, 70],
+  ])('pans the popup clear of the street map notice: %s', async (_, notice, padding) => {
+    const rects = {
+      'leaflet-container': { top: 0, height: 900 },
+      'explorer-top': { bottom: 62 },
+      'map-feed-notices': notice,
+    }
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const name = Object.keys(rects).find((key) => this.classList.contains(key))
+      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
+    })
+    let map
+    render(
+      <div className="ward-map-explorer">
+        <div className="explorer-top" />
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <div className="map-feed-notices"><div className="basemap-status" /></div>
+      </div>
+    )
+    const opened = vi.fn()
+    map.on('popupopen', opened)
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingTopLeft).toEqual([12, padding])
+    spy.mockRestore()
+  })
+
   it('draws the popup above every marker, not in the pane of its own marker', async () => {
     render(
       <MapContainer center={[55.86, -4.25]} zoom={12}>
