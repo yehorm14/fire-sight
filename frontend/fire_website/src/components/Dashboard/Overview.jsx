@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import SiteHeader from '../SiteHeader';
+import { keepFocus } from '../City3D/keepFocus';
 import ForecastStatusNotice from '../../ForecastStatusNotice';
 import { SERVER_WAKE_HINT } from '../../useApiResource';
 import { highDataZoneSummary, WARD_SCALE_DESCRIPTION } from '../../riskBands';
@@ -162,7 +163,16 @@ export default function Overview({
           {wardResult.status === 'error' && (
             <div className="overview-load-error">
               <p className="overview-status" role="alert">{wardResult.error}</p>
-              <button type="button" className="overview-link-button" onClick={wardResult.retry}>Retry ward scores</button>
+              <button
+                type="button"
+                className="overview-link-button"
+                onClick={(event) => {
+                  keepFocus(event.currentTarget);
+                  wardResult.retry();
+                }}
+              >
+                Retry ward scores
+              </button>
             </div>
           )}
           {wardResult.status === 'ready' && ranked.length === 0 && (
