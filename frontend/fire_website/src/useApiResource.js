@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { describeFailure } from './apiError';
 import { BACKEND_URL } from './config';
+import { startTimeLimit } from './startTimeLimit';
 
 const WAKE_DELAY_MS = 4_000;
 const TIMEOUT_MS = 15_000;
@@ -89,6 +90,7 @@ export function useApiResource(path, failureMessage, {
     if (!url) return;
     let cancelled = false;
     let controller = null;
+    let stopTimeLimit = () => {};
     const timers = new Set();
     const later = (fn, ms) => {
       const id = setTimeout(() => {
@@ -133,19 +135,20 @@ export function useApiResource(path, failureMessage, {
         waking = true;
         publish({ status: 'loading', waking: true });
       }, WAKE_DELAY_MS);
-      const timeout = later(() => {
+      const stop = startTimeLimit(timeoutMs, () => {
         timedOut = true;
         controller.abort();
         done();
         retryOrFail('The server took too long to respond. Please try again.');
-      }, timeoutMs);
+      });
+      // Each attempt ends only its own limit; unmounting ends the latest one's.
+      stopTimeLimit = stop;
       const done = () => {
         if (wakeTimer !== null) {
           clearTimeout(wakeTimer);
           timers.delete(wakeTimer);
         }
-        clearTimeout(timeout);
-        timers.delete(timeout);
+        stop();
       };
       try {
         // A retry revalidates with the server so a stale cached response is not reused.
@@ -186,6 +189,7 @@ export function useApiResource(path, failureMessage, {
     return () => {
       cancelled = true;
       clearTimers();
+      stopTimeLimit();
       controller?.abort();
     };
   }, [request]);

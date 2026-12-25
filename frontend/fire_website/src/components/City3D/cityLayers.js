@@ -9,6 +9,7 @@ import { trafficLayer } from './traffic/trafficLayer';
  *   layers(state)           { ground, overStreets, above, labels }; omit unused slots
  *   flaggedBlocks?(state)   uids the core marks as 'flooded'
  *   missingImage?(id)       ImageData for a style image this module names, or null
+ *   imageIds?               style images the core adds before any tile asks for them
  *   pickable                style layer id -> 'ward' | 'detector'
  * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic }.
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.

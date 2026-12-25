@@ -41,12 +41,13 @@ function Disclosure({ label, expandedLabel = label, children }) {
 function YearComparison({ periods, lead, prediction }) {
   const years = periods.filter((period) => period.years?.length === 1);
   const currentYear = years.find((period) => period.lead === lead) ?? years[0];
-  const nextYear = years.find((period) => period.lead > currentYear?.lead)
-    ?? years.find((period) => period !== currentYear);
+  const nextYear = years.find((period) => period.lead > currentYear?.lead);
   const [chosenYears, setChosenYears] = useState(null);
   if (years.length < 2) return <p>Two released annual forecasts are unavailable.</p>;
 
-  const [first, second] = chosenYears ?? [currentYear.lead, nextYear.lead];
+  // The last year has none after it, so the year before leads: the default always runs forwards in time.
+  const defaultYears = nextYear ? [currentYear, nextYear] : [years.at(-2), currentYear];
+  const [first, second] = chosenYears ?? defaultYears.map((period) => period.lead);
   const firstEstimate = projectionSummary(prediction, first);
   const secondEstimate = projectionSummary(prediction, second);
   const difference = firstEstimate && secondEstimate

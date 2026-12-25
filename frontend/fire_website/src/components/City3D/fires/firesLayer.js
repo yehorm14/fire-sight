@@ -20,6 +20,8 @@ export function wardColorExpression(year, nightMode, format = (color) => color) 
 export const wardLabelExpression = (year) => ['concat', ['get', 'ward_name'], '\n', ['to-string', ['get', yearProperty(year)]],
   ...(year.forecast ? [' forecast'] : [])];
 
+const stripeId = (color) => 'stripe-' + color;
+
 // Forecast years use a striped fill, so they never look like recorded counts.
 export function stripeImage(color) {
   const size = 32;
@@ -78,17 +80,18 @@ export const firesLayer = {
   }),
   layers: ({ year, wardId, nightMode, hasStreets }) => {
     const color = colors(nightMode);
+    // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
+    // bare until they were.
+    const fill = (shown, opacity) => ({ 'fill-opacity': shown ? opacity : 0, 'fill-opacity-transition': { duration: 0 } });
     return {
       ground: [
         {
           id: 'ward-observed', type: 'fill', source: 'wards',
-          layout: { visibility: year.forecast ? 'none' : 'visible' },
-          paint: { 'fill-color': wardColorExpression(year, nightMode), 'fill-opacity': wardOpacity(0.5, 0.3) },
+          paint: { 'fill-color': wardColorExpression(year, nightMode), ...fill(!year.forecast, wardOpacity(0.5, 0.3)) },
         },
         {
           id: 'ward-forecast', type: 'fill', source: 'wards',
-          layout: { visibility: year.forecast ? 'visible' : 'none' },
-          paint: { 'fill-pattern': wardColorExpression(year, nightMode, (fill) => 'stripe-' + fill), 'fill-opacity': wardOpacity(0.6, 0.45) },
+          paint: { 'fill-pattern': wardColorExpression(year, nightMode, stripeId), ...fill(year.forecast, wardOpacity(0.6, 0.45)) },
         },
       ],
       overStreets: [
@@ -105,6 +108,8 @@ export const firesLayer = {
       }] : [],
     };
   },
+  // Added before the tiles ask for them, so that the wards never wait for the street style's own images.
+  imageIds: [...new Set([false, true].flatMap((nightMode) => countBands.map((band) => stripeId(wardFill(band, nightMode)))))],
   missingImage: (id) => (id.startsWith('stripe-') ? stripeImage(id.slice(7)) : null),
   pickable: { 'ward-observed': 'ward', 'ward-forecast': 'ward' },
 };

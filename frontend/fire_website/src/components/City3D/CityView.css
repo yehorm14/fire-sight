@@ -505,6 +505,15 @@
   }
 }
 
+/* A short, narrow phone: the map gives up height so that the flood key stays on the first screen with fonts
+   that are drawn wider and wrap once or twice more. Not for a zoomed desktop window, shorter still. */
+@media (max-width: 359px) and (min-height: 500px) and (max-height: 620px) {
+  .city-stage {
+    height: 15.5rem;
+    min-height: 15.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-view,
   .city-view *,
