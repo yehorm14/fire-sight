@@ -23,12 +23,12 @@
   white-space: nowrap;
 }
 
-.top-area-ai-btn:hover:not(:disabled) {
+.top-area-ai-btn:hover:not(:disabled, [aria-disabled='true']) {
   background: white;
   transform: translateY(-1px);
 }
 
-.top-area-ai-btn:disabled {
+.top-area-ai-btn:is(:disabled, [aria-disabled='true']) {
   opacity: 0.6;
   cursor: default;
 }
@@ -58,7 +58,7 @@
   color: #a5b4fc;
 }
 
-.night-mode .top-area-ai-btn:hover:not(:disabled) {
+.night-mode .top-area-ai-btn:hover:not(:disabled, [aria-disabled='true']) {
   background: rgba(99, 102, 241, 0.22);
   color: #c7d2fe;
 }

@@ -1,0 +1,89 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import L from 'leaflet'
+import userEvent from '@testing-library/user-event'
+import { MapContainer } from 'react-leaflet'
+import { describe, expect, it } from 'vitest'
+import PointMarker from './PointMarker'
+
+const renderMarker = (extra) => {
+  render(
+    <MapContainer center={[55.86, -4.25]} zoom={12}>
+      <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed">
+        <p>Details</p>
+        <a href="#details">More details</a>
+      </PointMarker>
+      {extra}
+    </MapContainer>
+  )
+  const marker = screen.getByRole('button', { name: 'Event: Fair' })
+  marker.focus()
+  return marker
+}
+const pressEnter = (element) => fireEvent.keyPress(element, { key: 'Enter', keyCode: 13, charCode: 13 })
+const closeButton = () => screen.getByRole('button', { name: 'Close popup' })
+const popupStart = (name) => screen.getByRole('group', { name })
+
+describe('PointMarker popup focus', () => {
+  it('moves focus into a popup opened with the keyboard, and Escape returns it', async () => {
+    const marker = renderMarker()
+    pressEnter(marker)
+    await waitFor(() => expect(popupStart('Event: Fair')).toHaveFocus())
+    fireEvent.keyDown(popupStart('Event: Fair'), { key: 'Escape' })
+    expect(marker).toHaveFocus()
+  })
+
+  it('starts at the top of the popup, so Tab goes through its controls in order', async () => {
+    const user = userEvent.setup()
+    pressEnter(renderMarker())
+    await screen.findByText('Details')
+    expect(popupStart('Event: Fair')).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'More details' })).toHaveFocus()
+    // Once left, the content is no longer focusable, so a later click on its text behaves as before.
+    expect(document.querySelector('.leaflet-popup-content')).not.toHaveAttribute('tabindex')
+    await user.tab()
+    expect(closeButton()).toHaveFocus()
+  })
+
+  it('keeps focus on the popup when the page itself loses focus', async () => {
+    const marker = renderMarker()
+    pressEnter(marker)
+    await screen.findByText('Details')
+    // Switching tab or application fires blur on the focused element, which stays active.
+    fireEvent.blur(popupStart('Event: Fair'))
+    expect(popupStart('Event: Fair')).toHaveAttribute('tabindex', '-1')
+    expect(popupStart('Event: Fair')).toHaveFocus()
+    closeButton().focus()
+    expect(document.querySelector('.leaflet-popup-content')).not.toHaveAttribute('tabindex')
+  })
+
+  it('starts at the top of a popup opened from the nearby list', async () => {
+    const user = userEvent.setup()
+    const marker = renderMarker(
+      <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Market" name="Market" badge="Event feed">
+        <p>Stalls</p>
+      </PointMarker>
+    )
+    pressEnter(marker)
+    const list = (await screen.findByText('Nearby map points')).parentElement
+    await user.click(within(list).getByRole('button', { name: 'Event: Market' }))
+    expect(popupStart('Event: Market')).toHaveFocus()
+  })
+
+  it('leaves focus alone when the popup is opened by a click', async () => {
+    const marker = renderMarker()
+    fireEvent.click(marker, { detail: 1 })
+    expect(await screen.findByText('Details')).toBeInTheDocument()
+    expect(marker).toHaveFocus()
+  })
+
+  it('returns focus to the marker when the close button is used from the keyboard', async () => {
+    const marker = renderMarker()
+    pressEnter(marker)
+    await screen.findByText('Details')
+    closeButton().focus()
+    // A button activated with Enter gets a click with no click count.
+    fireEvent.click(closeButton(), { detail: 0 })
+    expect(marker).toHaveFocus()
+  })
+})

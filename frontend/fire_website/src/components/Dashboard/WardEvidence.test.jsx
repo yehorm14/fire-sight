@@ -21,11 +21,17 @@ it('allows a local explanation fallback after the provider times out', async () 
 
   fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
   await act(() => vi.advanceTimersByTimeAsync(15_000));
-  expect(screen.getByRole('button', { name: 'Loading explanation…' })).toBeDisabled();
+  const button = screen.getByRole('button', { name: 'Loading explanation…' });
+  // Not disabled, which would drop keyboard focus, and a second press asks for nothing.
+  expect(button).not.toHaveAttribute('disabled');
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(button);
+  expect(fetch).toHaveBeenCalledTimes(1);
   await act(() => vi.advanceTimersByTimeAsync(1_000));
 
   expect(screen.getByText('Local ward explanation')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Explain this ward' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Explain this ward' })).not.toHaveAttribute('aria-disabled');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 it.each(['explorer-evidence', 'top-areas'])('lists absolute DataZone bands inside %s', async (className) => {

@@ -99,12 +99,12 @@ body:has(.ward-map-explorer) {
   font: inherit;
 }
 
-.ward-map-explorer :where(button:not(.ds-btn):hover:not(:disabled)) {
+.ward-map-explorer :where(button:not(.ds-btn):hover:not(:disabled, [aria-disabled='true'])) {
   background: var(--explorer-secondary);
   cursor: pointer;
 }
 
-.ward-map-explorer :where(button:not(.ds-btn):active:not(:disabled)) {
+.ward-map-explorer :where(button:not(.ds-btn):active:not(:disabled, [aria-disabled='true'])) {
   background: var(--explorer-pressed);
 }
 
@@ -491,8 +491,8 @@ body:has(.ward-map-explorer) {
   white-space: normal;
 }
 
-.explorer-evidence .top-area-ai-btn:hover:not(:disabled),
-.explorer-evidence .top-area-ai-btn:active:not(:disabled) {
+.explorer-evidence .top-area-ai-btn:hover:not(:disabled, [aria-disabled='true']),
+.explorer-evidence .top-area-ai-btn:active:not(:disabled, [aria-disabled='true']) {
   color: inherit;
   background: var(--explorer-pressed);
   transform: none;
