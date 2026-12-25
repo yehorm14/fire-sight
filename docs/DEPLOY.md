@@ -139,11 +139,11 @@ git push -u origin task/revert-release
 gh pr create --base main
 ```
 
-Later changes to the same lines cause conflicts, to be resolved by hand. The 3D checks are not required checks, so they do not hold up the pull request; reverting the 3D view release also removes their jobs.
+Later changes to the same lines cause conflicts, to be resolved by hand. For the 3D view release that means documentation files written since: keep the newer text, and keep `docs/runs/`. The 3D checks are not required checks, so they do not hold up the pull request; reverting the 3D view release also removes their jobs.
 
 To release again, revert the revert first. Git counts the reverted commits as already merged, so merging `dev` into `main` again would not bring them back. On a new branch from `dev`, merge `origin/main`, run `git revert <sha-of-the-revert-commit>`, and release that through `dev` as usual, with the fix.
 
-**The API** needs a rollback only if the release changed what it runs or loads: `backend/` (tests aside), `data-pipeline/output/`, `data-pipeline/reference/` or `render.yaml`. The 3D view release changed none of these. To check another release: `git diff --name-only <merge>^1 <merge> -- backend data-pipeline/output data-pipeline/reference render.yaml`.
+**The API** needs a rollback only if the release changed what it runs or loads: `backend/` (tests aside), `data-pipeline/output/`, `data-pipeline/reference/` or `render.yaml`. The 3D view release changed none of these. Render deploys `main` too, so merging the revert puts the earlier API back. To check another release: `git diff --name-only <merge>^1 <merge> -- backend data-pipeline/output data-pipeline/reference render.yaml`.
 
 **Check the result with the smoke check of the version that is live**, because a newer script can expect files that an older version does not have. Run `git switch --detach <live-commit>` (the commit shown on the live Vercel deployment) and then the command above.
 

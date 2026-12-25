@@ -33,8 +33,8 @@ flowchart LR
 ## Tech stack
 | Layer | Technology | Version | Notes |
 |---|---|---|---|
-| API | FastAPI, uvicorn | 0.168.1, 0.57.0 | Python 3.13 (`render.yaml` sets 3.13.5) |
-| API runtime deps | pydantic, openai, python-dotenv | 2.14.4, 3.69.1, 1.2.4 | No pandas at runtime since PR #125 |
+| API | FastAPI, uvicorn | 0.168.4, 0.58.0 | Python 3.13 (`render.yaml` sets 3.13.5) |
+| API runtime deps | pydantic, openai, python-dotenv | 2.14.4, 3.74.1, 1.2.4 | No pandas at runtime since PR #125 |
 | Pipeline | pandas, numpy, openpyxl, requests | 3.1.2, 2.5.5, 3.1.5, 2.34.2 | `data-pipeline/requirements.txt`; geopandas optional, undeclared |
 | Tests (Python) | pytest, httpx | 9.2.0, 0.29.0 | Root `requirements.txt` |
 | Frontend | React, Vite | 19.3, 8.4 | Node 22.x |

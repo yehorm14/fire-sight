@@ -78,7 +78,7 @@ flowchart LR
 
 Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map** to start at city extent. In the explorer, use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Moving the **Forecast timeline** updates the estimate. **Compare years** shows two annual estimates and their difference. Use **Pin ward for comparison** to keep a ward in view as you open another, or **Show evidence** to look up observations, baseline drivers, and the forecast source. **Show all Glasgow** returns to the city extent.
 
-The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+The baseline score and its colour key appear by default. Move the **Forecast timeline** to a forecast year to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds streets in light and dark styles, optional ward patterns, and a text list of all ward values under Ranking. Ward selection and forecasts stay available in boundaries-only mode and if street tiles fail. [Basemap configuration](docs/DEPLOY.md#street-basemap).
 
