@@ -148,6 +148,8 @@ async function visibleMarker(page,cls){
   assert.match(eventDate,/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
   await target(eventPopup.getByRole('button',{name:'Close popup'}));
   await eventPopup.getByRole('button',{name:'Close popup'}).tap();
+  // The closed popup fades out, so wait for it to go before another one opens.
+  await eventPopup.waitFor({state:'detached'});
   await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   const premise=page.locator('.premises-marker-icon-root').first();
   const premiseLabel=await premise.getAttribute('title');
@@ -197,7 +199,21 @@ async function visibleMarker(page,cls){
   await page.getByRole('button', { name: 'Close map options' }).tap();
   await page.waitForFunction(title => document.activeElement?.title === title, premiseLabel);
   assert.deepEqual(await page.evaluate(()=>window.violations),[]);
+  // On a wide screen, neither the other markers nor the page's controls may cover a popup.
+  const wide=await browser.newPage({viewport:{width:1440,height:900}});
+  wide.setDefaultTimeout(7000);
+  wide.on('pageerror',e=>errors.push(e.message));
+  await wide.route('**/styles/liberty',route=>route.abort('failed'));
+  await wide.goto(origin+'/?view=map&source=model&layers=events,premises,boundaries');
+  const calton=wide.getByRole('button',{name:/^Sample premises: .*Calton/});
+  await calton.dispatchEvent('click');
+  const widePopup=wide.locator('.map-point-popup');
+  for(const control of [
+    widePopup.getByRole('heading'),
+    widePopup.getByRole('button',{name:'Close popup'}),
+    widePopup.getByRole('button',{name:'Recommended actions'}),
+  ]) await centerHit(control);
   assert.deepEqual(errors,[]);
-  console.log('375px: primary >=44px, rendered legend/popup/credit/retry/buttons >=24px; retries hit-testable; date',eventDate,'and premise selected',wardName,'with active URL settings and focus restoration.');
+  console.log('1440px: popup heading, close and advice button uncovered. 375px: primary >=44px, rendered legend/popup/credit/retry/buttons >=24px; retries hit-testable; date',eventDate,'and premise selected',wardName,'with active URL settings and focus restoration.');
  }finally{await browser.close()}
 })().catch(error => { console.error(error); process.exitCode = 1; });
