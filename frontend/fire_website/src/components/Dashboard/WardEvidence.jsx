@@ -119,7 +119,17 @@ function WardExplanationRequest({ query, modelRequest, expected }) {
 
   return (
     <>
-      <button type="button" className="top-area-ai-btn" onClick={requested ? result.retry : () => setRequested(true)} disabled={loading}>
+      {/* aria-disabled, not disabled: a disabled button drops keyboard focus while it loads. */}
+      <button
+        type="button"
+        className="top-area-ai-btn"
+        onClick={() => {
+          if (loading) return;
+          if (requested) result.retry();
+          else setRequested(true);
+        }}
+        aria-disabled={loading || undefined}
+      >
         {loading ? 'Loading explanation…' : result.status === 'error' ? 'Retry explanation' : 'Explain this ward'}
       </button>
       <ExplanationResult result={result} className="top-area-ai-text" />

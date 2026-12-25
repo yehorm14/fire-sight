@@ -80,8 +80,17 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     popupRef.current?.getElement()?.removeEventListener('click', keepFocusOnClose, true);
   }
 
+  // Start at the top of the popup, so that Tab goes through its controls in order. This is
+  // Leaflet's own element, which exists before a first opening has rendered the children.
   function focusPopup(marker) {
-    marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
+    const content = marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-content');
+    if (!content) return;
+    content.tabIndex = -1;
+    content.setAttribute('role', 'group');
+    content.setAttribute('aria-label', marker.options.title);
+    // Focusable only until left, so that a later click on the popup's text behaves as before.
+    content.addEventListener('blur', () => content.removeAttribute('tabindex'), { once: true });
+    content.focus({ preventScroll: true });
   }
 
   function openNearby(marker) {
