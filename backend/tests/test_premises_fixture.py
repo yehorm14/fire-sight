@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import main
+
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 WARDS = json.loads((DATA_DIR / "glasgow_wards.geojson").read_text(encoding="utf-8"))
 PREMISES = json.loads((DATA_DIR / "city_centre_premises.json").read_text(encoding="utf-8"))
@@ -52,3 +54,16 @@ def test_ward_filter_uses_the_corrected_assignments(client):
     assert {"P002", "P012", "P014"} <= ids(ANDERSTON)
     assert ids(CALTON) == {"P007", "P011"}
     assert client.get("/api/premises/P012").json()["ward_name"] == "Anderston/City/Yorkhill"
+
+
+@pytest.mark.parametrize("item", PREMISES, ids=[item["id"] for item in PREMISES])
+def test_built_in_advice_repeats_only_the_record(item):
+    drivers = ", ".join(driver[0].lower() + driver[1:] for driver in item["drivers"])
+    pressure = item["future_pressure"]
+
+    assert main.fallback_premises_explanation(item).split("\n") == [
+        f"• Key intervention: {item['recommended_intervention']}",
+        f"• Inspection priority: {item['inspection_priority']} for {item['name']}. Risk drivers: {drivers}.",
+        f"• Future pressure over {pressure['timeframe']}: {pressure['reason']}. "
+        "This is an inspection-prioritisation signal, not an official safety judgement.",
+    ]
