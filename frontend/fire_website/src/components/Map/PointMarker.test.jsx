@@ -123,6 +123,35 @@ describe('PointMarker popup placement', () => {
   })
 
   it.each([
+    ['reach up to its close button', 278, 56],
+    ['stay below its close button', 392, 12],
+  ])('pans the popup beside the map tools only where they %s', async (_, toolsTop, padding) => {
+    const rects = {
+      'leaflet-container': { top: 0, left: 0, right: 375, width: 375, height: 553 },
+      'explorer-top': { bottom: 274 },
+      'explorer-map-tools': { top: toolsTop, left: 323 },
+    }
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const name = Object.keys(rects).find((key) => this.classList.contains(key))
+      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
+    })
+    let map
+    render(
+      <div className="ward-map-explorer">
+        <div className="explorer-top" />
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <nav className="explorer-map-tools" />
+      </div>
+    )
+    const opened = vi.fn()
+    map.on('popupopen', opened)
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingBottomRight).toEqual([padding, 12])
+    spy.mockRestore()
+  })
+
+  it.each([
     ['the model notice and its retry', <div className="explorer-recovery"><p role="status">Model data is unavailable</p></div>, 232],
     ['the ward retry', <div className="explorer-recovery"><div className="explorer-status" /></div>, 232],
     ['an overlay notice', <div className="event-feed-status" />, 232],
