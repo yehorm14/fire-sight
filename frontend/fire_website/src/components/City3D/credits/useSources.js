@@ -10,6 +10,9 @@ const useRecord = (id) => {
   return data?.title ? data : null;
 };
 
+// The fire record's date is the day SFRS published the counts. Beside a forecast year, "Date" would read as the forecast's.
+export const dateLabel = (id) => (id === 'fires' ? 'SFRS counts published' : 'Date');
+
 /** Source records by layer: the committed `sources/*.json` plus the live services. */
 export function useSources() {
   const buildings = useRecord('buildings');

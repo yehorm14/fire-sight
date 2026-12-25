@@ -323,7 +323,12 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
 
 it('states source, licence and date for the fire and building data', async () => {
   render(<CityView />);
-  expect(await screen.findAllByText(/Date: 2026-10-30/)).not.toHaveLength(0);
+  // The fire record's date is when the counts were published, which says nothing about a forecast year.
+  const figure = (await screen.findByTestId('ward-figure')).closest('section');
+  await vi.waitFor(() => expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.'));
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '17' } });
+  expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.');
+  expect(figure).not.toHaveTextContent('Date:');
   expect(screen.getAllByText(/Date: 2025-03-10/)).not.toHaveLength(0);
 });
 
