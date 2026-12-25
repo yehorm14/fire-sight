@@ -356,13 +356,13 @@
   white-space: nowrap;
 }
 
-.popup-ai-button:hover:not(:disabled) {
+.popup-ai-button:hover:not(:disabled, [aria-disabled='true']) {
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
   background: rgba(255, 255, 255, 0.96);
 }
 
-.popup-ai-button:disabled {
+.popup-ai-button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.65;
   cursor: default;
 }
@@ -385,7 +385,7 @@
   color: #f1f5f9;
 }
 
-.night-mode .popup-ai-button:hover:not(:disabled) {
+.night-mode .popup-ai-button:hover:not(:disabled, [aria-disabled='true']) {
   background: #364861;
   color: #fff;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);

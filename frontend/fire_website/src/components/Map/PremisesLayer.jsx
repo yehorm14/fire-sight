@@ -38,11 +38,17 @@ function PremisesExplanation({ premisesId }) {
   return (
     <div className="popup-ai">
       <div className="popup-ai-row">
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus while it loads. */}
         <button
           type="button"
           className="popup-ai-button"
-          onClick={requested ? result.retry : () => setRequested(true)}
-          disabled={loading || !premisesId}
+          onClick={() => {
+            if (loading) return;
+            if (requested) result.retry();
+            else setRequested(true);
+          }}
+          aria-disabled={loading || undefined}
+          disabled={!premisesId}
         >
           {loading ? 'Loading guidance…' : result.status === 'error' ? 'Retry guidance' : 'Recommended actions'}
         </button>
