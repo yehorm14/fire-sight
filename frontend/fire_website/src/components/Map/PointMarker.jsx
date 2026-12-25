@@ -97,15 +97,21 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
           popup.update();
         });
         observer.observe(feed);
-        // Once the person moves the map, leave it where they put it. The popup announces its own pans.
+        // Once the person moves the map, leave it where they put it. The popup announces its own
+        // pans, and RiskLayer its framing of newly arrived wards.
         let ownPan = false;
+        let framing = false;
         const onAutoPan = () => { ownPan = true; };
         const onMoveEnd = () => { ownPan = false; };
-        const onMoveStart = () => { if (!ownPan) stopFollowingNotice.current(); };
-        map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart);
+        const onFrameStart = () => { framing = true; };
+        const onFrameEnd = () => { framing = false; };
+        const onMoveStart = () => { if (!ownPan && !framing) stopFollowingNotice.current(); };
+        map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
+          .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
         stopFollowingNotice.current = () => {
           observer.disconnect();
-          map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart);
+          map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart)
+            .off('autoframestart', onFrameStart).off('autoframeend', onFrameEnd);
         };
       }
     }
