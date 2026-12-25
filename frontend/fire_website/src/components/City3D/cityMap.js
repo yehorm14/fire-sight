@@ -1,0 +1,325 @@
+import { Map as MapLibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_BASEMAP_ENABLED } from '../../config';
+import { CITY_LAYERS } from './cityLayers';
+import { BUILDING_LAYERS, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
+import { keepNearbyTiles } from './nearbyTiles';
+import { blockPicker } from './pickRay';
+import { TILE_OPTIONS } from './tileOptions';
+import { formatCamera } from './useCityLocation';
+import { STACKED } from './useMedia';
+
+setWorkerUrl(workerUrl);
+
+const CAMERA_WRITE_MS = 500;
+// A phone screen has two or three pixels per point. Drawing at 1.5 costs about half as many pixels as 2,
+// and at arm's length it looks much the same. A narrow or zoomed desktop window keeps 2.
+const PHONE_PIXEL_RATIO = 1.5;
+const PHONE = `${STACKED} and (pointer: coarse)`;
+const CONTEXT_LOST_MS = 5_000;
+// How long the street tiles may keep the map from being called ready.
+const STREETS_WAIT_MS = 10_000;
+// No footprint reaches further than this past the tile that holds it (backend/tests checks every one).
+const MAX_OVERHANG_M = 200;
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/**
+ * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets.
+ * `onPick` gets { kind: 'block' | 'detector' | 'ward', properties, wardId } or null.
+ */
+export async function createCityMap({
+  container, state: initial, camera, signal, onPick, onCamera, onSourceError, onReady, onContextLost,
+}) {
+  signal.throwIfAborted();
+  let state = initial;
+  // The street style. It is another host's, so the map is made without it and takes it when it arrives.
+  let basemap = null;
+
+  const stacked = window.matchMedia?.(STACKED);
+  // A camera given as bounds (a ward) is fitted once the map knows its size, before it draws anything.
+  const still = camera.bounds ? null : camera;
+  const map = new MapLibreMap({
+    container,
+    style: cityStyle(state, null),
+    ...still,
+    ...TILE_OPTIONS,
+    minZoom: 9,
+    maxZoom: 19,
+    maxPitch: 70,
+    maxBounds: [[-4.75, 55.68], [-3.75, 56.02]],
+    pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia?.(PHONE).matches ? PHONE_PIXEL_RATIO : 2),
+    attributionControl: false,
+    // One finger scrolls the page when the map is a block in it; two fingers move the map.
+    cooperativeGestures: stacked?.matches ?? false,
+    canvasContextAttributes: { antialias: true },
+  });
+  const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
+  stacked?.addEventListener('change', gestures);
+  map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+  // The keys are described once, in CityView, for everyone who reaches the map.
+  map.getCanvas().setAttribute('aria-label', '3D map of Glasgow');
+  map.getCanvas().setAttribute('aria-describedby', 'city-map-help');
+
+  map.setMissingStyleImageResolver((id) => {
+    for (const module of CITY_LAYERS) {
+      const image = map.hasImage(id) ? null : module.missingImage?.(id);
+      if (image) map.addImage(id, image, { pixelRatio: 2 });
+    }
+  });
+  // While the style with streets is being applied, MapLibre reports here why it refuses it.
+  let applyingStreets = false;
+  let refused = false;
+  let rebuilding = false;
+  map.on('error', (event) => {
+    if (applyingStreets && !event.sourceId) refused = true;
+    // The building sources are one layer to the page, which has one notice for them.
+    if (event.sourceId) onSourceError(BUILDING_LAYERS.includes(event.sourceId) ? 'buildings' : event.sourceId);
+    else console.warn(event.error);
+  });
+
+  // False until the style has loaded, and again while a lost WebGL context has taken it away.
+  let styleReady = false;
+  let picked = null;
+  let flagged = new Set();
+
+  // A block is in one of the building sources; its state is set on all rather than looked up.
+  const mark = (uid, value) => {
+    for (const source of BUILDING_LAYERS) map.setFeatureState({ source, sourceLayer: 'buildings', id: uid }, value);
+  };
+
+  function setPicked(uid) {
+    if (styleReady && picked !== null) mark(picked, { picked: false });
+    picked = uid;
+    if (styleReady && picked !== null) mark(picked, { picked: true });
+  }
+
+  function syncFeatureStates() {
+    const next = new Set(CITY_LAYERS.flatMap((module) => module.flaggedBlocks?.(state) ?? []));
+    for (const uid of flagged) if (!next.has(uid)) mark(uid, { flooded: false });
+    for (const uid of next) mark(uid, { flooded: true });
+    flagged = next;
+    if (picked !== null) mark(picked, { picked: true });
+  }
+
+  // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
+  // must cost only the streets, so they are dropped and the rest is applied again.
+  function setStreets() {
+    refused = false;
+    applyingStreets = true;
+    const { style } = map;
+    try {
+      map.setStyle(cityStyle(state, basemap), { diff: true });
+      // When a step of the diff throws, MapLibre only logs it and rebuilds the style from scratch, later.
+      // A fault in the street style would then blank the whole map with nothing reported here.
+      if (map.style !== style) {
+        rebuilding = true;
+        refused = true;
+      }
+    } catch (error) {
+      console.warn(error);
+      refused = true;
+    } finally {
+      applyingStreets = false;
+    }
+    return !refused;
+  }
+
+  function apply() {
+    if (!basemap || !setStreets()) {
+      const dropped = basemap !== null;
+      basemap = null;
+      if (rebuilding) {
+        rebuilding = false;
+        // Replace the style being rebuilt; 'style.load' brings back the block marks once ours is in.
+        styleReady = false;
+        map.setStyle(cityStyle(state, null), { diff: false });
+        onSourceError('openmaptiles');
+        return;
+      }
+      map.setStyle(cityStyle(state, null), { diff: true });
+      if (dropped) onSourceError('openmaptiles');
+    }
+    syncFeatureStates();
+  }
+
+  let streetsRequest;
+  /** Resolves true when the streets are on the map, or waiting for it to be able to take them. */
+  async function loadStreets() {
+    streetsRequest?.abort();
+    const request = new AbortController();
+    streetsRequest = request;
+    let loaded;
+    try {
+      loaded = await loadBasemap(request.signal);
+    } catch (error) {
+      if (request.signal.aborted) return false;
+      console.warn(error);
+      onSourceError('openmaptiles');
+      return false;
+    }
+    if (request.signal.aborted) return false;
+    basemap = loaded;
+    if (styleReady) apply();
+    return basemap !== null;
+  }
+
+  /** Once the map has settled: whether the street source loaded with no error. Each error brings a notice. */
+  function streetsDrawn() {
+    const request = streetsRequest;
+    return new Promise((resolve) => {
+      let failed = false;
+      const onError = ({ sourceId }) => {
+        if (sourceId === 'openmaptiles') failed = true;
+      };
+      map.on('error', onError);
+      map.once('idle', () => {
+        map.off('error', onError);
+        // Our own map settles too once MapLibre has refused the style.
+        resolve(!failed && basemap !== null && request === streetsRequest);
+      });
+    });
+  }
+
+  /**
+   * Takes the streets off, so that their tiles are asked for again, and fetches the style afresh.
+   * Resolves true only once the streets have loaded.
+   */
+  async function retryStreets() {
+    if (basemap) {
+      basemap = null;
+      if (styleReady) apply();
+    }
+    return await loadStreets() && streetsDrawn();
+  }
+
+  // Blocks that overhang their tile stay drawn when it is just out of view.
+  function keepOverhangs() {
+    // The terrain too: a block stands on the ground of its own tile.
+    keepNearbyTiles(map, [...Object.keys(WIDE_BUILDINGS_SOURCES), 'terrain'], {
+      metres: MAX_OVERHANG_M, minzoom: Math.min(...Object.values(WIDE_BUILDINGS_SOURCES).map((source) => source.minzoom)),
+    });
+  }
+
+  let restoring = false;
+  // Changing the style before it has loaded rebuilds it and loses feature state. This runs again when
+  // MapLibre rebuilds the style after a lost context, with no feature state and a broken drape.
+  // MapLibre also fires it inside every setStyle that changes something: apply() handles those itself.
+  map.on('style.load', () => {
+    if (styleReady) return;
+    styleReady = true;
+    if (restoring) {
+      restoring = false;
+      const terrain = map.getTerrain();
+      map.setTerrain(null);
+      map.setTerrain(terrain);
+    }
+    flagged = new Set();
+    apply();
+    keepOverhangs();
+  });
+
+  // The map goes idle once every tile has answered, the streets' too. If those never do, our own tiles are
+  // enough. The ward shapes are not asked about: a forecast's stripes wait for the street style's icons.
+  let isReady = false;
+  let readyTimer;
+  function ready() {
+    if (isReady) return;
+    isReady = true;
+    clearTimeout(readyTimer);
+    map.off('render', readyWithoutStreets);
+    onReady();
+  }
+  function readyWithoutStreets() {
+    if (styleReady && [...BUILDING_LAYERS, 'terrain'].every((id) => map.isSourceLoaded(id))) ready();
+  }
+  map.once('idle', ready);
+  readyTimer = setTimeout(() => {
+    map.on('render', readyWithoutStreets);
+    readyWithoutStreets();
+  }, STREETS_WAIT_MS);
+
+  const pickable = Object.assign({}, ...CITY_LAYERS.map((module) => module.pickable));
+  const blockAt = blockPicker(map, BUILDING_LAYERS);
+  const hitsAt = (point, kinds) => map.queryRenderedFeatures(point, {
+    layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
+  });
+
+  map.on('click', ({ point, lngLat }) => {
+    if (!styleReady) return;
+    const hits = hitsAt(point, ['detector', 'ward']);
+    const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
+    // Detectors are drawn over the blocks, wards on the ground.
+    const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
+    const block = detector ? null : blockAt(point, lngLat);
+    setPicked(block?.properties.uid ?? null);
+    if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
+    else if (block) onPick({ kind: 'block', properties: block.properties, wardId: block.properties.ward_id });
+    else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
+  });
+  map.on('mousemove', ({ point, lngLat }) => {
+    // Mid-flight every picture is new, and its blocks would be read again for each.
+    if (!styleReady || map.isMoving()) return;
+    map.getCanvas().style.cursor = hitsAt(point, ['detector']).length || blockAt(point, lngLat) ? 'pointer' : '';
+  });
+
+  function cameraOf({ bounds, ...rest }) {
+    if (!bounds) return rest;
+    const { zoomOut = 0, ...view } = rest;
+    const fitted = map.cameraForBounds(bounds, { padding: 24, bearing: view.bearing });
+    return { ...fitted, zoom: fitted.zoom - zoomOut, ...view };
+  }
+  if (!still) map.jumpTo(cameraOf(camera));
+
+  let cameraTimer;
+  let lastCamera = still?.center ? formatCamera(still) : '';
+  map.on('moveend', () => {
+    clearTimeout(cameraTimer);
+    cameraTimer = setTimeout(() => {
+      // Another flight has begun, and ends with an event of its own.
+      if (map.isMoving()) return;
+      const { lng, lat } = map.getCenter();
+      const at = formatCamera({ center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+      if (at === lastCamera) return;
+      lastCamera = at;
+      onCamera(at);
+    }, CAMERA_WRITE_MS);
+  });
+
+  let lostTimer;
+  map.on('webglcontextlost', () => {
+    styleReady = false;
+    lostTimer = setTimeout(onContextLost, CONTEXT_LOST_MS);
+  });
+  map.on('webglcontextrestored', () => {
+    restoring = true;
+    clearTimeout(lostTimer);
+  });
+
+  function fly(target) {
+    const next = cameraOf(target);
+    if (reducedMotion()) map.jumpTo(next);
+    else map.flyTo({ ...next, duration: 2600, essential: false });
+  }
+
+  if (MAP_BASEMAP_ENABLED) loadStreets();
+
+  return {
+    map,
+    fly,
+    setPicked,
+    retryStreets,
+    update(next) {
+      state = next;
+      if (styleReady) apply();
+    },
+    remove() {
+      streetsRequest?.abort();
+      clearTimeout(cameraTimer);
+      clearTimeout(readyTimer);
+      clearTimeout(lostTimer);
+      stacked?.removeEventListener('change', gestures);
+      map.remove();
+    },
+  };
+}

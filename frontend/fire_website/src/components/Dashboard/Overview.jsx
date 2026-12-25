@@ -145,6 +145,7 @@ export default function Overview({
             <button type="button" className="overview-primary" onClick={() => onExplore()}>
               Explore the map <span aria-hidden="true">→</span>
             </button>
+            <p><a href="/?view=3d">Open Glasgow in 3D</a></p>
             <ForecastMethodology />
           </div>
           <WardPreview rows={rows} sample={sample} annual={annual} periodTitle={periodTitle} nightMode={nightMode} onExplore={onExplore} />
