@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
-vi.mock('../../config', () => ({ EVENTS_API_URL: '', EVENTS_DEMO_MODE: false, MAP_BASEMAP_ENABLED: false }));
+const cfg = vi.hoisted(() => ({ EVENTS_API_URL: '', EVENTS_DEMO_MODE: false, MAP_BASEMAP_ENABLED: false }));
+vi.mock('../../config', () => cfg);
 vi.mock('./RiskMap', () => ({
   default: ({ forecastPeriod, options }) => (
     <>
@@ -166,4 +167,16 @@ it('leads a long ward card with its year and estimate and wraps the name after s
   expect(forecast.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(copy.compareDocumentPosition(screen.getByRole('button', { name: 'Show evidence' }))
     & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+});
+
+it('says in the events layer description which events it shows', async () => {
+  cfg.EVENTS_DEMO_MODE = true;
+  try {
+    render(<Harness />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Map options' }));
+    expect(screen.getByRole('checkbox', { name: /Sample events/ }))
+      .toHaveAccessibleName(/Only events over 1,000 expected people/);
+  } finally {
+    cfg.EVENTS_DEMO_MODE = false;
+  }
 });
