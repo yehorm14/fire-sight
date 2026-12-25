@@ -4,6 +4,10 @@ import { BACKEND_URL } from './config';
 
 const WAKE_DELAY_MS = 4_000;
 const TIMEOUT_MS = 15_000;
+// The time limit is counted in steps, each started by the one before. While the page stands still, as in one
+// long frame of the 3D map on a slow machine, no answer can be read, and that time then uses up one step.
+// A single timer would be due when the page goes on, and throw away an answer that has already come.
+const TIMEOUT_STEPS = 5;
 // A sleeping Render API can take about a minute to start. Until this window has passed, a
 // request to the backend that cannot reach it is retried with backoff instead of failing.
 export const WAKE_WINDOW_MS = 90_000;
@@ -133,12 +137,20 @@ export function useApiResource(path, failureMessage, {
         waking = true;
         publish({ status: 'loading', waking: true });
       }, WAKE_DELAY_MS);
-      const timeout = later(() => {
+      let steps = TIMEOUT_STEPS;
+      let timeout;
+      const step = () => {
+        if (steps > 0) {
+          steps -= 1;
+          timeout = later(step, timeoutMs / TIMEOUT_STEPS);
+          return;
+        }
         timedOut = true;
         controller.abort();
         done();
         retryOrFail('The server took too long to respond. Please try again.');
-      }, timeoutMs);
+      };
+      step();
       const done = () => {
         if (wakeTimer !== null) {
           clearTimeout(wakeTimer);
