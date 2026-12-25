@@ -73,4 +73,37 @@ describe('WardForecastDetails', () => {
     expect(comparison.closest('[inert]')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'First year' })).not.toBeInTheDocument();
   });
+
+  it('compares forwards in time by default when the last year is selected, and keeps a chosen order', async () => {
+    const user = userEvent.setup();
+    const ward = {
+      ward_id: 'w1',
+      ward_name: 'Govan',
+      risk_score: 54,
+      prediction: {
+        period_unit: 'financial_year',
+        projections: [
+          { lead: 1, financial_year: '2026/2027', forecast: 47 },
+          { lead: 2, financial_year: '2027/2028', forecast: 42 },
+          { lead: 3, financial_year: '2028/2029', forecast: 37 },
+        ],
+      },
+    };
+    render(<WardForecastDetails ward={ward} dataSource="model" lead={3} periods={periods} selectedPeriod={periods[2]} onPin={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Compare years' }));
+    const comparison = screen.getByRole('group', { name: 'Compare annual estimates' });
+    const first = within(comparison).getByRole('combobox', { name: 'First year' });
+    const second = within(comparison).getByRole('combobox', { name: 'Second year' });
+    expect(first).toHaveDisplayValue('FY 2027/2028');
+    expect(second).toHaveDisplayValue('FY 2028/2029');
+    expect(within(comparison).getByRole('status')).toHaveTextContent('−5 predicted dwelling fires');
+
+    await user.selectOptions(first, '1');
+    await user.selectOptions(second, '2');
+    await user.selectOptions(first, '3');
+    expect(first).toHaveDisplayValue('FY 2028/2029');
+    expect(second).toHaveDisplayValue('FY 2027/2028');
+    expect(within(comparison).getByRole('status')).toHaveTextContent('+5 predicted dwelling fires');
+  });
 });
