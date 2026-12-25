@@ -121,3 +121,22 @@ it('keeps the guidance button focused and ignores further presses while it loads
   expect(button).toHaveFocus();
   expect(button).not.toHaveAttribute('aria-disabled');
 });
+
+it('keeps focus on Map options when the premises retry fails again', async () => {
+  const fetch = vi.fn().mockRejectedValue(new Error('offline'));
+  vi.stubGlobal('fetch', fetch);
+  render(
+    <div className="ward-map-explorer">
+      <button type="button" className="map-options-opener">Map options</button>
+      <PremisesLayer />
+    </div>,
+  );
+  const user = userEvent.setup();
+
+  (await screen.findByRole('button', { name: 'Retry' })).focus();
+  await user.keyboard('{Enter}');
+
+  expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+});

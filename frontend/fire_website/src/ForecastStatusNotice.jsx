@@ -1,3 +1,4 @@
+import { keepFocus } from './components/City3D/keepFocus';
 import { SERVER_WAKE_HINT } from './useApiResource';
 
 export default function ForecastStatusNotice({ result, className }) {
@@ -5,7 +6,16 @@ export default function ForecastStatusNotice({ result, className }) {
     return (
       <p className={className} role="status">
         Couldn’t reach the forecast service.{' '}
-        <button type="button" className="overview-link-button" onClick={result.retry}>Retry</button>
+        <button
+          type="button"
+          className="overview-link-button"
+          onClick={(event) => {
+            keepFocus(event.currentTarget, '.overview, .ward-map-explorer', 'h1');
+            result.retry();
+          }}
+        >
+          Retry
+        </button>
       </p>
     );
   }

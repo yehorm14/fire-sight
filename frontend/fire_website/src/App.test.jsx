@@ -854,3 +854,63 @@ it('keys cached map data to the status release and reuses it while versions agre
   expect(wardCalls[0][0]).toBe('https://forecast.test/api/strategic/wards.geojson?source=model&version=v1');
   expect(wardCalls[0][1]).not.toHaveProperty('cache');
 });
+
+async function pressByKeyboard(button) {
+  button.focus();
+  await userEvent.setup().keyboard('{Enter}');
+}
+
+it.each([
+  ['overview', '/', 'Glasgow fire forecasts'],
+  ['explorer', '/?view=map', 'Glasgow ward map'],
+])('keeps focus on the %s heading when the forecast status retry fails again', async (_view, address, heading) => {
+  window.history.replaceState(null, '', address);
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) throw new Error('offline');
+    return ok({ features: [] });
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  const notice = /couldn’t reach the forecast service/i;
+
+  await pressByKeyboard(within(await screen.findByText(notice)).getByRole('button', { name: 'Retry' }));
+
+  expect(within(await screen.findByText(notice)).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
+  expect(screen.getByRole('heading', { level: 1, name: heading })).toHaveFocus();
+});
+
+it('keeps focus on the ranking heading when the ward score retry fails again', async () => {
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) return ok({ model_loaded: true });
+    throw new Error('offline');
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  await pressByKeyboard(await screen.findByRole('button', { name: 'Retry ward scores' }));
+
+  expect(await screen.findByRole('button', { name: 'Retry ward scores' })).toBeInTheDocument();
+  expect(fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'))).toHaveLength(2);
+  expect(screen.getByRole('heading', { name: 'Top five wards' })).toHaveFocus();
+});
+
+it('still closes the ward panel with Escape after retrying its DataZones', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&panel=ward');
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) return ok({ model_loaded: true });
+    if (url.endsWith('/zones')) throw new Error('offline');
+    return ok({ features: [{ ...wardFeatures[0],
+      properties: { ...wardFeatures[0].properties, score_method: 'datazone_aggregate', zone_count: 3 } }] });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: 'Show evidence' }));
+  await user.click(screen.getByRole('button', { name: 'Show DataZones (3)' }));
+
+  await pressByKeyboard(await screen.findByRole('button', { name: 'Retry DataZones' }));
+  expect(await screen.findByRole('button', { name: 'Retry DataZones' })).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+
+  expect(screen.queryByRole('button', { name: 'Close map options' })).not.toBeInTheDocument();
+});
