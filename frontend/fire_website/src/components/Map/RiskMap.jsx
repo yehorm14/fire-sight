@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MapContainer, ZoomControl } from 'react-leaflet';
 import LegendCard from './LegendCard';
 import { EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from '../../config';
@@ -34,6 +34,31 @@ const RiskMap = ({
   const [map, setMap] = useState(null);
   const [notices, setNotices] = useState(null);
   const [credits, setCredits] = useState(null);
+  // What was last framed, and whether the person has moved the map since. It lives here because
+  // RiskLayer is remounted for each data source and is absent while wards load.
+  const framing = useRef({ moved: false, ward: '', revision: 0 });
+  const previousSource = useRef(dataSource);
+
+  // The Sample and Model buttons go straight from one source to the other, which frames again.
+  // A retried status request passes through no source on the way. A layout effect runs before
+  // RiskLayer's framing.
+  useLayoutEffect(() => {
+    if (previousSource.current && dataSource && previousSource.current !== dataSource) framing.current.moved = false;
+    previousSource.current = dataSource;
+  }, [dataSource]);
+
+  useEffect(() => {
+    if (!map) return;
+    // The pan that brings a popup into view is not the person's move.
+    let ownPan = false;
+    const onAutoPan = () => { ownPan = true; };
+    const onMoveEnd = () => { ownPan = false; };
+    const onMoveStart = () => {
+      if (!ownPan) Object.assign(framing.current, { moved: true, revision: frameRevision });
+    };
+    map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart);
+    return () => map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart);
+  }, [map, frameRevision]);
 
   useLayoutEffect(() => {
     const explorer = notices?.closest('.ward-map-explorer');
@@ -96,6 +121,7 @@ const RiskMap = ({
               selectedWardId={selectedWardId}
               onSelectWard={onSelectWard}
               frameRevision={frameRevision}
+              framing={framing}
             />
           )}
           {(showBasemap || !MAP_BASEMAP_ENABLED) && (
