@@ -114,6 +114,13 @@ export default function CityView() {
   const traffic = useTraffic({ entry, update });
   const sources = useSources();
 
+  // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
+  // reading: when traffic goes off, by the toggle or Back, or when the feed no longer holds the detector.
+  const detector = pick?.kind === 'detector'
+    ? traffic.data?.features.find(({ properties }) => properties.id === pick.properties.id)
+    : null;
+  if (pick?.kind === 'detector' && !detector) setPick(null);
+
   const { year, wardId, pickWard } = fires;
   const mapState = useMemo(
     () => (wards && year ? { nightMode, wards, year, wardId, flood: flood.mapState, traffic: traffic.mapState } : null),
@@ -294,7 +301,7 @@ export default function CityView() {
   const cards = (
     <>
       {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={closePick} />}
-      {pick?.kind === 'detector' && traffic.on && <DetectorCard detector={pick.properties} onClose={closePick} />}
+      {detector && <DetectorCard detector={detector.properties} onClose={closePick} />}
     </>
   );
 

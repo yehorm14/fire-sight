@@ -42,11 +42,12 @@ export const parseTime = (time) => (typeof time === 'string' && /^\d{4}-\d{2}-\d
 
 /**
  * Joins current readings to detector positions. A reading without a usable value, time or position
- * is left out; `total` keeps the number of readings so that the page can say how many.
+ * is left out; `total` keeps the number of readings, less superseded duplicates, so that the page can say how many.
  */
 export function joinTraffic(sites, readings) {
   const positions = new Map(sites.map((site) => [siteKey(site?.siteId), site?.from]));
   const features = new Map();
+  let superseded = 0;
   for (const reading of readings) {
     const id = siteKey(reading?.groupKey);
     const from = positions.get(id);
@@ -55,6 +56,8 @@ export function joinTraffic(sites, readings) {
     const lat = degrees(from?.lat);
     if (!id || !(lon >= WEST && lon <= EAST && lat >= SOUTH && lat <= NORTH)) continue;
     if (!Number.isFinite(flow) || flow < 0 || flow > MOST_FLOW || !Number.isFinite(parseTime(reading.time))) continue;
+    // Of two usable readings of one detector, one is superseded, whichever came first.
+    if (features.has(id)) superseded += 1;
     if (features.get(id)?.properties.time >= reading.time) continue;
     features.set(id, {
       type: 'Feature',
@@ -62,7 +65,7 @@ export function joinTraffic(sites, readings) {
       geometry: { type: 'Point', coordinates: [lon, lat] },
     });
   }
-  return { type: 'FeatureCollection', features: [...features.values()], total: readings.length };
+  return { type: 'FeatureCollection', features: [...features.values()], total: readings.length - superseded };
 }
 
 /** The oldest and newest reading times. */
