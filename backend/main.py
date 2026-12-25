@@ -733,20 +733,17 @@ def fallback_ward_explanation_model(feature, lead, prediction):
 
 
 def fallback_premises_explanation(item):
-    drivers = item.get("drivers", [])
-    driver_text = ", ".join(drivers[:3]) if drivers else "the available premises risk indicators"
+    """Say only what the record holds, with its own recommendation first."""
+    drivers = ", ".join(d[:1].lower() + d[1:] for d in item.get("drivers", [])[:3]) or "none recorded"
     pressure = item.get("future_pressure", {})
-    pressure_reason = pressure.get("reason", "future demand pressure in the city centre")
-    timeframe = pressure.get("timeframe", "the next planning period")
-    intervention = item.get("recommended_intervention") or "conduct a full fire risk assessment review"
+    timeframe = f" over {pressure['timeframe']}" if pressure.get("timeframe") else ""
+    reason = (pressure.get("reason") or "none recorded").rstrip(".")
+    intervention = (item.get("recommended_intervention") or "none recorded").rstrip(".")
     return (
-        f"• Protection action: {item['name']} is flagged as {item['inspection_priority']} inspection "
-        f"priority — schedule a protection visit within the next planning cycle to address {driver_text}.\n"
-        f"• Capacity planning: Account for {pressure_reason} over {timeframe} when allocating protection "
-        f"officer resource; re-inspect before any significant occupancy or structural change occurs.\n"
-        f"• Key intervention: {intervention[:1].upper() + intervention[1:]} and verify fire safety "
-        f"management plans are current. Flag for partnership working with building control if changes "
-        f"are planned. This is an inspection-prioritisation signal, not an official safety judgement."
+        f"• Key intervention: {intervention[:1].upper() + intervention[1:]}.\n"
+        f"• Inspection priority: {item['inspection_priority']} for {item['name']}. Risk drivers: {drivers}.\n"
+        f"• Future pressure{timeframe}: {reason}. "
+        "This is an inspection-prioritisation signal, not an official safety judgement."
     )
 
 
