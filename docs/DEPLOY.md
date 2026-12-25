@@ -96,12 +96,12 @@ Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifyin
 
 ## Publishing the demo (checklist)
 
-No hosted URL is recorded in this repository: add one only after the smoke check below passes.
+The live demo's addresses are in the [README](../README.md#live-demo). For a copy of your own, publish its address only after the smoke check below passes.
 
 1. Render: create a Blueprint from `render.yaml`. Leave `OPENAI_API_KEY` unset; explanations use the built-in templates. Note the service URL.
 2. Vercel: project root `frontend/fire_website`, env `VITE_BACKEND_URL` = the Render URL, then deploy. Note the frontend URL.
 3. Render: set `CORS_ORIGINS` to the exact frontend origin and redeploy the API.
-4. Run the smoke check (below). Open the frontend in a private window, switch Mock and Model, click a ward and press Explain.
+4. Run the smoke check (below). Open the frontend in a private window, switch Sample and Model, click a ward and press Explain.
 5. Only then add the URL to the README "Live demo" section and the repository homepage field (repository Settings, or `gh repo edit --homepage <url>`).
 
 The free Render tier sleeps when idle, so the first request can take about a minute.
@@ -113,6 +113,39 @@ python scripts/smoke_check.py --api https://<api-host> --frontend https://<front
 ```
 
 The check uses GET and OPTIONS requests and needs no credentials. It verifies API liveness and model readiness, the same 23 correctly labelled wards in Model and Mock, and a working ward explanation. With `--frontend`, it checks the app shell, CSP and nosniff on both the root page and a cold ward link, plus CORS for that origin. It also checks the app shell and headers at `/?view=3d`, the 23 wards of `/data/city3d/wards.geojson` and one building tile (200 and not the app shell), and reports for information whether the `.geojson` and `.pbf` files arrive compressed. To check the headers locally, serve the production build with the same policy builder used by `vercel.mjs`. Vite's regular development server does not serve the Vercel response headers. The script exits non-zero on failure. The explanation request uses the built-in template when live explanations are disabled. With live explanations disabled, add `--require-forecast-release` to verify that the selected ward's point forecast and release agree across the map data, ward detail and built-in explanation. The check also verifies that the release has paired null interval bounds.
+
+The smoke check runs no JavaScript and opens no browser. It does not cover:
+
+- what the pages draw: the maps, WebGL, console errors, failed requests or Content Security Policy violations in a browser;
+- in the 3D view, any file but the ward file and one building tile: not the other building tiles, terrain, flood tiles, ward text files, the council traffic feed or the OpenFreeMap streets;
+- the premises and DataZone endpoints, the events feed, and explanations for more than one ward. A live explanation passes the basic check without its wording being judged;
+- cache headers, phones, screen readers or particular browsers.
+
+After a release, also open the overview, a ward map and `/?view=3d` in a browser and watch the console.
+
+## Undoing a release
+
+Neither way below has been tried on this project.
+
+**Frontend only, at once: Vercel [Instant Rollback](https://vercel.com/docs/instant-rollback).** On the project's overview page in Vercel, choose **Instant Rollback** and pick the earlier deployment. On the Hobby plan that can only be the previous production deployment, so check that it is the one from before the release. The old build comes back as it was, environment variables included. Afterwards new pushes to `main` do not go live until the rollback is undone by promoting a deployment (**Manage** on the production deployment, or `vercel promote <deployment-url>`). This does not change `main` or the API on Render.
+
+**In the repository: revert the release merge.** `main` takes changes only through a pull request:
+
+```bash
+git fetch origin
+git switch -c task/revert-release origin/main
+git revert -m 1 <release-merge-commit>   # the 3D view release is 80c40ee
+git push -u origin task/revert-release
+gh pr create --base main
+```
+
+Later changes to the same lines cause conflicts, to be resolved by hand. The 3D checks are not required checks, so they do not hold up the pull request; reverting the 3D view release also removes their jobs.
+
+To release again, revert the revert first. Git counts the reverted commits as already merged, so merging `dev` into `main` again would not bring them back. On a new branch from `dev`, merge `origin/main`, run `git revert <sha-of-the-revert-commit>`, and release that through `dev` as usual, with the fix.
+
+**The API** needs a rollback only if the release changed what it runs or loads: `backend/` (tests aside), `data-pipeline/output/`, `data-pipeline/reference/` or `render.yaml`. The 3D view release changed none of these. To check another release: `git diff --name-only <merge>^1 <merge> -- backend data-pipeline/output data-pipeline/reference render.yaml`.
+
+**Check the result with the smoke check of the version that is live**, because a newer script can expect files that an older version does not have. Run `git switch --detach <live-commit>` (the commit shown on the live Vercel deployment) and then the command above.
 
 ## Liveness and model-data readiness
 

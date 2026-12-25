@@ -28,8 +28,8 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 ## Features
 
 - Map of the 23 Glasgow City wards coloured by baseline risk, with annual dwelling-fire forecasts.
-- Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
-- Ranked list of the highest-risk DataZones (746 scored).
+- Sample or Model data source toggle; Model uses the pipeline scores and forecasts.
+- Ward ranking, and the scored DataZones of each ward (746 in all).
 - Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
 - "Explain" panel using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
@@ -76,7 +76,7 @@ flowchart LR
     D --> F["React and Leaflet<br/>map"]
 ```
 
-Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map** to start at city extent. In the explorer, use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Changing the **Forecast year** updates the estimate. **Compare years** shows two annual estimates and their difference. Use **Pin ward for comparison** to keep a ward in view as you open another, or **Show evidence** to look up observations, baseline drivers, and the forecast source. **Show all Glasgow** returns to the city extent.
+Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map** to start at city extent. In the explorer, use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Moving the **Forecast timeline** updates the estimate. **Compare years** shows two annual estimates and their difference. Use **Pin ward for comparison** to keep a ward in view as you open another, or **Show evidence** to look up observations, baseline drivers, and the forecast source. **Show all Glasgow** returns to the city extent.
 
 The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
@@ -86,14 +86,15 @@ The Sample source, premises overlay and demo events use illustrative data. Model
 
 ## Live demo
 
-**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (frontend on Vercel, API on the Render free plan at [fire-sight-api.onrender.com](https://fire-sight-api.onrender.com/api/ready)). The API sleeps when idle, so the first visit after a quiet spell can take about a minute to load forecasts; press Retry if a panel times out. No credentials or AI key are needed because explanations fall back to built-in text. The dashboard labels Model, Mock and illustrative premises/event data in a notice under the header.
+**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (frontend on Vercel, API on the Render free plan at [fire-sight-api.onrender.com](https://fire-sight-api.onrender.com/api/ready)). The API sleeps when idle, so the first visit after a quiet spell can take about a minute to load forecasts; press Retry if a panel times out. No credentials or AI key are needed because explanations fall back to built-in text. The dashboard labels Model, Sample and illustrative premises/event data in a notice under the header.
 
 To publish your own copy, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.md#publishing-the-demo-checklist) and verify it with `python scripts/smoke_check.py --api <api-url> --frontend <frontend-url>`.
 
 ## Tech stack
 
-- Backend: Python 3.13, FastAPI, pandas, optional OpenAI API
-- Frontend: React 19, Vite, Leaflet
+- Backend: Python 3.13, FastAPI, optional OpenAI API
+- Data pipeline: pandas and NumPy (not installed with the API)
+- Frontend: React 19, Vite, Leaflet, MapLibre GL
 - Data: SIMD 2020, SFRS fire statistics
 - Tooling: pytest, GitHub Actions, Render and Vercel configs
 
@@ -116,6 +117,7 @@ Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.m
 CI runs these checks, so run the same ones locally before you open a pull request:
 
 ```bash
+ruff check                            # Python lint
 python backend/data_contract.py       # committed model data and manifest
 python -m pytest -q                   # pipeline and API tests
 
@@ -125,6 +127,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+CI also runs browser checks in Chromium: the [3D view checks](#3d-city-view) and the [explorer controls check](docs/explorer-layout/controls.md).
 
 ## Team and my role
 
