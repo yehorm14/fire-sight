@@ -166,14 +166,15 @@ const restoreContext = async (page) => {
 const quiet = [];
 /**
  * Run before the page's own scripts: keeps back every 2 s timer, the steps of the app's 10 s limit on the
- * street style among them, so that the test can tell what waits for it from what is only slow.
+ * street style among them, so that the test can tell what waits for it from what is only slow. Every 10 s
+ * timer too: one calls the map ready without the streets, and would hide a view that waited for them.
  */
 const holdStyleLimit = () => {
   const [set, clear] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
   window.held = new Map();
   let id = -1;
   window.setTimeout = (run, delay, ...rest) => {
-    if (delay !== 2_000) return set(run, delay, ...rest);
+    if (delay !== 2_000 && delay !== 10_000) return set(run, delay, ...rest);
     window.held.set(id, run);
     return id--;
   };
