@@ -45,6 +45,18 @@ describe('PointMarker popup focus', () => {
     expect(closeButton()).toHaveFocus()
   })
 
+  it('keeps focus on the popup when the page itself loses focus', async () => {
+    const marker = renderMarker()
+    pressEnter(marker)
+    await screen.findByText('Details')
+    // Switching tab or application fires blur on the focused element, which stays active.
+    fireEvent.blur(popupStart('Event: Fair'))
+    expect(popupStart('Event: Fair')).toHaveAttribute('tabindex', '-1')
+    expect(popupStart('Event: Fair')).toHaveFocus()
+    closeButton().focus()
+    expect(document.querySelector('.leaflet-popup-content')).not.toHaveAttribute('tabindex')
+  })
+
   it('starts at the top of a popup opened from the nearby list', async () => {
     const user = userEvent.setup()
     const marker = renderMarker(
