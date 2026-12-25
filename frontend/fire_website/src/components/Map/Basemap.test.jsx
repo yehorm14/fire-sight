@@ -125,3 +125,23 @@ describe('basemap and credits', () => {
     expect(screen.getByRole('status')).toHaveTextContent('needs a tile URL and attribution');
   });
 });
+
+it('keeps focus on Map options when the street map retry fails again', async () => {
+  config.MAP_BASEMAP_ENABLED = true;
+  config.MAP_TILE_URL = '/fixtures/tiles/{z}/{x}/{y}.png';
+  const fail = () => act(() => { tileFixture.eventHandlers.tileerror({ tile: document.createElement('img') }); });
+  render(
+    <div className="ward-map-explorer">
+      <button type="button" className="map-options-opener">Map options</button>
+      <Basemap />
+    </div>,
+  );
+  fail();
+
+  screen.getByRole('button', { name: 'Retry street map' }).focus();
+  await userEvent.setup().keyboard('{Enter}');
+  fail();
+
+  expect(screen.getByRole('button', { name: 'Retry street map' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+});

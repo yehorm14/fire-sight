@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import WardForecastDetails from '../Map/WardForecastDetails';
 import WardEvidence, { WardExplanation, WardZones } from './WardEvidence';
@@ -153,4 +154,24 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Explain this ward' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('different data release than the map');
   expect(screen.queryByText('Newer release text')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['failed', { ok: false, status: 500 }],
+  ['unreadable', { ok: true, json: async () => ({}) }],
+])('keeps focus by the DataZones when the retry after a %s answer fails too', async (_label, response) => {
+  const fetch = vi.fn(async () => response);
+  vi.stubGlobal('fetch', fetch);
+  const ward = { ward_id: 'W1', ward_name: 'Linn', score_method: 'datazone_aggregate', zone_count: 3 };
+  render(<WardForecastDetails ward={ward} dataSource="model" lead={0} periods={[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Show evidence' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Show DataZones (3)' }));
+  const user = userEvent.setup();
+
+  (await screen.findByRole('button', { name: 'Retry DataZones' })).focus();
+  await user.keyboard('{Enter}');
+
+  expect(await screen.findByRole('button', { name: 'Retry DataZones' })).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('heading', { name: 'Largest score contributions' })).toHaveFocus();
 });

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import PointMarker from './PointMarker';
 import MapNotice from './MapNotice';
+import { keepFocus } from '../City3D/keepFocus';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 import { MIN_ATTENDANCE, isEventInWindow, parseEventRange } from './eventFeed';
@@ -153,7 +154,13 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
-          <button type="button" onClick={result.retry}>
+          <button
+            type="button"
+            onClick={(event) => {
+              keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
+              result.retry();
+            }}
+          >
             Retry
           </button>
         </div>
