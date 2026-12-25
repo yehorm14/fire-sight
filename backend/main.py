@@ -821,7 +821,9 @@ def _ai_context(mode, record, source: str, lead: Optional[int], ward_prediction)
 
 # Bounded LRU cache of successful OpenAI explanations, keyed by
 # (mode, record id, source, period, model, source version). Failures are never cached.
-EXPLANATION_CACHE_MAX = 256
+# The served records give 944 possible keys per release and model, so every answer fits.
+# A full cache takes about 2 MB at 800 characters an answer (measured with tracemalloc).
+EXPLANATION_CACHE_MAX = 1024
 _explanation_cache: "OrderedDict[tuple, str]" = OrderedDict()
 # FastAPI runs sync endpoints in a threadpool, so guard the LRU bookkeeping.
 _explanation_cache_lock = threading.Lock()
@@ -846,8 +848,9 @@ def _explanation_cache_put(key, text):
 # --- Spend controls for live explanations -------------------------------------
 # Live provider calls are OFF unless EXPLAIN_LIVE_ENABLED is truthy *and* a key is set,
 # so the public demo is template-only by default. When enabled, every provider call
-# must pass three gates (cache hits are free and skip them): a per-client sliding
-# window, a bounded number of in-flight calls, and a global budget per rolling day.
+# must pass four gates (cache hits are free and skip them): a per-client sliding window,
+# a per-client share of the rolling day, a bounded number of in-flight calls, and a
+# global budget per rolling day.
 # Rejected requests get the template text and never reach the provider. Limits are
 # in-process (per worker); CORS is not a control because non-browser clients ignore it.
 EXPLAIN_LIVE_ENV = "EXPLAIN_LIVE_ENABLED"
@@ -874,6 +877,7 @@ _client_calls: Dict[str, List[float]] = {}
 _global_calls: List[float] = []
 _inflight_keys: set[tuple] = set()
 _MAX_TRACKED_CLIENTS = 1024
+_DAY_SECONDS = 86400
 _logged_import_error = False
 _logged_client_errors: set[str] = set()
 
@@ -909,6 +913,20 @@ _client_identity_logged = 0
 _logged_proxy_config = False
 _logged_proxy_drift = False
 _EDGE_IP_HEADERS = ("cf-connecting-ip", "true-client-ip", "x-real-ip", "forwarded")
+
+# The end of X-Forwarded-For on Render, measured on 2026-12-18 (docs/DEPLOY.md):
+# "..., <client>, <Cloudflare edge>, <Render internal hop>".
+_RENDER_INTERNAL_NETWORK = ipaddress.ip_network("10.0.0.0/8")
+# Cloudflare's published edge ranges (https://www.cloudflare.com/ips/).
+_CLOUDFLARE_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+    "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+    "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2a06:98c0::/29", "2c0f:f248::/32",
+))
+# One bucket for every request on Render whose client address cannot be established.
+SHARED_CLIENT_ID = "shared"
 
 
 def _proxy_config_problem() -> Optional[str]:
@@ -951,6 +969,12 @@ def _warn_proxy_config_once() -> None:
 _warn_proxy_config_once()
 
 
+def _parse_ip(host: str):
+    """An IP address object, with IPv4-mapped IPv6 as IPv4. Raises ValueError for anything else."""
+    ip = ipaddress.ip_address(host)
+    return getattr(ip, "ipv4_mapped", None) or ip
+
+
 def _bucket_address(host: str) -> str:
     """Normalise a resolved address: IPv4-mapped IPv6 to IPv4, IPv6 to its /64.
 
@@ -958,17 +982,45 @@ def _bucket_address(host: str) -> str:
     rotating addresses. Non-IP values (such as "unknown") pass through unchanged.
     """
     try:
-        ip = ipaddress.ip_address(host)
+        ip = _parse_ip(host)
     except ValueError:
         return host
     if isinstance(ip, ipaddress.IPv6Address):
-        if ip.ipv4_mapped is not None:
-            return str(ip.ipv4_mapped)
         return str(ipaddress.ip_network(f"{ip}/64", strict=False).network_address) + "/64"
     return str(ip)
 
 
-def _log_client_identity(request: Request) -> None:
+def _forwarded_entries(request: Request) -> List[str]:
+    """X-Forwarded-For entries in order, with repeated header lines joined as uvicorn joins them."""
+    return [e.strip() for line in request.headers.getlist("x-forwarded-for") for e in line.split(",")]
+
+
+def _is_cloudflare(ip) -> bool:
+    return any(ip in network for network in _CLOUDFLARE_NETWORKS)
+
+
+def _render_client_address(request: Request, resolved: Optional[str]) -> Optional[str]:
+    """The client address on Render, read by position from the end of X-Forwarded-For.
+
+    Returns None unless the last three entries are a client, a Cloudflare edge and Render's
+    internal hop, and the client is not itself a Cloudflare address. Entries further left are
+    never read. The result does not depend on which hops FORWARDED_ALLOW_IPS lists beyond the
+    direct peer: uvicorn leaves the header as received and only replaces request.client with
+    one of its entries, so a resolved address outside the header means the peer was not trusted.
+    """
+    entries = _forwarded_entries(request)
+    if len(entries) < 3 or resolved not in entries:
+        return None
+    try:
+        client, edge, hop = (_parse_ip(entry) for entry in entries[-3:])
+    except ValueError:
+        return None
+    if hop not in _RENDER_INTERNAL_NETWORK or not _is_cloudflare(edge) or _is_cloudflare(client):
+        return None
+    return entries[-3]
+
+
+def _log_client_identity(request: Request, resolved: Optional[str]) -> None:
     """Capped discovery log. Only the right-most entries matter (the left ones are client-controlled)."""
     global _client_identity_logged
     if _client_identity_logged >= _CLIENT_IDENTITY_LOG_CAP:
@@ -978,14 +1030,14 @@ def _log_client_identity(request: Request) -> None:
         return
     _client_identity_logged += 1
     lines = request.headers.getlist("x-forwarded-for")
-    entries = [e.strip() for line in lines for e in line.split(",")]
+    entries = _forwarded_entries(request)
     # repr() so a forged header cannot inject extra log lines; truncated to bound the size.
     tail = [e[:64] for e in entries[-3:]]
     other = [h for h in _EDGE_IP_HEADERS if h in request.headers]
     logger.info(
         "explain client identity: resolved=%r x_forwarded_for_count=%d x_forwarded_for_tail=%r "
         "x_forwarded_for_lines=%d other_forwarding_headers=%r",
-        request.client.host if request.client else None,
+        resolved,
         len(entries),
         tail,
         len(lines),
@@ -993,21 +1045,23 @@ def _log_client_identity(request: Request) -> None:
     )
 
 
-def _warn_proxy_drift_once(request: Request, resolved: Optional[str]) -> None:
+def _warn_proxy_drift_once(request: Request, peer: Optional[str], resolved: Optional[str]) -> None:
     """Diagnostic only, never used for identity: flag a request whose forwarding headers disagree.
 
+    peer is request.client as uvicorn left it and resolved is the address used for the limits.
     Either X-Forwarded-For is present but uvicorn did not resolve from it (the peer is not
-    trusted: FORWARDED_ALLOW_IPS missing or stale), or an edge header names a different address
-    (an extra proxy hop whose range may also need trusting).
+    trusted: FORWARDED_ALLOW_IPS missing or stale), or no client address could be read from it
+    on Render, or an edge header names a different address (an extra proxy hop).
     """
     global _logged_proxy_drift
-    if _logged_proxy_drift or resolved is None:
+    if _logged_proxy_drift or peer is None:
         return
-    entries = {e.strip() for line in request.headers.getlist("x-forwarded-for") for e in line.split(",")}
-    entries.discard("")
+    entries = set(_forwarded_entries(request)) - {""}
     edge = request.headers.get("cf-connecting-ip") or request.headers.get("true-client-ip")
-    if entries and resolved not in entries:
+    if entries and peer not in entries:
         reason = "X-Forwarded-For present but not used; the proxy peer may not be in FORWARDED_ALLOW_IPS"
+    elif entries and resolved is None:
+        reason = "X-Forwarded-For does not end with a client, a Cloudflare edge and Render's internal hop"
     elif edge and edge.strip() != resolved:
         reason = "edge client-IP header differs from the resolved address; an extra proxy hop may need trusting"
     else:
@@ -1019,18 +1073,21 @@ def _warn_proxy_drift_once(request: Request, resolved: Optional[str]) -> None:
 def _client_id(request: Request) -> str:
     """Rate-limit bucket key for a request.
 
-    request.client is the ASGI peer address. When the peer is trusted by uvicorn's
-    proxy-headers middleware (FORWARDED_ALLOW_IPS), uvicorn has already replaced it
-    with the right-most X-Forwarded-For entry that is not itself a trusted proxy.
-    Never parse X-Forwarded-For here for identity: that would add a second, spoofable
-    trust boundary. The headers are read only for diagnostics.
+    On Render the address comes from its position in the measured hop chain (see
+    _render_client_address), and requests without that chain share one bucket. Anywhere else,
+    including a local run without a proxy, it is request.client: the direct peer, or the entry
+    uvicorn resolved when that peer is listed in FORWARDED_ALLOW_IPS.
     """
     _warn_proxy_config_once()
-    host = request.client.host if request.client else None
-    _warn_proxy_drift_once(request, host)
+    peer = request.client.host if request.client else None
+    on_render = bool(os.getenv("RENDER"))
+    address = _render_client_address(request, peer) if on_render else peer
+    _warn_proxy_drift_once(request, peer, address)
     if os.getenv(CLIENT_IDENTITY_LOG_ENV, "").lower() in {"1", "true", "yes"}:
-        _log_client_identity(request)
-    return _bucket_address(host) if host else "unknown"
+        _log_client_identity(request, address)
+    if address:
+        return _bucket_address(address)
+    return SHARED_CLIENT_ID if on_render else "unknown"
 
 
 def _acquire_provider_slot(client_id: str, cache_key: tuple) -> Optional[float]:
@@ -1042,6 +1099,7 @@ def _acquire_provider_slot(client_id: str, cache_key: tuple) -> Optional[float]:
     per_client = _env_int("EXPLAIN_CLIENT_LIMIT", 5)
     window = _env_int("EXPLAIN_CLIENT_WINDOW_SECONDS", 60)
     daily = _env_int("EXPLAIN_DAILY_BUDGET", 200)
+    per_client_daily = min(_env_int("EXPLAIN_CLIENT_DAILY_LIMIT", 15), daily)
     max_inflight = _env_int("EXPLAIN_MAX_CONCURRENCY", 2)
 
     with _spend_lock:
@@ -1052,19 +1110,25 @@ def _acquire_provider_slot(client_id: str, cache_key: tuple) -> Optional[float]:
             return None
 
         now = time.monotonic()
-        _global_calls[:] = [t for t in _global_calls if now - t < 86400]
-        recent = [t for t in _client_calls.get(client_id, []) if now - t < window]
-        if len(recent) >= per_client or len(_global_calls) >= daily:
+        _global_calls[:] = [t for t in _global_calls if now - t < _DAY_SECONDS]
+        # Keep each client's admissions for as long as either of its limits needs them.
+        keep = max(window, _DAY_SECONDS)
+        calls = [t for t in _client_calls.get(client_id, []) if now - t < keep]
+        if (
+            sum(now - t < window for t in calls) >= per_client
+            or sum(now - t < _DAY_SECONDS for t in calls) >= per_client_daily
+            or len(_global_calls) >= daily
+        ):
             return None
         if client_id not in _client_calls and len(_client_calls) >= _MAX_TRACKED_CLIENTS:
-            expired = [key for key, calls in _client_calls.items() if now - calls[-1] >= window]
+            expired = [key for key, calls in _client_calls.items() if now - calls[-1] >= keep]
             for key in expired:
                 del _client_calls[key]
             if len(_client_calls) >= _MAX_TRACKED_CLIENTS:
                 return None
 
-        recent.append(now)
-        _client_calls[client_id] = recent
+        calls.append(now)
+        _client_calls[client_id] = calls
         _global_calls.append(now)
         _inflight_keys.add(cache_key)
         return now
