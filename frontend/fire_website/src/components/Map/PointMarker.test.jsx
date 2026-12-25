@@ -122,6 +122,39 @@ describe('PointMarker popup placement', () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([
+    ['the model notice and its retry', <div className="explorer-recovery"><p role="status">Model data is unavailable</p></div>, 232],
+    ['the ward retry', <div className="explorer-recovery"><div className="explorer-status" /></div>, 232],
+    ['an overlay notice', <div className="event-feed-status" />, 232],
+    ['only its hidden announcements', <div className="explorer-recovery"><p className="sr-only" role="status" /></div>, 70],
+  ])('pans the popup clear of the notice area when it holds %s', async (_, content, padding) => {
+    const rects = {
+      'leaflet-container': { top: 0, height: 900 },
+      'explorer-top': { bottom: 62 },
+      'map-feed-notices': { top: 108, bottom: 224 },
+    }
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const name = Object.keys(rects).find((key) => this.classList.contains(key))
+      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
+    })
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    let map
+    render(
+      <div className="ward-map-explorer">
+        <div className="explorer-top" />
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <div className="map-feed-notices">{content}</div>
+      </div>
+    )
+    const opened = vi.fn()
+    map.on('popupopen', opened)
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingTopLeft).toEqual([12, padding])
+    spy.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
   // Opens a popup under a street map notice; `resize` reports a change while the observer is connected.
   const openUnderNotice = async () => {
     const rects = {

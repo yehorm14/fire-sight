@@ -339,6 +339,10 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   expect(link).toHaveValue(window.location.href);
   await user.click(link);
   expect(link.selectionEnd - link.selectionStart).toBe(link.value.length);
+  selectStop(1);
+  expect(new URL(window.location.href).searchParams.get('fy')).toBe('1');
+  expect(link).toHaveValue(window.location.href);
+  selectStop(2);
 
   await user.click(screen.getByRole('button', { name: 'Layers' }));
   expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
@@ -483,7 +487,10 @@ it.each([
   await waitFor(() => expect(new URLSearchParams(window.location.search).has('layers')).toBe(false));
 
   await user.click(screen.getByRole('button', { name: 'Layers' }));
-  selectStop(2, await screen.findByRole('slider', { name: periodName }));
+  const timeline = await screen.findByRole('slider', { name: periodName });
+  // The forecast stops arrive with the status, which can follow the wards.
+  await waitFor(() => expect(Number(timeline.max)).toBeGreaterThanOrEqual(2));
+  selectStop(2, timeline);
   expect(new URLSearchParams(window.location.search).get('layers')).toBe(annual ? 'forecast' : null);
   expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', annual ? '2' : '');
 });
@@ -583,7 +590,7 @@ it('emphasizes the sample notice only when sample data are shown', async () => {
   const user = userEvent.setup();
   render(<App />);
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  const model = screen.getByText(/Fire Sight forecasts use SFRS observations/);
+  const model = await screen.findByText(/Fire Sight forecasts use SFRS observations/);
   expect(model).not.toHaveClass('source-notice-warning');
 
   await user.click(screen.getByRole('button', { name: 'Sample' }));

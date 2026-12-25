@@ -78,10 +78,12 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       const side = explorer.querySelector('.explorer-side');
       const sideWidth = side && getComputedStyle(side).position === 'absolute'
         ? frame.right - side.getBoundingClientRect().left : 0;
-      // On a small screen the street map notice sits under the header, over the map: clear that too.
+      // On a small screen the notices sit under the header, over the map: clear them too.
       const feed = explorer.querySelector('.map-feed-notices');
       const clearTop = () => {
-        const notices = feed?.querySelector('.basemap-status') && feed.getBoundingClientRect();
+        // The same test as Map.css: the hidden announcements alone leave the area empty.
+        const notices = feed?.querySelector('.basemap-status, .event-feed-status, .explorer-recovery > :not(.sr-only)')
+          && feed.getBoundingClientRect();
         const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
         return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
       };
