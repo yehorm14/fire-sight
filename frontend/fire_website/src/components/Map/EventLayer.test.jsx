@@ -87,6 +87,33 @@ describe('EventLayer feed states', () => {
     expect(await screen.findByText(formatted)).toBeInTheDocument()
   })
 
+  const shown = (date) => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  })
+  const dateText = () => screen.getByText('Date').nextSibling.textContent
+
+  it.each([
+    ['a date-only range, naming the last day itself', dayOffset(2), dayOffset(4), 2, 4],
+    ['a timed range over two days', `${dayOffset(2)}T18:00:00`, `${dayOffset(3)}T02:00:00`, 2, 3],
+    ['a date-only end on the start day', dayOffset(2), dayOffset(2), 2, null],
+    ['a timed start and end on one day', `${dayOffset(2)}T10:00:00`, `${dayOffset(2)}T22:00:00`, 2, null],
+    ['no end', dayOffset(2), undefined, 2, null],
+  ])('shows the dates for %s', async (_, date, endDate, first, last) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([{ ...ev('range', date), endDate }])))
+    render(<EventLayer months={1} />)
+    await screen.findByTestId('marker')
+    expect(dateText()).toBe(last === null
+      ? shown(dayOffset(first)) : `${shown(dayOffset(first))} to ${shown(dayOffset(last))}`)
+  })
+
+  it('says the empty window is empty only of events over 1,000 expected people', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('small', dayOffset(2), 1000)])))
+    const onStatus = vi.fn()
+    render(<EventLayer months={1} onStatus={onStatus} />)
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(
+      'No events over 1,000 expected people in this window'))
+  })
+
   it('shows a failure with retry and recovers on retry', async () => {
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new Error('offline'))
