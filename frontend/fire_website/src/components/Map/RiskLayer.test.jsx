@@ -55,6 +55,7 @@ describe('RiskLayer framing', () => {
     fixture.map = {
       invalidateSize: vi.fn(),
       fitBounds: vi.fn(),
+      fire: vi.fn(),
       getContainer: () => document.createElement('div'),
     };
     vi.stubGlobal('ResizeObserver', class {
@@ -96,6 +97,21 @@ describe('RiskLayer framing', () => {
     expect(fixture.map.fitBounds).toHaveBeenCalledTimes(2);
     rerender(<RiskLayer {...initial} selectedWardId="w1" frameRevision={1} />);
     expect(fixture.map.fitBounds).toHaveBeenCalledTimes(3);
+  });
+
+  it('announces the framing of new geometry as its own move, but not a ward choice', () => {
+    const moves = [];
+    fixture.map.fire.mockImplementation((type) => moves.push(type));
+    fixture.map.fitBounds.mockImplementation(() => moves.push('fit'));
+    const initial = props();
+    const { rerender } = render(<RiskLayer {...initial} />);
+    rerender(<RiskLayer {...initial} selectedWardId="w1" />);
+    rerender(<RiskLayer {...initial} geoData={geo()} selectedWardId="w1" />);
+    expect(moves).toEqual([
+      'autoframestart', 'fit', 'autoframeend',
+      'fit',
+      'autoframestart', 'fit', 'autoframeend',
+    ]);
   });
 
   it('marks positive model counts and leaves measured zero and unavailable wards unmarked', () => {
