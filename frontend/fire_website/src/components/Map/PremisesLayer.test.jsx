@@ -7,8 +7,9 @@ vi.mock('react-leaflet', () => ({
   Pane: ({ children }) => <div>{children}</div>,
 }));
 vi.mock('./PointMarker', () => ({
-  default: ({ name, position, wardAction }) => (
+  default: ({ name, position, wardAction, children }) => (
     <>
+      {children}
       <h3 data-position={position.join(',')}>{name}</h3>
       {wardAction && <button type="button" onClick={() => wardAction.onChoose()}>View {wardAction.name}</button>}
     </>
@@ -94,4 +95,29 @@ it('sends each committed sample marker to the ward it lies in', async () => {
     const index = fixture.findIndex((item) => item.id === id);
     expect(actions[index]).toHaveTextContent('View Anderston/City/Yorkhill');
   }
+});
+
+it('keeps the guidance button focused and ignores further presses while it loads', async () => {
+  let answer;
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => [location] })
+    .mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+  vi.stubGlobal('fetch', fetcher);
+  const user = userEvent.setup();
+  render(<PremisesLayer />);
+
+  const button = await screen.findByRole('button', { name: 'Recommended actions' });
+  button.focus();
+  await user.keyboard('{Enter}');
+  expect(button).toHaveAccessibleName('Loading guidance…');
+  // A browser drops focus from a button that becomes disabled; jsdom does not.
+  expect(button).not.toHaveAttribute('disabled');
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  await user.keyboard('{Enter} ');
+  await user.click(button);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+
+  answer({ ok: true, json: async () => ({ text: 'Check the alarms.', source: 'fallback' }) });
+  expect(await screen.findByRole('status')).toHaveTextContent('Built-in template');
+  expect(button).toHaveFocus();
+  expect(button).not.toHaveAttribute('aria-disabled');
 });

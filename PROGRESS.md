@@ -1,13 +1,20 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-24
-- **3D view, release 1:** a whole-city view at `/?view=3d` beside the Leaflet map; see the 2026-12-24 log entry.
+- **As of:** 2026-12-25
+- **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
 - **Health:** good; 536 Python (with the geo packages) and 409 frontend tests pass with the 3D view, ruff and ESLint clean.
-- **Next up:** owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. The limits branch waits for one line in `backend/.env.example` from the owner. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-25: 3D view released
+- **Done:** PR #189 merged `dev` into `main` (80c40ee). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+- **Blocked:** the limits branch waits for one line in `backend/.env.example` from the owner.
+- **Next:** the manual tests above, then measure memory and frame rate on a phone.
 
 ### 2026-12-24: 3D city view, release 1
 - **Contains:** a separate view at `/?view=3d` beside the Leaflet map (ADR-007, accepted): 23 wards, 61,470 building blocks on LiDAR terrain with relief; dwelling fires by year, 2009/10 to 2028/29, with forecasts marked; SEPA flood extents (rivers, surface water and small watercourses, coast; three likelihoods) with the touched blocks and streets listed; optional live council traffic; text form and keyboard route for everything on the map; phone layout; fallback without WebGL2; source records and credits. Static data built by `data-pipeline/city3d/` ([contract](docs/CITY3D.md)). Since review: the map no longer waits for the street style, and a failed street style costs only the streets, with Retry; a click or hover on the map picks the block drawn under the pointer in tilted views too, where MapLibre's own hit test named blocks behind the camera.

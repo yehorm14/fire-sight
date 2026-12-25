@@ -5,10 +5,7 @@ import PointMarker from './PointMarker';
 import MapNotice from './MapNotice';
 import { EVENTS_API_URL, EVENTS_DEMO_MODE } from '../../config';
 import { SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
-import { isEventInWindow, parseEventRange } from './eventFeed';
-
-/** Only show “big” events (major crowd / demand signal). */
-const MIN_ATTENDANCE = 1000;
+import { MIN_ATTENDANCE, isEventInWindow, parseEventRange } from './eventFeed';
 
 // Feed bounds (documented in docs/DEPLOY.md): a larger response is refused before it is fully
 // buffered, only the first records are read, and only the first markers in the window are drawn.
@@ -50,6 +47,15 @@ const buildFallbackEvents = () =>
   SAMPLE_EVENTS.map(({ days, ...event }) => ({ ...event, date: localDateString(days) }));
 
 const bigEvents = (events) => events.filter((e) => e.estimatedAttendance > MIN_ATTENDANCE);
+
+const formatDay = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// A date-only end parses as exclusive when used as an end, so read it as a start to name the last day.
+function eventDates({ date, endDate }) {
+  const first = formatDay(parseEventRange(date).start);
+  const last = endDate == null ? first : formatDay(parseEventRange(endDate).start);
+  return first === last ? first : `${first} to ${last}`;
+}
 
 function eventText(value) {
   try {
@@ -127,7 +133,8 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
   const layerStatus = error ? 'Could not load'
     : result.status === 'loading' ? (result.waking ? SERVER_WAKE_HINT : 'Loading…')
       : subsetNotice ? 'Showing a subset'
-        : filteredEvents.length ? 'Available' : 'No events in this window';
+        : filteredEvents.length ? 'Available'
+          : `No events over ${MIN_ATTENDANCE.toLocaleString('en-GB')} expected people in this window`;
 
   useEffect(() => {
     onStatus?.(layerStatus);
@@ -169,7 +176,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
             </p>
             <p>
               <span>Date</span>
-              <strong>{parseEventRange(event.date)?.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
+              <strong>{eventDates(event)}</strong>
             </p>
             <p>
               <span>Estimated Attendance</span>
