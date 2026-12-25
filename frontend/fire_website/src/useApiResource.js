@@ -135,18 +135,20 @@ export function useApiResource(path, failureMessage, {
         waking = true;
         publish({ status: 'loading', waking: true });
       }, WAKE_DELAY_MS);
-      stopTimeLimit = startTimeLimit(timeoutMs, () => {
+      const stop = startTimeLimit(timeoutMs, () => {
         timedOut = true;
         controller.abort();
         done();
         retryOrFail('The server took too long to respond. Please try again.');
       });
+      // Each attempt ends only its own limit; unmounting ends the latest one's.
+      stopTimeLimit = stop;
       const done = () => {
         if (wakeTimer !== null) {
           clearTimeout(wakeTimer);
           timers.delete(wakeTimer);
         }
-        stopTimeLimit();
+        stop();
       };
       try {
         // A retry revalidates with the server so a stale cached response is not reused.
