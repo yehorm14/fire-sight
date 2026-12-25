@@ -65,11 +65,17 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   function subscribe() {
     const popup = popupRef.current;
     const container = map.getContainer();
-    const header = container.closest('.ward-map-explorer')?.querySelector('.explorer-top');
-    if (popup && header && map.getSize().x < 900) {
-      const top = header.getBoundingClientRect().bottom - container.getBoundingClientRect().top;
-      popup.options.autoPanPaddingTopLeft = [12, top + 8];
-      popup.options.autoPanPaddingBottomRight = [12, 12];
+    const explorer = container.closest('.ward-map-explorer');
+    const header = explorer?.querySelector('.explorer-top');
+    if (popup && header) {
+      // The page's controls float over the map, so pan the popup clear of them.
+      const frame = container.getBoundingClientRect();
+      // The side column takes room only where the stylesheet places it over the map.
+      const side = explorer.querySelector('.explorer-side');
+      const sideWidth = side && getComputedStyle(side).position === 'absolute'
+        ? frame.right - side.getBoundingClientRect().left : 0;
+      popup.options.autoPanPaddingTopLeft = [12, header.getBoundingClientRect().bottom - frame.top + 8];
+      popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
       popup.update();
     }
     firstLayout.current = updateNearby() > 0;
@@ -126,7 +132,8 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       bubblingMouseEvents={false}
       eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe, keypress: focusOnEnter }}
     >
-      <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
+      {/* Without a pane, a popup takes its marker's, where other markers are drawn over it. */}
+      <Popup ref={popupRef} pane="popupPane" offset={[0, -8]} className="map-point-popup">
         <div className="event-popup" onKeyDownCapture={closeWithKeyboard}>
           <div className="event-popup-header">
             <h3>{name}</h3>
