@@ -4,6 +4,12 @@ import L from 'leaflet';
 
 const NEARBY_PIXELS = 36;
 
+// Popup content is focusable only until left, so that a later click on its text behaves as before.
+// Switching tab or application also fires blur, but the content then stays the active element.
+function dropTabIndexOnLeave({ currentTarget }) {
+  if (document.activeElement !== currentTarget) currentTarget.removeAttribute('tabindex');
+}
+
 export default function PointMarker({ position, icon, label, name, badge, wardAction, children }) {
   const map = useMap();
   const markerRef = useRef(null);
@@ -88,8 +94,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     content.tabIndex = -1;
     content.setAttribute('role', 'group');
     content.setAttribute('aria-label', marker.options.title);
-    // Focusable only until left, so that a later click on the popup's text behaves as before.
-    content.addEventListener('blur', () => content.removeAttribute('tabindex'), { once: true });
+    content.addEventListener('blur', dropTabIndexOnLeave);
     content.focus({ preventScroll: true });
   }
 
