@@ -165,15 +165,16 @@ const restoreContext = async (page) => {
 };
 const quiet = [];
 /**
- * Run before the page's own scripts: keeps back every 10 s timer, the app's limit on the street style
- * among them, so that the test can tell what waits for it from what is only slow.
+ * Run before the page's own scripts: keeps back every 2 s timer, the steps of the app's 10 s limit on the
+ * street style among them, so that the test can tell what waits for it from what is only slow. Every 10 s
+ * timer too: one calls the map ready without the streets, and would hide a view that waited for them.
  */
 const holdStyleLimit = () => {
   const [set, clear] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
   window.held = new Map();
   let id = -1;
   window.setTimeout = (run, delay, ...rest) => {
-    if (delay !== 10_000) return set(run, delay, ...rest);
+    if (delay !== 2_000 && delay !== 10_000) return set(run, delay, ...rest);
     window.held.set(id, run);
     return id--;
   };
@@ -182,12 +183,17 @@ const holdStyleLimit = () => {
     clear(timer);
   };
 };
-/** Lets the held timers run, and says how many there were. */
+/** Lets the held timers run, and those that they start in turn, and says how many there were. */
 const releaseHeld = (page) => page.evaluate(() => {
-  const waiting = [...window.held.values()];
-  window.held.clear();
-  for (const run of waiting) run();
-  return waiting.length;
+  let released = 0;
+  // The limit has five steps. The bound stops a timer that always starts another.
+  for (let round = 0; round < 10 && window.held.size; round += 1) {
+    const waiting = [...window.held.values()];
+    window.held.clear();
+    for (const run of waiting) run();
+    released += waiting.length;
+  }
+  return released;
 });
 /** Chooses a place: a button on a wide screen, in the Fly to menu on a small one. */
 const fly = async (page, place) => {
@@ -517,7 +523,7 @@ try {
       const { page, context, seen } = await open('/?view=3d', { style, ready: false, init: unanswered ? holdStyleLimit : undefined });
       const ready = await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 }).then(() => true, () => false);
       const waited = Date.now() - before;
-      // None held would mean that the app's limit is no longer 10 s, and that this case proves nothing.
+      // None held would mean that the app's limit no longer has 2 s steps, and that this case proves nothing.
       const held = unanswered ? await releaseHeld(page) : 0;
       const retry = page.getByRole('button', { name: 'Retry streets' });
       const told = await retry.waitFor().then(() => true, () => false);
