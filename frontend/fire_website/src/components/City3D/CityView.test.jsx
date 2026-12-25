@@ -377,6 +377,8 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
   const announced = () => screen.getAllByRole('status').find((item) => item.className.includes('city-visually-hidden'));
   expect(announced()).toBeEmptyDOMElement();
 
+  // The place buttons stay disabled until the view has rendered with the map.
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'The Clyde' }));
   expect(city.fly).toHaveBeenCalled();
   expect(announced()).toHaveTextContent('Moved the map to The Clyde.');
