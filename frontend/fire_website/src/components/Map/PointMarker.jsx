@@ -87,8 +87,16 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
         const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
         return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
       };
-      popup.options.autoPanPaddingTopLeft = [12, clearTop()];
-      popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
+      // On a short phone the map tools reach up to the popup's close button: pan clear of them too.
+      const tools = explorer.querySelector('.explorer-map-tools');
+      const clearRight = (top) => {
+        const box = tools?.getBoundingClientRect();
+        const reaches = box && box.left > frame.left + frame.width / 2 && box.top - frame.top < top + 24;
+        return Math.max(sideWidth + 12, reaches ? frame.right - box.left + 4 : 0);
+      };
+      const top = clearTop();
+      popup.options.autoPanPaddingTopLeft = [12, top];
+      popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
       popup.update();
       // The popup's height follows the notice, so pan again when the notice changes.
       if (feed) {
@@ -96,6 +104,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
           const top = clearTop();
           if (top === popup.options.autoPanPaddingTopLeft[1]) return;
           popup.options.autoPanPaddingTopLeft = [12, top];
+          popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
           popup.update();
         });
         observer.observe(feed);

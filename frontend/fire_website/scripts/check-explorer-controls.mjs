@@ -130,6 +130,16 @@ async function visibleMarker(page,cls){
   await centerHit(blockedPopup.getByRole('button',{name:'Close popup'}));
   await blockedPopup.getByRole('button',{name:'Close popup'}).tap();
   await blockedPopup.waitFor({state:'detached'});
+  // Nor may the map tools cover the close button on a short phone.
+  for (const size of [{width:375,height:553},{width:360,height:560}]) {
+    await page.setViewportSize(size);
+    await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
+    await blockedPremise.focus();
+    await blockedPremise.press('Enter');
+    await centerHit(blockedPopup.getByRole('button',{name:'Close popup'}));
+    await blockedPopup.getByRole('button',{name:'Close popup'}).tap();
+    await blockedPopup.waitFor({state:'detached'});
+  }
   await page.setViewportSize(viewport);
   await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   await useBoundaries.tap();
