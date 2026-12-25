@@ -860,10 +860,11 @@ async function pressByKeyboard(button) {
   await userEvent.setup().keyboard('{Enter}');
 }
 
+// The explorer's heading shows only when focused, and then behind this notice on a small screen.
 it.each([
-  ['overview', '/', 'Glasgow fire forecasts'],
-  ['explorer', '/?view=map', 'Glasgow ward map'],
-])('keeps focus on the %s heading when the forecast status retry fails again', async (_view, address, heading) => {
+  ['overview heading', '/', 'heading', 'Glasgow fire forecasts'],
+  ['explorer’s Map options', '/?view=map', 'button', 'Map options'],
+])('keeps focus on the %s when the forecast status retry fails again', async (_view, address, role, name) => {
   window.history.replaceState(null, '', address);
   const fetch = vi.fn(async (url) => {
     if (url.endsWith('/api/status')) throw new Error('offline');
@@ -877,7 +878,7 @@ it.each([
 
   expect(within(await screen.findByText(notice)).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
-  expect(screen.getByRole('heading', { level: 1, name: heading })).toHaveFocus();
+  expect(screen.getByRole(role, { name })).toHaveFocus();
 });
 
 it('keeps focus on the ranking heading when the ward score retry fails again', async () => {
