@@ -1,3 +1,4 @@
+import { startTimeLimit } from '../../../startTimeLimit';
 import { readJsonWithin } from '../../../useApiResource';
 
 const API = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
@@ -87,14 +88,14 @@ export async function loadTraffic(signal) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort);
-  const timer = setTimeout(abort, TIMEOUT_MS);
+  const stopTimeLimit = startTimeLimit(TIMEOUT_MS, abort);
   try {
     const [sites, readings] = await Promise.all([getJson('sites', controller.signal), getJson('now', controller.signal)]);
     const traffic = joinTraffic(sites, readings);
     if (!traffic.features.length) throw new Error('The council traffic feed has no current readings.');
     return traffic;
   } finally {
-    clearTimeout(timer);
+    stopTimeLimit();
     signal?.removeEventListener('abort', abort);
     // Stops the other request when one has failed.
     controller.abort();
