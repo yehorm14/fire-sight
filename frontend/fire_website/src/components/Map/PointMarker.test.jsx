@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import L from 'leaflet'
 import userEvent from '@testing-library/user-event'
-import { MapContainer } from 'react-leaflet'
-import { describe, expect, it } from 'vitest'
+import { MapContainer, Pane } from 'react-leaflet'
+import { describe, expect, it, vi } from 'vitest'
 import PointMarker from './PointMarker'
 
 const renderMarker = (extra) => {
@@ -85,5 +85,51 @@ describe('PointMarker popup focus', () => {
     // A button activated with Enter gets a click with no click count.
     fireEvent.click(closeButton(), { detail: 0 })
     expect(marker).toHaveFocus()
+  })
+})
+
+describe('PointMarker popup placement', () => {
+  const marker = <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed" />
+
+  it('draws the popup above every marker, not in the pane of its own marker', async () => {
+    render(
+      <MapContainer center={[55.86, -4.25]} zoom={12}>
+        <Pane name="eventMarkersPane">{marker}</Pane>
+      </MapContainer>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    const heading = await screen.findByRole('heading', { name: 'Fair' })
+    expect(heading.closest('.leaflet-pane')).toHaveClass('leaflet-popup-pane')
+  })
+
+  it.each([
+    ['the header and the side column', 'absolute', [412, 12]],
+    ['the header alone, where the side column is not over the map', 'static', [12, 12]],
+  ])('pans the popup clear of %s', async (_, position, bottomRight) => {
+    const rects = {
+      'leaflet-container': { top: 0, right: 1440 },
+      'explorer-top': { bottom: 62 },
+      'explorer-side': { left: 1040 },
+    }
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const name = Object.keys(rects).find((key) => this.classList.contains(key))
+      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
+    })
+    let map
+    render(
+      <div className="ward-map-explorer">
+        <div className="explorer-top" />
+        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
+        <div className="explorer-side" style={{ position }} />
+      </div>
+    )
+    const opened = vi.fn()
+    map.on('popupopen', opened)
+    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
+    await screen.findByRole('heading', { name: 'Fair' })
+    const { options } = opened.mock.calls[0][0].popup
+    expect(options.autoPanPaddingTopLeft).toEqual([12, 70])
+    expect(options.autoPanPaddingBottomRight).toEqual(bottomRight)
+    spy.mockRestore()
   })
 })
