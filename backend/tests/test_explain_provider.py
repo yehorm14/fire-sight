@@ -119,17 +119,28 @@ def test_render_blueprint_proxy_config_is_safe(monkeypatch):
     assert main._proxy_config_problem() is None
 
 
-def test_render_observed_chain_resolves_real_client(monkeypatch, caplog):
+# The value render.yaml sets, and the wider one a service keeps until its next Blueprint sync.
+_WIDE_ALLOW_IPS = ",".join(["127.0.0.1", "10.0.0.0/8", *map(str, main._CLOUDFLARE_NETWORKS)])
+_ALLOW_IPS = pytest.mark.parametrize("allow_ips", [_render_blueprint_forwarded_allow_ips(), _WIDE_ALLOW_IPS])
+
+
+def _render_client(monkeypatch, allow_ips):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", allow_ips)
+    return _proxied_client("127.0.0.1", trusted=allow_ips)
+
+
+@_ALLOW_IPS
+def test_render_observed_chain_resolves_real_client(monkeypatch, caplog, allow_ips):
     """The hop chain observed on Render on 2026-12-18 (#91): client -> Cloudflare -> Render.
 
-    X-Forwarded-For arrived as "<client>, <Cloudflare edge>, <Render 10.x hop>" from a 10.x
+    X-Forwarded-For arrived as "<client>, <Cloudflare edge>, <Render 10.x hop>" from a loopback
     peer, with any client-sent entries further left.
     """
-    _use_fake_openai(monkeypatch)
     caplog.set_level(logging.WARNING, logger=LOGGER)
-    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "2")
-    trusted = _render_blueprint_forwarded_allow_ips()
-    with _proxied_client("127.0.0.1", trusted=trusted) as c:
+    with _render_client(monkeypatch, allow_ips) as c:
+        monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "2")
         sources = [
             c.get(
                 _explain_url(lead),
@@ -148,6 +159,73 @@ def test_render_observed_chain_resolves_real_client(monkeypatch, caplog):
     assert other == "live"
     assert set(main._client_calls) == {"203.0.113.5", "203.0.113.9"}
     assert "may be shared" not in caplog.text
+
+
+@_ALLOW_IPS
+def test_render_ipv6_client_is_bucketed_per_64(monkeypatch, allow_ips):
+    with _render_client(monkeypatch, allow_ips) as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "2001:db8:1:2::9, 2400:cb00::1, 10.199.102.5"})
+    assert set(main._client_calls) == {"2001:db8:1:2::/64"}
+
+
+@_ALLOW_IPS
+@pytest.mark.parametrize("chain", [
+    "198.51.100.{n}, 172.71.0.9, 172.71.151.66, 10.199.102.5",  # Cloudflare address as the client
+    "198.51.100.{n}, 2a06:98c0:3600::103, 172.71.151.66, 10.199.102.5",
+    "198.51.100.{n}, ::ffff:172.71.0.9, 172.71.151.66, 10.199.102.5",
+    "198.51.100.{n}, 10.1.1.1, 10.199.102.5",  # no Cloudflare edge
+    "198.51.100.{n}, 203.0.113.5, 172.71.151.66",  # no Render hop
+    "198.51.100.{n}, 172.71.151.66, 10.1.1.1, 10.199.102.5",  # an extra hop
+    "198.51.100.{n}, unknown, 172.71.151.66, 10.199.102.5",
+    "198.51.100.{n}, , 172.71.151.66, 10.199.102.5",
+    "172.71.151.{n}, 10.199.102.5",  # too short
+    "198.51.100.{n}",
+    None,
+])
+def test_render_requests_without_the_expected_chain_share_one_bucket(monkeypatch, allow_ips, chain):
+    with _render_client(monkeypatch, allow_ips) as c:
+        monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "2")
+        sources = [
+            c.get(_explain_url(n), headers={"X-Forwarded-For": chain.format(n=n)} if chain else {}).json()["source"]
+            for n in (1, 2, 3)
+        ]
+    assert sources == ["live", "live", "fallback"]
+    assert set(main._client_calls) == {main.SHARED_CLIENT_ID}
+
+
+def test_render_chain_from_an_untrusted_peer_uses_the_shared_bucket(monkeypatch, caplog):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "127.0.0.1")
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    with _proxied_client("192.0.2.7", trusted="127.0.0.1") as c:
+        c.get(_explain_url(1), headers={"X-Forwarded-For": "203.0.113.5, 172.71.151.66, 10.199.102.5"})
+    assert set(main._client_calls) == {main.SHARED_CLIENT_ID}
+    assert "X-Forwarded-For present but not used" in caplog.text
+
+
+def test_render_unexpected_chain_is_warned_once(monkeypatch, caplog):
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    with _render_client(monkeypatch, "127.0.0.1") as c:
+        for lead in (1, 2):
+            c.get(_explain_url(lead), headers={"X-Forwarded-For": "203.0.113.5, 10.199.102.5"})
+    assert caplog.text.count("X-Forwarded-For does not end with a client") == 1
+
+
+def test_render_repeated_header_lines_are_read_as_one_chain(monkeypatch):
+    with _render_client(monkeypatch, "127.0.0.1") as c:
+        c.get(_explain_url(1), headers=[
+            ("X-Forwarded-For", "198.51.100.1, 172.71.0.1, 10.0.0.1"),
+            ("X-Forwarded-For", "203.0.113.5, 172.71.151.66, 10.199.102.5"),
+        ])
+    assert set(main._client_calls) == {"203.0.113.5"}
+
+
+def test_local_run_without_a_proxy_uses_the_peer(monkeypatch):
+    _use_fake_openai(monkeypatch)
+    with _proxied_client("127.0.0.1", trusted="127.0.0.1,::1") as c:  # uvicorn's default
+        assert c.get(_explain_url(1)).json()["source"] == "live"
+    assert set(main._client_calls) == {"127.0.0.1"}
 
 
 def test_untrusted_peer_cannot_set_identity(monkeypatch):
@@ -542,3 +620,87 @@ def test_refund_keeps_other_admissions(monkeypatch):
     assert main._client_calls == {"a": [first]}
     assert main._global_calls == [first]
     assert main._inflight_keys == {("k1",)}
+
+
+# --- per-client share of the rolling day -------------------------------------
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    _reset_state(monkeypatch)
+    now = types.SimpleNamespace(value=1_000_000.0)
+    monkeypatch.setattr(main, "time", types.SimpleNamespace(monotonic=lambda: now.value))
+    return now
+
+
+def _admit(client_id, key):
+    """Admit and finish one provider call; returns whether it was admitted."""
+    admitted = main._acquire_provider_slot(client_id, (key,)) is not None
+    if admitted:
+        main._release_provider_slot((key,))
+    return admitted
+
+
+def test_client_daily_limit_defaults_to_15_and_rolls(clock):
+    start = clock.value
+    for n in range(15):
+        clock.value = start + n * 61  # never limited by the short window
+        assert _admit("a", n)
+    clock.value += 61
+    assert not _admit("a", "over")
+    assert _admit("b", "other client")
+    clock.value = start + 86399
+    assert not _admit("a", "still over")
+    clock.value = start + 86400  # the first call leaves the rolling day
+    assert _admit("a", "again")
+    assert not _admit("a", "over again")
+
+
+def test_client_daily_limit_is_configurable_and_capped_by_the_global_budget(clock, monkeypatch):
+    monkeypatch.setenv("EXPLAIN_CLIENT_DAILY_LIMIT", "2")
+    assert [_admit("a", n) for n in range(3)] == [True, True, False]
+    monkeypatch.setenv("EXPLAIN_CLIENT_DAILY_LIMIT", "500")
+    monkeypatch.setenv("EXPLAIN_DAILY_BUDGET", "4")
+    assert [_admit("a", n) for n in range(3)] == [True, True, False]
+    monkeypatch.setenv("EXPLAIN_CLIENT_DAILY_LIMIT", "0")
+    monkeypatch.setenv("EXPLAIN_DAILY_BUDGET", "200")
+    assert not _admit("b", "none allowed")
+
+
+def test_short_window_still_applies_and_may_exceed_a_day(clock, monkeypatch):
+    assert [_admit("a", n) for n in range(6)] == [True] * 5 + [False]
+    clock.value += 60
+    assert _admit("a", "next window")
+    monkeypatch.setenv("EXPLAIN_CLIENT_LIMIT", "1")
+    monkeypatch.setenv("EXPLAIN_CLIENT_WINDOW_SECONDS", str(2 * 86400))
+    clock.value += 86400
+    assert not _admit("a", "same long window")
+
+
+def test_tracked_clients_stay_bounded_for_the_whole_day(clock, monkeypatch):
+    monkeypatch.setattr(main, "_MAX_TRACKED_CLIENTS", 3)
+    assert all(_admit(str(n), n) for n in range(3))
+    clock.value += 3600  # past the short window, inside the day: the counts are kept
+    assert not _admit("new", "new")
+    assert _admit("0", "known client")
+    assert set(main._client_calls) == {"0", "1", "2"}
+    clock.value += 86400
+    assert _admit("new", "new")
+    assert set(main._client_calls) == {"new"}
+
+
+def test_daily_capped_client_gets_the_template_text(client, monkeypatch):
+    _use_fake_openai(monkeypatch)
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "0")
+    template = client.get(_explain_url(2)).json()
+    monkeypatch.setenv("EXPLAIN_LIVE_ENABLED", "1")
+    monkeypatch.setenv("EXPLAIN_CLIENT_DAILY_LIMIT", "1")
+    assert client.get(_explain_url(1)).json()["source"] == "live"
+    assert client.get(_explain_url(2)).json() == template
+    assert client.get(_explain_url(1)).json()["source"] == "live"  # cache hits stay free
+    assert _FakeOpenAI.calls == 1
+
+
+def test_explanation_cache_holds_every_served_record():
+    ward_keys = len(main.wards_by_id) * len(main.SUPPORTED_MODEL_LEADS) * len(main.SOURCES)
+    assert ward_keys + len(main.zones_by_id) + len(main.premises_by_id) <= main.EXPLANATION_CACHE_MAX
