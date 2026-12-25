@@ -1,0 +1,153 @@
+{
+ "id": "wards_text",
+ "title": "Text form of the 3D city: building blocks per ward and those SEPA's map shows touched by flooding",
+ "publisher": "Fire Sight, from the Urban Big Data Centre (University of Glasgow), SEPA and Ordnance Survey",
+ "licence": "CC BY 4.0 (buildings), Open Government Licence v3.0 (flood extents) and the OS OpenData licence at http://os.uk/opendata/licence (streets)",
+ "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+ "licences": [
+  {
+   "for": "Building blocks",
+   "name": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "for": "Flood extents",
+   "name": "Open Government Licence v3.0",
+   "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  {
+   "for": "Streets",
+   "name": "OS OpenData licence",
+   "url": "http://os.uk/opendata/licence",
+   "credit": "Contains Ordnance Survey data © Crown copyright and database right 2026"
+  }
+ ],
+ "attribution": "Building blocks: Li, Q. et al. (2025), Zenodo, https://doi.org/10.5281/zenodo.15000747, dataset dated 2025-03-10, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed by Fire Sight. Flood extents: ©SEPA 2025; this SEPA product is licenced under the Open Government Licence 3.0. SEPA issue date 2025-02-25, licence https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/. Altered from SEPA's data: merged, cut to the Glasgow wards and compared with building footprints. River Flood Maps (SEPA's Flood Map v3.0 - Data Attribution Statements (All Sources), 2025-02-05): Aberdeen Harbour Master: ©Aberdeen Harbour Board (2014); Aberdeenshire Lidar: Aberdeenshire Council, Aberdeen City Council, James Hutton Institute, Scottish Environment Protection Agency (2016); Airbus: IR Aerial Photography-©GeoPerspectives. • Digital Terrain/Surface Model- ©GeoPerspectives. • Lidar Digital Terrain Models and Digital Surface Models- ©Infoterra Ltd.; UK Centre for Ecology & Hydrology: Some features of this map are based on digital spatial data licensed from the UK Centre for Ecology & Hydrology © UKCEH. Defra, Met Office and Department for Infrastructure © Crown copyright © Cranfield University. © James Hutton Institute. Ordnance Survey data © Crown copyright and database right 2025.; Environment Agency: Environment Agency copyright and/or database right 2016. All rights reserved. This study uses data from Environment Agency provided by the British Oceanographic Data Centre and funded by UKCFF.; Geoinformation Group: © Cities Revealed Lidar copyright, the Geoinformation Group.; Getmapping: © Bluesky International Ltd and Getmapping Plc 2025; Intermap: Nextmap © Intermap; National River Flow Archive: Data from the UK National River Flow Archive; Ordnance Survey: © Crown copyright and database rights 2025 OS PSGA Member Licence.; Scottish Forestry: Contains Scottish Forestry information licensed under the Open Government Licence v3.0; Scottish Government: Crown Copyright Scottish Government, SEPA and Scottish Water (2012) Crown Copyright Scottish Government and SEPA (2014); Transport Scotland: This information is published under an OGL licence. Some data is derived from information provided by Transport Scotland under an OGL.; UK Hydrographic Office: Tidal data provided by the UKHO has been used under licence. ©Crown Copyright 2021, UKHO and the Keeper of Public Records. Surface Water & Small Watercourses Flood Maps (SEPA's Flood Map v3.0 - Data Attribution Statements (All Sources), 2025-02-05): Aberdeenshire LiDAR: Aberdeenshire Council, Aberdeen City Council, James Hutton Institute, Scottish Environment Protection Agency (2016); Airbus: IR Aerial Photography-©GeoPerspectives. • Digital Terrain/Surface Model- ©GeoPerspectives. • Lidar Digital Terrain Models and Digital Surface Models- ©Infoterra Ltd.; Channel Coastal Observatory: Image courtesy of Channel Coastal Observatory; Environment Agency: © Environment Agency copyright and/or database right 2015. All rights reserved. Contains public sector information licenced under the Open Government Licence v3.0; GetMapping: © Bluesky International Ltd and Getmapping Plc (2021); Glasgow City Council: © Glasgow City Council (2019); Historic Environment Scotland: This data is Crown Copyright and is reproduced with the permission of Historic Environment Scotland (HES), under delegated authority from The Keeper of Public Records. www.historicenvironment.scot All intellectual property rights in this data is owned by Historic Environment Scotland (HES), and is reproduced with the permission of HES, www.historicenvironment.scot; Met Office Hadley Centre: © Copyright 2018, UKCP-Data. All rights reserved.; NERC EDS Centre for Environmental Data Analysis: Chan, S.C.; Dale, M.; Fowler, H.J.; Kendon, E.J. (2022): Extreme precipitation return level changes at 1, 3, 6, 12, 24 hours for 2050 and 2070, derived from UKCP Local Projections on a 5km grid for the FUTURE-DRAINAGE Project. NERC EDS Centre for Environmental Data Analysis, 31 October 2022. https://dx.doi.org/10.5285/18f83caf9bdf4cb4803484d8dce19eef; Ordnance Survey: © Crown copyright and database rights 2025 OS PSGA Member Licence. Contains OS data © Crown copyright and database right 2021; Scottish Borders Council: Contains information supplied by Scottish Borders Council (2017); Scottish Canals: Contains Scottish Canals information licensed under the Open Government Licence v3.0; Scottish Environment Protection Agency: © SEPA (2019) Contains SEPA data © Scottish Environment Protection Agency and database right 2021. All rights reserved © Crown copyright and database rights 2021 OS AC000825128; Scottish Government: Crown Copyright Scottish Government, SEPA and Scottish Water (2012) Crown Copyright Scottish Government and SEPA (2014) Crown Copyright Scottish Government and Furgo (2020) Crown Copyright Scottish Government and Furgo (2021); Scottish Local Authorities: Based on data supplied by Scottish Local Authorities; Scottish Natural Heritage (Nature Scot): © Scottish Natural Heritage (2005) Contains public sector information licensed under the Open Government Licence v3.0; Scottish Water: © Scottish Water (2021); Transport Scotland: © Transport Scotland (2021) This information is published under an OGL licence. Some data is derived from information provided by Transport Scotland under an OGL.; UK Centre for Ecology & Hydrology: Some features of this map are based on digital spatial data licensed from the UK Centre for Ecology & Hydrology, © UKCEH. Contains OS data © Crown copyright and database right 2020; Wallingford HydroSolutions: Some features of this map are based on digital spatial data licenced from Wallingford HydroSolutions, © Wallingford HydroSolutions 2017. Coastal Flood Maps (SEPA's Coastal Flood Maps v3.0 - Data Attribution Statement, 2025-02-25): Airbus: IR Aerial Photography-©GeoPerspectives. • Digital Terrain/Surface Model- ©GeoPerspectives. • Lidar Digital Terrain Models and Digital Surface Models- ©Infoterra Ltd.; Caledonian Maritime Assets Ltd: Tide gauge data supplied by Caledonian Maritime Assets Ltd; Centre for Environment, Fisheries and Aquaculture Science: © Crown copyright, 2015; Environment Agency: © Environment Agency May 2010 Environment Agency copyright and/or database right 2016. All rights reserved. This study uses data from Environment Agency provided by the British Oceanographic Data Centre and funded by UKCFF. © Environment Agency May 2019; European Marine Energy Centre: Wave buoy data supplied by European Marine Energy Centre Ltd; Geoinformation Group: © Cities Revealed Lidar copyright, the Geoinformation Group.; Getmapping: © Bluesky International Ltd and Getmapping Plc 2025; Intermap: Nextmap © Intermap; Marine Scotland: O'Hara Murray, R., Campbell, L. 2021. East Coast of Lewis and Harris Climatology 1.02. https://doi.org/10.7489/12042-1; Met Office: © Crown copyright 2023, Met Office; Met Office Hadley Centre: Hadley Centre for Climate Prediction and Research (2017): UKCP09: Land and marine past climate and future scenario projections data for the UK. Centre for Environmental Data Analysis, 2012 Met Office Hadley Centre (2018): UKCP18 Time-mean Sea Level Projections. Centre for Environmental Data Analysis, 2021.; OceanWise: © British Crown and OceanWise, 2025. All rights reserved. License No. EK001-20140401.; Ordnance Survey: © Crown copyright and database rights 2025 OS PSGA Member Licence.; Scottish Environment Protection Agency: © SEPA (2019); Scottish Government: Crown Copyright Scottish Government, SEPA and Scottish Water (2012) Crown Copyright Scottish Government and SEPA (2014); Scottish Natural Heritage: Scottish Natural Heritage 2005; UK Government: © Crown copyright, 2015; UK Hydrographic Office: Tidal data provided by the UKHO has been used under licence. ©Crown Copyright 2021, UKHO and the Keeper of Public Records. Maps derived from UKHO’s raw VORF data - © Crown Copyright and/or database rights. Reproduced by permission of the Keeper of Public Records and the UK Hydrographic Office (www.ukho.gov.uk/copyright). Streets: OS Open Roads, release 2026-10. Contains Ordnance Survey data © Crown copyright and database right 2026. Licence terms: http://os.uk/opendata/licence.",
+ "source_url": "https://doi.org/10.5281/zenodo.15000747",
+ "source_date": "2025-03-10",
+ "retrieved_on": "2026-12-23",
+ "inputs": [
+  {
+   "name": "building_footprints.zip",
+   "url": "https://zenodo.org/api/records/15000747/files/building_footprints.zip/content",
+   "sha256": "f6a84e8417896ab3f16fc10b5e5b7da13953a52df59bec4682b60b0e7200fff3"
+  },
+  {
+   "name": "uk_os_OSTN15_NTv2_OSGBtoETRS.tif",
+   "url": "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif",
+   "sha256": "5d6ed64d2119952c4c559fa1fccbc594b6520fc3ec3ef2fc10be13202c4384fa"
+  },
+  {
+   "name": "Layer 0: River flooding, high likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/0",
+   "sha256": "8bacf39973e9dde72e8026046a8d77d96e32c04d720e246c9b7146de6f516cba"
+  },
+  {
+   "name": "Layer 1: River flooding, medium likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/1",
+   "sha256": "25e92ba4802b5a72bc02e04e253bf6d5d9f5e3cd65112e3c031055b4684679b0"
+  },
+  {
+   "name": "Layer 2: River flooding, low likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/2",
+   "sha256": "38437bff855f146dc09c24de4f20dfa46e9879690b18493290eaf74982aad956"
+  },
+  {
+   "name": "Layer 3: Surface water and small watercourses flooding, high likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/3",
+   "sha256": "1b57d089a41b231f6ecb06146f2a900b9d24d56ee6f49f07362b343158de6d52"
+  },
+  {
+   "name": "Layer 4: Surface water and small watercourses flooding, medium likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/4",
+   "sha256": "7240c9de31c08564d03a7c1e8bde633538f307815f549c04ea0eab35f65520fb"
+  },
+  {
+   "name": "Layer 5: Surface water and small watercourses flooding, low likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/5",
+   "sha256": "6a97c2520b6188cbaa72f1ec4c19ced5232084f5fb099fb28801e497a2890ac0"
+  },
+  {
+   "name": "Layer 6: Coastal flooding, high likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/6",
+   "sha256": "ec96e9b6bd7236b0b9ad654def5683445881143023850a41e8342ede929cad76"
+  },
+  {
+   "name": "Layer 7: Coastal flooding, medium likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/7",
+   "sha256": "eed05c6f72270ee32dcb363b8a21b56b50e2a1918b7fec25eba31e979d390f4a"
+  },
+  {
+   "name": "Layer 8: Coastal flooding, low likelihood (features inside the wards' bounding box)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/8",
+   "sha256": "9feefb7e92cab0758b692c602d7ade2a7f2361688721d38eb45c9053215bdf47"
+  },
+  {
+   "name": "Ward shapes (ward id, name and geometry only) from backend/data/glasgow_wards.geojson",
+   "url": "backend/data/glasgow_wards.geojson",
+   "sha256": "81ec7fe9cbd35604ec31c731c0aadc4c8db9d41a2b2780cea000d54ca17e6702"
+  },
+  {
+   "name": "SEPA_Coastal_Flood_Maps_v3_0.zip (164,170,697 bytes; only Guidance Documents/ was read)",
+   "url": "https://map.sepa.org.uk/atom/flood/SEPA_Coastal_Flood_Maps_v3_0.zip",
+   "sha256": "49b16e366146f2b3d416324c0f96e7e46f9cd81d41b2ceff99e8995fb7f87c34"
+  },
+  {
+   "name": "Guidance Documents/Coastal Flood Maps v3.0 - Data Attribution Statement.pdf (SEPA, 2025-02-25)",
+   "url": "https://map.sepa.org.uk/atom/flood/SEPA_Coastal_Flood_Maps_v3_0.zip",
+   "sha256": "dd1d535e2692077845ba5d7463d5d0a80c6ec1f399dda59b181e0d07e6733774"
+  },
+  {
+   "name": "Guidance Documents/Flood Map v3.0 - Data Attribution Statements (All Sources).pdf (SEPA, 2025-02-05)",
+   "url": "https://map.sepa.org.uk/atom/flood/SEPA_Coastal_Flood_Maps_v3_0.zip",
+   "sha256": "1b4ae64952acce8ce6899ff6a25a75b6b657622bca1f11b97544356673b7ba00"
+  },
+  {
+   "name": "oproad_essh_gb.zip (585,789,648 bytes; OS Open Roads (Great Britain, ESRI Shapefile), tile NS, release 2026-10; only data/NS_RoadLink.shp is read)",
+   "url": "https://api.os.uk/downloads/v1/products/OpenRoads/downloads?area=GB&format=ESRI%C2%AE+Shapefile&redirect",
+   "sha256": "31f212316b4a3c11e923deab68d2c4208863533f0bfe45c224dc001e0b74eadf"
+  }
+ ],
+ "outputs": {
+  "files": 23,
+  "bytes": 1294576,
+  "sha256": "4844ad234fa6c18b878c4fa0494ef2d0171c552618da34cde14f1364ef23c43c"
+ },
+ "counts": {
+  "wards": 23,
+  "buildings": 61470,
+  "blocks_touched": {
+   "river-high": 723,
+   "river-medium": 1530,
+   "river-low": 2682,
+   "surface-water-high": 2473,
+   "surface-water-medium": 8935,
+   "surface-water-low": 12430,
+   "coastal-high": 41,
+   "coastal-medium": 107,
+   "coastal-low": 158
+  },
+  "roads": {
+   "links": 37661,
+   "named": 31812,
+   "unnamed": 5849,
+   "second_name": 0,
+   "named_in_tunnel_left_out": 1,
+   "used": 31811,
+   "distinct_names": 9170
+  }
+ },
+ "limits": [
+  "A block is listed for a flood scenario when SEPA's map shows the extent touching its footprint. That is not a statement about any building or home: SEPA says it has assessed flood risk to areas within Scotland, not the flood risk to individual properties.",
+  "The counts are of building footprints in the laser scan data, not of homes. One footprint can cover a whole street block.",
+  "Each scenario lists at most 200 blocks, tallest first. The count is always the full one.",
+  "Extents are the present-day ones, merged and cut to the wards before the comparison, and are not the simplified shapes drawn on the map. No depth is used or implied.",
+  "SEPA's attribution statements for the maps used are carried word for word in the credit of the flood extents and of this record.",
+  "A block's street is the nearest named street: the nearest named road within 50 m of the edge of its footprint (0 m where a road runs through it), from OS Open Roads. It is not the block's address: a block can be nearer to a road it does not face, and one footprint can cover several addresses.",
+  "5,849 of the 37,661 road links in the rectangle around the wards (16%) have no name in OS Open Roads, most of them access roads and other minor roads. They are not used, so the nearest named street can be farther than a nearer unnamed road, and \"no named street\" means none within 50 m, not that no road is near.",
+  "Named road links in tunnels are left out (1 here), because a tunnel is not at the surface.",
+  "Where OS gives a second name for a link, both are shown, joined by \" / \". No link near the wards has one in this release.",
+  "A street counts as touched when the centre line of one of its links, inside the ward, meets the extent SEPA's map shows. A road on a bridge over an extent counts as touched, and a road's width is not used.",
+  "OS Open Roads release 2026-10. OS publishes newer releases, so names and roads here can be out of date."
+ ]
+}

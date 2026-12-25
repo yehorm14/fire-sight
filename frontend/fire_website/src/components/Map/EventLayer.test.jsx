@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const cfg = vi.hoisted(() => ({ EVENTS_API_URL: 'https://feed.test/events', EVENTS_DEMO_MODE: false }))
@@ -245,7 +245,8 @@ describe('EventLayer feed states', () => {
     render(<EventLayer months={1} onStatus={onStatus} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('The events feed is too large to show.')
     expect(oversized.pulledBytes()).toBeLessThan(MAX_FEED_BYTES * 2)
-    expect(onStatus).toHaveBeenLastCalledWith('Could not load')
+    // The status is reported from an effect, which can run after the DOM above has appeared.
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith('Could not load'))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findAllByTestId('marker')).toHaveLength(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -266,7 +267,7 @@ describe('EventLayer feed states', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       `Showing the first ${MAX_EVENT_MARKERS} of ${total} events in this window.`)
     expect(screen.getAllByTestId('marker')).toHaveLength(MAX_EVENT_MARKERS)
-    expect(onStatus).toHaveBeenLastCalledWith('Showing a subset')
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith('Showing a subset'))
   })
 
   it('processes only the first records of a very long feed and says so', async () => {

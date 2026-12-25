@@ -1,0 +1,526 @@
+/* Tokens, page grid, every breakpoint and the shared classes. Feature styles live in their folders. */
+.city-view {
+  --city-surface: #fcfdf9;
+  --city-ink: #1d3428;
+  --city-muted: #4d5a50;
+  --city-line: #b9c7ba;
+  --city-hover: #e9efe6;
+  --city-focus: #075985;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.city-view.night-mode {
+  color-scheme: dark;
+  --city-surface: #182630;
+  --city-ink: #eef6f0;
+  --city-muted: #cbd5e1;
+  --city-line: #526578;
+  --city-hover: #263b45;
+  --city-focus: #fef08a;
+}
+
+.city-view :focus-visible {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+/* Scrolling to a focused control leaves room for its ring. */
+.city-view :is(a, button, input, select, summary, [tabindex]) {
+  scroll-margin: 8px;
+}
+
+.city-header-link {
+  min-height: 44px;
+  padding-inline: 8px;
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: .2em;
+}
+
+.city-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  grid-template-rows: minmax(16rem, 1fr) auto auto auto;
+  grid-template-areas:
+    "stage panels"
+    "key panels"
+    "dock panels"
+    "credits credits";
+  overflow: auto;
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.city-stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+}
+
+/* Two classes, because MapLibre's own CSS sets position on the map element. */
+.city-map-area .city-map {
+  position: absolute;
+  inset: 0;
+}
+
+.city-main > .city-flood-key {
+  grid-area: key;
+}
+
+.city-dock {
+  grid-area: dock;
+  padding: 10px 22px 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+.city-panels {
+  grid-area: panels;
+  min-height: 0;
+  /* Holds the hidden button labels, which would otherwise lengthen the page under the view. */
+  position: relative;
+  /* The panels scroll inside the map, key and dock rows and never make them taller. */
+  contain: size;
+  overflow: auto;
+  border-left: 1px solid var(--city-line);
+}
+
+.city-dock:focus {
+  outline: none;
+}
+
+.city-main > .city-credits {
+  grid-area: credits;
+  border-top: 1px solid var(--city-line);
+}
+
+.city-failure {
+  grid-row: 1 / 4;
+  grid-column: 1 / -1;
+  padding: 22px;
+}
+
+.city-map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+}
+
+.city-notice-retry {
+  display: block;
+  margin-top: 8px;
+}
+
+.city-map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 1px 6px;
+  background: var(--city-surface);
+  font-size: .8125rem;
+}
+
+.city-map-credit a {
+  color: inherit;
+}
+
+.city-view .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+/* Inside the edge: the group and the map clip anything drawn outside them. */
+.city-view .maplibregl-ctrl-group button:focus-visible,
+.city-view .maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.city-overlay {
+  position: absolute;
+  /* Over the legend, which the open places menu can reach on a small screen. */
+  z-index: 1;
+  top: 10px;
+  left: 14px;
+  right: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.city-overlay > * {
+  pointer-events: auto;
+}
+
+/* Wraps, so that nothing is clipped and no focus ring is cut off at the edge of a scrolling row. */
+.city-places {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 6px;
+}
+
+.city-places-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.city-places-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.city-places-menu summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.city-places-menu[open] summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+.city-places-menu .city-places {
+  flex-direction: column;
+  width: max-content;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  background: var(--city-surface);
+}
+
+.city-skip {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 14px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  background: var(--city-surface);
+  color: var(--city-ink);
+  font-weight: 600;
+}
+
+.city-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+.city-notes {
+  display: grid;
+  gap: 8px;
+  padding: 8px 14px;
+}
+
+.city-notes:empty {
+  display: none;
+}
+
+.city-notes > .city-card {
+  max-width: none;
+}
+
+.city-button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 12px;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  background: var(--city-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-button:hover:not(:disabled) {
+  background: var(--city-hover);
+}
+
+.city-button:disabled,
+.city-button[aria-disabled="true"] {
+  color: var(--city-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+.city-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.city-toggle input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: #244c39;
+}
+
+.city-card {
+  margin: 0;
+  max-width: 21rem;
+  padding: 10px 14px;
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  background: var(--city-surface);
+  color: var(--city-ink);
+  line-height: 1.4;
+}
+
+.city-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+}
+
+.city-panels .city-panel {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--city-line);
+  line-height: 1.4;
+}
+
+.city-panels .city-panel :is(p, h3) {
+  margin: 8px 0 0;
+}
+
+.city-panels .city-panel h3 {
+  font-size: 1rem;
+}
+
+.city-panels .city-panel ol {
+  margin: 6px 0 0;
+  padding-left: 1.4rem;
+}
+
+.city-panels .city-panel li {
+  margin-bottom: 8px;
+  /* A source's limits can quote a long web address, which would otherwise widen the page. */
+  overflow-wrap: anywhere;
+}
+
+.city-panels .city-panel li span {
+  display: block;
+}
+
+.city-pick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.city-pick h2 {
+  margin: 0;
+  padding-top: 8px;
+  font-size: 1.25rem;
+}
+
+.city-pick p {
+  margin: 4px 0 8px;
+}
+
+.city-help ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+}
+
+.city-help summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-fallback {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 22px;
+  line-height: 1.4;
+}
+
+.city-fallback h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.city-fallback a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+}
+
+.city-muted {
+  color: var(--city-muted);
+  font-size: .9375rem;
+}
+
+.city-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrower screens: one column, with the map on top. The page scrolls, not an inner box, so that a
+   phone's address bar can fold away and a finger on the map is the only thing that moves the map. */
+@media (max-width: 960px) {
+  /* App.css holds the page at one screen above 720px, for the Leaflet view. */
+  html:has(.city-view),
+  body:has(.city-view) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .city-view {
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .city-main {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .city-main > * {
+    flex: none;
+  }
+
+  .city-stage {
+    height: 55dvh;
+    min-height: 18rem;
+  }
+
+  .city-panels {
+    contain: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--city-line);
+  }
+}
+
+@media (max-width: 720px) {
+  .city-stage {
+    height: 48dvh;
+  }
+
+  .city-overlay {
+    top: 8px;
+    left: 8px;
+    right: 62px;
+  }
+
+  .city-skip {
+    left: 8px;
+  }
+
+  .city-notes {
+    padding-inline: 14px;
+  }
+
+  .city-fires-legend {
+    left: 8px;
+    bottom: 26px;
+    padding: 5px 9px;
+    font-size: .875rem;
+  }
+
+  .city-fires-legend ul {
+    column-gap: 9px;
+  }
+
+  .city-flood-key {
+    padding-inline: 14px;
+  }
+
+  .city-dock {
+    padding: 8px 14px 4px;
+  }
+
+  .city-fires-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .city-fires-ward label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .city-fires-ward p {
+    margin-top: 3px;
+  }
+
+  .city-fires-bars {
+    height: 60px;
+  }
+
+  .city-fires-bars,
+  .city-fires-years input {
+    grid-column: 1 / -1;
+  }
+
+  .city-fires-year-labels {
+    justify-content: flex-start;
+  }
+
+  .city-fires-play {
+    grid-row: 3;
+  }
+
+  .city-credits {
+    padding: 4px 14px 6px;
+  }
+}
+
+/* A short, narrow phone: the map gives up height so that the flood key stays on the first screen with fonts
+   that are drawn wider and wrap once or twice more. Not for a zoomed desktop window, shorter still. */
+@media (max-width: 359px) and (min-height: 500px) and (max-height: 620px) {
+  .city-stage {
+    height: 15.5rem;
+    min-height: 15.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-view,
+  .city-view *,
+  .city-view *::before,
+  .city-view *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

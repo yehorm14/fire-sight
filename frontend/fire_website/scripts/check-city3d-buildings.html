@@ -1,0 +1,257 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>3D buildings tile check</title>
+<style>html,body{margin:0}#map{width:1280px;height:800px}</style>
+<div id="map"></div>
+<script type="module">
+import * as maplibre from '/maplibre/maplibre-gl.mjs';
+
+maplibre.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+const EXTENT = 4096;
+const LAYER = 'extrusion';
+
+// --- A small reader of the vector tile bytes, independent of MapLibre and of the Python writer.
+function readVarint(bytes, at) {
+  let result = 0, shift = 0, byte;
+  do {
+    byte = bytes[at.i++];
+    result += (byte & 0x7f) * 2 ** shift;
+    shift += 7;
+  } while (byte & 0x80);
+  return result;
+}
+function* fields(bytes, from = 0, to = bytes.length) {
+  const at = { i: from };
+  while (at.i < to) {
+    const key = readVarint(bytes, at);
+    const type = key & 7;
+    if (type === 0) yield [key >> 3, readVarint(bytes, at)];
+    else if (type === 2) {
+      const size = readVarint(bytes, at);
+      yield [key >> 3, bytes.subarray(at.i, at.i + size)];
+      at.i += size;
+    } else if (type === 1) at.i += 8;
+    else throw new Error(`wire type ${type}`);
+  }
+}
+function decodeRings(bytes) {
+  const at = { i: 0 };
+  const rings = [];
+  let ring = [], x = 0, y = 0;
+  const unzig = (v) => (v & 1 ? -((v + 1) / 2) : v / 2);
+  while (at.i < bytes.length) {
+    const command = readVarint(bytes, at);
+    if ((command & 7) === 7) { rings.push(ring); ring = []; continue; }
+    for (let n = 0; n < command >> 3; n++) {
+      x += unzig(readVarint(bytes, at));
+      y += unzig(readVarint(bytes, at));
+      ring.push([x, y]);
+    }
+  }
+  return rings;
+}
+function decodeTile(buffer) {
+  const features = [];
+  let extent = EXTENT;
+  for (const [number, layer] of fields(new Uint8Array(buffer))) {
+    if (number !== 3) continue;
+    for (const [inner, message] of fields(layer)) {
+      if (inner === 5) extent = message;
+      if (inner !== 2) continue;
+      const feature = { id: null, rings: [] };
+      for (const [tag, value] of fields(message)) {
+        if (tag === 1) feature.id = value;
+        if (tag === 4) feature.rings = decodeRings(value);
+      }
+      features.push(feature);
+    }
+  }
+  return { features, extent };
+}
+// MapLibre's fill-extrusion bucket draws no wall for an axis-parallel edge outside the tile, and drops a
+// ring that lies wholly beyond one side of it.
+const clipEdge = (a, b, extent) => (a[0] === b[0] && (a[0] < 0 || a[0] > extent)) || (a[1] === b[1] && (a[1] < 0 || a[1] > extent));
+const signedArea2 = (ring) => ring.reduce((total, [x1, y1], i) => {
+  const [x2, y2] = ring[(i + 1) % ring.length];
+  return total + x1 * y2 - x2 * y1;
+}, 0);
+const lonLat = (z, tx, ty, [x, y], extent = EXTENT) => {
+  const n = 2 ** z;
+  return [((tx + x / extent) / n) * 360 - 180,
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * (ty + y / extent)) / n))) * 180) / Math.PI];
+};
+// As in the app: one source for z13 and z14, one each for the wider tiles of blocks that cross a z14 edge.
+const levels = (level) => (level < 13 ? { minzoom: level, maxzoom: level } : { minzoom: 13, maxzoom: 14 });
+
+// --- The map under test: only the extrusions, so the vertex buffers hold nothing else.
+let current = null;
+async function openMap({ set, bounds, view, level, options }) {
+  if (current) current.remove();
+  document.getElementById('map').replaceChildren();
+  const errors = [];
+  const map = new maplibre.Map({
+    container: 'map',
+    pixelRatio: 1,
+    fadeDuration: 0,
+    attributionControl: false,
+    canvasContextAttributes: { antialias: false },
+    // As the app's map: the zoom it stops at and how it treats tiles past their last zoom.
+    maxZoom: 19,
+    ...options,
+    style: {
+      version: 8,
+      sources: {
+        b: { type: 'vector', tiles: [`${location.origin}/tiles/${set}/{z}/{x}/{y}.pbf`], ...levels(level), bounds },
+      },
+      layers: [
+        { id: 'ground', type: 'background', paint: { 'background-color': '#dde3e8' } },
+        {
+          id: LAYER, type: 'fill-extrusion', source: 'b', 'source-layer': 'buildings',
+          paint: {
+            'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 3, '#b9a58a', 12, '#a6635a', 40, '#5a3a62'],
+            'fill-extrusion-height': ['get', 'height'],
+            'fill-extrusion-base': 0,
+            'fill-extrusion-opacity': 1,
+          },
+        },
+      ],
+    },
+    ...view,
+  });
+  map.on('error', (event) => errors.push(String(event.error?.message ?? event.error)));
+  await new Promise((done) => map.once('load', done));
+  current = map;
+  map.errors = errors;
+  return map;
+}
+async function settle(map) {
+  await new Promise((done) => {
+    const check = () => (map.areTilesLoaded() && !map.isMoving() ? map.once('idle', done) : map.once('idle', check));
+    map.triggerRepaint();
+    check();
+  });
+}
+const loadedTiles = (map, zoom) => {
+  const manager = map.style.tileManagers.b;
+  return manager.getIds().map((id) => manager.getTileByID(id))
+    .filter((tile) => tile.state === 'loaded' && tile.tileID.canonical.z === zoom && tile.tileID.overscaledZ === zoom);
+};
+
+// Compare what MapLibre built for one tile with what a complete extrusion of the file's rings needs:
+// four vertices for every edge of every ring, and the roof.
+async function checkTile(set, tile) {
+  const { z, x, y } = tile.tileID.canonical;
+  const bytes = await (await fetch(`/tiles/${set}/${z}/${x}/${y}.pbf`)).arrayBuffer();
+  const { features, extent } = decodeTile(bytes);
+  const bucket = tile.buckets?.[LAYER];
+  let walls = 0, clip = 0, tops = 0, rings = 0, outside = 0;
+  const samples = [];
+  for (const feature of features) {
+    // The roof shares one vertex per distinct point of a polygon (the exterior ring and its holes).
+    let polygon = new Set();
+    for (const ring of feature.rings) {
+      rings++;
+      if (ring.every(([px]) => px < 0) || ring.every(([px]) => px > extent)
+        || ring.every(([, py]) => py < 0) || ring.every(([, py]) => py > extent)) outside++;
+      if (signedArea2(ring) > 0) { tops += polygon.size; polygon = new Set(); }
+      for (const [px, py] of ring) polygon.add(`${px},${py}`);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        walls++;
+        if (clipEdge(a, b, extent)) {
+          clip++;
+          if (samples.length < 20) samples.push({ id: feature.id, length: Math.hypot(a[0] - b[0], a[1] - b[1]), z, x, y, a, b, lonLat: lonLat(z, x, y, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], extent) });
+        }
+      }
+    }
+    tops += polygon.size;
+  }
+  return {
+    key: `${z}/${x}/${y}`, ids: features.map((f) => f.id), features: features.length, rings, walls, clip, outside,
+    expected: 4 * walls + tops, actual: bucket ? bucket.layoutVertexArray.length : 0,
+    straddlers: features.filter((f) => f.rings.some((r) => r.some(([px, py]) => px < 0 || px > extent || py < 0 || py > extent))).length,
+    samples,
+  };
+}
+
+// Visit the tiles one view at a time and compare every one against its file.
+window.sweep = async ({ set, zoom, tiles, bounds }) => {
+  const map = await openMap({ set, bounds, level: zoom, view: { center: [-4.25, 55.86], zoom, pitch: 0 } });
+  const done = new Map();
+  const failed = [];
+  for (const [x, y] of tiles) {
+    if (done.has(`${zoom}/${x}/${y}`)) continue;
+    map.jumpTo({ center: lonLat(zoom, x, y, [EXTENT / 2, EXTENT / 2]), zoom: zoom + 0.01 });
+    await settle(map);
+    for (const tile of loadedTiles(map, zoom)) {
+      const { x: tx, y: ty } = tile.tileID.canonical;
+      const key = `${zoom}/${tx}/${ty}`;
+      if (!done.has(key)) done.set(key, await checkTile(set, tile));
+    }
+    if (!done.has(`${zoom}/${x}/${y}`)) failed.push(`${zoom}/${x}/${y}`);
+  }
+  const all = [...done.values()];
+  const ids = all.flatMap((t) => t.ids);
+  const sum = (field) => all.reduce((total, t) => total + t[field], 0);
+  return {
+    tiles: all.length, failedToLoad: failed, features: sum('features'), rings: sum('rings'), walls: sum('walls'),
+    clipEdges: sum('clip'), ringsOutside: sum('outside'), expectedVertices: sum('expected'), actualVertices: sum('actual'), straddlers: sum('straddlers'),
+    duplicateIds: ids.length - new Set(ids).size, errors: map.errors,
+    mismatched: all.filter((t) => t.expected !== t.actual).map((t) => ({ key: t.key, expected: t.expected, actual: t.actual, clip: t.clip })),
+    samples: all.flatMap((t) => t.samples),
+  };
+};
+
+// Past the last tile zoom the same tiles must still be drawn whole, under the app's map options. A tile
+// that MapLibre slices instead appears at a higher zoom than the file, and its overhanging blocks are cut.
+window.overscaled = async ({ zoom, level, tiles, bounds, options }) => {
+  const map = await openMap({ set: 'a', bounds, level, view: { center: [-4.25, 55.86], zoom, pitch: 0 }, options });
+  const done = new Map();
+  const failed = [];
+  let sliced = 0;
+  for (const [x, y] of tiles) {
+    map.jumpTo({ center: lonLat(level, x, y, [EXTENT / 2, EXTENT / 2]), zoom: zoom + 0.01 });
+    await settle(map);
+    const manager = map.style.tileManagers.b;
+    const shown = manager.getIds().map((id) => manager.getTileByID(id))
+      .filter((tile) => tile.state === 'loaded' && tile.tileID.overscaledZ === zoom);
+    sliced += shown.filter((tile) => tile.tileID.canonical.z > level).length;
+    const tile = shown.find((item) => item.tileID.canonical.z === level
+      && item.tileID.canonical.x === x && item.tileID.canonical.y === y);
+    if (tile) done.set(`${level}/${x}/${y}`, await checkTile('a', tile));
+    else failed.push(`${level}/${x}/${y}`);
+  }
+  const all = [...done.values()];
+  const sum = (field) => all.reduce((total, t) => total + t[field], 0);
+  return {
+    features: sum('features'), expectedVertices: sum('expected'), actualVertices: sum('actual'),
+    notWhole: failed, sliced, mismatched: all.filter((t) => t.expected !== t.actual).map((t) => t.key), errors: map.errors,
+  };
+};
+
+// The same feature drawn in one view, for the pictures.
+window.show = async ({ set, bounds, level, lngLat, zoom, bearing, pitch }) => {
+  const map = await openMap({ set, bounds, level, view: { center: lngLat, zoom, bearing, pitch } });
+  await settle(map);
+  const seen = map.querySourceFeatures('b', { sourceLayer: 'buildings' });
+  const ids = seen.map((f) => f.id);
+  return { rendered: seen.length, duplicateIdsInView: ids.length - new Set(ids).size, errors: map.errors };
+};
+
+window.differ = async (first, second) => {
+  const load = async (data) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  };
+  const [a, b] = await Promise.all([load(first), load(second)]);
+  let different = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) different++;
+  }
+  return different;
+};
+window.ready = true;
+</script>

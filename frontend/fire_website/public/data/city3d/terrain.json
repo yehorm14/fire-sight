@@ -1,0 +1,27 @@
+{
+  "tilejson": "3.0.0",
+  "name": "Glasgow terrain",
+  "scheme": "xyz",
+  "description": "Bare-earth height in metres above Ordnance Datum Newlyn, Terrarium encoding, from LiDAR for Scotland Phase 5.",
+  "tiles": [
+    "/data/city3d/terrain/{z}/{x}/{y}.png"
+  ],
+  "minzoom": 8,
+  "maxzoom": 12,
+  "bounds": [
+    -4.4824,
+    55.72715,
+    -4.043,
+    55.97375
+  ],
+  "center": [
+    -4.2627,
+    55.85045,
+    11
+  ],
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Crown copyright Scottish Government and Fugro (2021).",
+  "encoding": "terrarium",
+  "tileSize": 512,
+  "vertical_datum": "Ordnance Datum Newlyn (OSGM15)",
+  "height_step_m": 0.0625
+}
