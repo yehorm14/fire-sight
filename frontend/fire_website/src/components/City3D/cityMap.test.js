@@ -63,6 +63,9 @@ vi.mock('maplibre-gl', () => ({
     cameraForBounds = vi.fn(() => ({ center: [-4.25, 55.85], zoom: 13, bearing: 0 }));
     cooperativeGestures = { enable: vi.fn(), disable: vi.fn() };
     setMissingStyleImageResolver() {}
+    images = new Set();
+    hasImage(id) { return this.images.has(id); }
+    addImage(id) { this.images.add(id); }
     canvas = { setAttribute: () => {}, style: {} };
     getCanvas() { return this.canvas; }
     moving = false;
@@ -85,7 +88,9 @@ vi.mock('./cityStyle', () => ({
   WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
   cityStyle: (state, basemap) => ({ ...state, ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
-vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{ flaggedBlocks: (state) => state.flooded, pickable: { wards: 'ward', traffic: 'detector' } }] }));
+vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector' },
+}] }));
 
 const media = { matches: false, touch: true, listeners: new Set() };
 beforeEach(() => {
@@ -115,6 +120,15 @@ async function start() {
   city.setPicked('b');
   return { city, map: made.map, ...callbacks };
 }
+
+it('adds the images the layers name before anything asks for them, and again to a rebuilt style', async () => {
+  const { map } = await start();
+  expect([...map.images]).toEqual(['stripe-a']);
+  map.images.clear();
+  map.lose();
+  map.restore();
+  expect([...map.images]).toEqual(['stripe-a']);
+});
 
 it('rebuilds the terrain and the block marks after a lost context', async () => {
   const { map, onContextLost } = await start();

@@ -991,7 +991,9 @@ try {
       if (!entry || /no source record/.test(entry.text)) return true;
       // A record that combines sources says "Licences:" and links each one; the others have the one.
       const several = readData(`sources/${id}.json`).licences ?? [];
-      if (!(several.length ? /Licences: .+\. Date: \d{4}-\d{2}-\d{2}/ : /Licence: .+\. Date: \d{4}-\d{2}-\d{2}/).test(entry.text)) return true;
+      // The fire record's date is when its counts were published, and it is labelled as that.
+      const date = `${id === 'fires' ? 'SFRS counts published' : 'Date'}: \\d{4}-\\d{2}-\\d{2}`;
+      if (!new RegExp(`${several.length ? 'Licences' : 'Licence'}: .+\\. ${date}`).test(entry.text)) return true;
       return !several.every((item) => entry.text.includes(`${item.for} ${item.name}`)
         && entry.links.some(([name, href]) => name === item.name && href === item.url));
     }).map(([layer]) => layer);
