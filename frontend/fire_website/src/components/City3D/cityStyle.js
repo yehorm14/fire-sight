@@ -1,3 +1,4 @@
+import { startTimeLimit } from '../../startTimeLimit';
 import { readJsonWithin } from '../../useApiResource';
 import { CITY_LAYERS } from './cityLayers';
 
@@ -94,7 +95,7 @@ export async function loadBasemap(signal) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort);
-  const timer = setTimeout(abort, STYLE_TIMEOUT_MS);
+  const stopTimeLimit = startTimeLimit(STYLE_TIMEOUT_MS, abort);
   try {
     const response = await fetch(STYLE_URL, { signal: controller.signal });
     if (!response.ok) throw new Error('Street map style could not load.');
@@ -109,7 +110,7 @@ export async function loadBasemap(signal) {
     }
     return style;
   } finally {
-    clearTimeout(timer);
+    stopTimeLimit();
     signal?.removeEventListener('abort', abort);
   }
 }
