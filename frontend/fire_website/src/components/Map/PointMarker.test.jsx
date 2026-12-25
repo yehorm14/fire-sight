@@ -191,6 +191,23 @@ describe('PointMarker popup placement', () => {
     restore()
   })
 
+  it('still follows the notice after the page has framed arriving ward data', async () => {
+    const { map, update, resize, removeNotice, restore } = await openUnderNotice()
+    map.fire('autoframestart').fitBounds([[55.8, -4.4], [55.9, -4.1]], { animate: false })
+    map.fire('autoframeend')
+    update.mockClear()
+    removeNotice()
+    resize()
+    expect(update).toHaveBeenCalledTimes(1)
+    // The person's own move still stops it.
+    map.panBy([0, -150], { animate: false })
+    update.mockClear()
+    document.querySelector('.explorer-top').getBoundingClientRect = () => ({ bottom: 90 })
+    resize()
+    expect(update).not.toHaveBeenCalled()
+    restore()
+  })
+
   it('stops watching the notice and the map when its marker is removed', async () => {
     const { map, disconnect, unmount, restore } = await openUnderNotice()
     const off = vi.spyOn(map, 'off')
