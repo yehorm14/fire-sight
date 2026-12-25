@@ -5,7 +5,7 @@
 - **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 594 Python tests (with the geo packages; CI skips the three that need SEPA's PDFs) and 446 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 600 Python tests (in CI, which skips the three that need SEPA's PDFs) and 446 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
