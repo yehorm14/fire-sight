@@ -15,6 +15,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   const markerRef = useRef(null);
   const popupRef = useRef(null);
   const firstLayout = useRef(false);
+  const stopFollowingNotice = useRef(null);
   const [nearby, setNearby] = useState([]);
 
   const updateNearby = useCallback(() => {
@@ -61,6 +62,9 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     }
   }, []);
 
+  // Removing a marker drops its popupclose handler before the popup closes.
+  useEffect(() => () => stopFollowingNotice.current?.(), []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
     const popup = popupRef.current;
@@ -74,9 +78,42 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       const side = explorer.querySelector('.explorer-side');
       const sideWidth = side && getComputedStyle(side).position === 'absolute'
         ? frame.right - side.getBoundingClientRect().left : 0;
-      popup.options.autoPanPaddingTopLeft = [12, header.getBoundingClientRect().bottom - frame.top + 8];
+      // On a small screen the street map notice sits under the header, over the map: clear that too.
+      const feed = explorer.querySelector('.map-feed-notices');
+      const clearTop = () => {
+        const notices = feed?.querySelector('.basemap-status') && feed.getBoundingClientRect();
+        const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
+        return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
+      };
+      popup.options.autoPanPaddingTopLeft = [12, clearTop()];
       popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
       popup.update();
+      // The popup's height follows the notice, so pan again when the notice changes.
+      if (feed) {
+        const observer = new ResizeObserver(() => {
+          const top = clearTop();
+          if (top === popup.options.autoPanPaddingTopLeft[1]) return;
+          popup.options.autoPanPaddingTopLeft = [12, top];
+          popup.update();
+        });
+        observer.observe(feed);
+        // Once the person moves the map, leave it where they put it. The popup announces its own
+        // pans, and RiskLayer its framing of newly arrived wards.
+        let ownPan = false;
+        let framing = false;
+        const onAutoPan = () => { ownPan = true; };
+        const onMoveEnd = () => { ownPan = false; };
+        const onFrameStart = () => { framing = true; };
+        const onFrameEnd = () => { framing = false; };
+        const onMoveStart = () => { if (!ownPan && !framing) stopFollowingNotice.current(); };
+        map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
+          .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
+        stopFollowingNotice.current = () => {
+          observer.disconnect();
+          map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart)
+            .off('autoframestart', onFrameStart).off('autoframeend', onFrameEnd);
+        };
+      }
     }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
@@ -86,6 +123,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   }
 
   function unsubscribe() {
+    stopFollowingNotice.current?.();
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);

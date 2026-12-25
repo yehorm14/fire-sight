@@ -120,6 +120,18 @@ async function visibleMarker(page,cls){
   await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   await retry.tap();
   await alert.waitFor({state:'hidden'});
+  // With the street map notice still up, a popup on the shortest phone opens clear of it.
+  await page.setViewportSize({width:320,height:568});
+  const blockedPremise=page.locator('.premises-marker-icon-root').first();
+  await blockedPremise.focus();
+  await blockedPremise.press('Enter');
+  const blockedPopup=page.locator('.map-point-popup');
+  await centerHit(blockedPopup.getByRole('heading',{level:3}));
+  await centerHit(blockedPopup.getByRole('button',{name:'Close popup'}));
+  await blockedPopup.getByRole('button',{name:'Close popup'}).tap();
+  await blockedPopup.waitFor({state:'detached'});
+  await page.setViewportSize(viewport);
+  await page.getByRole('button', { name: 'Show all Glasgow' }).tap();
   await useBoundaries.tap();
   await page.waitForFunction(()=>document.activeElement?.classList.contains('map-options-opener'));
   await streetsRetry.waitFor({state:'hidden'});
@@ -213,6 +225,38 @@ async function visibleMarker(page,cls){
     widePopup.getByRole('button',{name:'Close popup'}),
     widePopup.getByRole('button',{name:'Recommended actions'}),
   ]) await centerHit(control);
+  // A popup opened on a short phone while the street map is still loading stays clear of the header
+  // once the map has loaded and the popup has grown into the notice's room.
+  const short=await browser.newPage({...devices['Pixel 5'],viewport:{width:320,height:568}});
+  short.setDefaultTimeout(7000);
+  short.on('pageerror',e=>errors.push(e.message));
+  let loadStreets;
+  const streets=new Promise(done=>{loadStreets=done;});
+  await short.route('**/styles/liberty',async route=>{
+    await streets;
+    await route.fulfill({headers:{'access-control-allow-origin':'*'},json:{version:8,sources:{},layers:[]}});
+  });
+  await short.goto(origin+'/?view=map&layers=events,premises');
+  const loading=short.getByText('Loading street map');
+  await loading.waitFor();
+  // The highest marker, so that the popup has to be panned down to fit and ends right under the header.
+  const premises=short.locator('.premises-marker-icon-root');
+  await premises.first().waitFor();
+  const heights=await premises.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().y));
+  const early=premises.nth(heights.indexOf(Math.min(...heights)));
+  await early.focus();
+  await early.press('Enter');
+  const earlyPopup=short.locator('.map-point-popup');
+  const earlyHeading=earlyPopup.getByRole('heading',{level:3});
+  const earlyClose=earlyPopup.getByRole('button',{name:'Close popup'});
+  await centerHit(earlyHeading);
+  await centerHit(earlyClose);
+  loadStreets();
+  await loading.waitFor({state:'detached'});
+  await centerHit(earlyHeading);
+  await centerHit(earlyClose);
+  await earlyClose.tap();
+  await earlyPopup.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
   console.log('1440px: popup heading, close and advice button uncovered. 375px: primary >=44px, rendered legend/popup/credit/retry/buttons >=24px; retries hit-testable; date',eventDate,'and premise selected',wardName,'with active URL settings and focus restoration.');
  }finally{await browser.close()}

@@ -375,6 +375,18 @@ it('puts the picked block card in the side column on a wide screen and under the
   expect(screen.getByText('Fly to a place').closest('.city-stage')).not.toBeNull();
 });
 
+it('puts a street map notice under the flood key on a narrow screen, so that the key is not pushed down', async () => {
+  narrow();
+  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  render(<CityView />);
+  const key = await screen.findByRole('group', { name: 'Flood map key' });
+  const { onSourceError } = await mapOptions();
+  act(() => onSourceError('openmaptiles'));
+  const notice = screen.getByText(/Streets and names could not load/);
+  expect(notice).toHaveAttribute('role', 'status');
+  expect(key.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it('says once, politely, what a pick or a flight did, and leaves the card silent', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
