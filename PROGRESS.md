@@ -5,10 +5,16 @@
 - **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 536 Python (with the geo packages) and 409 frontend tests pass with the 3D view, ruff and ESLint clean.
+- **Health:** good; 568 Python (with the geo packages) and 431 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. The limits branch waits for one line in `backend/.env.example` from the owner. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-25: Improvements after the release
+- **Done:** the year comparison runs forwards when the last forecast year is chosen (#200; it showed falls as rises); map popups work by keyboard and show event end dates (#201, #204); premises advice without broken sentences (#202); forecast wards keep their colour in the 3D view (#194); steadier UI tests (#192); dependency updates (#193, `maplibre-gl` and `playwright` unchanged); tests for the manifest writer and the ward lookup builder (#203).
+- **Fixed after a CI failure:** `check:city3d` part 4 failed three times at one ward, once on `main` straight after the release. A page frozen by a long 3D frame aborted requests whose answer had already come. `useApiResource.js` now counts its 15 s limit in steps. The fault was reproduced locally; that it caused the CI failures is inferred.
+- **Known limits:** `cityStyle.js` and `traffic.js` still use one timer each. Not tested in Firefox or with a screen reader.
+- **Next:** ideas for the owner in #196 to #199.
 
 ### 2026-12-25: 3D view released
 - **Done:** PR #189 merged `dev` into `main` (80c40ee). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
