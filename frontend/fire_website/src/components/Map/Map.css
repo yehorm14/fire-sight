@@ -752,6 +752,14 @@
   }
 }
 
+/* Short phones: a popup narrow enough to sit beside the map tools, so its close button is
+   not under them. A 320px screen has no room for that. */
+@media (min-width: 341px) and (max-width: 420px) and (max-height: 600px) {
+  .risk-map-container .map-point-popup .leaflet-popup-content {
+    max-width: calc(100vw - 116px);
+  }
+}
+
 @media (max-width: 720px) {
   .ward-map-explorer .map-legend .legend-band {
     min-height: 44px;
