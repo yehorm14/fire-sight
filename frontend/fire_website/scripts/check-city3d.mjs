@@ -1,17 +1,25 @@
-// `npm run build && npm run check:city3d [-- --shots DIR]`: serve dist/ with the Vercel header
+// `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..4]`: serve dist/ with the Vercel header
 // policy and check the 3D view in headless Chromium (software WebGL). OpenFreeMap and the council
 // traffic feed are stubbed, so the run is repeatable and needs no network.
+// --part runs one of four groups of checks, of about equal length, so that CI can run them side by
+// side. Without it, all of them run.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { argv, env, exit } from 'node:process';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createVercelConfig } from '../csp-config.mjs';
+import { recordAnnouncements } from './record-announcements.mjs';
 import { createDistServer } from './serve-dist.mjs';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const shots = argv.includes('--shots') ? resolve(argv[argv.indexOf('--shots') + 1]) : null;
 if (shots) mkdirSync(shots, { recursive: true });
+const PARTS = [1, 2, 3, 4];
+const part = argv.includes('--part') ? Number(argv[argv.indexOf('--part') + 1]) : null;
+if (part !== null && !PARTS.includes(part)) throw new Error(`--part takes one of ${PARTS.join(', ')}`);
+const inPart = (number) => part === null || part === number;
 const readData = (name) => JSON.parse(readFileSync(join(root, 'data/city3d', name), 'utf8'));
 const index = readData('buildings-index.json');
 const wards = readData('wards.geojson');
@@ -22,6 +30,9 @@ const BUDGET = 3_000_000;
 const INVESTIGATE = 1_600_000;
 const MAP_CHUNKS = /\/assets\/(cityMap|maplibre-gl)/;
 const VIEW_CHUNKS = /\/assets\/(CityView|cityMap)/;
+// How long to wait for something that must happen. A CI runner draws with no graphics card, and one frame of
+// a wide view with terrain can take longer than Playwright's usual 30 s, which clicks and screenshots wait on.
+const SLOW_MS = 120_000;
 
 const STREETS = {
   version: 8,
@@ -45,8 +56,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 /** A fresh browser context that records what the page requests and complains about. */
-async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false } = {}) {
+async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false, init } = {}) {
   const context = await browser.newContext({ viewport, hasTouch, colorScheme: 'light' });
+  context.setDefaultTimeout(SLOW_MS);
   const seen = { requests: [], bytes: [], bad: [], errors: [] };
   await context.addInitScript((disableWebGL) => {
     window.cityCheck = true;
@@ -58,6 +70,7 @@ async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, r
       };
     }
   }, noWebGL);
+  if (init) await context.addInitScript(init);
   const stub = (route) => {
     const url = route.request().url();
     const headers = { 'access-control-allow-origin': '*' };
@@ -95,7 +108,19 @@ const idle = (page) => page.evaluate(() => new Promise((done) => {
 const settle = async (page) => {
   await page.waitForTimeout(400);
   await idle(page);
+  // Idle can come with drawing still queued, which a screenshot would then wait for, against its time limit.
+  // Reading one pixel waits for it here, where there is none. The run as a whole is no shorter for it.
+  await page.evaluate(() => {
+    const gl = window.cityMap.getCanvas().getContext('webgl2');
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  });
 };
+/** Waits for a camera move that has just been asked for to start and to end. */
+const arrive = async (page) => {
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !window.cityMap.isMoving(), undefined, { timeout: 60_000 });
+};
+const announced = (page) => page.evaluate(() => window.cityAnnounced.at(-1));
 const figure = (page) => page.getByTestId('ward-figure').textContent();
 const slider = (page) => page.getByRole('slider', { name: 'Financial year' });
 /** Clicks around the middle of the map until a block is picked, and returns its uid. */
@@ -124,10 +149,12 @@ const changed = (page, first, second) => page.evaluate(async (images) => {
   }
   return count / (a.length / 4);
 }, [first, second].map((png) => png.toString('base64')));
-const loseContext = (page) => page.evaluate(() => {
+/** Resolves once the map has heard of the loss: a context cannot be restored before that. */
+const loseContext = (page) => page.evaluate(() => new Promise((done) => {
+  window.cityMap.once('webglcontextlost', () => done());
   window.cityLoser = window.cityMap.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context');
   window.cityLoser.loseContext();
-});
+}));
 const restoreContext = async (page) => {
   await page.evaluate(() => new Promise((done) => {
     window.cityMap.once('webglcontextrestored', done);
@@ -137,6 +164,37 @@ const restoreContext = async (page) => {
   await settle(page);
 };
 const quiet = [];
+/**
+ * Run before the page's own scripts: keeps back every 2 s timer, the steps of the app's 10 s limit on the
+ * street style among them, so that the test can tell what waits for it from what is only slow. Every 10 s
+ * timer too: one calls the map ready without the streets, and would hide a view that waited for them.
+ */
+const holdStyleLimit = () => {
+  const [set, clear] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
+  window.held = new Map();
+  let id = -1;
+  window.setTimeout = (run, delay, ...rest) => {
+    if (delay !== 2_000 && delay !== 10_000) return set(run, delay, ...rest);
+    window.held.set(id, run);
+    return id--;
+  };
+  window.clearTimeout = (timer) => {
+    window.held.delete(timer);
+    clear(timer);
+  };
+};
+/** Lets the held timers run, and those that they start in turn, and says how many there were. */
+const releaseHeld = (page) => page.evaluate(() => {
+  let released = 0;
+  // The limit has five steps. The bound stops a timer that always starts another.
+  for (let round = 0; round < 10 && window.held.size; round += 1) {
+    const waiting = [...window.held.values()];
+    window.held.clear();
+    for (const run of waiting) run();
+    released += waiting.length;
+  }
+  return released;
+});
 /** Chooses a place: a button on a wide screen, in the Fly to menu on a small one. */
 const fly = async (page, place) => {
   const menu = page.getByText('Fly to a place');
@@ -177,24 +235,84 @@ const focusRing = (page) => page.evaluate(() => {
 });
 const sideways = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth,
   document.querySelector('.city-main').scrollWidth - document.querySelector('.city-main').clientWidth));
-/** Scrolls down from the middle of the map with a real wheel or finger until the end of the credits is on screen. */
-async function reachCredits(page, touch) {
+/** Waits for two frames, so that input sent next acts on where the page is scrolled to now, not where it was. */
+const frames = (page) => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+/** A simulated finger that goes down at (x, y) and travels up to the top edge. */
+const swipeUp = (client, x, y) => client.send('Input.synthesizeScrollGesture', { x, y, yDistance: -(y - 10), speed: 4000, gestureSourceType: 'touch' });
+/** The same travel sent as separate touch events: a second finger, where the gesture above scrolls nothing. */
+async function dragUp(client, x, y) {
+  const touch = (type, at) => client.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
+  await touch('touchStart', y);
+  for (let step = 1; step <= 8; step += 1) {
+    await pause(20);
+    await touch('touchMove', Math.round(y - ((y - 10) * step) / 8));
+  }
+  // Held still before lifting, so that no fling carries the page on for an uncertain distance.
+  await pause(100);
+  await touch('touchMove', 10);
+  await touch('touchEnd');
+}
+/** The first simulated finger that scrolls a bare, tall page on this machine, or null where neither does. */
+async function workingFinger(context, x, y) {
+  for (const swipe of [swipeUp, dragUp]) {
+    const bare = await context.newPage();
+    await bare.setContent('<div style="height: 400vh"></div>');
+    await frames(bare);
+    const client = await context.newCDPSession(bare);
+    let scrolls = false;
+    for (let attempt = 0; attempt < 3 && !scrolls; attempt += 1) {
+      await swipe(client, x, y);
+      scrolls = await bare.waitForFunction(() => scrollY > 0, undefined, { timeout: 5_000, polling: 100 }).then(() => true, () => false);
+    }
+    await bare.close();
+    if (scrolls) return swipe;
+  }
+  return null;
+}
+/**
+ * What on the page would keep one finger on the map from scrolling it, or '' for nothing: CSS that takes
+ * vertical panning away, or a listener that cancels the drag. It needs no simulated finger.
+ */
+const heldBy = (page) => page.evaluate(() => {
+  const canvas = document.querySelector('.city-map canvas');
+  const faults = [];
+  for (let element = canvas; element; element = element.parentElement) {
+    const action = getComputedStyle(element).touchAction;
+    if (!/^(auto|manipulation)$|pan-y/.test(action)) faults.push(`touch-action ${action} on ${element.className || element.tagName}`);
+  }
+  const box = canvas.getBoundingClientRect();
+  const send = (type, y) => {
+    const touch = new Touch({ identifier: 1, target: canvas, clientX: box.x + box.width / 2, clientY: y });
+    const down = type === 'touchend' ? [] : [touch];
+    return canvas.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: down, targetTouches: down, changedTouches: [touch] }));
+  };
+  const from = box.y + box.height / 2;
+  const kept = [send('touchstart', from), ...[20, 60, 120].map((up) => send('touchmove', from - up))];
+  send('touchend', from - 120);
+  if (kept.includes(false)) faults.push('a drag is cancelled');
+  return faults.join(', ');
+});
+/** Scrolls down from the middle of the map with a real wheel, or a finger, until the end of the credits is on screen. */
+async function reachCredits(page, swipe) {
   // Every scroll position back to the top, whichever box holds it.
   await page.evaluate(() => [document.documentElement, document.body, document.querySelector('.city-main')].forEach((box) => { box.scrollTop = 0; }));
+  await frames(page);
   const box = await page.locator('.city-map canvas').boundingBox();
   const { height } = page.viewportSize();
   const x = Math.round(box.x + box.width / 2);
   const y = Math.round((Math.max(box.y, 0) + Math.min(box.y + box.height, height)) / 2);
-  const client = touch ? await page.context().newCDPSession(page) : null;
+  const client = swipe ? await page.context().newCDPSession(page) : null;
   await page.mouse.move(x, y);
   const left = () => page.evaluate(() => Math.round(document.querySelector('.city-credits').getBoundingClientRect().bottom - innerHeight));
   let still = 0;
   let below = await left();
   while (below > 0 && still < 5) {
     // From the map the finger can only travel up to the top edge.
-    if (touch) await client.send('Input.synthesizeScrollGesture', { x, y, yDistance: -(y - 10), speed: 4000, gestureSourceType: 'touch' });
+    if (swipe) await swipe(client, x, y);
     else await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(100);
+    // A slow machine can take seconds to show a scroll. A page that is held never does.
+    await page.waitForFunction((was) => Math.round(document.querySelector('.city-credits').getBoundingClientRect().bottom - innerHeight) < was,
+      below, { timeout: 2_000, polling: 100 }).catch(() => {});
     const now = await left();
     still = now < below ? 0 : still + 1;
     below = now;
@@ -206,13 +324,13 @@ const moved = (page) => page.evaluate(() => window.cityMap.getCenter().toArray()
 
 try {
   // 1, 2, 4: download budget, no missing files, no CSP or page errors.
-  for (const viewport of [DESKTOP, PHONE]) {
+  if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?view=3d', { viewport });
     const bytes = (await Promise.all(seen.bytes)).reduce((total, length) => total + length, 0);
     report(bytes < BUDGET, `${size} data until ready is under ${BUDGET} bytes`, `${bytes} bytes${bytes > INVESTIGATE ? ' (over 1.6 MB, investigate)' : ''}`);
     await fly(page, 'Whole city');
-    await page.waitForTimeout(3000);
+    await arrive(page);
     await settle(page);
     await page.goto(`${origin}/?view=3d&at=55.8606,-4.2508,11.2,50,0`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
@@ -222,7 +340,7 @@ try {
   }
 
   // 3: no WebGL2.
-  {
+  if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d&ward=S13002975', { noWebGL: true, ready: false });
     await page.getByRole('heading', { name: '3D is not available in this browser' }).waitFor();
     await slider(page).fill('0');
@@ -236,7 +354,7 @@ try {
   }
 
   // 5, 6, 7: every ward, a picked block through changes, forecast stripes.
-  {
+  if (inPart(2)) {
     const { page, context, seen } = await open('/?view=3d');
     const wrong = [];
     for (const { properties: { ward_id: id }, geometry } of wards.features) {
@@ -258,7 +376,7 @@ try {
     report(wards.features.length === 23 && wrong.length === 0, 'buildings are drawn in all 23 wards and the counts match the index', wrong.join('; '));
 
     await fly(page, 'George Square');
-    await page.waitForTimeout(3000);
+    await arrive(page);
     await settle(page);
     const uid = await pickBlock(page);
     await settle(page);
@@ -270,7 +388,7 @@ try {
     report(again.length === 0, 'loaded building tiles are not fetched again', `${again.length} repeats`);
     // A chosen ward is framed, which may well ask for tiles again.
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002975');
-    await page.waitForTimeout(3000);
+    await arrive(page);
     await settle(page);
     const state = uid && await blockState(page, uid);
     report(Boolean(state?.picked), 'the picked block survives year, Night mode and ward changes', uid ?? 'no block picked');
@@ -292,7 +410,7 @@ try {
   }
 
   // 7b: a block whose own tile is out of view is still drawn, on its own ground, when its overhanging end is on screen.
-  for (const [viewport, zooms] of [[DESKTOP, [13, 14, 15, 16, 17, 18]], [PHONE, [16, 17, 18]]]) {
+  if (inPart(1)) for (const [viewport, zooms] of [[DESKTOP, [13, 14, 15, 16, 17, 18]], [PHONE, [16, 17, 18]]]) {
     const { page, context, seen } = await open('/?view=3d&at=55.87659,-4.22122,17,0,90', { viewport });
     const gone = [];
     for (const [uid, center] of [['NS66NW_8442', [-4.22122, 55.87659]], ['NS56NE_4747', [-4.31206, 55.8745]], ['NS56NE_4801', [-4.28776, 55.87455]]]) {
@@ -301,8 +419,9 @@ try {
         await page.evaluate((view) => window.cityMap.jumpTo({ pitch: 0, bearing: 90, ...view }), { center, zoom });
         await settle(page);
         const plain = await page.locator('.city-map canvas').screenshot();
+        // A feature state changes nothing but the next frame, so no time is given to loading.
         await mark(true);
-        await settle(page);
+        await idle(page);
         const marked = await page.locator('.city-map canvas').screenshot();
         await mark(false);
         const { copies, large, ground } = await page.evaluate((id) => {
@@ -324,7 +443,7 @@ try {
   }
 
   // 8: a short WebGL context loss leaves the ground, the picked block and the controls as they were.
-  for (const viewport of [DESKTOP, PHONE]) {
+  if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?view=3d', { viewport });
     await settle(page);
@@ -358,7 +477,7 @@ try {
   }
 
   // 9: one blocked layer leaves the rest working, with a named notice.
-  for (const [layer, block, notice] of [
+  if (inPart(4)) for (const [layer, block, notice] of [
     ['streets', /tiles\.openfreemap\.org/, 'Streets and names could not load.'],
     ['terrain', /\/data\/city3d\/terrain\//, 'Terrain could not load'],
     ['buildings', /\/data\/city3d\/buildings\//, 'Some 3D buildings could not load.'],
@@ -375,7 +494,7 @@ try {
 
   // 9a: a street style that is slow, missing, oversized, malformed or partly invalid costs only the
   // streets. Our own layers never wait for it, a notice names the loss, and Retry brings the streets back.
-  {
+  if (inPart(2)) {
     const headers = { 'access-control-allow-origin': '*' };
     const json = (body) => (route) => route.fulfill({ json: body, headers });
     const withLayer = (layer) => json({ ...STREETS, layers: [...STREETS.layers, layer] });
@@ -397,24 +516,29 @@ try {
       wards: window.cityMap.queryRenderedFeatures({ layers: ['ward-observed'] }).length,
     }));
     for (const [what, style] of cases) {
+      // An unanswered style is never given up on until the test says so: a view that waited for it would
+      // never be ready, however quick the machine.
+      const unanswered = what === 'left unanswered';
       const before = Date.now();
-      const { page, context, seen } = await open('/?view=3d', { style, ready: false });
-      await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
+      const { page, context, seen } = await open('/?view=3d', { style, ready: false, init: unanswered ? holdStyleLimit : undefined });
+      const ready = await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 }).then(() => true, () => false);
       const waited = Date.now() - before;
+      // None held would mean that the app's limit no longer has 2 s steps, and that this case proves nothing.
+      const held = unanswered ? await releaseHeld(page) : 0;
       const retry = page.getByRole('button', { name: 'Retry streets' });
-      const told = await retry.waitFor({ timeout: 20_000 }).then(() => true, () => false);
+      const told = await retry.waitFor().then(() => true, () => false);
       await settle(page);
       const without = await drawn(page);
       await context.unroute(/\/styles\//, style);
       if (told) await retry.click();
-      await page.waitForFunction(() => window.cityMap.getSource('openmaptiles'), undefined, { timeout: 20_000 }).catch(() => {});
+      await page.waitForFunction(() => window.cityMap.getSource('openmaptiles')).catch(() => {});
       await settle(page);
       const after = await drawn(page);
       const gone = !(await page.getByText('Streets and names could not load.').count());
-      report(told && !without.streets && without.blocks > 0 && without.wards > 0 && after.streets && after.blocks > 0 && gone
-        && (what !== 'left unanswered' || waited < 9_000),
+      report(ready && (!unanswered || held > 0) && told && !without.streets && without.blocks > 0 && without.wards > 0
+        && after.streets && after.blocks > 0 && gone,
       `a street style ${what} costs only the streets, and Retry brings them`,
-      `ready in ${waited} ms, ${without.blocks} blocks without streets, notice ${told}, streets after Retry ${after.streets}`);
+      `ready ${ready} in ${waited} ms, ${unanswered ? `${held} limit(s) held until then, ` : ''}${without.blocks} blocks without streets, notice ${told}, streets after Retry ${after.streets}`);
       quiet.push(...seen.errors.filter((text) => text.startsWith('CSP') || text.startsWith('page error')));
       await context.close();
     }
@@ -438,8 +562,11 @@ try {
         }).observe(document.body, { subtree: true, childList: true, characterData: true });
       });
       await retry.click();
-      await page.waitForFunction(() => window.cityMap.getSource('openmaptiles'), undefined, { timeout: 20_000 }).catch(() => {});
+      await page.waitForFunction(() => window.cityMap.getSource('openmaptiles')).catch(() => {});
       await settle(page);
+      // Retry is answered by the notice or the message: wait for the one that is due, then for a wrong one.
+      await (broken ? page.getByText('Streets and names could not load.').waitFor()
+        : page.waitForFunction(() => window.spoken.includes('Streets and names loaded.'))).catch(() => {});
       await page.waitForTimeout(1_000);
       const said = await page.evaluate(() => window.spoken.includes('Streets and names loaded.'));
       const noticed = Boolean(await page.getByText('Streets and names could not load.').count());
@@ -459,8 +586,11 @@ try {
     for (const [what, body, silent] of [['street tiles that never answer', STREETS, /\/stub\//], ['a street tile index that never answers', { ...STREETS, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } } }, /\/planet$/]]) {
       const waiting = await open('/?view=3d&ward=S13002975', { style: json(body), ready: false });
       await waiting.context.route(silent, () => {});
+      // The message clears after a few seconds, so it is recorded from before the view is ready.
+      await waiting.page.waitForSelector('[role="status"][aria-atomic="true"]', { state: 'attached' });
+      await waiting.page.evaluate(recordAnnouncements);
       const ready = await waiting.page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 60_000 }).then(() => true, () => false);
-      const said = await waiting.page.getByText('Showing Calton on the map.').waitFor({ timeout: 5_000 }).then(() => true, () => false);
+      const said = await waiting.page.waitForFunction(() => window.cityAnnounced.includes('Showing Calton on the map.')).then(() => true, () => false);
       const asked = waiting.seen.requests.some((url) => silent.test(url));
       report(ready && said && asked, `with ${what} the view is ready and announces its ward`, `ready ${ready}, said ${said}, asked ${asked}`);
       await waiting.context.close();
@@ -487,7 +617,7 @@ try {
       if (what !== 'arriving') {
         await view.context.unroute(/\/styles\//, style);
         await view.page.getByRole('button', { name: 'Retry streets' }).click();
-        await view.page.waitForFunction(() => window.cityMap.getSource('openmaptiles'), undefined, { timeout: 20_000 });
+        await view.page.waitForFunction(() => window.cityMap.getSource('openmaptiles'));
         results.push(await picks());
       }
       await loseContext(view.page);
@@ -500,7 +630,7 @@ try {
   }
 
   // 9b: with streets, terrain and buildings all failing, every notice can be read in full.
-  for (const [width, height] of [[1366, 650], [1280, 720], [961, 600]]) {
+  if (inPart(4)) for (const [width, height] of [[1366, 650], [1280, 720], [961, 600]]) {
     const { page, context } = await open('/?view=3d&flood=river-medium', { viewport: { width, height }, block: /tiles\.openfreemap\.org|\/data\/city3d\/(terrain|buildings)\//, ready: false });
     const notices = page.locator('.city-notes > p');
     await page.waitForFunction(() => document.querySelectorAll('.city-notes > p').length === 3, undefined, { timeout: 60_000 }).catch(() => {});
@@ -515,7 +645,7 @@ try {
 
   // 10: the ward table at 400% zoom (320x256) and on a small phone: tabbing shows each ward's
   // whole row, not hidden under the header or cut off at the side.
-  for (const viewport of [{ width: 320, height: 256 }, { width: 320, height: 568 }]) {
+  if (inPart(4)) for (const viewport of [{ width: 320, height: 256 }, { width: 320, height: 568 }]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?view=3d', { viewport });
     await page.getByText('Table of all 23 wards').click();
@@ -543,7 +673,7 @@ try {
   }
 
   // 11: a flood link draws one SEPA extent, marks the listed blocks and clears them again.
-  {
+  if (inPart(4)) {
     const ward = 'S13002976';
     const listed = readData(`wards/${ward}.json`).floods['river-medium'].blocks;
     const { page, context, seen } = await open(`/?view=3d&ward=${ward}&flood=river-medium&at=55.8575,-4.2650,14.5,0,0`);
@@ -563,7 +693,7 @@ try {
 
   // 12: a shared flood link is keyed on the first screen, and Night mode switched while the view is
   // open repaints the draped ground: the map looks as a fresh load in that mode does.
-  for (const viewport of [DESKTOP, PHONE]) {
+  if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?view=3d&ward=S13002971&flood=coastal-low&at=55.8640,-4.3200,13.5,0,0', { viewport });
     const key = page.getByRole('group', { name: 'Flood map key' });
@@ -594,7 +724,7 @@ try {
 
   // 13: with floods on, at short and small sizes, the fires legend can be read in full, and an opened
   // block card is shown in full and covers neither the flood key nor the ward's controls.
-  for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [375, 667], [360, 640], [320, 568]]) {
+  if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [375, 667], [360, 640], [350, 550], [320, 568]]) {
     const faults = [];
     const { page, context, seen } = await open('/?view=3d&ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
     const layout = () => page.evaluate(() => {
@@ -644,7 +774,7 @@ try {
   // 15: phone layout. The block card, the places and the legend leave most of the map free, nothing
   // scrolls sideways at 200% and 400% zoom or on a phone, and a wheel over the map scrolls the page as
   // far as the credits. 721 to 960 px (tablets, sideways phones, desktop zoom) is one column too.
-  for (const [width, height, touch] of [[390, 844, true], [360, 740], [720, 450], [320, 256], [721, 900], [768, 1024, true], [844, 390, true], [960, 600]]) {
+  if (inPart(3)) for (const [width, height, touch] of [[390, 844, true], [360, 740], [720, 450], [320, 256], [721, 900], [768, 1024, true], [844, 390, true], [960, 600]]) {
     const size = `${width}x${height}`;
     const { page, context, seen } = await open('/?view=3d&ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height }, hasTouch: Boolean(touch) });
     await settle(page);
@@ -685,21 +815,36 @@ try {
     // The wheel over the map scrolls the page: a finger on the map must not trap it either.
     const box = await page.locator('.city-map canvas').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await frames(page);
     const before2 = await page.evaluate(() => [window.scrollY, window.cityMap.getZoom()]);
     await page.mouse.wheel(0, 240);
+    await page.waitForFunction((was) => window.scrollY > was, before2[0], { timeout: 10_000, polling: 100 }).catch(() => {});
     await page.waitForTimeout(500);
     const after2 = await page.evaluate(() => [window.scrollY, window.cityMap.getZoom()]);
     if (!(after2[0] > before2[0]) || Math.abs(after2[1] - before2[1]) > 0.01) faults.push(`a wheel over the map did not scroll the page (scroll ${before2[0]} to ${after2[0]}, zoom ${before2[1]} to ${after2[1]})`);
     if (shots) await page.screenshot({ path: join(shots, `check-phone-${size}.png`) });
-    for (const finger of touch ? [false, true] : [false]) {
-      const below = await reachCredits(page, finger);
-      if (below > 0) faults.push(`${finger ? 'a finger' : 'the wheel'} left the end of the credits ${below}px below the screen`);
+    const wheeled = await reachCredits(page);
+    if (wheeled > 0) faults.push(`the wheel left the end of the credits ${wheeled}px below the screen`);
+    let unswiped = false;
+    let dragged = false;
+    if (touch) {
+      // Where neither simulated finger moves any page at all they say nothing about this one, and what the page
+      // itself does with a finger on the map, asked in every case, has to answer alone.
+      const finger = await workingFinger(context, Math.round(width / 2), Math.round(height / 3));
+      unswiped = !finger;
+      dragged = finger === dragUp;
+      const swiped = finger ? await reachCredits(page, finger) : 0;
+      if (swiped > 0) faults.push(`a finger left the end of the credits ${swiped}px below the screen, though it scrolls a bare page`);
+      const held = await heldBy(page);
+      if (held) faults.push(`the map holds a finger: ${held}`);
     }
-    report(faults.length === 0, `${size} the card, places and legend leave the map free, nothing scrolls sideways and the page scrolls over the map`, faults.join('; '));
+    report(faults.length === 0, `${size} the card, places and legend leave the map free, nothing scrolls sideways and the page scrolls over the map`,
+      [...faults, ...(dragged ? ['swiped with separate touch events, as the scroll gesture moves no page on this machine'] : []),
+        ...(unswiped ? ['no simulated finger moves any page on this machine, so none was swiped'] : [])].join('; '));
     quiet.push(...seen.errors);
     await context.close();
   }
-  {
+  if (inPart(3)) {
     // The wide layout keeps the wheel for the map.
     const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24');
     await settle(page);
@@ -707,27 +852,28 @@ try {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     const zoom = await page.evaluate(() => window.cityMap.getZoom());
     await page.mouse.wheel(0, -300);
-    await page.waitForTimeout(600);
-    report(await page.evaluate(() => window.cityMap.getZoom()) > zoom, '1440x900 the wheel over the map zooms it');
+    const zoomed = await page.waitForFunction((was) => window.cityMap.getZoom() > was, zoom).then(() => true, () => false);
+    report(zoomed, '1440x900 the wheel over the map zooms it');
     await context.close();
   }
-  {
+  if (inPart(3)) {
     // The small-screen menu moves the camera, closes, and says so.
     const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24', { viewport: PHONE });
     await settle(page);
     const start = await moved(page);
+    await page.evaluate(recordAnnouncements);
     await page.getByText('Fly to a place').click();
     await page.getByRole('button', { name: 'The Clyde' }).click();
-    await page.waitForFunction(() => !window.cityMap.isMoving(), undefined, { timeout: 20_000 });
+    await page.waitForFunction(() => !window.cityMap.isMoving());
     const closed = await page.locator('.city-places-menu').evaluate((menu) => !menu.open);
-    report(closed && await moved(page) !== start && (await page.getByRole('status').filter({ hasText: 'Moved the map to The Clyde.' }).count()) === 1,
+    report(closed && await moved(page) !== start && await announced(page) === 'Moved the map to The Clyde.',
       '390x844 a place in the menu moves the map, closes the menu and is announced');
     await context.close();
   }
 
   // 16: layout faults found in the first pass. The year labels never overlap, an open ward table never
   // shrinks the map, and every stop of the keyboard shows its whole ring on screen.
-  for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
+  if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
     const { page, context, seen } = await open('/?view=3d&ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
     await settle(page);
@@ -764,12 +910,13 @@ try {
   }
 
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
-  {
+  if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d&traffic=1');
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');
     const named = await page.evaluate(() => document.activeElement.textContent);
     await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.activeElement.textContent === 'Load new readings').catch(() => {});
     const after = await page.evaluate(() => [document.activeElement.textContent, document.body.textContent.includes('council readings have a usable value')]);
     report(/new readings/.test(named) && after[0] === 'Load new readings' && after[1], 'Load new readings keeps focus while loading and afterwards, and the readings stay', `${named} / ${after.join(', ')}`);
     quiet.push(...seen.errors);
@@ -777,7 +924,7 @@ try {
   }
 
   // 18: failed flood tiles say so, offer Retry, and the notice goes once the tiles load.
-  {
+  if (inPart(4)) {
     const tiles = /\/data\/city3d\/floods\/.*\.pbf$/;
     const { page, context, seen } = await open('/?view=3d&ward=S13002976&flood=river-medium&at=55.8575,-4.2650,14.5,0,0', { block: tiles });
     const retry = page.getByRole('button', { name: 'Retry the flood tiles' });
@@ -794,7 +941,7 @@ try {
   }
 
   // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, in light and Night mode.
-  {
+  if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d&at=55.8600,-4.1900,11.4,55,10');
     for (const night of [false, true]) {
       await page.getByLabel('Night mode').setChecked(night);
@@ -817,7 +964,7 @@ try {
 
   // 20: ward text and credits. Every ward's list of tallest blocks matches its file, a block can be
   // shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
-  {
+  if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d');
     const wrong = [];
     for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
@@ -827,7 +974,13 @@ try {
       await page.waitForFunction(({ uids }) => {
         const items = [...document.querySelectorAll('.city-blocks li')];
         return items.length === uids.length && uids.every((uid, at) => items[at].textContent.includes(`(${uid})`));
-      }, { uids: want }, { timeout: 30_000 }).catch(() => wrong.push(`${name} list differs from its file`));
+      }, { uids: want }).catch(async () => {
+        // What the page shows instead: a lost choice names another ward, and a failed request its error.
+        const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
+        const linked = new URL(page.url()).searchParams.get('ward');
+        const shown = (await page.locator('.city-blocks').innerText()).replace(/\s+/g, ' ').slice(-300);
+        wrong.push(`${name} (${id}) list differs from its file: ward ${chosen} chosen, ${linked} in the link, panel ends "${shown}"`);
+      });
       if (text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
     }
     report(wrong.length === 0, 'all 23 wards show their tallest blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
@@ -835,7 +988,7 @@ try {
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002976');
     const home = await moved(page);
     await page.getByRole('button', { name: new RegExp(`Show on map\\s*:\\s*${first}`) }).click();
-    await page.waitForFunction(() => !window.cityMap.isMoving(), undefined, { timeout: 20_000 });
+    await page.waitForFunction(() => !window.cityMap.isMoving());
     report(await moved(page) !== home && (await blockState(page, first)).picked === true, 'Show on map flies to the block and marks it');
 
     await page.getByText('All sources, licences and limits').click();
@@ -850,7 +1003,9 @@ try {
       if (!entry || /no source record/.test(entry.text)) return true;
       // A record that combines sources says "Licences:" and links each one; the others have the one.
       const several = readData(`sources/${id}.json`).licences ?? [];
-      if (!(several.length ? /Licences: .+\. Date: \d{4}-\d{2}-\d{2}/ : /Licence: .+\. Date: \d{4}-\d{2}-\d{2}/).test(entry.text)) return true;
+      // The fire record's date is when its counts were published, and it is labelled as that.
+      const date = `${id === 'fires' ? 'SFRS counts published' : 'Date'}: \\d{4}-\\d{2}-\\d{2}`;
+      if (!new RegExp(`${several.length ? 'Licences' : 'Licence'}: .+\\. ${date}`).test(entry.text)) return true;
       return !several.every((item) => entry.text.includes(`${item.for} ${item.name}`)
         && entry.links.some(([name, href]) => name === item.name && href === item.url));
     }).map(([layer]) => layer);
@@ -863,8 +1018,9 @@ try {
   }
 
   // 21: reduced motion. A place is reached by a jump, and the years step instead of playing.
-  {
+  if (inPart(4)) {
     const reduced = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' });
+    reduced.setDefaultTimeout(SLOW_MS);
     await reduced.addInitScript(() => { window.cityCheck = true; });
     await reduced.route(/^https:\/\/(tiles\.openfreemap\.org|api\.glasgow\.gov\.uk)\//, (route) => route.fulfill({ body: '', contentType: 'application/x-protobuf', headers: { 'access-control-allow-origin': '*' } }));
     const quietPage = await reduced.newPage();
@@ -878,7 +1034,7 @@ try {
 
   // 22: a click picks the block drawn under the pointer, or nothing on open ground. Each block is painted a
   // flat colour of its own and all else white, so the picture says what the click should give.
-  {
+  if (inPart(4)) {
     const views = [
       // Blocks here run from the picture back past the camera, where MapLibre's own hit test goes wrong.
       '55.85893,-4.2519,17,55,0', '55.87105,-4.12839,17,55,0',
@@ -947,39 +1103,39 @@ try {
   }
 
   // 23: Back to the page as it opened shows the opening camera again, and leaves its link as it was.
-  {
+  if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d');
     const start = await moved(page);
     const away = [];
     for (let visit = 0; visit < 2; visit += 1) {
       if (visit) await page.goForward();
       else await page.getByLabel('Ward', { exact: true }).selectOption('S13002975');
-      await page.waitForTimeout(4000);
+      await arrive(page);
       away.push(await moved(page));
       await page.goBack();
-      await page.waitForTimeout(4000);
+      await arrive(page);
     }
     const { search } = new URL(page.url());
     report(!away.includes(start) && await moved(page) === start && search === '?view=3d', 'Back to the page as it opened returns to the opening camera', search);
     quiet.push(...seen.errors);
     await context.close();
   }
-  {
+  if (inPart(4)) {
     // An entry with a camera and no ward shows that camera again, as its link does.
     const { page, context, seen } = await open('/?view=3d&at=55.87000,-4.30000,14.00,45,10');
     const start = await moved(page);
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002975');
-    await page.waitForTimeout(4000);
+    await arrive(page);
     const away = await moved(page);
     await page.goBack();
-    await page.waitForTimeout(4000);
+    await arrive(page);
     const { search } = new URL(page.url());
     report(away !== start && await moved(page) === start && search === '?view=3d&at=55.87000,-4.30000,14.00,45,10', 'Back to an entry with a camera and no ward returns to that camera', search);
     quiet.push(...seen.errors);
     await context.close();
   }
 
-  {
+  if (inPart(4)) {
     // The default ward chosen in the table is an entry of its own, even if another is chosen during the flight to it.
     const link = '?view=3d&at=55.84685,-4.21638,14.00,45,0';
     const { page, context, seen } = await open(`/${link}`);
@@ -988,15 +1144,16 @@ try {
     const choose = (name) => page.getByRole('button', { name, exact: true }).click();
     const back = async () => {
       await page.goBack();
-      await page.waitForTimeout(4000);
+      await arrive(page);
     };
     await choose('Anderston/City/Yorkhill');
     await page.waitForTimeout(800);
     await choose('Calton');
+    await page.evaluate(recordAnnouncements);
     await back();
     const shown = await moved(page);
     const named = new URL(page.url()).searchParams.get('ward') === 'S13002976';
-    const said = await page.locator('[role="status"][aria-atomic="true"]').textContent();
+    const said = await announced(page);
     const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
     // Without an entry of its own, the next step Back would leave the page.
     if (named) await back();
@@ -1012,7 +1169,7 @@ try {
   }
 
   // 14: the other views load nothing from the 3D view.
-  for (const path of ['/', '/?view=map']) {
+  if (inPart(3)) for (const path of ['/', '/?view=map']) {
     const { page, context, seen } = await open(path, { ready: false });
     await page.waitForLoadState('networkidle');
     const extra = seen.requests.filter((url) => url.includes('/data/city3d/') || VIEW_CHUNKS.test(url));

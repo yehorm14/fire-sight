@@ -16,9 +16,10 @@ const entry = (name) => screen.getByText(name, { selector: 'strong' }).closest('
 
 it('gives source, licence, date and limits for every layer with a record', () => {
   show({ ...committed, ...LIVE_SOURCES });
-  for (const name of ['Buildings', 'Terrain', 'Fires and ward shapes', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
+  for (const name of ['Buildings', 'Terrain', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
     expect(entry(name)).toHaveTextContent(/Licence: .+\. Date: /);
   }
+  expect(entry('Fires and ward shapes')).toHaveTextContent(/Licence: .+\. SFRS counts published: 2026-10-30\./);
   for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['fires', 'Fires and ward shapes']]) {
     expect(within(entry(name)).getByText(committed[id].limits[0])).toBeInTheDocument();
   }
@@ -53,6 +54,14 @@ it("keeps SEPA's words apart from Fire Sight's notes", () => {
   expect(flood).not.toHaveTextContent('are and are not for follows');
   const [sepaList] = within(flood).getAllByRole('list', { hidden: true });
   expect(within(sepaList).getAllByRole('listitem', { hidden: true })[0]).toHaveTextContent(committed.floods.limits[1]);
+});
+
+it('never repeats the name of an entry as the name of its source', () => {
+  show({ ...committed, ...LIVE_SOURCES });
+  for (const name of screen.getAllByRole('listitem', { hidden: true }).map((item) => item.querySelector(':scope > strong')).filter(Boolean)) {
+    const link = name.parentElement.querySelector(':scope > a');
+    if (link) expect(link.textContent).not.toBe(name.textContent);
+  }
 });
 
 it('says what the streets may be missing and that their age is not known', () => {

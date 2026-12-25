@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../App.css';
 import { MAP_BASEMAP_ENABLED } from '../../config';
+import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import SiteHeader from '../SiteHeader';
 import Announcer from './Announcer';
@@ -45,16 +46,6 @@ function describePick(hit, state) {
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
   const ward = state?.wards.features.find(({ properties }) => properties.ward_id === hit.wardId);
   return ward ? `Selected ward ${ward.properties.ward_name}.` : '';
-}
-
-function storedNightMode() {
-  try {
-    const stored = window.localStorage.getItem('fireSightNightMode');
-    if (stored) return stored === 'true';
-  } catch {
-    // Storage can be unavailable in restricted browser contexts.
-  }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
 export default function CityView() {

@@ -27,6 +27,12 @@ vi.mock('./components/Map/RiskMap', () => ({
 import App from './App';
 
 const ok = (data) => ({ ok: true, json: async () => data });
+// The period list stays disabled until the status and its forecast years have been rendered.
+async function forecastYears() {
+  const select = await screen.findByRole('combobox', { name: 'Forecast period' });
+  await waitFor(() => expect(select).toBeEnabled());
+  return select;
+}
 
 afterEach(() => {
   cleanup();
@@ -161,6 +167,7 @@ it.each([
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Glasgow ward data');
   await userEvent.setup().click(screen.getByRole('button', { name: 'Retry wards' }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
   await userEvent.setup().click(screen.getByRole('button', { name: 'Browse wards' }));
   expect(await screen.findByRole('option', { name: /first ward/i })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: /second ward/i })).toBeInTheDocument();
@@ -217,7 +224,8 @@ it('ends the events window at the end of the selected financial year in Model mo
   ])));
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  await forecastYears();
+  await user.click(screen.getByRole('button', { name: /explore the map/i }));
   await user.click(screen.getByRole('button', { name: 'Map options' }));
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
@@ -240,7 +248,8 @@ it('falls back to a lead * 12 month window when a year label cannot be read', as
   ])));
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
+  await forecastYears();
+  await user.click(screen.getByRole('button', { name: /explore the map/i }));
   await user.click(screen.getByRole('button', { name: 'Map options' }));
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
@@ -322,11 +331,11 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
   await user.click(screen.getByRole('button', { name: 'Copy link' }));
   expect(clipboard).toHaveBeenCalledWith(window.location.href);
-  expect(screen.getByText('Link copied.')).toHaveAttribute('role', 'status');
+  expect(await screen.findByText('Link copied.')).toHaveAttribute('role', 'status');
 
   clipboard.mockRejectedValueOnce(new Error('Permission denied'));
   await user.click(screen.getByRole('button', { name: 'Copy link' }));
-  const link = screen.getByRole('textbox', { name: 'Ward link' });
+  const link = await screen.findByRole('textbox', { name: 'Ward link' });
   expect(link).toHaveValue(window.location.href);
   await user.click(link);
   expect(link.selectionEnd - link.selectionStart).toBe(link.value.length);
@@ -342,7 +351,9 @@ it('pushes map, ward and options while replacing tabs, year, layer and pin chang
   const user = userEvent.setup();
   render(<App />);
 
+  await forecastYears();
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
   await user.click(screen.getByRole('button', { name: 'Browse wards' }));
   await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /First ward/ }));
   selectStop(2);
@@ -482,6 +493,7 @@ it('consumes a dismissed city sheet entry and keeps tweaks on the returned city 
   const user = userEvent.setup();
   render(<App />);
 
+  await forecastYears();
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
   await user.click(screen.getByRole('button', { name: 'Layers' }));
   await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
@@ -539,7 +551,7 @@ it('keeps the selected year and the saved theme when returning to the overview',
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.selectOptions(await forecastYears(), '2');
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
 
   const toggle = screen.getByRole('checkbox', { name: 'Night mode' });
@@ -639,6 +651,7 @@ it('keeps keyboard focus on a persistent control when the street map is removed'
   const user = userEvent.setup();
   render(<App />);
 
+  await forecastYears();
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
   await user.click(screen.getByRole('button', { name: 'Use ward boundaries only' }));
   expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
@@ -684,7 +697,7 @@ it.each([
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.selectOptions(await forecastYears(), '2');
   await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i });
   await open(user);
   if (!withWard) {
@@ -698,7 +711,7 @@ it('restores FY 2027/28 and Govan through Back, Forward and a cold copied link',
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '2');
+  await user.selectOptions(await forecastYears(), '2');
   await user.click(await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i }));
   await expectGovanForecast('2', 'FY 2027/28', 39);
 
@@ -722,7 +735,7 @@ it('keeps a baseline overview selection on the baseline map and steps from it', 
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Forecast period' }), '0');
+  await user.selectOptions(await forecastYears(), '0');
   await user.click(await screen.findByRole('button', { name: /open govan on the map, 70 out of 100/i }));
 
   expect(await screen.findByRole('heading', { name: 'Govan' })).toBeInTheDocument();

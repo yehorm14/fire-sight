@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## Overview
 Fire Sight helps Glasgow fire-safety planners see where dwelling-fire risk concentrates. An offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and Leaflet frontend shows a city overview and a full-bleed ward map explorer.
@@ -33,20 +33,20 @@ flowchart LR
 ## Tech stack
 | Layer | Technology | Version | Notes |
 |---|---|---|---|
-| API | FastAPI, uvicorn | 0.165.2, 0.55.0 | Python 3.13 (`render.yaml` sets 3.13.5) |
-| API runtime deps | pydantic, openai, python-dotenv | 2.11.10, 3.46.0, 1.2.4 | No pandas at runtime since PR #125 |
-| Pipeline | pandas, numpy, openpyxl, requests | 3.1.1, 2.5.4, 3.1.5, 2.34.2 | `data-pipeline/requirements.txt`; geopandas optional, undeclared |
-| Tests (Python) | pytest, httpx | 9.2.0, 0.28.1 | Root `requirements.txt` |
-| Frontend | React, Vite | 19.2, 8.0 | Node 22.x |
+| API | FastAPI, uvicorn | 0.168.4, 0.58.0 | Python 3.13 (`render.yaml` sets 3.13.5) |
+| API runtime deps | pydantic, openai, python-dotenv | 2.14.4, 3.74.1, 1.2.4 | No pandas at runtime since PR #125 |
+| Pipeline | pandas, numpy, openpyxl, requests | 3.1.2, 2.5.5, 3.1.5, 2.34.2 | `data-pipeline/requirements.txt`; geopandas optional, undeclared |
+| Tests (Python) | pytest, httpx | 9.2.0, 0.29.0 | Root `requirements.txt` |
+| Frontend | React, Vite | 19.3, 8.4 | Node 22.x |
 | Maps | Leaflet, react-leaflet, maplibre-gl | 1.9.4, 5.0.0, 6.22.0 (exact) | Vector basemap lazy loaded |
-| Tests (frontend) | Vitest, Testing Library, jsdom | 5.1.1, 16.3, 31 | |
+| Tests (frontend) | Vitest, Testing Library, jsdom | 5.1.2, 16.3, 31 | |
 | CI | GitHub Actions | | `.github/workflows/ci.yml`, SHA-pinned actions, Dependabot |
 | Hosting | Render (API), Vercel (frontend) | | Free tiers |
 
 ## Modules
 | Module / path | Responsibility | Depends on | Tests |
 |---|---|---|---|
-| `backend/main.py` | Routes, explain logic and rate limits, import-time data globals, `create_app()` with lifespan (ward forecasts only), CORS | loaders, data_contract, ward_aggregation, response_headers | `test_api.py`, `test_api_hardening.py`, `test_explain_provider.py` |
+| `backend/main.py` | Routes, explain logic and rate limits, import-time data globals, `create_app()` with lifespan (ward forecast release and readiness checks), CORS | loaders, data_contract, ward_aggregation, response_headers | `test_api.py`, `test_api_hardening.py`, `test_explain_provider.py` |
 | `backend/loaders.py` | Load GeoJSON, premises, zones, ward forecasts, lookup; record problems instead of raising | model_csv | `test_startup_resilience.py` |
 | `backend/data_contract.py` | Validate releases against manifest and release JSON; CLI writes the manifest | model_csv | `test_data_contract.py` |
 | `backend/ward_aggregation.py` | DataZone to ward aggregation, high-score concentration | stdlib csv | `test_ward_aggregation.py` |
@@ -65,7 +65,7 @@ flowchart LR
 4. **Explaining a ward:** `/api/explain?mode=ward&id=...&lead=...` returns template text, or live OpenAI text when enabled and within limits, with `source` and version fields.
 
 ## 3D city view
-A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md), proposed). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
+A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md)). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
 
 ```mermaid
 flowchart LR
@@ -104,7 +104,6 @@ Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn
 ## Known limits
 - Render free tier cold start (about 1 minute); one worker; in-process rate limits reset on restart and multiply with workers.
 - Per-client explain limits depend on `X-Forwarded-For` on Render ending with client, Cloudflare edge and 10.x hop; other requests share one bucket. Re-check if the "may be shared" warning appears.
-- Release consistency across readiness, status and data endpoints is not fully enforced (#142, #143, #145).
-- `backend/main.py` (1481 lines), `App.jsx`, `WardExplorer.jsx` and the large CSS files are hard to change safely.
+- `backend/main.py` (about 1,600 lines), `App.jsx`, `WardExplorer.jsx` and the large CSS files are hard to change safely.
 - The forecast model is a simple per-ward trend on about 17 annual points; intervals are withheld; the pooled candidate is not promoted.
 - The vector basemap chunk is about 1.08 MB.

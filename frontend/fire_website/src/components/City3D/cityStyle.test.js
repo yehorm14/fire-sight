@@ -131,8 +131,23 @@ const luminance = (color) => color.map((v) => v / 255)
   .reduce((total, v, i) => total + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
+// MapLibre builds no tiles for a hidden layer, so showing one after a change of year left the wards bare for a moment.
+it('keeps both ward fills built and shows the one for the kind of year', () => {
+  for (const year of [wards.years[0], wards.years.at(-1)]) {
+    const { layers } = cityStyle({ ...state, year }, null);
+    const [observed, forecast] = ['ward-observed', 'ward-forecast'].map((id) => layers.find((layer) => layer.id === id));
+    const [shown, unshown] = year.forecast ? [forecast, observed] : [observed, forecast];
+    for (const layer of [observed, forecast]) {
+      expect(layer.layout?.visibility).toBeUndefined();
+      expect(layer.paint['fill-opacity-transition']).toEqual({ duration: 0 });
+    }
+    expect(shown.paint['fill-opacity'].at(-1)).toBeGreaterThan(0);
+    expect(unshown.paint['fill-opacity']).toBe(0);
+  }
+});
+
 it('keeps night blocks apart from the ground under every fires colour', () => {
-  const layers = cityStyle({ ...state, nightMode: true }, null).layers;
+  const layers = cityStyle({ ...state, year: wards.years[0], nightMode: true }, null).layers;
   const ground = rgb(cityColors(true).ground);
   // The fill opacity at building zoom.
   const opacity = layers.find(({ id }) => id === 'ward-observed').paint['fill-opacity'].at(-1);
@@ -180,14 +195,37 @@ describe('the third-party street style', () => {
     await expect(loadBasemap()).rejects.toThrow();
   });
 
-  it('is refused when it does not arrive in time', async () => {
-    vi.useFakeTimers();
+  // Answers only when `deliver` is called, and is refused if it has been aborted by then.
+  const held = () => {
+    let deliver;
     vi.stubGlobal('fetch', vi.fn((_, { signal }) => new Promise((done, fail) => {
       signal.addEventListener('abort', () => fail(new Error('aborted')));
+      deliver = () => done(new Response(JSON.stringify(basemapFixture)));
     })));
-    const refused = expect(loadBasemap()).rejects.toThrow('aborted');
-    await vi.advanceTimersByTimeAsync(10_000);
+    return () => deliver();
+  };
+
+  it('is read when it came while the page stood still for longer than the time limit', async () => {
+    vi.useFakeTimers();
+    const deliver = held();
+    const loaded = expect(loadBasemap()).resolves.toEqual(basemapFixture);
+    // After one long frame of the 3D map, only the timer already waiting runs before the answer is read.
+    vi.advanceTimersToNextTimer();
+    deliver();
+    await loaded;
+    vi.useRealTimers();
+  });
+
+  it('is given up on after 10 seconds with no answer, leaving no timer behind', async () => {
+    vi.useFakeTimers();
+    held();
+    let failed = false;
+    const refused = expect(loadBasemap().finally(() => { failed = true; })).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     await refused;
+    expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
   });
 
