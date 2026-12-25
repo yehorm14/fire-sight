@@ -74,7 +74,10 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       const side = explorer.querySelector('.explorer-side');
       const sideWidth = side && getComputedStyle(side).position === 'absolute'
         ? frame.right - side.getBoundingClientRect().left : 0;
-      popup.options.autoPanPaddingTopLeft = [12, header.getBoundingClientRect().bottom - frame.top + 8];
+      // On a small screen the street map notice sits under the header, over the map: clear that too.
+      const notices = explorer.querySelector('.basemap-status')?.closest('.map-feed-notices')?.getBoundingClientRect();
+      const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
+      popup.options.autoPanPaddingTopLeft = [12, Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8];
       popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
       popup.update();
     }

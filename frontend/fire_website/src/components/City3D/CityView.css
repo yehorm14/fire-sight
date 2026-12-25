@@ -450,6 +450,20 @@
     padding-inline: 14px;
   }
 
+  /* Retry beside the words, so that the notice under the flood key stays short. */
+  .city-notes > .city-card:has(> .city-notice-retry) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: .875rem;
+  }
+
+  .city-notice-retry {
+    flex: none;
+    margin-top: 0;
+  }
+
   .city-fires-legend {
     left: 8px;
     bottom: 26px;

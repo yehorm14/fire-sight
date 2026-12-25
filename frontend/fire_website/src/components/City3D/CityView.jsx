@@ -278,8 +278,8 @@ export default function CityView() {
   const notices = Object.entries(NOTICES).filter(([id]) => mapErrors.has(id));
   // Notices and the picked block's card head the side column on a wide screen and sit under the map on a
   // small one. Over the map, a short one squeezed them until they could not be read.
-  const notes = (
-    <div className="city-notes">
+  const messages = (
+    <>
       {!MAP_BASEMAP_ENABLED && <p className="city-card" role="status">Streets and names are switched off for this deployment.</p>}
       {notices.map(([id, text]) => (
         <p key={id} className="city-card" role="status">
@@ -289,9 +289,13 @@ export default function CityView() {
           )}
         </p>
       ))}
+    </>
+  );
+  const cards = (
+    <>
       {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={closePick} />}
       {pick?.kind === 'detector' && traffic.on && <DetectorCard detector={pick.properties} onClose={closePick} />}
-    </div>
+    </>
   );
 
   return (
@@ -327,14 +331,16 @@ export default function CityView() {
                   </>
                 )}
               </div>
-              {usable && compact && notes}
+              {usable && compact && <div className="city-notes">{cards}</div>}
               {/* Under the map, not on it: a short map has no room for it beside the legend and a card. */}
               {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
+              {/* After the key: a notice must not push the key off a small phone's first screen. */}
+              {usable && compact && <div className="city-notes">{messages}</div>}
               <div id="city-controls" ref={controls} tabIndex={-1} className="city-dock">
                 <FiresPanel fires={fires} nightMode={nightMode} onSelectWard={chooseWard} />
               </div>
               <aside ref={panels} className="city-panels" aria-label="Lists and layers">
-                {usable && !compact && notes}
+                {usable && !compact && <div className="city-notes">{messages}{cards}</div>}
                 {fires.ward && fires.year && (
                   <section className="city-panel city-wards" aria-labelledby="city-wards-title">
                     <h2 id="city-wards-title">Wards</h2>
