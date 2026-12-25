@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import Limits from './Limits';
-import { SourcesContext } from './useSources';
+import { dateLabel, SourcesContext } from './useSources';
 import './credits.css';
 
 // Every layer of the view. One without a source record is named as such, never left out.
@@ -54,7 +54,7 @@ export default function SourceCredits() {
                   {source ? (
                     <>
                       <Link href={source.source_url}>{source.title}</Link>. {source.attribution.replace(/\.?$/, '.')}
-                      {' '}<Licences source={source} /> Date: {source.source_date}.
+                      {' '}<Licences source={source} /> {dateLabel(id)}: {source.source_date}.
                       {source.documents?.map((item) => <span key={item.url}>{' '}<Link href={item.url}>{item.name}</Link>.</span>)}
                       {source.limits?.length > 0 && <Limits name={name.toLowerCase()} limits={source.limits} />}
                     </>

@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -38,6 +38,18 @@ describe('serving dist/ for the controls check', () => {
     expect(response.headers.get('content-type')).toBe('application/pdf');
     expect(response.headers.get('content-security-policy')).toContain("object-src 'none'");
     expect(await response.text()).toBe('%PDF-1.7');
+  });
+
+  it('has 3D data revalidated and answers 304 while the file is unchanged', async () => {
+    mkdirSync(join(root, 'data/city3d'), { recursive: true });
+    writeFileSync(join(root, 'data/city3d/wards.geojson'), '{}');
+    const first = await fetch(`${base}/data/city3d/wards.geojson`);
+    expect(first.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+    const again = await fetch(`${base}/data/city3d/wards.geojson`, { headers: { 'If-None-Match': first.headers.get('etag') } });
+    expect(again.status).toBe(304);
+    writeFileSync(join(root, 'data/city3d/wards.geojson'), '{"type":1}');
+    const changed = await fetch(`${base}/data/city3d/wards.geojson`, { headers: { 'If-None-Match': first.headers.get('etag') } });
+    expect(changed.status).toBe(200);
   });
 
   it('never serves files outside dist/', async () => {

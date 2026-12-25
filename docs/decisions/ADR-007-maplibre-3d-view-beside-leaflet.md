@@ -1,6 +1,6 @@
 # ADR-007: MapLibre 3D city view beside the Leaflet map
 
-- **Status:** proposed
+- **Status:** accepted (owner, 2026-12-24)
 - **Date:** 2026-12-23
 - **Advisor review:** Approve with changes (2026-12-23); release approved (2026-12-24)
 - **Relation:** amends ADR-003 (adds a second view), does not supersede it
@@ -42,7 +42,7 @@ Harder:
 - Building tiles start at zoom 13, so the whole-city camera shows wards and terrain but no buildings.
 - Two views can disagree in colour or wording. The 3D view therefore reuses `forecastBands.js` and `wardAppearance.js`.
 
-Follow-up: review the need for both map stacks when release 2 is planned. Data files have no content hash in their names, so long cache times need a separate decision.
+Follow-up: review the need for both map stacks when release 2 is planned. Data files have no content hash in their names and refer to each other, so `/data/city3d/` is served with `Cache-Control: public, max-age=0, must-revalidate`: a browser asks before reusing a file (an unchanged one costs a short 304 answer), so a release never leaves a visitor with old files beside new ones on the next load. A short `max-age` was rejected because a mix would last that long, and MapLibre would also reload tiles in an open view each time it ran out. Long cache times would need hashed file names first.
 
 ## Advisor notes
 Approve with changes. Required before release, all done by 2026-12-24:

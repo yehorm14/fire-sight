@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const cfg = vi.hoisted(() => ({ EVENTS_API_URL: 'https://feed.test/events', EVENTS_DEMO_MODE: false }))
@@ -85,6 +85,33 @@ describe('EventLayer feed states', () => {
       day: 'numeric', month: 'short', year: 'numeric',
     })
     expect(await screen.findByText(formatted)).toBeInTheDocument()
+  })
+
+  const shown = (date) => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  })
+  const dateText = () => screen.getByText('Date').nextSibling.textContent
+
+  it.each([
+    ['a date-only range, naming the last day itself', dayOffset(2), dayOffset(4), 2, 4],
+    ['a timed range over two days', `${dayOffset(2)}T18:00:00`, `${dayOffset(3)}T02:00:00`, 2, 3],
+    ['a date-only end on the start day', dayOffset(2), dayOffset(2), 2, null],
+    ['a timed start and end on one day', `${dayOffset(2)}T10:00:00`, `${dayOffset(2)}T22:00:00`, 2, null],
+    ['no end', dayOffset(2), undefined, 2, null],
+  ])('shows the dates for %s', async (_, date, endDate, first, last) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([{ ...ev('range', date), endDate }])))
+    render(<EventLayer months={1} />)
+    await screen.findByTestId('marker')
+    expect(dateText()).toBe(last === null
+      ? shown(dayOffset(first)) : `${shown(dayOffset(first))} to ${shown(dayOffset(last))}`)
+  })
+
+  it('says the empty window is empty only of events over 1,000 expected people', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ev('small', dayOffset(2), 1000)])))
+    const onStatus = vi.fn()
+    render(<EventLayer months={1} onStatus={onStatus} />)
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(
+      'No events over 1,000 expected people in this window'))
   })
 
   it('shows a failure with retry and recovers on retry', async () => {
@@ -245,7 +272,8 @@ describe('EventLayer feed states', () => {
     render(<EventLayer months={1} onStatus={onStatus} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('The events feed is too large to show.')
     expect(oversized.pulledBytes()).toBeLessThan(MAX_FEED_BYTES * 2)
-    expect(onStatus).toHaveBeenLastCalledWith('Could not load')
+    // The status is reported from an effect, which can run after the DOM above has appeared.
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith('Could not load'))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findAllByTestId('marker')).toHaveLength(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -266,7 +294,7 @@ describe('EventLayer feed states', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       `Showing the first ${MAX_EVENT_MARKERS} of ${total} events in this window.`)
     expect(screen.getAllByTestId('marker')).toHaveLength(MAX_EVENT_MARKERS)
-    expect(onStatus).toHaveBeenLastCalledWith('Showing a subset')
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith('Showing a subset'))
   })
 
   it('processes only the first records of a very long feed and says so', async () => {

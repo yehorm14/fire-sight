@@ -1,20 +1,35 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-24
-- **3D view, release 1:** a whole-city view at `/?view=3d` beside the Leaflet map; see the 2026-12-24 log entry.
+- **As of:** 2026-12-25
+- **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 528 Python and 402 frontend tests pass with the 3D view, ruff and ESLint clean.
-- **Next up:** owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Health:** good; 568 Python (with the geo packages) and 431 frontend tests pass, ruff and ESLint clean.
+- **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. The limits branch waits for one line in `backend/.env.example` from the owner. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
 
+### 2026-12-25: Improvements after the release
+- **Done:** the year comparison runs forwards when the last forecast year is chosen (#200; it showed falls as rises); map popups work by keyboard and show event end dates (#201, #204); premises advice without broken sentences (#202); forecast wards keep their colour in the 3D view (#194); steadier UI tests (#192); dependency updates (#193, `maplibre-gl` and `playwright` unchanged); tests for the manifest writer and the ward lookup builder (#203).
+- **Fixed after a CI failure:** `check:city3d` part 4 failed three times at one ward, once on `main` straight after the release. A page frozen by a long 3D frame aborted requests whose answer had already come. `useApiResource.js` now counts its 15 s limit in steps. The fault was reproduced locally; that it caused the CI failures is inferred.
+- **Known limits:** `cityStyle.js` and `traffic.js` still use one timer each. Not tested in Firefox or with a screen reader.
+- **Next:** ideas for the owner in #196 to #199.
+
+### 2026-12-25: 3D view released
+- **Done:** PR #189 merged `dev` into `main` (80c40ee). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+- **Blocked:** the limits branch waits for one line in `backend/.env.example` from the owner.
+- **Next:** the manual tests above, then measure memory and frame rate on a phone.
+
 ### 2026-12-24: 3D city view, release 1
-- **Contains:** a separate view at `/?view=3d` beside the Leaflet map (ADR-007, status proposed): 23 wards, 61,470 building blocks on LiDAR terrain with relief; dwelling fires by year, 2009/10 to 2028/29, with forecasts marked; SEPA flood extents (rivers, surface water and small watercourses, coast; three likelihoods) with the touched blocks and streets listed; optional live council traffic; text form and keyboard route for everything on the map; phone layout; fallback without WebGL2; source records and credits. Static data built by `data-pipeline/city3d/` ([contract](docs/CITY3D.md)). Since review: the map no longer waits for the street style, and a failed street style costs only the streets, with Retry; a click or hover on the map picks the block drawn under the pointer in tilted views too, where MapLibre's own hit test named blocks behind the camera.
+- **Contains:** a separate view at `/?view=3d` beside the Leaflet map (ADR-007, accepted): 23 wards, 61,470 building blocks on LiDAR terrain with relief; dwelling fires by year, 2009/10 to 2028/29, with forecasts marked; SEPA flood extents (rivers, surface water and small watercourses, coast; three likelihoods) with the touched blocks and streets listed; optional live council traffic; text form and keyboard route for everything on the map; phone layout; fallback without WebGL2; source records and credits. Static data built by `data-pipeline/city3d/` ([contract](docs/CITY3D.md)). Since review: the map no longer waits for the street style, and a failed street style costs only the streets, with Retry; a click or hover on the map picks the block drawn under the pointer in tilted views too, where MapLibre's own hit test named blocks behind the camera.
 - **Decisions (owner, 2026-12-23):** SEPA's flood layers are published with the credits SEPA requires; a `traffic=1` link loads the council readings at once.
-- **Known limits:** each building is one flat-topped block from a 2020 to 2021 laser scan, so newer buildings are missing; no roof shapes. No buildings are drawn below zoom 13, so most whole-ward views show none. Zoomed out, less surface water is drawn than SEPA maps. SEPA statements were taken from the coastal download and the all-sources document only. The council feed states no unit or time zone. One curved block is drawn about 8 m high at one end. CI skips the geo tests and does not run `check:city3d`.
-- **Not tested:** a real phone or GPU, a screen reader, Safari, Firefox, Node 22.
-- **Next:** owner accepts or changes ADR-007; try it on a real phone, with a screen reader and in Safari and Firefox; measure memory and frame rate on a phone; decide cache headers for the data files; run `check:city3d` in CI; review whether both map stacks are still needed. Screenshots: `docs/city3d/`.
+- **Known limits:** each building is one flat-topped block from a 2020 to 2021 laser scan, so newer buildings are missing; no roof shapes. No buildings are drawn below zoom 13, so most whole-ward views show none. Zoomed out, less surface water is drawn than SEPA maps. SEPA statements were taken from the coastal download and the all-sources document only. The council feed states no unit or time zone. One curved block is drawn about 8 m high at one end. CI skips the three tests that read SEPA's guidance PDFs, which it does not have.
+- **Follow-ups (2026-12-24):** CI runs the geo tests, `check:city3d` (four parts) and `check:city3d-buildings`; the data files under `/data/city3d/` are revalidated before reuse; the smoke check covers the 3D view; a failed traffic request is tried once more; Dependabot leaves `maplibre-gl` versions alone. The first Linux run of the new CI jobs (PR #183) failed in three of the four `check:city3d` parts: canvas screenshots took longer than Playwright's 30 s limit; at 320x568 the flood key ended below the first screen with Linux text rendering (the map is now shorter on such phones); and the simulated finger moved nothing. The check now waits longer, and where a simulated finger scrolls no page at all it says so and relies on what the page does with a finger on the map. All five 3D jobs then passed on GitHub's Linux runners with Node 22 (PR #183).
+- **Polish (2026-12-24):** the map now gives up height for the flood key on screens up to 359 px wide and 500 to 620 px high (was 340 px and 600 px); the check has a second simulated finger (separate touch events) for where the first scrolls no page, and waits for queued drawing before a screenshot. None of these three has run on Linux yet. A real finger swipe (a simulated finger that scrolls the page) has only been tested on macOS so far.
+- **Not tested:** a real phone or GPU, a screen reader, Safari, Firefox.
+- **Next:** try it on a real phone, with a screen reader and in Safari and Firefox; measure memory and frame rate on a phone; review whether both map stacks are still needed. Screenshots: `docs/city3d/`.
 
 ### 2026-12-22: Forecast model experiment (offline)
 - **Done:** four candidate ward forecast models compared on the pinned FY2025/26 series ([report](docs/FORECAST_EXPERIMENT_2026-12.md), code in `data-pipeline/experiments/`, test in `backend/tests/test_forecast_experiment.py`). None is ready to promote.

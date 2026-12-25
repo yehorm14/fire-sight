@@ -4,6 +4,12 @@ import L from 'leaflet';
 
 const NEARBY_PIXELS = 36;
 
+// Popup content is focusable only until left, so that a later click on its text behaves as before.
+// Switching tab or application also fires blur, but the content then stays the active element.
+function dropTabIndexOnLeave({ currentTarget }) {
+  if (document.activeElement !== currentTarget) currentTarget.removeAttribute('tabindex');
+}
+
 export default function PointMarker({ position, icon, label, name, badge, wardAction, children }) {
   const map = useMap();
   const markerRef = useRef(null);
@@ -48,32 +54,66 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     marker.getElement()?.focus({ preventScroll: true });
   }, []);
 
+  // Enter on the close button (a click with no click count) removes the focused button.
+  const keepFocusOnClose = useCallback((event) => {
+    if (event.detail === 0 && event.target.closest('.leaflet-popup-close-button')) {
+      markerRef.current?.getElement()?.focus({ preventScroll: true });
+    }
+  }, []);
+
   // Subscribe only while this marker's popup is open.
   function subscribe() {
     const popup = popupRef.current;
     const container = map.getContainer();
-    const header = container.closest('.ward-map-explorer')?.querySelector('.explorer-top');
-    if (popup && header && map.getSize().x < 900) {
-      const top = header.getBoundingClientRect().bottom - container.getBoundingClientRect().top;
-      popup.options.autoPanPaddingTopLeft = [12, top + 8];
-      popup.options.autoPanPaddingBottomRight = [12, 12];
+    const explorer = container.closest('.ward-map-explorer');
+    const header = explorer?.querySelector('.explorer-top');
+    if (popup && header) {
+      // The page's controls float over the map, so pan the popup clear of them.
+      const frame = container.getBoundingClientRect();
+      // The side column takes room only where the stylesheet places it over the map.
+      const side = explorer.querySelector('.explorer-side');
+      const sideWidth = side && getComputedStyle(side).position === 'absolute'
+        ? frame.right - side.getBoundingClientRect().left : 0;
+      popup.options.autoPanPaddingTopLeft = [12, header.getBoundingClientRect().bottom - frame.top + 8];
+      popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
       popup.update();
     }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.addEventListener('keydown', closeWithKeyboard);
+    popupRef.current?.getElement()?.addEventListener('click', keepFocusOnClose, true);
   }
 
   function unsubscribe() {
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
+    popupRef.current?.getElement()?.removeEventListener('click', keepFocusOnClose, true);
+  }
+
+  // Start at the top of the popup, so that Tab goes through its controls in order. This is
+  // Leaflet's own element, which exists before a first opening has rendered the children.
+  function focusPopup(marker) {
+    const content = marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-content');
+    if (!content) return;
+    content.tabIndex = -1;
+    content.setAttribute('role', 'group');
+    content.setAttribute('aria-label', marker.options.title);
+    content.addEventListener('blur', dropTabIndexOnLeave);
+    content.focus({ preventScroll: true });
   }
 
   function openNearby(marker) {
     marker.openPopup();
-    marker.getPopup()?.getElement()?.querySelector('.leaflet-popup-close-button')?.focus({ preventScroll: true });
+    focusPopup(marker);
+  }
+
+  // Leaflet has already opened or closed the popup on Enter by the time this runs.
+  function focusOnEnter({ target, originalEvent }) {
+    if (originalEvent.keyCode !== 13 || !target.isPopupOpen()) return;
+    originalEvent.preventDefault();
+    focusPopup(target);
   }
 
   function openWard() {
@@ -90,9 +130,10 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       title={label}
       icon={icon}
       bubblingMouseEvents={false}
-      eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe }}
+      eventHandlers={{ popupopen: subscribe, popupclose: unsubscribe, keypress: focusOnEnter }}
     >
-      <Popup ref={popupRef} offset={[0, -8]} className="map-point-popup">
+      {/* Without a pane, a popup takes its marker's, where other markers are drawn over it. */}
+      <Popup ref={popupRef} pane="popupPane" offset={[0, -8]} className="map-point-popup">
         <div className="event-popup" onKeyDownCapture={closeWithKeyboard}>
           <div className="event-popup-header">
             <h3>{name}</h3>

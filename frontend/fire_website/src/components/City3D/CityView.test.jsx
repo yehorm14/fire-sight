@@ -315,14 +315,20 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
   render(<CityView />);
   await screen.findByRole('slider');
   fireEvent.click(screen.getByLabelText('Live traffic'));
-  expect(await screen.findByText(/feed is not available right now/)).toBeInTheDocument();
+  // The feed is asked a second time, after a pause, before the message shows.
+  expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
   expect(screen.getByLabelText('Live traffic')).toBeChecked();
   expect(window.location.search).toContain('traffic=1');
 });
 
 it('states source, licence and date for the fire and building data', async () => {
   render(<CityView />);
-  expect(await screen.findAllByText(/Date: 2026-10-30/)).not.toHaveLength(0);
+  // The fire record's date is when the counts were published, which says nothing about a forecast year.
+  const figure = (await screen.findByTestId('ward-figure')).closest('section');
+  await vi.waitFor(() => expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.'));
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '17' } });
+  expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.');
+  expect(figure).not.toHaveTextContent('Date:');
   expect(screen.getAllByText(/Date: 2025-03-10/)).not.toHaveLength(0);
 });
 
@@ -376,6 +382,8 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
   const announced = () => screen.getAllByRole('status').find((item) => item.className.includes('city-visually-hidden'));
   expect(announced()).toBeEmptyDOMElement();
 
+  // The place buttons stay disabled until the view has rendered with the map.
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'The Clyde' }));
   expect(city.fly).toHaveBeenCalled();
   expect(announced()).toHaveTextContent('Moved the map to The Clyde.');

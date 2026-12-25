@@ -46,6 +46,11 @@ button, input, select, textarea {
   color: #e2e8f0;
 }
 
+.view-loading {
+  margin: auto;
+  padding: 16px;
+}
+
 /* ── Data source notice ── */
 .source-notice {
   margin: 0;
