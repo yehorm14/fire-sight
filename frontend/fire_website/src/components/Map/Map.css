@@ -745,6 +745,11 @@
   .risk-map-container .map-point-popup .leaflet-popup-content {
     max-height: clamp(8rem, calc(100dvh - var(--sheet-height) - var(--bottom) - 9rem), 21rem);
   }
+
+  /* The street map notice takes the room under the header, so the popup scrolls in what is left. */
+  .ward-map-explorer:has(.basemap-status) .map-point-popup .leaflet-popup-content {
+    max-height: clamp(8rem, calc(100dvh - var(--sheet-height) - var(--bottom) - var(--notice-end, 0px) - 4rem), 21rem);
+  }
 }
 
 @media (max-width: 720px) {
