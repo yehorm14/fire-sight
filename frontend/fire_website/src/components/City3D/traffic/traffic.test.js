@@ -116,3 +116,36 @@ it('refuses a feed that declares or sends more than the size limit', async () =>
   vi.stubGlobal('fetch', vi.fn(async () => huge({}, [new Uint8Array(3_000_000), new Uint8Array(3_000_000)])));
   await expect(loadTraffic()).rejects.toThrow();
 });
+
+// Each request answers only when `deliver` is called, and is refused if it has been aborted by then.
+const held = () => {
+  const waiting = [];
+  vi.stubGlobal('fetch', vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+    const body = url.endsWith('sites') ? [site('A')] : [reading('A', 1)];
+    waiting.push(() => resolve({ ok: true, text: async () => JSON.stringify(body) }));
+  })));
+  return () => waiting.forEach((answerNow) => answerNow());
+};
+
+it('reads an answer that came while the page stood still for longer than the time limit', async () => {
+  vi.useFakeTimers();
+  const deliver = held();
+  const loaded = expect(loadTraffic()).resolves.toMatchObject({ total: 1 });
+  // After one long frame of the 3D map, only the timer already waiting runs before the answer is read.
+  vi.advanceTimersToNextTimer();
+  deliver();
+  await loaded;
+});
+
+it('gives up on a feed that never answers after 20 seconds, and leaves no timer behind', async () => {
+  vi.useFakeTimers();
+  held();
+  let failed = false;
+  const refused = expect(loadTraffic().finally(() => { failed = true; })).rejects.toThrow('abort');
+  await vi.advanceTimersByTimeAsync(19_999);
+  expect(failed).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  await refused;
+  expect(vi.getTimerCount()).toBe(0);
+});
