@@ -195,14 +195,37 @@ describe('the third-party street style', () => {
     await expect(loadBasemap()).rejects.toThrow();
   });
 
-  it('is refused when it does not arrive in time', async () => {
-    vi.useFakeTimers();
+  // Answers only when `deliver` is called, and is refused if it has been aborted by then.
+  const held = () => {
+    let deliver;
     vi.stubGlobal('fetch', vi.fn((_, { signal }) => new Promise((done, fail) => {
       signal.addEventListener('abort', () => fail(new Error('aborted')));
+      deliver = () => done(new Response(JSON.stringify(basemapFixture)));
     })));
-    const refused = expect(loadBasemap()).rejects.toThrow('aborted');
-    await vi.advanceTimersByTimeAsync(10_000);
+    return () => deliver();
+  };
+
+  it('is read when it came while the page stood still for longer than the time limit', async () => {
+    vi.useFakeTimers();
+    const deliver = held();
+    const loaded = expect(loadBasemap()).resolves.toEqual(basemapFixture);
+    // After one long frame of the 3D map, only the timer already waiting runs before the answer is read.
+    vi.advanceTimersToNextTimer();
+    deliver();
+    await loaded;
+    vi.useRealTimers();
+  });
+
+  it('is given up on after 10 seconds with no answer, leaving no timer behind', async () => {
+    vi.useFakeTimers();
+    held();
+    let failed = false;
+    const refused = expect(loadBasemap().finally(() => { failed = true; })).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     await refused;
+    expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
   });
 
