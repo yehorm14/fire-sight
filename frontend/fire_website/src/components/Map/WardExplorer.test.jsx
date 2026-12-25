@@ -120,11 +120,13 @@ it('navigates matching wards without moving focus into the popup', async () => {
   await user.keyboard('{Home}');
   expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w0');
   expect(input).toHaveFocus();
+  expect(screen.getByText('3 wards found.')).toHaveAttribute('role', 'status');
   await user.keyboard('{Escape}');
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(input).not.toHaveAttribute('aria-activedescendant');
 
   await user.type(input, 'lin');
+  expect(screen.getByText('1 ward found.')).toHaveAttribute('role', 'status');
   await user.keyboard('{ArrowDown}');
   expect(input).toHaveAttribute('aria-activedescendant', 'ward-option-w1');
   await user.keyboard('{Enter}');
