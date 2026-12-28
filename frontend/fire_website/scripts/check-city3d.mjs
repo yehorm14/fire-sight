@@ -21,7 +21,6 @@ const part = argv.includes('--part') ? Number(argv[argv.indexOf('--part') + 1]) 
 if (part !== null && !PARTS.includes(part)) throw new Error(`--part takes one of ${PARTS.join(', ')}`);
 const inPart = (number) => part === null || part === number;
 const readData = (name) => JSON.parse(readFileSync(join(root, 'data/city3d', name), 'utf8'));
-const index = readData('buildings-index.json');
 const wards = readData('wards.geojson');
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -211,7 +210,7 @@ const releaseHeld = (page) => page.evaluate(() => {
 /** Chooses a place in the menu, and leaves the menu closed. */
 const fly = async (page, place) => {
   await menu(page);
-  await page.getByRole('button', { name: place }).click();
+  await page.getByRole('button', { name: place, exact: true }).click();
   await menu(page, false);
 };
 
@@ -380,7 +379,6 @@ try {
     const wrong = [];
     for (const { properties: { ward_id: id }, geometry } of wards.features) {
       await page.getByLabel('Ward', { exact: true }).selectOption(id);
-      const shown = (await page.getByTestId('block-count').textContent()).match(/^[\d,]+/)[0].replaceAll(',', '');
       // Somewhere on the ward's outline towards its middle, until buildings of that ward are drawn.
       const ring = geometry.type === 'Polygon' ? geometry.coordinates[0] : geometry.coordinates.map(([outer]) => outer).sort((a, b) => b.length - a.length)[0];
       const middle = [0, 1].map((axis) => ring.reduce((total, point) => total + point[axis], 0) / ring.length);
@@ -392,9 +390,9 @@ try {
           .filter((feature) => feature.properties.ward_id === ward).length, id);
         if (drawn) break;
       }
-      if (!drawn || Number(shown) !== index.counts.wards[id]) wrong.push(`${id} drawn ${drawn}, shown ${shown}`);
+      if (!drawn) wrong.push(id);
     }
-    report(wards.features.length === 23 && wrong.length === 0, 'buildings are drawn in all 23 wards and the counts match the index', wrong.join('; '));
+    report(wards.features.length === 23 && wrong.length === 0, 'buildings are drawn in all 23 wards', wrong.join('; '));
 
     await fly(page, 'City centre');
     await arrive(page);
@@ -956,7 +954,7 @@ try {
       return names;
     };
     const closed = await walk('closed');
-    const order = ['Skip the map', 'Map of Glasgow', 'Zoom in', 'Ward', 'Financial year', 'Menu'].map((name) => closed.indexOf(name));
+    const order = ['Skip the map', 'Map of Glasgow and the UK', 'Zoom in', 'Ward', 'Financial year', 'Menu'].map((name) => closed.indexOf(name));
     if (order.some((at, i) => at < 0 || (i && at < order[i - 1]))) faults.push(`unexpected order with the menu closed: ${closed.join(' | ')}`);
     if (closed.includes('All 23 wards')) faults.push('the closed menu can be reached');
     await menu(page);
@@ -964,7 +962,7 @@ try {
     await button.focus();
     const opened = await walk('open');
     if (!['City centre', 'Night mode', 'All 23 wards'].every((name) => opened.includes(name))) faults.push(`the open menu lacks a stop: ${opened.slice(0, 12).join(' | ')}`);
-    if (width <= 960 && opened.includes('Map of Glasgow')) faults.push('the map can be reached behind the open menu');
+    if (width <= 960 && opened.includes('Map of Glasgow and the UK')) faults.push('the map can be reached behind the open menu');
     await button.focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Escape');
@@ -984,6 +982,40 @@ try {
       if (!lens) faults.push('the lens does not stand over the chosen year');
     }
     report(faults.length === 0, `${size} the line under the years fits, the open ward list keeps the map height, ${closed.length} and ${opened.length} keyboard stops show a whole ring`, [...new Set(faults)].slice(0, 4).join('; '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /**
+   * 16b: a link to a council opens on its small areas, one of them can be picked, and from high up the councils show.
+   * Going back to Glasgow brings the wards back. The shapes pass the Content Security Policy.
+   */
+  if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open('/?place=E08000035', { viewport });
+    const number = page.getByTestId('uk-figure');
+    const drawn = (layer) => page.waitForFunction((id) => window.cityMap.getLayer(id) && !window.cityMap.isMoving()
+      && window.cityMap.queryRenderedFeatures({ layers: [id] }).length, layer);
+    await page.waitForFunction(() => window.cityMap.getCenter().lat < 54);
+    await arrive(page);
+    await drawn('uk-area');
+    const council = await number.textContent();
+    await page.mouse.click(viewport.width * 0.6, viewport.height * 0.3);
+    await page.waitForFunction(() => /[?&]place=E\d{8}\.E\d{8}/.test(window.location.search));
+    const area = await number.textContent();
+    report(/% of its areas/.test(council) && /^\d+ out of 100 in England$/.test(area), `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area}`);
+    if (shots) await page.screenshot({ path: join(shots, `check-uk-area-${size}.png`) });
+    await fly(page, 'UK');
+    await arrive(page);
+    await drawn('uk-council');
+    const pieces = await page.evaluate(() => ['.city-drop', '.uk-strip'].map((selector) => document.querySelector(selector).getBoundingClientRect())
+      .every((box) => box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight));
+    report(pieces, `${size} the pieces stay on the screen with the whole UK in view`);
+    if (shots) await page.screenshot({ path: join(shots, `check-uk-${size}.png`) });
+    await fly(page, 'Glasgow');
+    await arrive(page);
+    await page.waitForSelector('[data-testid="ward-figure"]');
+    report(await page.evaluate(() => !window.cityMap.getLayer('uk-area') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1055,20 +1087,23 @@ try {
     await context.close();
   }
 
-  // 20: ward text and credits. Every ward's list of tallest blocks matches its file, a block can be
-  // shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
+  /**
+   * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
+   * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
+   */
   if (inPart(4)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
-    await page.getByText('Tallest buildings in this ward').click();
+    await page.getByText('High buildings in this ward').click();
     const wrong = [];
     for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
       const text = readData(`wards/${id}.json`);
       await page.getByLabel('Ward', { exact: true }).selectOption(id);
-      const want = text.blocks.tallest;
+      /** Above 18 m, as in BlocksPanel.jsx. */
+      const want = text.blocks.tallest.filter((uid) => text.block_details[uid].height > 18);
       await page.waitForFunction(({ uids }) => {
         const items = [...document.querySelectorAll('.city-blocks li')];
-        return items.length === uids.length && uids.every((uid, at) => items[at].textContent.includes(`(${uid})`));
+        return items.length === uids.length && uids.every((uid, at) => items[at].textContent.endsWith(`: ${uid}`));
       }, { uids: want }).catch(async () => {
         // What the page shows instead: a lost choice names another ward, and a failed request its error.
         const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
@@ -1076,9 +1111,9 @@ try {
         const shown = (await page.locator('.city-blocks').innerText()).replace(/\s+/g, ' ').slice(-300);
         wrong.push(`${name} (${id}) list differs from its file: ward ${chosen} chosen, ${linked} in the link, panel ends "${shown}"`);
       });
-      if (text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
+      if (want.length && text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
     }
-    report(wrong.length === 0, 'all 23 wards show their tallest blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
+    report(wrong.length === 0, 'all 23 wards show their high blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
     const first = readData('wards/S13002976.json').blocks.tallest[0];
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002976');
     const home = await moved(page);

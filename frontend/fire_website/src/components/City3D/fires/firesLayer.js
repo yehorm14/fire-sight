@@ -77,7 +77,8 @@ export const firesLayer = {
     wards: { type: 'geojson', data: wards },
     'ward-labels': { type: 'geojson', data: wardLabelPoints(wards) },
   }),
-  layers: ({ year, wardId, nightMode, hasStreets }) => {
+  layers: ({ year, wardId, nightMode, hasStreets, uk }) => {
+    if (uk) return {};
     const color = colors(nightMode);
     // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
     // bare until they were.
