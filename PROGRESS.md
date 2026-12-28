@@ -21,7 +21,11 @@
 - **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), learns from England's 247,075 home and 69,129 commercial building fires and from Scotland's own, and writes a forecast for 2026/27 for 43,494 areas in all four nations as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
 - **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%). Scotland: 30% and 44%, two years ahead (29% and 44%). Wales and Northern Ireland publish no fires by small area, so their model is learned in England; its totals of home fires are within 3% of the real ones.
 - **Weakest part:** commercial buildings in Northern Ireland, which rest on food premises only.
-- **Not done yet:** single buildings, the yearly learning loop, points per shop type. Going live needs the owner's yes.
+- **Not done yet:** single buildings, the yearly learning loop, points per shop type. The owner approved going live, together with the map, on 2026-12-28.
+
+### 2026-12-28: dev-team 1.4.0
+- **Done:** moved from dev-team 0.3 to 1.4.0. New map, feature guide and runtime diagrams, which `devteam check` compares with the code.
+- **Next session:** rules for which part may import which are not set up yet.
 
 ### 2026-12-28: One map
 - **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
