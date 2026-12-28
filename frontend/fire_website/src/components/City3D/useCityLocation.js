@@ -22,6 +22,7 @@ const PARAMS = {
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
   traffic: (value) => value === '1',
+  signs: (value) => value === '0',
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
