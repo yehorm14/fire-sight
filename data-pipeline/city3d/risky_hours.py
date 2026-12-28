@@ -1,13 +1,10 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["python-calamine==0.11.0", "scipy==1.18.1"]
-# ///
 """Count home fires, and the deaths in them, by hour of the day in Scotland (docs/ARRIVALS.md).
 
-    uv run data-pipeline/city3d/risky_hours.py [--book FILE] [--out DIR]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'
+    uv run $PINS data-pipeline/city3d/risky_hours.py [--book FILE] [--out DIR]
 
 Source: the Scottish Fire and Rescue Service's yearly workbook, whose hour is when the service was first told. Deaths
-are few, so every year published is added up, and each rate comes with the range it could have by chance.
+are few, so every year published is added up, and each rate comes with the range it could have by chance. YEARS starts in 2009: earlier counts are weighted samples.
 """
 
 import argparse
@@ -29,7 +26,6 @@ OUT = Path(__file__).resolve().parents[2] / "frontend/fire_website/public/data/c
 BOOK = "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FRIS2025-2026TablesCharts.xlsx"
 SHA256 = "5c3bbd46c941a4095275cd887d05874bbb9ac9834dab39c82eb3c53e0a64c0b4"
 CACHE = Path.home() / "Library/Caches/firesight-3d-src/fires-by-hour.xlsx"
-# Before 2009-10 the counts are weighted samples.
 YEARS = [f"{year}-{(year + 1) % 100:02d}" for year in range(2009, 2026)]
 
 

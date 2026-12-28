@@ -1,10 +1,7 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["numpy==2.6.0", "pandas==3.1.2", "pyarrow==27.0.0", "pyproj==3.8.0", "python-calamine==0.11.0", "scipy==1.18.1", "shapely==2.2.0"]
-# ///
 """Learn how long a fire engine takes, from London's records, and test it where London is not (docs/ARRIVALS.md).
 
-    uv run data-pipeline/arrivals/learn.py [--cache DIR] [--cities-only]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'
+    uv run $PINS data-pipeline/arrivals/learn.py [--cache DIR] [--cities-only]
 
 Writes speeds.json beside this file: a speed for each class of road, the time to leave the station and the slowdown
 for each hour, the spread between the model and what happened, and every test result the page or the guide quotes.
@@ -14,6 +11,11 @@ for each hour, the spread between the model and what happened, and every test re
 2. Six other big city services publish only averages and one-minute bands. The model, with the speeds of London and the
    stations of each city, is compared with those. The six give the correction and the honest error for Glasgow, whose
    own times by street or by hour nobody publishes.
+
+FILES is name: (address, SHA-256). London replaces its two newest files every month, so those pins then need a look.
+CITIES is name: (fire service, box, SHA-256 of the roads read). FASTEST, in km/h, is a cap on each class of road:
+without it the few metres of service road at the end of a trip come out as a racetrack. BANDS turns each one-minute band
+of the English records into (from, width) in minutes.
 """
 
 import argparse
@@ -45,7 +47,6 @@ OUT = HERE / "speeds.json"
 SHAPES = HERE.parents[1] / "frontend/fire_website/public/data/uk-risk/shapes-1/england"
 GOV_UK = "https://assets.publishing.service.gov.uk/media/"
 LONDON = "https://data.london.gov.uk/download/"
-# name: (address, SHA-256). London replaces its two newest files every month, so those pins need a look when they fail.
 FILES = {
     "incidents-2018-2023.xlsx": (
         LONDON + "em8xy/f5066d66-c7a3-415f-9629-026fbda61822/LFB%20Incident%20data%20from%202018%20-%202023.xlsx",
@@ -72,7 +73,6 @@ FILES = {
         GOV_UK + "6aa90f07be1f2d8af120c641/Low_level_geography_dataset_202324_to_present.ods",
         "0e531ea8c47cf65a701b6d7456cda681415c1067374daeac961a868d17fbba8a"),
 }
-# name: (fire service, box, SHA-256 of the roads read)
 CITIES = {
     "london": ("Greater London", (-0.56, 51.24, 0.38, 51.74),
                "a415bc9664565831671305392bece8376f42f4ed4330cbc407d758017780f64f"),
@@ -92,12 +92,9 @@ CITIES = {
 YEARS = ("2023/24", "2024/25", "2025/26")
 FIT_YEARS, TEST_YEARS = (2022, 2024), (2025, 2026)
 TRIPS = 120_000
-# km/h. An engine doesn't average more than this on such a road, whatever a straight fit would like: without it the few
-# metres of service road at the end of a trip come out as a racetrack.
 FASTEST = (100, 80, 70, 65, 65, 55, 55, 30, 24)
 SLOWEST = 8
 QUANTILES = (0.1, 0.5, 0.9)
-# Each one-minute band of the English records as (from, width) in minutes.
 BANDS = {**{f"{m} to {m + 1}": (m, 1) for m in range(1, 10)}, "10 to 15": (10, 5), "15 to 20": (15, 5)}
 
 
@@ -205,6 +202,8 @@ def quantile_line(guess, seen, quantile: float) -> tuple[float, float]:
 
 
 def learn_london(folder: Path) -> dict:
+    """What London's trips say. Trips under 100 m (places are rounded to 50 m) or over 8 km teach no speed. London's list
+    doesn't say how many engines a station has: where both engines often came from one station, it counts as two."""
     trips = london_trips(folder)
     stations = sheet(folder / "stations-england.ods", "Datasheet")
     stations = stations[stations.FRS_FULLNAME.astype(str).str.contains("London")].copy()
@@ -218,7 +217,7 @@ def learn_london(folder: Path) -> dict:
     fit = trips.year.between(*FIT_YEARS)
     usual = trips[fit & (trips.order == 1) & trips.from_station & trips.base.notna() & trips.travel.between(20, 1195)].copy()
     crow = np.hypot(*(usual[["x", "y"]].to_numpy() - stations.loc[usual.base.astype(int), ["STATION_EASTING", "STATION_NORTHING"]].astype(float).to_numpy()).T)
-    usual = usual[(crow > 100) & (crow < 8000)]  # positions are rounded to 50 m, and a longer trip is no usual one
+    usual = usual[(crow > 100) & (crow < 8000)]
     usual["from_node"] = stations.node.to_numpy()[usual.base.astype(int)]
     lost, speeds = fit_speeds(roads, usual.sample(TRIPS, random_state=1).reset_index(drop=True))
 
@@ -229,7 +228,6 @@ def learn_london(folder: Path) -> dict:
     turnout = hours.turnout.median()
     slower = (usual.travel / (lost + usual.drive)).groupby(usual.cell).median()
 
-    # London's list doesn't say how many engines a station has. Where both engines often came from one, it has two.
     first, second = (trips[trips.order == order].set_index("incident").station for order in (1, 2))
     twice = (second == first.reindex(second.index)).groupby(first.reindex(second.index)).mean()
     engines = np.where(stations.key.map(twice).fillna(0) > 0.25, 2, 1)
@@ -294,6 +292,7 @@ def city_drives(job) -> tuple[str, np.ndarray]:
 
 
 def test_cities(folder: Path, london: dict) -> dict:
+    """The model against the published averages of each city. Each is judged by what the others say, as Glasgow is."""
     shapes = {}
     for path in SHAPES.glob("*.json"):
         shapes |= {feature["id"]: feature["geometry"] for feature in json.loads(path.read_text(encoding="utf-8"))["features"]}
@@ -344,7 +343,6 @@ def test_cities(folder: Path, london: dict) -> dict:
                         "crew_factor": round(crew_factor, 3), "drive_factor": round(float(factors[int(np.argmin(fits))]), 3)}
     six = [name for name in CITIES if name != "london"]
     for name in CITIES:
-        # Each city judged by what the others say, as Glasgow is.
         others = [other for other in six if other != name]
         result[name]["typical_model_s"] = round(typical(name, *(np.mean([result[other][key] for other in others]) for key in ("drive_factor", "crew_factor"))))
         log.info("%s %s", name, result[name])

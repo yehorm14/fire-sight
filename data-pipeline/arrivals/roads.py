@@ -2,7 +2,7 @@
 
 Overture's roads come from OpenStreetMap (Open Database License). A road is cut wherever another meets it, and
 runs both ways unless a rule denies one way to everybody. Turn bans, traffic lights and width limits are not used,
-and neither is the right of an engine to break them.
+and neither is the right of an engine to break them. STREETS are the classes with addresses, where a fire can be.
 """
 
 import hashlib
@@ -22,7 +22,6 @@ RELEASE = "2026-12-16.0"
 SOURCE = f"overturemaps-us-west-2/release/{RELEASE}/theme=transportation/type=segment/"
 COLUMNS = ["id", "geometry", "class", "connectors", "access_restrictions", "names"]
 CLASSES = ("motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service")
-# Streets with addresses on them, for the places a fire can be.
 STREETS = tuple(CLASSES.index(name) for name in ("trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street"))
 TO_METRES = Transformer.from_crs(4326, 27700, always_xy=True)
 
@@ -73,7 +72,10 @@ def closed_ways(rules) -> set[str]:
 
 
 class Roads:
-    """Junctions (`points`, metres on the British National Grid) and the one-way pieces of road between them."""
+    """Junctions (`points`, metres on the British National Grid) and the one-way pieces of road between them.
+
+    `connected` leaves out junctions that can't be driven to and away from: those are gaps in the map.
+    """
 
     def __init__(self, path: Path):
         import pyarrow.parquet as pq
@@ -107,7 +109,6 @@ class Roads:
         self.start, self.end, self.metres, self.kind = (np.array(values) for values in (start, end, metres, kind))
         graph, _ = self.graph(self.metres)
         _, part = connected_components(graph, directed=True, connection="strong")
-        # A junction that can't be driven to and away from is a gap in the map, not a place without a road.
         self.connected = np.flatnonzero(part == np.bincount(part).argmax())
         self._nearest = cKDTree(self.points[self.connected])
 
