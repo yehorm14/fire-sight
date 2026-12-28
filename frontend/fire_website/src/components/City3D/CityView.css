@@ -757,17 +757,28 @@
   }
 }
 
-/* A window zoomed to 400%: too low for the pieces, so the page scrolls them over the map. */
+/* A window zoomed to about 400%, too low for the pieces to lie on the map: it fills the first screen, they follow
+   it, and the page scrolls. PAGE_SCROLLS in useMedia.js is the same rule. */
 @media (max-width: 559px) and (max-height: 479px) {
   .city-view {
     height: auto;
     overflow: visible;
   }
 
+  .city-view .city-stage {
+    position: relative;
+    height: 100dvh;
+  }
+
+  .city-view .city-main > .city-map-credit {
+    top: calc(100dvh - 28px);
+    bottom: auto;
+  }
+
   .city-view .city-pieces {
     position: relative;
     inset: auto;
-    padding: 120px var(--gap) 38px;
+    padding: 12px var(--gap) 16px;
   }
 
   .city-view .city-pieces .city-drop {

@@ -18,14 +18,14 @@ const MENU = 'city-menu';
  * colours, and a long low one with the years. One button opens everything else.
  */
 export default function CityLayout({
-  nightMode, onNightModeChange, compact, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
+  nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, traffic, wardText, index, mapErrors, onShow, announcer,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
   const drop = useRef(null);
-  useLiquidGlass(drop, { id: 'city-drop-glass', rim: 20, strength: 26, blur: 6 });
+  useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
   const thenMap = (action) => action && ((...args) => {
@@ -129,7 +129,7 @@ export default function CityLayout({
           <div ref={panelsRef} className="city-panels-scroll">
             {!compact && cards}
             <CityMenu
-              open={open} id={MENU} usable={usable} compact={compact} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
+              open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
               flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               index={index}
