@@ -13,7 +13,7 @@ const DAY = {
   text: '#2a2022', halo: '#fff', low: '#fbfcff', tall: '#bcc2cf', estimated: '#a9a6ab',
   picked: '#2a2022', flooded: '#4a8ce0', sky: '#cfdde6', horizon: '#f5f3f2',
   // Lit slopes only half as strong as shaded ones: full white washed the ward colours out.
-  shade: '#2a1c1e', lit: 'rgba(255, 255, 255, 0.55)', contour: '#4a3a3c',
+  shade: '#2a1c1e', lit: 'rgba(255, 255, 255, 0.55)', contour: '#ffffff',
 };
 const NIGHT = {
   ground: '#1b1a1f', park: '#22332b', water: '#123a52', road: '#55505a', casing: '#121115', rail: '#625c67',
