@@ -7,14 +7,15 @@
 const EARTH_M = 40_075_016.68557849;
 const KMH = 1 / 3.6;
 const STEP = { cars: 1, people: 8 };
-/** How a sample is laid out. SIDE is metres to the left of the line, and `ratesOf` says what FIRST and SECOND are. */
+/** How a sample is laid out. SIDE is metres to the left of the line, and `ratesOf` says what FIRST, SECOND and THIRD are. */
 export const X = 0;
 export const Y = 1;
 export const Z = 2;
 export const SIDE = 3;
 export const FIRST = 4;
 export const SECOND = 5;
-export const SAMPLE = 6;
+export const THIRD = 6;
+export const SAMPLE = 7;
 
 /** Numbers between 0 and 1, the same ones each time. */
 export function randomFrom(seed) {
@@ -58,14 +59,14 @@ export function unpack({ step, run, lines }) {
     });
 }
 
-/** Samples a line every `step` seconds. `factsOf(run)` gives { speed, side, first, second } in metres and seconds. */
+/** Samples a line every `step` seconds. `factsOf(run)` gives { speed, side, first, second, third } in metres and seconds. */
 export function timetable({ points, runs }, step, factsOf) {
   const out = [];
   let [at, until] = [0, runs[0][0]];
   let facts = factsOf(runs[0]);
   let untilNext = 0;
   const push = (a, b, share) => out.push(
-    a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share, facts.side, facts.first, facts.second,
+    a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share, facts.side, facts.first, facts.second, facts.third,
   );
   for (let i = 1; i < points.length; i += 1) {
     while (i >= until && at + 1 < runs.length) {
@@ -101,17 +102,17 @@ const hoursOf = (value, name) => Object.fromEntries(DAYS.map((day) => {
 }));
 
 /**
- * How many pass a place in a second is first * rates[0] + second * rates[1], at an hour.
- * Cars: `first` is vehicles a day. People: `first` is people by night and `second` people by day, both for each
- * metre walked in a second.
+ * How many pass a place in a second is first * rates[0] + second * rates[1] + third * rates[2], at an hour.
+ * Cars: `first` is vehicles a day. People: `first` is people by night, `second` people by day and `third` shops
+ * and places to eat, each for every metre walked in a second.
  */
 export function ratesOf(kind, data) {
   if (kind === 'cars') {
     const [street, motorway] = ['street', 'motorway'].map((road) => hoursOf(data.hours?.[road], road));
-    return (day, hour, onMotorway) => [(onMotorway ? motorway : street)[day][hour] / 3600, 0];
+    return (day, hour, onMotorway) => [(onMotorway ? motorway : street)[day][hour] / 3600, 0, 0];
   }
-  const [walking, out] = [hoursOf(data.walking, 'walking'), hoursOf(data.out, 'out')];
-  return (day, hour) => [walking[day][hour] * (1 - out[day][hour]), walking[day][hour] * out[day][hour]];
+  const [walking, out, shoppers] = ['walking', 'out', 'shoppers'].map((name) => hoursOf(data[name], name));
+  return (day, hour) => [walking[day][hour] * (1 - out[day][hour]), walking[day][hour] * out[day][hour], shoppers[day][hour]];
 }
 
 const SORTS = ['car', 'saloon', 'suv', 'van', 'lorry', 'bus'];
@@ -134,8 +135,8 @@ export function createFleet(kind, data) {
   const step = STEP[kind];
   const walk = cars ? 0 : data.km_h * KMH;
   const factsOf = cars
-    ? ([, flow, speed, side]) => ({ speed: speed * KMH, side: side / 100, first: flow, second: 0 })
-    : ([, night, day, path]) => ({ speed: walk, side: path ? 0 : 1, first: (night / 1000) * walk, second: (day / 1000) * walk });
+    ? ([, flow, speed, side]) => ({ speed: speed * KMH, side: side / 100, first: flow, second: 0, third: 0 })
+    : ([, night, day, shops, path]) => ({ speed: walk, side: path ? 0 : 1, first: (night / 1000) * walk, second: (day / 1000) * walk, third: (shops / 1000) * walk });
   const tracks = [];
   const movers = { phase: [], rank: [], side: [], sort: [], tint: [] };
   const random = randomFrom(cars ? 1 : 2);
@@ -145,11 +146,11 @@ export function createFleet(kind, data) {
     if (count < 4) continue;
     let most = 0;
     const facts = line.runs.map(factsOf);
-    const [first, second] = ['first', 'second'].map((name) => Math.max(...facts.map((run) => run[name])));
+    const [first, second, third] = ['first', 'second', 'third'].map((name) => Math.max(...facts.map((run) => run[name])));
     for (const day of DAYS) {
       for (let hour = 0; hour < 24; hour += 1) {
-        const [a, b] = rates(day, hour, line.motorway);
-        for (const run of facts) most = Math.max(most, run.first * a + run.second * b);
+        const [a, b, c] = rates(day, hour, line.motorway);
+        for (const run of facts) most = Math.max(most, run.first * a + run.second * b + run.third * c);
       }
     }
     const seconds = (count - 1) * step;
@@ -157,7 +158,7 @@ export function createFleet(kind, data) {
     if (!needed) continue;
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
-    tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, from: movers.phase.length, movers: needed });
+    tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed });
     for (let i = 0; i < needed; i += 1) {
       /** Evenly along the line but for a little, so that no car drives inside the one ahead. */
       movers.phase.push(((i + 0.5 + (random() - 0.5) * (cars ? 0.6 : 1)) / needed) * seconds);

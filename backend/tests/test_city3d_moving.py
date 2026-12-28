@@ -16,7 +16,9 @@ shapely = pytest.importorskip("shapely")
 pytest.importorskip("pyproj")
 
 import moving_streets  # noqa: E402
+import people_flow  # noqa: E402
 import traffic_flow  # noqa: E402
+import walker_counts  # noqa: E402
 
 
 def edge(start, end, points, key="A"):
@@ -110,7 +112,7 @@ def test_committed_lines_lie_in_and_around_glasgow_with_facts_for_every_point(na
         assert (runs >= 0).all() or name == "traffic"
 
 
-def test_the_committed_day_is_quiet_at_night_and_busy_at_school_time():
+def test_the_committed_day_is_quiet_at_night_and_shoppers_come_after_the_school_run():
     traffic = json.loads((OUT / "traffic.json").read_text(encoding="utf-8"))
     for road in ("street", "motorway"):
         hours = traffic["hours"][road]["weekday"]
@@ -119,3 +121,41 @@ def test_the_committed_day_is_quiet_at_night_and_busy_at_school_time():
     people = json.loads((OUT / "people.json").read_text(encoding="utf-8"))
     assert people["walking"]["weekday"][3] < people["walking"]["weekday"][8] / 20
     assert all(0 <= share <= 1 for day in people["out"].values() for share in day)
+    shoppers = people["shoppers"]
+    assert max(shoppers["weekday"]) > 3 * shoppers["weekday"][8] / 2
+    assert sum(shoppers["weekend"]) > sum(shoppers["weekday"])
+
+
+def test_a_shop_is_shared_by_the_streets_beside_it_and_a_far_one_draws_nobody():
+    pieces = [street([(0, 0), (100, 0)], **{"class": "residential"}), street([(0, 20), (100, 20)], **{"class": "pedestrian"}),
+              street([(0, 500), (100, 500)])]
+    people_flow.add_shops(pieces, np.array([[50.0, 10.0], [50.0, 5000.0]]))
+    quiet, busy, far = (piece["shops"] * 100 for piece in pieces)
+    assert quiet + busy == pytest.approx(1)
+    assert busy == pytest.approx(people_flow.DRAW["pedestrian"] * quiet)
+    assert far == 0
+
+
+def test_shoppers_add_nothing_to_the_walking_of_a_week():
+    pieces = [{**street([(0, 0), (100, 0)]), "night": 5.0, "day": 9.0, "shops": 0.2}]
+    walking = {day: np.full(24, 0.02) for day in ("weekday", "weekend")}
+    out = {"weekday": np.full(24, 0.5), "weekend": np.full(24, 0.1)}
+    none = {day: np.zeros(24) for day in walking}
+
+    def week(share, shoppers):
+        return sum(days * people_flow.walkers_a_metre(pieces[0], share, out, shoppers, day, hour)
+                   for day, days in (("weekday", 5), ("weekend", 2)) for hour in range(24))
+
+    scale = people_flow.level(pieces, walking, out)
+    scaled = ({day: np.array(values) * scale for day, values in share.items()} for share in (walking, people_flow.SHOPPERS))
+    assert 0 < scale < 1
+    assert week(*scaled) == pytest.approx(week(walking, none))
+
+
+def test_the_fit_finds_the_shoppers_that_were_put_in():
+    random = np.random.default_rng(3)
+    census, shops = random.uniform(0.5, 4, (40, 2, 24)), random.uniform(0, 6, 40)
+    shoppers = random.uniform(0.2, 1.5, (2, 24))
+    share, found = walker_counts.fit(census, shops, 0.3 * census + shoppers * shops[:, None, None])
+    assert share == pytest.approx(0.3, rel=0.06)
+    assert found == pytest.approx(shoppers, rel=0.1)
