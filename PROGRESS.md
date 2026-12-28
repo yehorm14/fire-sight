@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: A log of Glasgow's traffic
+- **Asked for:** the owner approved saving the council's traffic readings about every 15 minutes.
+- **Done:** a GitHub workflow saves them in the release `traffic-readings`, one file per day, and checks daily that it still does ([guide](docs/TRAFFIC_LOG.md), [ADR-012](docs/decisions/ADR-012-traffic-readings-in-a-release.md)). The page does not use them yet.
+- **Next:** see if an account on the council's developer site gives past readings. After about eight weeks, around 2027-02-22, work out a typical day from the log.
+- **Known limits:** GitHub starts some runs late and drops others.
+
 ### 2026-12-28: The UK on the map
 - **Asked for:** the owner asked for the whole UK, for a map that zooms out further, and for facts in the menu that matter to fire crews or to the curious.
 - **Done:** zooming out of Glasgow leads to the UK: councils from high up, 43,494 small areas from closer by, for home fires and for commercial buildings, each with its score, the fires expected in 2026/27 and what the numbers rest on ([guide](docs/CITY3D.md#the-view)). In Glasgow the same areas are a switch in the menu. "Tallest buildings" is now "High buildings": only blocks over 18 m, with the reason, and without the block counts and codes.
