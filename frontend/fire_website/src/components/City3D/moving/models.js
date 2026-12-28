@@ -1,4 +1,4 @@
-// The shapes, made from a few numbers: x runs forward, y to the left, z up, all in metres.
+/** The shapes, made from a few numbers: x runs forward, y to the left, z up, all in metres. */
 export const PAINT = 0;
 export const GLASS = 1;
 export const RUBBER = 2;
@@ -7,9 +7,10 @@ export const TAIL_LAMP = 4;
 export const TRIM = 5;
 export const SKIN = 6;
 export const TROUSERS = 7;
-// Which part swings as a walker walks.
+/** Which part swings as a walker walks. */
 export const [STILL, LEFT_LEG, RIGHT_LEG, LEFT_ARM, RIGHT_ARM] = [0, 1, 2, 3, 4];
-export const VERTEX = 8; // x, y, z, normal x, y, z, material, part
+/** Numbers in a corner: x, y, z, its normal, the material and the part. */
+export const VERTEX = 8;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -37,7 +38,6 @@ function shape() {
       [x, -half * 0.94, low], [x, -half, low + (high - low) * 0.35], [x, -top, high - round], [x, -top + round, high],
       [x, top - round, high], [x, top, high - round], [x, half, low + (high - low) * 0.35], [x, half * 0.94, low],
     ]);
-    // Smooth across the length, sharp enough across the width.
     for (let i = 1; i < rings.length; i += 1) {
       for (let k = 1; k < 8; k += 1) quad(rings[i - 1][k - 1], rings[i][k - 1], rings[i][k], rings[i - 1][k], materialOf(i, k), STILL);
     }
@@ -60,7 +60,6 @@ function shape() {
       const [inside, outside] = [y - (outer * width) / 2, y + (outer * width) / 2];
       quad([p[0], inside, p[1]], [q[0], inside, q[1]], [q[0], outside, q[1]], [p[0], outside, p[1]], RUBBER);
       triangle([x, outside, radius], outer > 0 ? [q[0], outside, q[1]] : [p[0], outside, p[1]], outer > 0 ? [p[0], outside, p[1]] : [q[0], outside, q[1]], RUBBER);
-      // The rim.
       const hub = 0.58;
       const rim = (point) => [x + (point[0] - x) * hub, outside + outer * 0.01, radius + (point[1] - radius) * hub];
       triangle([x, outside + outer * 0.01, radius], outer > 0 ? rim(q) : rim(p), outer > 0 ? rim(p) : rim(q), TRIM);
@@ -219,6 +218,6 @@ export const CAR_MODELS = [
   van(), lorry(), bus(),
 ].map((model) => Float32Array.from(model));
 export const PEOPLE_MODELS = [person(RUBBER), person(TRIM)].map((model) => Float32Array.from(model));
-// Length and width of the shadow under each, in metres.
+/** Length and width of the shadow under each, in metres. */
 export const CAR_SHADOWS = [[4.5, 2.1], [5.1, 2.2], [5, 2.3], [5.9, 2.4], [8.8, 2.9], [11.4, 3]];
 export const PEOPLE_SHADOWS = [[0.7, 0.7], [0.7, 0.7]];

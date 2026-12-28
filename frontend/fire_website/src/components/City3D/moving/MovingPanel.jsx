@@ -17,11 +17,11 @@ export function MovingToggles({ moving }) {
   ));
 }
 
-/** What moves on the map, at which hour, and that none of it is real. */
+/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour. */
 export function MovingKey({ moving, hours }) {
   return (
     <div className="city-moving">
-      <HourControl hours={hours} />
+      {hours && <HourControl hours={hours} />}
       <p className="city-moving-key">
         {moving.cars.on && <span><i className="city-moving-cars" aria-hidden="true" />Traffic</span>}
         {moving.people.on && <span><i className="city-moving-people" aria-hidden="true" />People walking</span>}

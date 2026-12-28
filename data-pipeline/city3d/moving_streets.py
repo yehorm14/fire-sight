@@ -3,6 +3,10 @@
 Reads one extract of Overture Maps road segments (OpenStreetMap data), cuts it at the junctions and joins the
 pieces again, straight on through each junction, so that a car or a walker crosses the city without vanishing at
 every corner. Heights come from the committed terrain, because the map drapes its streets on it.
+
+Everything is in metres east and north of ORIGIN, on the map's own projection, so that the page only has to scale it.
+Streets are kept up to REACH_M past the wards, and a turn of more than MOST_BEND degrees at a junction ends a line.
+Only the shapes of the wards are read from glasgow_wards.geojson, never its demo properties.
 """
 
 import hashlib
@@ -12,25 +16,22 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-import pyarrow.parquet as pq
 import shapely
 import shapely.ops
-from contours import heights_at, read_grid, to_cells
 from pyproj import Transformer
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "frontend/fire_website/public/data/city3d"
-WARDS = ROOT / "backend/data/glasgow_wards.geojson"  # geometry only, never the demo properties
+WARDS = ROOT / "backend/data/glasgow_wards.geojson"
 CACHE = Path.home() / "Library/Caches/firesight-3d-src/moving"
 RELEASE = "2026-12-16.0"
 BOX = (-4.42, 55.765, -4.05, 55.945)
 COLUMNS = ["id", "class", "subclass", "names", "connectors", "routes", "access_restrictions", "speed_limits", "road_flags", "geometry"]
 SEGMENTS_URL = f"s3://overturemaps-us-west-2/release/{RELEASE}/theme=transportation/type=segment/"
-# Everything is in metres east and north of this point, on the map's own projection, so that the page only has to scale it.
 ORIGIN = (-4.2518, 55.8609)
 EARTH_M = 40_075_016.68557849
-REACH_M = 600  # how far past the wards a street is kept
-MOST_BEND = 75  # degrees: a sharper turn at a junction ends the line
+REACH_M = 600
+MOST_BEND = 75
 NOT_STREETS = {"is_tunnel", "is_under_construction", "is_abandoned", "is_indoor"}
 
 TO_GRID = Transformer.from_crs(4326, 27700, always_xy=True)
@@ -84,6 +85,8 @@ def speed_limit(limits):
 
 def read_pieces(path: Path, classes: set[str]) -> list[dict]:
     """Street pieces from junction to junction, near the wards, without tunnels: a car there cannot be seen."""
+    import pyarrow.parquet as pq
+
     wards = shapely.union_all([shapely.make_valid(shapely.geometry.shape(item["geometry"]))
                                for item in json.loads(WARDS.read_text(encoding="utf-8"))["features"]])
     near = shapely.transform(wards, metres).buffer(REACH_M)
@@ -121,8 +124,12 @@ def bearing(points, end: bool) -> float:
 
 
 def join(edges: list[dict], undirected: bool = False) -> list[list[tuple[int, bool]]]:
-    """Edges ({from, to, points, key}) joined end to end, straightest first: lists of (edge, turned round)."""
-    ends = defaultdict(list)  # at each junction: (edge, it is its end, direction in which it leaves the junction)
+    """Edges ({from, to, points, key}) joined end to end, straightest first: lists of (edge, turned round).
+
+    Lines with an end come first, then the rings that are left. One that was entered from its far end is turned back,
+    unless the edges are `undirected`.
+    """
+    ends = defaultdict(list)
     for index, edge in enumerate(edges):
         ends[edge["from"]].append((index, False, bearing(edge["points"], False)))
         ends[edge["to"]].append((index, True, bearing(edge["points"], True) + math.pi))
@@ -152,14 +159,13 @@ def join(edges: list[dict], undirected: bool = False) -> list[list[tuple[int, bo
                 break
             index, turned = following
         return chain
-    for index in range(len(edges)):  # first the lines with an end, then what is left: rings
+    for index in range(len(edges)):
         for end in (False, True):
             if index not in used and (index, end) not in link:
                 chains.append(follow(index, end))
     for index in range(len(edges)):
         if index not in used:
             chains.append(follow(index, False))
-    # Without `undirected` a line is never entered from its far end, except by the loop above: turn those back.
     return [chain if undirected or not chain[0][1] else [(index, False) for index, _ in reversed(chain)] for chain in chains]
 
 
@@ -167,6 +173,9 @@ class Ground:
     """Heights of the terrain as the map draws it."""
 
     def __init__(self):
+        from contours import heights_at, read_grid, to_cells
+
+        self.heights_at, self.to_cells = heights_at, to_cells
         self.grid, self.left, self.top = read_grid(OUT / "terrain/12")
         self.scale = EARTH_M * math.cos(math.radians(ORIGIN[1]))
         self.zero = metres(np.array([[0.0, 0.0]]))[0]
@@ -174,9 +183,9 @@ class Ground:
     def at(self, points):
         x, y = (points - self.zero).T / self.scale
         lonlat = np.column_stack([x * 360, np.degrees(np.arctan(np.sinh(2 * math.pi * y)))])
-        cells = to_cells(lonlat, self.left, self.top)
+        cells = self.to_cells(lonlat, self.left, self.top)
         rows, columns = self.grid.shape
-        return heights_at(self.grid, np.clip(cells, 0, [columns - 1.001, rows - 1.001]))
+        return self.heights_at(self.grid, np.clip(cells, 0, [columns - 1.001, rows - 1.001]))
 
     def follow(self, points, tolerance: float, most: float = 0.5):
         """A line simplified to `tolerance` metres, with points added where the ground bends by more than `most`."""

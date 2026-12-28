@@ -1,16 +1,18 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["contourpy==1.3.3", "numpy==2.5.5", "pillow==13.0.0", "pyarrow==27.0.0", "pyproj==3.8.0", "shapely==2.2.0"]
-# ///
 """Build the typical traffic for the moving cars (see docs/CITY3D.md).
 
-    uv run data-pipeline/city3d/traffic_flow.py [--out DIR] [--cache DIR]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/city3d/moving-requirements.txt'
+    uv run $PINS data-pipeline/city3d/traffic_flow.py [--out DIR] [--cache DIR]
 
 Government counts say how many vehicles a main road carries in a day, and a typical day says how they fall over the
 hours. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
 
 Steps: take the main streets, give each its road's nearest count (or, where there is none, the middle value of
 counted roads of its kind, marked as estimated), halve it by direction, and join the streets into long lines.
+
+A count is believed for SAME_ROAD_M along its own road, and within SAME_PLACE_M where the street map has no road
+number. A one-way street with its twin within OTHER_SIDE_M is half of a road. LIKE names DfT's road categories that
+stand in for a kind of street. Two things are assumed, since no open source has them for Glasgow: that slip roads carry
+SLIP_ROAD_SHARE of the road, and that traffic moves at OF_LIMIT of the speed limit.
 """
 
 import argparse
@@ -41,17 +43,16 @@ YEAR = 2025
 COUNCILS = {"Glasgow City", "East Dunbartonshire", "West Dunbartonshire", "Renfrewshire", "East Renfrewshire",
             "North Lanarkshire", "South Lanarkshire"}
 CLASSES = {"motorway", "trunk", "primary", "secondary", "tertiary"}
-# Which counted roads stand in for a street of each kind that has no count of its own: DfT's road categories.
 LIKE = {"motorway": {"TM"}, "trunk": {"PA", "TA"}, "primary": {"PA", "TA"}, "secondary": {"MB"}, "tertiary": {"MCU"}}
-SAME_ROAD_M = 2_500  # how far along its own road a count is believed
-SAME_PLACE_M = 300  # how near a count must be to a street whose number is not known
-OTHER_SIDE_M = 70  # a one-way street with its twin this near is half of a road
-SLIP_ROAD_SHARE = 0.15  # an assumption: no open count tells slip roads apart
-# Assumed, since no open source has Glasgow's speeds: the share of the limit that traffic moves at.
+SAME_ROAD_M = 2_500
+SAME_PLACE_M = 300
+OTHER_SIDE_M = 70
+SLIP_ROAD_SHARE = 0.15
 OF_LIMIT = {"motorway": 0.85, "trunk": 0.8}
 OF_LIMIT_STREET, LIMIT_KMH = 0.65, {"motorway": 80, "trunk": 64}
 LANE_M = 3.1
 VEHICLES_PER_LANE_HOUR = {"motorway": 1500}
+BUSIEST_HOUR = 0.08
 SHORTEST_M = 60
 STEP_M = 0.25
 
@@ -70,13 +71,15 @@ def read_counts(path: Path) -> list[dict]:
 
 
 def nearest(counts, refs, point, kinds=frozenset()):
-    """The nearest figure for this road. The street map leaves out many road numbers: then one of the right kind close by."""
+    """The nearest figure for this road. The street map leaves out many road numbers: then one of the right kind close by.
+
+    DfT counts some slip roads under the motorway's own number. They are far below the figures around them, and left out.
+    """
     near = []
     for index, count in enumerate(counts):
         distance = float(np.hypot(*(count["at"] - point)))
-        if distance <= (SAME_ROAD_M if count["road"] in refs else SAME_PLACE_M if not refs and count["kind"] in kinds else 0):
+        if distance <= (SAME_ROAD_M if count["road"] in refs else SAME_PLACE_M if not refs and count["kind"] in kinds else -1):
             near.append((distance, index))
-    # DfT counts some slip roads under the motorway's own number. They are far below the figures around them.
     most = max((counts[index]["vehicles"] for _, index in near), default=0)
     near = [(distance, index) for distance, index in near if counts[index]["kind"] != "TM" or counts[index]["vehicles"] >= most / 2]
     return counts[min(near)[1]] if near else None
@@ -126,7 +129,7 @@ def directed(pieces):
     edges = []
     for piece in pieces:
         limit = piece["limit"] or LIMIT_KMH.get(piece["class"], 48.3)
-        busiest = piece["flow"] * 0.08  # about 8% of a day falls in its busiest hour
+        busiest = piece["flow"] * BUSIEST_HOUR
         lanes = min(3 if piece["class"] == "motorway" else 2, max(1, round(busiest / VEHICLES_PER_LANE_HOUR.get(piece["class"], 800) + 0.3)))
         side = -LANE_M * (lanes - 1) / 2 if piece["one_way"] else LANE_M / 2
         facts = {"flow": round(piece["flow"]), "speed": round(limit * OF_LIMIT.get(piece["class"], OF_LIMIT_STREET)),
@@ -150,7 +153,6 @@ def lines(edges, ground):
         for part in parts:
             fresh = ground.follow(part["points"], 0.6)
             run = [part["flow"], part["speed"], part["side"], part["lanes"], part["estimated"]]
-            # The junction itself is shared by two parts, and belongs to the first.
             fresh = fresh if not points else fresh[1:]
             if runs and runs[-1][1:] == run:
                 runs[-1][0] += len(fresh)
@@ -184,7 +186,6 @@ def main():
 
     def hours(kind):
         weekend = [(a + b) / 2 for a, b in zip(day[f"{kind}_saturday"], day[f"{kind}_sunday"])]
-        # The day's 24 values add up to 1 on a weekday: the share of a day's vehicles in each hour.
         return {"weekday": [round(value / 2400, 5) for value in day[f"{kind}_weekday"]], "weekend": [round(value / 2400, 5) for value in weekend]}
     data = {
         "origin": ORIGIN, "step": STEP_M, "run": ["points", "vehicles_a_day", "km_h", "side_cm", "lanes", "estimated"],

@@ -81,10 +81,19 @@
 - Code: `frontend/fire_website/src/components/City3D/flood/useFlood.js#useFlood`, `data-pipeline/city3d/floods.py#build_scenario`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
-### See live traffic
+### Watch the traffic and the people move
+
+- Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
+- Do: zoom in on a main street, then play the day or choose the weekend
+- Expect: a smooth flow of streaks along the streets from high up, cars, vans, lorries, buses and walking people from close by, more at 08:00 than at 03:00, and a line that says it is simulated
+- Also try: Night mode (headlights), reduced motion (everything stands still), zooming out of Glasgow, a phone
+- Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/people_flow.py#walking_share`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See the council's live readings
 
 - Open: http://localhost:5173, then Menu
-- Do: switch traffic on
+- Do: switch "Moving traffic" on, then "Live council readings"
 - Expect: readings with their time, or a plain message that the council's service did not answer
 - Also try: switching it off while it loads, no internet
 - Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
