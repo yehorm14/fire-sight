@@ -1,6 +1,6 @@
 # Diagnosis: Fire Sight
 
-_Date: 2026-12-15. Commit: 7ae320f. Reviewed by the senior advisor: yes (2026-12-15, approve with changes; corrections applied)._
+_Date: 2026-12-15. Commit: 3215dd4. Reviewed by the senior advisor: yes (2026-12-15, approve with changes; corrections applied)._
 
 ## Summary
 Fire Sight is in good shape for a hackathon-born project: a small read-only FastAPI service over hash-pinned, reproducible data releases, a well-tested React map frontend, and a CI pipeline that audits dependencies and validates the data contract on Linux and Windows. Both test suites pass (352 Python, 176 frontend). There are no committed secrets and nothing exploitable was found. The biggest risk is release consistency: readiness, status and the data endpoints can disagree about which data is valid or which mode is active (#142, #143, #145), which matters because the product's value is trustworthy numbers. The most valuable next steps are to close those consistency gaps, fix the misleading baseline drivers (#141), and clear the dependency-update backlog (18 open Dependabot PRs; a full `npm audit` reports 1 critical and 8 high, all in dev tooling, and 8 of those 9 packages already have an open update PR). No live deployment is recorded, so the hosting setup is documented but unverified.

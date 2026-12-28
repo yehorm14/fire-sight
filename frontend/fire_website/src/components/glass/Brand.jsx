@@ -1,12 +1,10 @@
 import FireSightMark from '../FireSightMark';
 
-/** The logo in the corner: a link to the overview, except on the overview itself. */
-export default function Brand({ href, onClick, inert, children }) {
-  const mark = <><FireSightMark />Fire Sight</>;
+/** The logo in the corner: a link to the map as it opens. */
+export default function Brand({ inert, children }) {
   return (
     <header className="city-brand" inert={inert}>
-      {href ? <a className="city-brand-pill" href={href} onClick={onClick} aria-label="Fire Sight overview">{mark}</a>
-        : <span className="city-brand-pill">{mark}</span>}
+      <a className="city-brand-pill" href="/"><FireSightMark />Fire Sight</a>
       {children}
     </header>
   );

@@ -1,6 +1,6 @@
 /* The glass. The bend at the rim comes from liquidGlass.js, where the browser can draw it. */
 .city-view :is(.city-glass, .city-brand-pill, .city-menu-button, .city-panels, .city-map-credit, .city-skip),
-.city-view .city-stage :is(.maplibregl-ctrl-group, .city-tools) {
+.city-view .city-stage .maplibregl-ctrl-group {
   border: 0;
   background: none;
   -webkit-backdrop-filter: blur(5px);
@@ -32,7 +32,7 @@
 }
 
 .city-view :is(.city-glass, .city-brand-pill, .city-menu-button, .city-panels)::after,
-.city-view .city-stage :is(.maplibregl-ctrl-group, .city-tools)::after {
+.city-view .city-stage .maplibregl-ctrl-group::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -45,6 +45,6 @@
 }
 
 .city-view :is(.city-brand-pill, .city-menu-button, .city-map-credit, .city-skip),
-.city-view .city-stage :is(.maplibregl-ctrl-group, .city-tools) {
+.city-view .city-stage .maplibregl-ctrl-group {
   background: rgb(var(--glass-tint) / var(--glass-clear));
 }

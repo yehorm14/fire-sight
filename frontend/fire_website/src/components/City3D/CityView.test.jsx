@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
+import { WHOLE_CITY } from './places';
 import { wardTextFixture } from './testData';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
@@ -31,7 +32,7 @@ const answer = async (url) => {
 };
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '/?view=3d');
+  window.history.replaceState(null, '', '/');
   hasWebGL2.mockReturnValue(true);
   createCityMap.mockResolvedValue(city);
   vi.stubGlobal('fetch', vi.fn(answer));
@@ -71,20 +72,20 @@ it('opens on the latest recorded year and marks forecast years as forecasts', as
     expect.objectContaining({ year: { year: '2026/2027', forecast: true } })));
 });
 
-it('opens on a still camera', async () => {
+it('opens on the whole city, flat', async () => {
   render(<CityView />);
-  expect((await mapOptions()).camera).toEqual({ center: [-4.2508, 55.8606], zoom: 15, pitch: 60, bearing: -24 });
+  expect((await mapOptions()).camera).toEqual({ bounds: expect.any(Array), pitch: 0, bearing: 0 });
 });
 
 it('reproduces the view in the URL and falls back quietly on unknown ids', async () => {
-  window.history.replaceState(null, '', '/?view=3d&ward=S13002975&year=2027&at=55.87,-4.3,14,45,10');
+  window.history.replaceState(null, '', '/?ward=S13002975&year=2027&at=55.87,-4.3,14,45,10');
   render(<CityView />);
   expect(await screen.findByLabelText('Ward')).toHaveValue('S13002975');
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('forecast for FY 2027/28');
   expect((await mapOptions()).camera).toEqual({ center: [-4.3, 55.87], zoom: 14, pitch: 45, bearing: 10 });
 });
 
-const framed = expect.objectContaining({ bounds: expect.any(Array), pitch: 45, bearing: 0 });
+const framed = expect.objectContaining({ bounds: expect.any(Array), bearing: 0, zoomOut: 0.2 });
 const boundsOf = (id) => {
   const { geometry } = JSON.parse(readFileSync(`${DATA}/wards.geojson`, 'utf8'))
     .features.find(({ properties }) => properties.ward_id === id);
@@ -94,7 +95,7 @@ const boundsOf = (id) => {
 const spoken = () => document.querySelector('[role="status"][aria-atomic="true"]').textContent;
 
 it('opens a link with a ward and no camera on that ward, and says so once', async () => {
-  window.history.replaceState(null, '', '/?view=3d&ward=S13002975');
+  window.history.replaceState(null, '', '/?ward=S13002975');
   render(<CityView />);
   const { camera, onReady } = await mapOptions();
   expect(camera).toEqual(framed);
@@ -105,7 +106,7 @@ it('opens a link with a ward and no camera on that ward, and says so once', asyn
 });
 
 it('does not say that the map shows the linked ward once another was chosen before it was ready', async () => {
-  window.history.replaceState(null, '', '/?view=3d&ward=S13002985');
+  window.history.replaceState(null, '', '/?ward=S13002985');
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   const { onReady } = await mapOptions();
@@ -133,19 +134,19 @@ it('shows the ward chosen in the menu or the table, and again on Back, but not o
   expect(city.fly).toHaveBeenCalledTimes(1);
 
   act(() => {
-    window.history.replaceState(null, '', '/?view=3d&ward=S13002975');
+    window.history.replaceState(null, '', '/?ward=S13002975');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(city.fly).toHaveBeenCalledTimes(2);
   expect(city.fly.mock.calls[1][0].bounds).toEqual(boundsOf('S13002975'));
   // Back to an entry with a camera and no ward: its own camera wins, as in a link.
   act(() => {
-    window.history.replaceState(null, '', '/?view=3d&at=55.87000,-4.30000,14.00,45,10');
+    window.history.replaceState(null, '', '/?at=55.87000,-4.30000,14.00,45,10');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(city.fly.mock.calls[2][0]).toEqual({ center: [-4.3, 55.87], zoom: 14, pitch: 45, bearing: 10 });
   await vi.waitFor(() => expect(spoken()).toBe('Showing that view again.'));
-  expect(window.location.search).toBe('?view=3d&at=55.87000,-4.30000,14.00,45,10');
+  expect(window.location.search).toBe('?at=55.87000,-4.30000,14.00,45,10');
 });
 
 it('goes Back to a chosen default ward, not to the camera of the ward it was chosen from', async () => {
@@ -168,7 +169,7 @@ it('goes Back to a chosen default ward, not to the camera of the ward it was cho
   await vi.waitFor(() => expect(spoken()).toBe('Showing Anderston/City/Yorkhill on the map.'));
 });
 
-it.each(['?view=3d', '?view=3d&at=55.84685,-4.21638,14.00,45,0'])('goes Back to the default ward chosen in the table from %s, and then to that view', async (link) => {
+it.each(['', '?at=55.84685,-4.21638,14.00,45,0'])('goes Back to the default ward chosen in the table from %s, and then to that view', async (link) => {
   window.history.replaceState(null, '', `/${link}`);
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
@@ -199,11 +200,11 @@ it('adds no history entry for a pick of the default ward where the link names no
   const { onPick } = await mapOptions();
   act(() => onPick({ kind: 'ward', properties: {}, wardId: 'S13002976' }));
   expect(push).not.toHaveBeenCalled();
-  expect(window.location.search).toBe('?view=3d');
+  expect(window.location.search).toBe('');
   push.mockRestore();
 });
 
-it('returns to the opening camera on Back to the page as it opened, and leaves that link as it was', async () => {
+it('returns to the whole city on Back to the page as it opened', async () => {
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   const { camera, onCamera } = await mapOptions();
@@ -212,15 +213,13 @@ it('returns to the opening camera on Back to the page as it opened, and leaves t
   fireEvent.change(select, { target: { value: 'S13002975' } });
   act(() => onCamera('55.85000,-4.22000,12.80,45,0'));
   act(() => {
-    window.history.replaceState(null, '', '/?view=3d');
+    window.history.replaceState(null, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(city.fly).toHaveBeenLastCalledWith(camera);
-  await vi.waitFor(() => expect(spoken()).toBe('Showing the opening view.'));
-  act(() => onCamera('55.86060,-4.25080,15.00,60,-24'));
-  expect(window.location.search).toBe('?view=3d');
+  await vi.waitFor(() => expect(spoken()).toBe('Showing the whole city.'));
   act(() => onCamera('55.87000,-4.25080,15.00,60,-24'));
-  expect(window.location.search).toBe('?view=3d&at=55.87000,-4.25080,15.00,60,-24');
+  expect(window.location.search).toBe('?at=55.87000,-4.25080,15.00,60,-24');
 });
 
 it('frames a ward chosen from the table', async () => {
@@ -232,7 +231,7 @@ it('frames a ward chosen from the table', async () => {
 });
 
 it('ignores a ward and year that do not exist', async () => {
-  window.history.replaceState(null, '', '/?view=3d&ward=S99999999&year=abc');
+  window.history.replaceState(null, '', '/?ward=S99999999&year=abc');
   render(<CityView />);
   expect(await screen.findByLabelText('Ward')).toHaveValue('S13002976');
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2025/26');
@@ -260,7 +259,7 @@ it('flies to a listed block and marks it', async () => {
 });
 
 it('lets the flood panel move the map to a listed block', async () => {
-  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
   await mapOptions();
   openMenu();
@@ -272,7 +271,7 @@ it('lets the flood panel move the map to a listed block', async () => {
 });
 
 it('keys the map while a flood scenario is on, and not while floods are off', async () => {
-  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
   const key = await screen.findByRole('group', { name: 'Flood map key' });
   expect(key).toHaveTextContent("SEPA's map shows: River flooding, high likelihood");
@@ -280,7 +279,7 @@ it('keys the map while a flood scenario is on, and not while floods are off', as
   expect(key.closest('.city-drop')).not.toBeNull();
   expect(menu()).not.toBeVisible();
   act(() => {
-    window.history.replaceState(null, '', '/?view=3d');
+    window.history.replaceState(null, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(screen.queryByRole('group', { name: 'Flood map key' })).not.toBeInTheDocument();
@@ -300,16 +299,16 @@ it('puts the failure notices on the glass, above the ward, with the menu closed'
   await screen.findByRole('slider');
   const { onSourceError } = await mapOptions();
   act(() => onSourceError('buildings'));
-  const notice = screen.getByText(/Some 3D buildings could not load/);
+  const notice = screen.getByText(/Some buildings could not load/);
   expect(notice).toBeVisible();
   expect(notice.compareDocumentPosition(screen.getByLabelText('Ward')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it('keeps every panel working without WebGL2 and never creates the map', async () => {
   hasWebGL2.mockReturnValue(false);
-  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
-  expect(screen.getByRole('heading', { name: '3D is not available in this browser' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'The full map is not available in this browser' })).toBeInTheDocument();
   const slider = await screen.findByRole('slider');
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2009/10');
@@ -319,13 +318,15 @@ it('keeps every panel working without WebGL2 and never creates the map', async (
   expect(createCityMap).not.toHaveBeenCalled();
   // There is no map, so nothing to say about moving it.
   expect(screen.queryByText('How to use the map')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /^Calton: \d+ dwelling fires$/ }));
+  expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
 });
 
 it('shows the fallback when the map cannot start', async () => {
   createCityMap.mockRejectedValue(new Error('no context'));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   render(<CityView />);
-  expect(await screen.findByRole('heading', { name: 'The 3D map could not start' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'The map could not start' })).toBeInTheDocument();
   expect(screen.getByRole('slider')).toBeInTheDocument();
 });
 
@@ -355,7 +356,7 @@ const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', 
 
 async function pickDetector() {
   councilFeed({ A: 5, B: 1 });
-  window.history.replaceState(null, '', '/?view=3d&traffic=1');
+  window.history.replaceState(null, '', '/?traffic=1');
   render(<CityView />);
   const { onPick } = await mapOptions();
   openMenu();
@@ -386,7 +387,7 @@ it('drops a detector pick that new readings no longer hold, also if the detector
 
 it.each([
   ['the toggle', () => fireEvent.click(screen.getByLabelText('Live traffic')), () => fireEvent.click(screen.getByLabelText('Live traffic'))],
-  ['Back and Forward', () => go('/?view=3d'), () => go('/?view=3d&traffic=1')],
+  ['Back and Forward', () => go('/'), () => go('/?traffic=1')],
 ])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
   await pickDetector();
   off();
@@ -419,7 +420,6 @@ it('explains when the city data cannot load', async () => {
   render(<CityView />);
   expect(await screen.findByText('The city data could not load.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Open the ward map' })).toBeInTheDocument();
 });
 
 const block = { uid: 'NS56NE_1', height: 32.8, highest: 82.4, estimated: false };
@@ -498,7 +498,7 @@ it('closes the menu on a phone when a choice in it moves the map, which it cover
 
 it('puts a street map notice under the flood key on a narrow screen, so that the key is not pushed down', async () => {
   narrow(COMPACT);
-  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
   const key = await screen.findByRole('group', { name: 'Flood map key' });
   const { onSourceError } = await mapOptions();
@@ -595,14 +595,14 @@ it('has one page heading and the menu below it', async () => {
 it('offers nothing that needs the map until there is one, and says nothing it has not done', async () => {
   let made;
   createCityMap.mockReturnValue(new Promise((done) => { made = done; }));
-  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
+  window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   await mapOptions();
   openMenu();
   const clyde = screen.getByRole('button', { name: 'The Clyde' });
   const show = await screen.findByRole('button', { name: 'Show on map: NS56NE_1' });
-  expect(screen.getByText('Loading the 3D map…')).toBeInTheDocument();
+  expect(screen.getByText('Loading the map…')).toBeInTheDocument();
   expect(clyde).toBeDisabled();
   expect(show).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
@@ -613,7 +613,7 @@ it('offers nothing that needs the map until there is one, and says nothing it ha
   expect(spoken()).toBe('');
 
   await act(async () => made(city));
-  expect(screen.queryByText('Loading the 3D map…')).not.toBeInTheDocument();
+  expect(screen.queryByText('Loading the map…')).not.toBeInTheDocument();
   expect(clyde).toBeEnabled();
   // The ward chosen while waiting is shown now, and only now said.
   expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ bounds: boundsOf('S13002975') }));
@@ -627,14 +627,14 @@ it('shows what Back asks for before there is a map, once there is one', async ()
   fireEvent.change(await screen.findByLabelText('Ward'), { target: { value: 'S13002975' } });
   await mapOptions();
   act(() => {
-    window.history.replaceState(null, '', '/?view=3d');
+    window.history.replaceState(null, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await act(() => new Promise((done) => setTimeout(done, 300)));
   expect(spoken()).toBe('');
   await act(async () => made(city));
-  expect(city.fly.mock.calls).toEqual([[{ center: [-4.2508, 55.8606], zoom: 15, pitch: 60, bearing: -24 }]]);
-  await vi.waitFor(() => expect(spoken()).toBe('Showing the opening view.'));
+  expect(city.fly.mock.calls).toEqual([[WHOLE_CITY]]);
+  await vi.waitFor(() => expect(spoken()).toBe('Showing the whole city.'));
 });
 
 it('offers Retry for the streets alone and clears the notice while it tries', async () => {

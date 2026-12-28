@@ -13,7 +13,7 @@ export default function LayerStatus({ status, error, onRetry, loading = 'Loading
           type="button"
           className="city-button"
           onClick={(event) => {
-            keepFocus(event.currentTarget);
+            keepFocus(event.currentTarget, 'section, details');
             onRetry();
           }}
         >

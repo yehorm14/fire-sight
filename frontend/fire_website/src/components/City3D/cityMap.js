@@ -7,6 +7,7 @@ import { BUILDING_LAYERS, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from 
 import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
+import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
@@ -40,6 +41,7 @@ export async function createCityMap({
   const scrolls = window.matchMedia?.(PAGE_SCROLLS);
   // A camera given as bounds (a ward) is fitted once the map knows its size, before it draws anything.
   const still = camera.bounds ? null : camera;
+  const tilt = tiltFollower();
   const map = new MapLibreMap({
     container,
     style: cityStyle(state, null),
@@ -47,8 +49,10 @@ export async function createCityMap({
     ...TILE_OPTIONS,
     minZoom: 9,
     maxZoom: 19,
-    maxPitch: 70,
-    maxBounds: [[-4.75, 55.68], [-3.75, 56.02]],
+    maxPitch: MAX_TILT,
+    transformCameraUpdate: tilt.move,
+    // Tall enough for the whole city to fit across a phone.
+    maxBounds: [[-4.95, 55.55], [-3.55, 56.16]],
     pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia?.(PHONE).matches ? PHONE_PIXEL_RATIO : 2),
     attributionControl: false,
     // One finger scrolls the page when the map is a block in it; two fingers move the map.
@@ -59,7 +63,7 @@ export async function createCityMap({
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
   // The keys are described once, in CityView, for everyone who reaches the map.
-  map.getCanvas().setAttribute('aria-label', '3D map of Glasgow');
+  map.getCanvas().setAttribute('aria-label', 'Map of Glasgow');
   map.getCanvas().setAttribute('aria-describedby', 'city-map-help');
 
   const addImage = (id) => {
@@ -267,22 +271,29 @@ export async function createCityMap({
   });
 
   function cameraOf({ bounds, ...rest }) {
-    if (!bounds) return rest;
+    if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
     const { zoomOut = 0, ...view } = rest;
     const fitted = map.cameraForBounds(bounds, { padding: room(), bearing: view.bearing });
-    return { ...fitted, zoom: fitted.zoom - zoomOut, ...view };
+    const zoom = fitted.zoom - zoomOut;
+    return { ...fitted, zoom, pitch: tiltAt(zoom), ...view };
   }
   if (!still) map.jumpTo(cameraOf(camera));
+  const rest = () => tilt.rest({ zoom: map.getZoom(), pitch: map.getPitch() });
+  rest();
 
+  const cameraNow = () => {
+    const { lng, lat } = map.getCenter();
+    return formatCamera({ center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+  };
   let cameraTimer;
-  let lastCamera = still?.center ? formatCamera(still) : '';
+  let lastCamera = cameraNow();
   map.on('moveend', () => {
+    rest();
     clearTimeout(cameraTimer);
     cameraTimer = setTimeout(() => {
       // Another flight has begun, and ends with an event of its own.
       if (map.isMoving()) return;
-      const { lng, lat } = map.getCenter();
-      const at = formatCamera({ center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+      const at = cameraNow();
       if (at === lastCamera) return;
       lastCamera = at;
       onCamera(at);
@@ -301,6 +312,7 @@ export async function createCityMap({
 
   function fly(target) {
     const next = cameraOf(target);
+    tilt.pause();
     if (reducedMotion()) map.jumpTo(next);
     else map.flyTo({ ...next, duration: 2600, essential: false });
   }

@@ -1,14 +1,11 @@
 import { expect, it } from 'vitest';
-import { getRiskBand, getWardRiskBand, highDataZoneSummary, WARD_RISK_BANDS } from './riskBands';
+import { getRiskBand, highDataZoneSummary } from './riskBands';
 
 it('keeps the fixed score boundaries and distinguishes missing from measured zero', () => {
-  for (const [index, low, high] of [[0, 0, 27], [1, 28, 35], [2, 36, 43], [3, 44, 51], [4, 52, 100]]) {
-    expect(getWardRiskBand(low)).toBe(WARD_RISK_BANDS[index]);
-    expect(getWardRiskBand(high)).toBe(WARD_RISK_BANDS[index]);
-  }
   for (const missing of [null, undefined, '0', -1, 101, NaN]) {
-    expect(getWardRiskBand(missing)).toBeNull();
+    expect(getRiskBand(missing)).toBeNull();
   }
+  expect(getRiskBand(0).id).toBe('low');
   expect(getRiskBand(74).id).toBe('medium');
   expect(getRiskBand(75).id).toBe('high');
 });

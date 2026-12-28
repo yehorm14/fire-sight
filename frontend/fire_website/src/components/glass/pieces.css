@@ -1,8 +1,3 @@
-/* A score of 100. */
-.city-view .city-figure strong[data-wide] {
-  font-size: 3.25rem;
-}
-
 .city-view .city-small {
   margin: 0;
   color: var(--city-muted);
@@ -79,15 +74,6 @@
   font-weight: 500;
   line-height: 17px;
   white-space: nowrap;
-}
-
-.city-view .city-figure > .city-figure-hint {
-  grid-area: 2 / 1;
-  align-self: center;
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.15;
-  white-space: normal;
 }
 
 .city-view .city-figure b {
@@ -370,60 +356,6 @@
   }
 }
 
-/* The baseline and the forecast years, with a lens in the colour of what is chosen. */
-.city-view .city-periods {
-  position: relative;
-  width: 100%;
-  max-width: 28rem;
-  padding: 6px;
-}
-
-.city-view .city-periods[hidden] {
-  display: none;
-}
-
-.city-view .city-periods > .city-years-glass {
-  position: absolute;
-  inset: 0;
-  border-radius: 28px;
-}
-
-.city-view .city-lens-pill {
-  left: calc(-50% / var(--years));
-  top: 0;
-  bottom: 0;
-  width: calc(100% / var(--years));
-  border-radius: 22px;
-  background: var(--city-sun);
-  box-shadow: inset 0 1px 2px rgb(255 255 255 / .7), 0 1px 4px rgb(43 16 58 / .35);
-}
-
-.city-view .city-lens-pill::before {
-  display: none;
-}
-
-.city-view .city-stops {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
-  align-items: center;
-  height: 44px;
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.1;
-  text-align: center;
-  pointer-events: none;
-}
-
-.city-view .city-stops span {
-  padding: 0 8px;
-}
-
-.city-view .city-stop-on {
-  color: var(--city-on-sun);
-  font-weight: 700;
-}
-
 .city-view .city-wait {
   margin: 12px 0;
 }
@@ -461,7 +393,7 @@
   line-height: 16px;
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend {
+.city-view .city-pieces-low .city-legend {
   grid-area: 3 / 1 / 4 / 3;
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
@@ -470,78 +402,34 @@
   padding: 9px 0 0 2px;
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend li {
+.city-view .city-pieces-low .city-legend li {
   height: 18px;
   font-size: .75rem;
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend p {
+.city-view .city-pieces-low .city-legend p {
   grid-area: 1 / 1;
   white-space: nowrap;
   text-align: start;
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend ul {
+.city-view .city-pieces-low .city-legend ul {
   grid-area: 1 / 2;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
 }
 
 /* Lying down, the key runs from low to high. */
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend li {
+.city-view .city-pieces-low .city-legend li {
   order: calc(0 - var(--at));
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend li:first-child {
+.city-view .city-pieces-low .city-legend li:first-child {
   border-radius: 4px 10px 10px 4px;
 }
 
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend li:last-child {
+.city-view .city-pieces-low .city-legend li:last-child {
   border-radius: 10px 4px 4px 10px;
-}
-
-/* Five steps need the whole width. */
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend[data-steps="5"] ul {
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.city-view :is(.city-pieces-low, .city-key-low) .city-legend[data-steps="5"] p {
-  display: none;
-}
-
-/* No ward chosen, so no number to stand beside: one line each. */
-.city-view .city-pieces-low .city-drop:has(.city-figure-hint) {
-  min-width: 15.75rem;
-}
-
-.city-view .city-pieces-low .city-facts:has(.city-figure-hint) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.city-view .city-pieces-low .city-facts:has(.city-figure-hint) > .city-ward-name {
-  grid-area: 1 / 1;
-}
-
-.city-view .city-pieces-low .city-figure > .city-figure-hint {
-  grid-area: 2 / 1;
-  font-size: .9375rem;
-}
-
-.city-view .city-pieces-low .city-figure > .city-figure-hint + span {
-  grid-area: 3 / 1;
-}
-
-.city-view .city-pieces-low .city-figure-hint + span br {
-  display: none;
-}
-
-.city-view .city-pieces-low .city-facts:has(.city-figure-hint) > .city-legend {
-  grid-area: 4 / 1;
-}
-
-.city-view .city-key-low .city-legend {
-  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .city-view .city-wards {
