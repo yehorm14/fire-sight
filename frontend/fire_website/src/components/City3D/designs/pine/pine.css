@@ -1,0 +1,1052 @@
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+@font-face {
+  font-family: "Besley";
+  src: url("./besley.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+.design-pine.city-view {
+  /* The panel: deep pine, chalk-mint type, one warm light. */
+  --pine: #0e4a39;
+  --mint: #d9f2e3;
+  --mint-quiet: #a9cfbc;
+  --pi-bar: #86bca3;
+  --light: #ffb92e;
+  /* What opens beside it: the same two colours the other way round. */
+  --city-surface: #e6f4ec;
+  --city-ink: #0b3b2d;
+  --city-muted: #3d6354;
+  --city-line: #bcdaca;
+  --city-hover: #d2eadd;
+  --city-accent: #0e4a39;
+  --city-focus: #0b3b2d;
+  --pi-note: #d2eadd;
+  --pi-edge: #5c8574;
+  --pi-face: "Besley", Rockwell, Georgia, serif;
+  background: var(--pine);
+  color: var(--city-ink);
+}
+
+.design-pine.city-view.night-mode {
+  --pine: #08291f;
+  --mint: #c4e8d4;
+  --mint-quiet: #93bfa9;
+  --pi-bar: #5f917b;
+  --light: #ffc555;
+  --city-surface: #10402f;
+  --city-ink: #d3efe0;
+  --city-muted: #a5ccb8;
+  --city-line: #2c6350;
+  --city-hover: #1a5440;
+  --city-accent: #ffc555;
+  --city-focus: #fff;
+  --pi-note: #0b3427;
+  --pi-edge: #7fae99;
+}
+
+.design-pine .pi-main {
+  --panel: 24rem;
+  --edge: 24px;
+  /* Second column of the panel: Menu, Play years and Forecast all start on it. */
+  --second: 7rem;
+  --head: 4rem;
+  --number: clamp(9.5rem, 28vh, 16.5rem);
+  --name: clamp(1.7rem, 4.5vh, 2.4rem);
+  /* Twenty years share the height that the type leaves, with three lines kept for the longest names. */
+  --row: clamp(8px, (100vh - var(--head) - 11.75rem - .76 * var(--number) - 3.06 * var(--name)) / 20, 24px);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / var(--panel) 22rem minmax(0, 1fr);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.design-pine .pi-map {
+  position: absolute;
+  inset: 0 0 0 var(--panel);
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-pine .pi-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #0b3b2d;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-pine.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+/* The panel. */
+.design-pine :is(.pi-brand, .pi-panel, .pi-toggle) {
+  --city-focus: var(--mint);
+  color: var(--mint);
+}
+
+.design-pine .pi-brand {
+  z-index: 2;
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  padding-left: calc(var(--edge) - 4px);
+}
+
+.design-pine .pi-brand a {
+  display: flex;
+  align-items: center;
+  height: var(--head);
+  padding: 0 4px;
+  color: inherit;
+}
+
+.design-pine .pi-word {
+  height: 36px;
+  margin-top: 5px;
+  overflow: visible;
+}
+
+.design-pine .pi-word-eye {
+  fill: var(--pine);
+}
+
+.design-pine .pi-word-light {
+  fill: var(--light);
+}
+
+.design-pine .pi-toggle {
+  z-index: 3;
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: end;
+  width: calc(var(--second) + var(--edge));
+  height: var(--head);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 1.0625rem var(--font-interface);
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-pine :is(.pi-toggle, .pi-play):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .3em;
+}
+
+.design-pine .pi-panel {
+  grid-area: 1 / 1 / 3 / 2;
+  position: relative;
+  display: grid;
+  grid-template: auto auto 1fr auto / minmax(0, 1fr) var(--second);
+  grid-template-areas:
+    "now now"
+    "ward ward"
+    "years years"
+    "key key";
+  padding: calc(var(--head) + .5rem) var(--edge) 0;
+  overflow: hidden auto;
+  background: var(--pine);
+  outline: none;
+}
+
+.design-pine .pi-wait {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.design-pine .pi-now {
+  grid-area: now;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* The figures are .76 of the type size tall: the line is cut to them, so that spacing starts at the ink. */
+.design-pine .pi-now strong {
+  display: block;
+  height: .76em;
+  margin-left: -.03em;
+  font: 700 var(--number) / .695 var(--pi-face);
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+.design-pine .pi-now > span {
+  display: block;
+  margin-top: 1.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.design-pine .pi-now > span > span {
+  display: block;
+  color: var(--mint-quiet);
+  font-weight: 400;
+}
+
+.design-pine .pi-now b {
+  color: var(--light);
+}
+
+.design-pine .pi-ward {
+  grid-area: ward;
+  position: relative;
+  justify-self: start;
+  min-height: 44px;
+  margin: .5rem 0 0 -4px;
+  padding: 4px 1.6rem 4px 4px;
+}
+
+.design-pine .pi-ward p {
+  margin: 0;
+  font: 600 var(--name) / 1.02 var(--pi-face);
+  letter-spacing: -.015em;
+}
+
+.design-pine .pi-ward p > span {
+  display: block;
+}
+
+/* After the last word, on its line. */
+.design-pine .pi-ward p > span:last-child::after {
+  content: "";
+  display: inline-block;
+  width: .34em;
+  height: .34em;
+  margin-left: .4em;
+  margin-right: -1em;
+  vertical-align: .24em;
+  border: solid var(--light);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+}
+
+.design-pine .pi-ward:hover p {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .14em;
+}
+
+.design-pine .pi-ward select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-pine select option {
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.design-pine :is(.pi-ward:has(select:focus-visible), .pi-years:has(input:focus-visible)) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.design-pine .pi-years {
+  grid-area: years;
+  align-self: end;
+  position: relative;
+  height: calc(20 * var(--row));
+}
+
+.design-pine .pi-bar {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  margin: 0;
+}
+
+.design-pine .pi-bar > span {
+  flex: none;
+  width: calc((100% - 5rem) * var(--size));
+  height: 56%;
+  background: var(--pi-bar);
+}
+
+.design-pine .pi-bar > b {
+  position: relative;
+  margin-left: 4px;
+  padding: 0 4px;
+  background: var(--pine);
+  color: var(--mint-quiet);
+  font-size: .9375rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.design-pine .pi-bar-on > span {
+  height: 100%;
+  background: var(--light);
+}
+
+.design-pine .pi-bar-on > b {
+  z-index: 1;
+  color: var(--light);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.design-pine .pi-bar.pi-striped > span {
+  background: repeating-linear-gradient(135deg, var(--pi-bar) 0 3px, transparent 3px 6px);
+}
+
+.design-pine .pi-bar-on.pi-striped > span {
+  background: repeating-linear-gradient(135deg, var(--light) 0 4px, transparent 4px 7px);
+}
+
+/* Unseen, over the bars: its thumb is one bar tall, so a press lands on the bar under it. */
+.design-pine .pi-years input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: ltr;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-pine .pi-years input::-webkit-slider-thumb {
+  appearance: none;
+  width: 100px;
+  height: var(--row);
+}
+
+.design-pine .pi-years input::-moz-range-thumb {
+  width: 100px;
+  height: var(--row);
+  border: 0;
+}
+
+.design-pine .pi-play {
+  grid-area: 1 / 2;
+  align-self: end;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--light);
+  font: 600 1.0625rem var(--font-interface);
+  cursor: pointer;
+}
+
+.design-pine .pi-forecast {
+  grid-area: 3 / 2;
+  align-self: end;
+  margin: 0;
+  color: var(--mint-quiet);
+  font-size: .9375rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.design-pine .pi-forecast span {
+  white-space: nowrap;
+}
+
+/* The four colours of the map close the panel, edge to edge. */
+.design-pine .pi-key {
+  grid-area: key;
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: end;
+  height: 3.75rem;
+  margin: 1.125rem calc(-1 * var(--edge)) 0 0;
+  font-size: .875rem;
+  line-height: 1.15;
+}
+
+.design-pine .pi-key p {
+  margin: 0;
+  padding-bottom: 8px;
+}
+
+.design-pine .pi-key ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-pine .pi-key li {
+  display: grid;
+  align-items: end;
+  height: 3rem;
+  padding: 0 4px 8px 8px;
+  background: var(--bar);
+  color: #0b2b21;
+}
+
+.design-pine .pi-key :is(.pi-key-middle, .pi-key-more) {
+  color: #fff;
+}
+
+/* A forecast is striped here as on the map, clear of the words. */
+.design-pine .pi-key .pi-striped {
+  background:
+    linear-gradient(var(--bar), var(--bar)) 0 var(--foot, 100%) / 100% 1.75rem no-repeat,
+    repeating-linear-gradient(135deg, var(--bar) 0 5px, transparent 5px 9px);
+}
+
+.design-pine .pi-key .pi-key-on {
+  height: 100%;
+  font-weight: 700;
+}
+
+/* The flood and traffic keys and any notice stand beside the panel's foot. */
+.design-pine .pi-notes {
+  z-index: 2;
+  grid-area: 2 / 2;
+  align-self: end;
+  padding: 14px 20px 16px;
+  background: var(--pi-note);
+  font-size: .875rem;
+}
+
+.design-pine .pi-notes:not(:has(*)) {
+  display: none;
+}
+
+.design-pine .pi-notes > p {
+  margin: 0;
+}
+
+.design-pine .pi-notes > :is(*, p) + :is(*, p) {
+  margin-top: 10px;
+}
+
+.design-pine .city-flood-key {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+
+.design-pine .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-pine.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-pine .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+  border: 0;
+}
+
+.design-pine .pi-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-pine .pi-traffic-key span {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-pine .pi-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.design-pine .pi-notice .city-button {
+  flex: none;
+}
+
+/* On the map: its own buttons, solid in the corner, and the credit. */
+.design-pine.city-view .maplibregl-ctrl-top-right {
+  top: 0;
+  right: 0;
+}
+
+.design-pine.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-pine.city-view .maplibregl-ctrl-group {
+  --city-focus: var(--light);
+  border: 0;
+  border-radius: 0;
+  background: var(--pine);
+}
+
+.design-pine.city-view .maplibregl-ctrl-group button + button {
+  border-top: 0;
+}
+
+.design-pine.city-view .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: #1c6650;
+}
+
+.design-pine.city-view .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.4);
+}
+
+.design-pine.city-view .city-map-credit {
+  padding: 2px 8px;
+  color: var(--city-muted);
+}
+
+/* Clear of what stands at the map's left. */
+.design-pine.city-view :is(.pi-open, .pi-main:has(.pi-notes > *)) .city-map-credit {
+  max-width: calc(100% - 22rem);
+}
+
+.design-pine.city-view .city-skip {
+  top: 0;
+  left: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The menu, and above it the block or detector picked on the map. */
+.design-pine .pi-side {
+  z-index: 2;
+  grid-area: 1 / 2;
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+  padding: 0 20px;
+  background: var(--city-surface);
+}
+
+.design-pine .pi-open .pi-side {
+  align-self: stretch;
+}
+
+.design-pine .pi-side:not(:has(.city-pick)):has(.pi-menu[hidden]) {
+  display: none;
+}
+
+.design-pine.city-view .city-pick {
+  max-width: none;
+  padding: 10px 0 8px;
+  border: 0;
+  background: none;
+}
+
+.design-pine .city-pick h2 {
+  font: 600 1.375rem / 1.15 var(--pi-face);
+}
+
+.design-pine .city-pick .city-button {
+  flex: none;
+}
+
+.design-pine .pi-menu {
+  padding: 10px 0 20px;
+}
+
+.design-pine .pi-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+/* Every other button is a word. */
+.design-pine.city-view .city-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.design-pine.city-view .city-button:hover:not(:disabled) {
+  background: none;
+  text-decoration-thickness: 3px;
+}
+
+/* The three places, set as large as the ward's name. */
+.design-pine.city-view .city-places {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+}
+
+.design-pine.city-view .city-places .city-button {
+  font: 600 1.625rem / 1.1 var(--pi-face);
+  letter-spacing: -.01em;
+  text-decoration: none;
+}
+
+.design-pine.city-view .city-places .city-button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.design-pine .pi-group {
+  margin-top: 14px;
+}
+
+/* Rows: a name at the left, its control at the right. */
+.design-pine .pi-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.design-pine :is(.pi-row label, .city-toggle, .pi-link, .pi-menu summary) {
+  flex: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.design-pine .pi-row select {
+  appearance: none;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 24px 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: end;
+  text-align-last: end;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-pine :is(.pi-row, .pi-menu summary, .pi-link)::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -5px 3px 0;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-pine .pi-menu .pi-row::after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  margin-top: -9px;
+  pointer-events: none;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-pine .pi-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-pine .pi-detail h2 {
+  margin: 0 0 6px;
+  font: 600 1.375rem / 1.15 var(--pi-face);
+}
+
+.design-pine .pi-detail {
+  margin-top: 16px;
+}
+
+.design-pine.city-view .city-traffic {
+  padding: 0;
+  border: 0;
+}
+
+.design-pine.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-pine.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--pi-edge);
+  cursor: pointer;
+}
+
+.design-pine .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--city-surface);
+  transition: translate .15s;
+}
+
+.design-pine .city-toggle input:checked {
+  background: var(--city-accent);
+}
+
+.design-pine .city-toggle input:checked::after {
+  translate: 18px 0;
+}
+
+.design-pine :is(.city-traffic, .pi-detail, .pi-menu details) {
+  font-size: .9375rem;
+}
+
+.design-pine :is(.pi-menu .city-muted, .city-credits) {
+  font-size: .875rem;
+}
+
+.design-pine .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-pine :is(.pi-menu summary, .pi-link) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-pine .pi-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-pine .pi-menu details[open] > summary::after {
+  margin-top: 4px;
+  rotate: 225deg;
+}
+
+.design-pine .pi-menu .pi-link::after {
+  margin-top: 0;
+  rotate: -45deg;
+}
+
+.design-pine :is(.pi-menu summary, .pi-link):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-pine .pi-menu a {
+  color: inherit;
+}
+
+.design-pine :is(.city-flood-scroll, .city-traffic-scroll) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.design-pine .pi-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-pine .pi-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-pine .pi-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-pine .pi-wards td {
+  text-align: end;
+}
+
+.design-pine .pi-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-pine .pi-wards button:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-pine .pi-wards :is(tr:has([aria-current]), [aria-current]) {
+  font-weight: 700;
+}
+
+.design-pine .pi-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--pi-edge);
+}
+
+.design-pine .pi-dot.pi-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-pine .city-credits {
+  margin-top: 14px;
+}
+
+.design-pine.city-view .city-fallback {
+  padding: 32px 32px 32px 40px;
+  max-width: 40rem;
+  color: var(--city-ink);
+}
+
+.design-pine .pi-map:has(.city-fallback),
+.design-pine .pi-map:has(.city-map-loading) {
+  background: var(--city-surface);
+}
+
+.design-pine .city-fallback h2 {
+  font: 600 1.75rem / 1.15 var(--pi-face);
+}
+
+.design-pine .pi-failed {
+  --head: 4rem;
+  --edge: 0px;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+  --city-surface: var(--pine);
+  --city-ink: var(--mint);
+  --city-muted: var(--mint-quiet);
+  --city-focus: var(--mint);
+  color: var(--mint);
+}
+
+.design-pine .pi-failed a {
+  color: inherit;
+}
+
+.design-pine .pi-failed [role="alert"] {
+  margin: 24px 0;
+}
+
+.design-pine .pi-failed [role="alert"] p {
+  font: 600 1.75rem / 1.15 var(--pi-face);
+}
+
+.design-pine .pi-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 24px;
+  font-weight: 600;
+}
+
+.design-pine :is(.pi-bar > span, .pi-key li, .pi-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+@media (min-width: 961px) and (max-height: 680px) {
+  .design-pine .pi-main {
+    --head: 3.25rem;
+    --number: clamp(8.5rem, 24vh, 11rem);
+    --name: 1.5rem;
+  }
+}
+
+/* A small screen: name and Menu on the green, the map, its colours, then the number beside the years. */
+@media (max-width: 960px) {
+  .design-pine .pi-main {
+    --edge: 20px;
+    --head: 3.5rem;
+    --number: min(38vw, 10.5rem);
+    --name: min(7vw, 1.9rem);
+    --row: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .design-pine .pi-brand {
+    align-self: stretch;
+    background: var(--pine);
+  }
+
+  .design-pine .pi-brand a {
+    width: max-content;
+  }
+
+  .design-pine .pi-map {
+    position: relative;
+    inset: auto;
+    flex: none;
+    /* What the green leaves of the screen. Not dvh: the map would be redrawn each time the address bar folds. */
+    height: calc(100svh - 29.5rem);
+    min-height: 15rem;
+  }
+
+  /* Room for the flood key and the number after it. */
+  .design-pine .pi-flooded .pi-map {
+    height: calc(100svh - 37rem);
+    min-height: 13.5rem;
+  }
+
+  .design-pine .pi-panel {
+    flex: 1;
+    grid-template: auto auto auto 1fr auto / minmax(0, 1fr) minmax(7.5rem, 38%);
+    grid-template-areas:
+      "key key"
+      "now years"
+      "ward years"
+      "play years"
+      "note note";
+    padding: 0 var(--edge) 20px;
+    overflow: visible;
+  }
+
+  .design-pine .pi-key {
+    height: 3.25rem;
+    margin: 0 calc(-1 * var(--edge)) 1.25rem 0;
+  }
+
+  .design-pine .pi-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    padding: 0 var(--edge);
+  }
+
+  /* The colours hang from the map they explain. */
+  .design-pine .pi-key {
+    --foot: 0;
+  }
+
+  .design-pine .pi-key :is(ul, li) {
+    align-items: start;
+  }
+
+  .design-pine .pi-key li {
+    height: 2.5rem;
+    padding-top: 6px;
+  }
+
+  .design-pine .pi-key p {
+    align-self: start;
+    padding-top: 6px;
+  }
+
+  .design-pine .pi-play {
+    grid-area: play;
+    align-self: start;
+  }
+
+  /* The years hang from the right edge of the screen, under the thumb. */
+  .design-pine .pi-years {
+    align-self: start;
+    margin-right: calc(-1 * var(--edge));
+  }
+
+  .design-pine .pi-bar {
+    flex-direction: row-reverse;
+  }
+
+  .design-pine .pi-bar > span {
+    width: calc((100% - 1rem) * var(--size));
+  }
+
+  .design-pine .pi-bar > b {
+    margin: 0 4px 0 0;
+  }
+
+  .design-pine .pi-years:has(input:focus-visible) {
+    outline-offset: -3px;
+  }
+
+  .design-pine .pi-forecast {
+    grid-area: years;
+    align-self: start;
+    justify-self: end;
+    margin: calc(17 * var(--row) + (3 * var(--row) - 1.25em) / 2) 3.75rem 0 0;
+  }
+
+  .design-pine .pi-forecast-on {
+    grid-area: note;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .design-pine .pi-side {
+    padding: 0 var(--edge);
+  }
+
+  .design-pine .pi-open .pi-side {
+    position: fixed;
+    inset: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+
+  .design-pine .pi-menu-title {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin: 0;
+    background: var(--city-surface);
+    font: 600 1.625rem / var(--head) var(--pi-face);
+  }
+
+  .design-pine .pi-open .pi-toggle {
+    position: fixed;
+    color: var(--city-ink);
+    --city-focus: var(--city-ink);
+  }
+
+  .design-pine.city-view .pi-main .city-map-credit.city-map-credit {
+    max-width: none;
+  }
+
+  html:has(.design-pine .pi-open) {
+    overflow: hidden;
+  }
+}
+
+/* No room for the first year between the number and its bar. */
+@media (max-width: 350px) {
+  .design-pine .pi-bar:first-child:not(.pi-bar-on) > b {
+    display: none;
+  }
+}
