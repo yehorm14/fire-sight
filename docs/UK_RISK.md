@@ -128,6 +128,10 @@ Both sources replace their files (London monthly, Overture after about two month
 
 Files are under `frontend/fire_website/public/data/uk-risk-buildings/`: `current.json`, `<release>/manifest.json` (what a level means, test results, credit, licence), `<release>/london/councils.json` and `<release>/london/<borough>.json`, GeoJSON outlines with `level` and, where the map knows it, `height` in metres.
 
+Two limits for anyone who shows these files:
+- **Heights are rough.** They come from Overture Maps. Against laser heights in Glasgow, blocks of 20 m or more were typically 7 m too low. Use them to draw a building, never to say that it is a high-rise.
+- **A level is not a promise of better inspections.** In a randomised trial in [Washington DC](https://thelabprojects.dc.gov/fire-risk-prediction), lists of the riskiest buildings did not lead inspectors to find more violations than usual.
+
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
 
