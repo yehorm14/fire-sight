@@ -1,0 +1,1127 @@
+/* Gabarito, copyright 2023 The Gabarito Project Authors, SIL OFL 1.1: see gabarito-LICENSE.txt. */
+@font-face {
+  font-family: "Gabarito";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./gabarito.woff2") format("woff2");
+}
+
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+.design-glassbar.city-view {
+  /* Every surface is the same smoked plum glass, over the day map and the night one. */
+  color-scheme: dark;
+  --gb-tint: 47 27 66;
+  --gb-clear: .76;
+  --gb-solid: #3a2350;
+  --gb-lit: rgb(255 245 234 / .13);
+  --gb-lit-more: rgb(255 245 234 / .22);
+  --gb-edge: rgb(255 250 255 / .42);
+  --gb-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 14px 36px rgb(24 8 36 / .34);
+  --gb-sun: #ffce4a;
+  --gb-on-sun: #2b1840;
+  --gb-bar: #c9b8cd;
+  --city-surface: var(--gb-solid);
+  --city-ink: #fff5ea;
+  --city-muted: #e6d9e4;
+  --city-line: rgb(255 245 234 / .24);
+  --city-hover: var(--gb-lit-more);
+  --city-accent: var(--gb-sun);
+  --city-focus: #fff;
+  background: #3a2350;
+  color: var(--city-ink);
+  font-family: "Gabarito", "Source Sans 3", sans-serif;
+}
+
+.design-glassbar.city-view.night-mode {
+  --gb-tint: 27 15 40;
+  --gb-clear: .8;
+  --gb-solid: #22142f;
+  --gb-edge: rgb(255 245 255 / .26);
+  --gb-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 14px 36px rgb(0 0 0 / .5);
+  --gb-sun: #f7c14e;
+  --gb-bar: #a998b2;
+  --city-ink: #f8ecdf;
+  --city-muted: #cdbfce;
+  --city-line: rgb(255 245 234 / .18);
+  background: #1a0f25;
+}
+
+.design-glassbar :is(.gb-bar, .gb-brand a, .gb-toggle, .gb-side, .city-map-credit, .city-skip),
+.design-glassbar.city-view .maplibregl-ctrl-group {
+  border: 1px solid var(--gb-edge);
+  background: rgb(var(--gb-tint) / var(--gb-clear));
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: var(--gb-shadow);
+  color: var(--city-ink);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .design-glassbar.city-view.city-view {
+    --gb-clear: 1;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .design-glassbar.city-view.city-view {
+    --gb-clear: 1;
+  }
+}
+
+.design-glassbar .gb-main {
+  --gap: 16px;
+  --side: 20px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  /* The credit line lies under the bar. */
+  padding: var(--gap) var(--gap) 34px;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.design-glassbar .gb-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-glassbar .gb-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b1840;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-glassbar.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+.design-glassbar .gb-dock {
+  display: contents;
+}
+
+/* The two corners. */
+.design-glassbar .gb-brand {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+}
+
+.design-glassbar :is(.gb-brand a, .gb-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-glassbar .gb-brand a {
+  padding: 0 18px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.design-glassbar .gb-mark {
+  fill: var(--gb-sun);
+}
+
+.design-glassbar .gb-mark circle {
+  fill: var(--city-ink);
+}
+
+.design-glassbar .gb-toggle {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  padding: 0 18px 0 14px;
+}
+
+.design-glassbar .gb-toggle:hover {
+  background-color: var(--gb-solid);
+}
+
+.design-glassbar.city-view .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 58px);
+  right: var(--gap);
+}
+
+.design-glassbar.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-glassbar.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.design-glassbar.city-view .maplibregl-ctrl-group button {
+  width: 46px;
+  border: 0;
+}
+
+/* The icons are pictures drawn in dark grey. */
+.design-glassbar.city-view .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+
+.design-glassbar.city-view .city-map-credit {
+  right: var(--gap);
+  bottom: 6px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: .8125rem;
+  line-height: 22px;
+}
+
+.design-glassbar.city-view .city-skip:focus {
+  top: var(--gap);
+  left: calc(50% - 4rem);
+  border-radius: 24px;
+}
+
+/* The bar. */
+.design-glassbar .gb-bar {
+  position: relative;
+  grid-row: 2;
+  justify-self: center;
+  width: min(100%, 74rem);
+  padding: 15px 24px 14px;
+  border-radius: 28px;
+  outline: none;
+}
+
+/* One row: number, ward, play, years, key. Each column ends on the same line of small text. */
+.design-glassbar .gb-row {
+  display: grid;
+  grid-template-columns: auto auto 52px minmax(0, 1fr) 13.5rem;
+  grid-template-rows: 46px 20px;
+  column-gap: 14px;
+}
+
+.design-glassbar .gb-small {
+  margin: 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  line-height: 20px;
+}
+
+.design-glassbar .gb-now {
+  display: contents;
+}
+
+.design-glassbar .gb-now strong {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  min-width: 1.15em;
+  font-size: 4.25rem;
+  font-weight: 700;
+  line-height: 66px;
+  letter-spacing: -.03em;
+}
+
+.design-glassbar .gb-now .gb-small {
+  grid-area: 2 / 2;
+  white-space: nowrap;
+}
+
+.design-glassbar .gb-now b {
+  color: var(--gb-sun);
+  font-weight: 600;
+}
+
+.design-glassbar .gb-ward {
+  position: relative;
+  grid-area: 1 / 2;
+  width: 16rem;
+}
+
+.design-glassbar .gb-ward label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.design-glassbar .gb-ward select {
+  width: 100%;
+  height: 46px;
+  padding: 16px 22px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* Every menu of choices: its own arrow. */
+.design-glassbar select {
+  appearance: none;
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-glassbar select option {
+  background: var(--gb-solid);
+  color: var(--city-ink);
+}
+
+.design-glassbar :is(.gb-ward, .gb-row-choice)::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 25px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--gb-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.design-glassbar .gb-play {
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: center;
+  display: grid;
+  place-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gb-sun);
+  color: var(--gb-on-sun);
+  cursor: pointer;
+}
+
+.design-glassbar .gb-play:hover {
+  background: var(--city-ink);
+}
+
+.design-glassbar .gb-play svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* The years, scrubbed like a track. */
+.design-glassbar .gb-years {
+  position: relative;
+  grid-area: 1 / 4 / 3 / 5;
+  margin-inline: 4px 10px;
+  border-radius: 6px;
+}
+
+.design-glassbar .gb-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 46px;
+}
+
+.design-glassbar .gb-year {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1.5px;
+}
+
+.design-glassbar .gb-year > span {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--gb-bar);
+}
+
+.design-glassbar .gb-year.gb-striped > span {
+  background: repeating-linear-gradient(135deg, var(--gb-bar) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1px var(--gb-bar);
+}
+
+.design-glassbar .gb-year-on {
+  border-radius: 5px;
+  background: var(--gb-lit-more);
+}
+
+.design-glassbar .gb-year-on > span {
+  background: var(--gb-sun);
+}
+
+.design-glassbar .gb-year-on.gb-striped > span {
+  background: repeating-linear-gradient(135deg, var(--gb-sun) 0 2.5px, transparent 2.5px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--gb-sun);
+}
+
+/* Unseen, over the bars: its thumb is one bar wide, so a press lands on the bar under it. */
+.design-glassbar .gb-years input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-glassbar .gb-years input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / var(--years));
+  height: 66px;
+}
+
+.design-glassbar .gb-years input::-moz-range-thumb {
+  width: calc(100% / var(--years));
+  height: 66px;
+  border: 0;
+}
+
+.design-glassbar .gb-years:has(input:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 3px;
+}
+
+.design-glassbar .gb-years p {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* The key: the numbers stand on the colours. */
+.design-glassbar .gb-key {
+  grid-area: 1 / 5 / 3 / 6;
+}
+
+.design-glassbar .gb-key ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  height: 46px;
+  margin: 0;
+  padding: 4px 0 6px;
+  list-style: none;
+}
+
+.design-glassbar .gb-key li {
+  position: relative;
+  display: grid;
+  place-content: center;
+  border-radius: 5px;
+  background: var(--step);
+  /* The darkest step is close to the glass. */
+  box-shadow: inset 0 0 0 1px rgb(255 245 234 / .5);
+  color: #2b1840;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.design-glassbar .gb-key :is(.gb-step-middle, .gb-step-more) {
+  color: #fff;
+}
+
+.design-glassbar .gb-key li:first-child {
+  border-radius: 12px 5px 5px 12px;
+}
+
+.design-glassbar .gb-key li:last-child {
+  border-radius: 5px 12px 12px 5px;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.design-glassbar .gb-key .gb-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.design-glassbar .gb-key .gb-striped > span:first-child {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+.design-glassbar .gb-key .gb-key-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* What else is on the map now, above the row. */
+.design-glassbar .gb-notes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--city-line);
+  font-size: .9375rem;
+}
+
+/* A notice that the page hides or drops leaves no empty line behind. */
+.design-glassbar .gb-notes:not(:has(> :not([style*="none"]))) {
+  display: none;
+}
+
+.design-glassbar .gb-notes > p {
+  margin: 0;
+}
+
+.design-glassbar .gb-notes .city-flood-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 2px 32px;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  padding: 0;
+  border: 0;
+  font-size: .9375rem;
+}
+
+.design-glassbar .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-glassbar .city-flood-key strong {
+  font-weight: 600;
+}
+
+.design-glassbar.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-glassbar .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+  border-color: #fff;
+}
+
+.design-glassbar .gb-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-glassbar .gb-traffic-key span {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-glassbar .gb-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.design-glassbar .gb-notice .city-button {
+  flex: none;
+}
+
+.design-glassbar .gb-wait {
+  margin: 12px 0;
+}
+
+/* The menu, and above it the block or detector picked on the map: a sheet of the same glass beside the bar. */
+.design-glassbar .gb-side {
+  z-index: 2;
+  grid-area: 1 / 1;
+  place-self: start end;
+  width: 23.5rem;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  margin-right: 8.5rem;
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+/* Under the heading, which holds the Close button and stays. */
+.design-glassbar .gb-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.design-glassbar .gb-side:not(:has(.city-pick)):has(.gb-menu[hidden]) {
+  display: none;
+}
+
+/* Open, the sheet takes the corner: its button lies in its heading and the zoom buttons step aside. */
+.design-glassbar .gb-open .gb-side {
+  --gb-clear: .84;
+  margin-right: 0;
+  animation: gb-in .24s cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes gb-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+.design-glassbar .gb-open .gb-toggle {
+  top: calc(var(--gap) + 8px);
+  right: calc(var(--gap) + 10px);
+  height: 44px;
+  border-color: transparent;
+  background: var(--gb-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--city-line);
+}
+
+.design-glassbar.city-view .gb-open .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: calc(23.5rem + var(--gap) + 10px);
+}
+
+.design-glassbar .gb-menu-title {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--side);
+  line-height: 60px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.design-glassbar.city-view .city-pick {
+  max-width: none;
+  padding: 12px 14px 6px var(--side);
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.design-glassbar .city-pick .city-button {
+  flex: none;
+}
+
+.design-glassbar .gb-menu {
+  padding: 0 var(--side) 18px;
+}
+
+.design-glassbar.city-view .gb-open .gb-side .city-pick {
+  margin: 0 var(--side) 14px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--city-line);
+  border-radius: 0;
+}
+
+.design-glassbar .gb-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-glassbar :is(h2, h3) {
+  font-weight: 600;
+}
+
+.design-glassbar.city-view .city-button {
+  border: 0;
+  border-radius: 22px;
+  background: var(--gb-lit);
+  color: inherit;
+}
+
+.design-glassbar.city-view .city-button:hover:not(:disabled) {
+  background: var(--gb-lit-more);
+}
+
+/* The three places: one pill in three parts. */
+.design-glassbar.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+}
+
+.design-glassbar.city-view .city-places .city-button {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.design-glassbar.city-view .city-places .city-button:first-of-type {
+  border-radius: 22px 6px 6px 22px;
+}
+
+.design-glassbar.city-view .city-places .city-button:last-of-type {
+  border-radius: 6px 22px 22px 6px;
+}
+
+.design-glassbar .gb-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+/* The first follows the three places with no line between. */
+.design-glassbar .city-places + .gb-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.design-glassbar .gb-row-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.design-glassbar .gb-row-choice::after {
+  right: 16px;
+  top: 19px;
+}
+
+.design-glassbar .gb-row-choice select {
+  min-width: 0;
+  max-width: 14.5rem;
+  height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--gb-lit);
+  font-weight: 600;
+}
+
+.design-glassbar .gb-row-choice select:hover {
+  background: var(--gb-lit-more);
+}
+
+.design-glassbar .gb-row-choice label {
+  flex: none;
+}
+
+.design-glassbar .city-toggle,
+.design-glassbar .gb-row-choice label,
+.design-glassbar .gb-link,
+.design-glassbar .gb-menu summary {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-glassbar .gb-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-glassbar.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.design-glassbar.city-view .city-toggle:hover {
+  background: none;
+}
+
+.design-glassbar.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--gb-bar);
+  cursor: pointer;
+}
+
+.design-glassbar .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--city-ink);
+  transition: translate .15s;
+}
+
+.design-glassbar.city-view .city-toggle input:checked {
+  background: var(--gb-sun);
+  box-shadow: none;
+}
+
+.design-glassbar .city-toggle input:checked::after {
+  translate: 20px 0;
+  background: var(--gb-on-sun);
+}
+
+.design-glassbar .city-traffic,
+.design-glassbar .gb-detail,
+.design-glassbar .gb-menu details {
+  font-size: .9375rem;
+}
+
+.design-glassbar .gb-menu .city-muted,
+.design-glassbar .city-credits {
+  font-size: .875rem;
+}
+
+.design-glassbar .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-glassbar .gb-menu summary,
+.design-glassbar .gb-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-glassbar .gb-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-glassbar .gb-menu summary::after,
+.design-glassbar .gb-link::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: solid var(--gb-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-glassbar .gb-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-glassbar .gb-link::after {
+  rotate: -45deg;
+}
+
+.design-glassbar :is(.gb-menu summary, .gb-link, .gb-wards button):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-glassbar .gb-menu a {
+  color: inherit;
+}
+
+.design-glassbar .gb-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.design-glassbar .gb-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-glassbar .gb-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-glassbar .gb-wards td {
+  font-weight: 600;
+  text-align: end;
+}
+
+.design-glassbar .gb-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-glassbar .gb-wards [aria-current] {
+  color: var(--gb-sun);
+  font-weight: 600;
+}
+
+.design-glassbar .gb-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1.5px var(--city-muted);
+}
+
+.design-glassbar .gb-dot.gb-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-glassbar .city-credits {
+  margin-top: 14px;
+}
+
+.design-glassbar.city-view .city-fallback {
+  inset: 80px 0 9.5rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.design-glassbar .gb-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-glassbar .gb-failed .gb-brand {
+  position: static;
+  width: fit-content;
+}
+
+.design-glassbar .gb-failed a {
+  color: inherit;
+}
+
+.design-glassbar .gb-failed [role="alert"] {
+  margin: 24px 0;
+  font-size: 1.125rem;
+}
+
+.design-glassbar .gb-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.design-glassbar :is(.gb-year, .gb-key li, .gb-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* Not enough room for the words beside the number: the row gives up width in its longest parts. */
+@media (max-width: 1180px) {
+  .design-glassbar .gb-row {
+    grid-template-columns: auto auto 52px minmax(0, 1fr) 11.5rem;
+    column-gap: 12px;
+  }
+
+  .design-glassbar .gb-ward {
+    width: 15rem;
+  }
+
+  .design-glassbar .gb-years {
+    margin-inline: 0 4px;
+  }
+}
+
+/* A small screen: the map stays behind the whole page and the bar, two rows of it, floats over its foot.
+   When it says more than one screen holds, the page scrolls and the glass slides up over the map. */
+@media (max-width: 960px) {
+  .design-glassbar .gb-main {
+    --gap: 12px;
+    display: block;
+    padding: 0;
+  }
+
+  /* Fixed, and as tall as the screen ever gets, so that a folding address bar never redraws it. */
+  .design-glassbar .gb-map {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+  }
+
+  .design-glassbar .gb-dock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 100svh;
+    /* At the top, room for the two corners and a piece of the map, however much the bar holds. */
+    padding: 6rem var(--gap) var(--gap);
+    pointer-events: none;
+  }
+
+  .design-glassbar .gb-dock > * {
+    pointer-events: auto;
+  }
+
+  .design-glassbar .gb-bar {
+    width: min(100%, 34rem);
+    padding: 14px 16px 16px;
+  }
+
+  .design-glassbar.city-view .city-map-credit {
+    position: static;
+    align-self: flex-start;
+    width: fit-content;
+    margin-bottom: 8px;
+  }
+
+  /* The number stands over play, the ward over its years. */
+  .design-glassbar .gb-row {
+    grid-template-columns: 5.625rem minmax(0, 1fr);
+    grid-template-rows: 46px auto 66px auto;
+    column-gap: 10px;
+  }
+
+  .design-glassbar .gb-ward {
+    width: auto;
+    min-width: 0;
+  }
+
+  .design-glassbar .gb-ward select {
+    font-size: 1.125rem;
+  }
+
+  .design-glassbar .gb-now .gb-small {
+    white-space: normal;
+  }
+
+  .design-glassbar .gb-play {
+    grid-area: 3 / 1;
+    width: 56px;
+    height: 56px;
+    align-self: start;
+    margin-top: 10px;
+  }
+
+  .design-glassbar .gb-years {
+    grid-area: 3 / 2;
+    margin: 12px 0 0;
+  }
+
+  .design-glassbar .gb-key {
+    grid-area: 4 / 1 / 5 / 3;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    margin-top: 24px;
+  }
+
+  .design-glassbar .gb-key p {
+    grid-area: 1 / 1;
+    line-height: 1.15;
+  }
+
+  .design-glassbar .gb-key ul {
+    grid-area: 1 / 2;
+    height: 32px;
+    padding: 0;
+  }
+
+  .design-glassbar .gb-notes .city-flood-key {
+    grid-auto-flow: row;
+    grid-template: none;
+    font-size: .875rem;
+  }
+
+  .design-glassbar.city-view .gb-notes .city-pick {
+    padding: 0;
+  }
+
+  .design-glassbar .gb-main .gb-side {
+    position: fixed;
+    inset: var(--gap);
+    place-self: stretch;
+    width: auto;
+    max-height: none;
+    margin: 0;
+    animation-name: gb-rise;
+  }
+
+  @keyframes gb-rise {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  .design-glassbar .gb-open .gb-toggle {
+    position: fixed;
+  }
+
+  .design-glassbar.city-view .gb-open .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + 58px);
+    right: var(--gap);
+  }
+
+  /* No map to float over: the words, then the bar. */
+  .design-glassbar .gb-no-map .gb-map {
+    position: static;
+    height: auto;
+  }
+
+  .design-glassbar .gb-no-map .city-map {
+    display: none;
+  }
+
+  .design-glassbar.city-view .gb-no-map .city-fallback {
+    position: static;
+    padding: 80px 20px 0;
+  }
+
+  .design-glassbar .gb-no-map .gb-dock {
+    position: static;
+    min-height: 0;
+    padding-top: 24px;
+  }
+
+  html:has(.design-glassbar .gb-open) {
+    overflow: hidden;
+  }
+}
+
+/* The narrowest phones: the longer ward names still fit. */
+@media (max-width: 359px) {
+  .design-glassbar .gb-ward select {
+    font-size: .9375rem;
+  }
+
+  .design-glassbar .gb-row {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+
+  .design-glassbar .gb-now strong {
+    font-size: 3.75rem;
+  }
+}
