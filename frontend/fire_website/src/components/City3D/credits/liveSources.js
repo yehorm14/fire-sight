@@ -28,7 +28,7 @@ export const LIVE_SOURCES = {
     id: 'traffic', title: 'Traffic API: real time movement', publisher: 'Glasgow City Council',
     licence: 'Open Government Licence v3.0', licence_url: OGL,
     attribution: 'Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.',
-    source_url: TRAFFIC_LISTING, source_date: 'listing updated 2022-04-06; readings are fetched only while traffic is on, including when a link opens with it on',
+    source_url: TRAFFIC_LISTING, source_date: 'listing updated 2022-04-06; readings are fetched only while they are switched on, including when a link opens with it on',
     limits: [
       'The feed states no unit for its readings.',
       'The feed gives no time zone with its times. They are read as UTC.',

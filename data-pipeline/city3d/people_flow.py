@@ -1,10 +1,7 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["contourpy==1.3.3", "numpy==2.5.5", "odfpy==1.4.1", "pandas==3.1.2", "pillow==13.0.0", "pyarrow==27.0.0", "pyproj==3.8.0", "shapely==2.2.0"]
-# ///
 """Build the people walking on a typical day (see docs/CITY3D.md).
 
-    uv run data-pipeline/city3d/people_flow.py [--out DIR] [--cache DIR]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/city3d/moving-requirements.txt'
+    uv run $PINS data-pipeline/city3d/people_flow.py [--out DIR] [--cache DIR]
 
 Scotland's census says how many people are in each small area by night and by day. The National Travel Survey says
 how far people walk and when. Together they give how many people are out walking in each area at each hour, and the
@@ -13,6 +10,10 @@ page draws one figure for each. Nobody is followed: there is no phone, camera or
 Steps: people in an area at an hour = night residents + (day people - night residents) x the share of the day's
 workers and students who are out by then. Those walking = that, times the walking share of the hour. They are spread
 over the area's streets and paths by length, with more on the pedestrian streets.
+
+WALKED_KM_A_YEAR is the National Travel Survey's 215 miles a person for 2025 (England). DRAW is an assumption: how much
+of an area's walking a metre of each kind of street draws, against an ordinary street. A line with fewer than FEWEST
+walkers in its busiest hour stays empty and is left out. An area with no street of its own goes to the nearest one.
 """
 
 import argparse
@@ -26,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import shapely
-from moving_streets import (CACHE, ORIGIN, OUT, RELEASE, SEGMENTS_URL, TO_GRID, Ground, join, outputs, packed, pinned,
+from moving_streets import (CACHE, ORIGIN, OUT, RELEASE, TO_GRID, Ground, join, outputs, packed, pinned,
                             read_pieces)
 from moving_streets import EARTH_M, metres
 from traffic_flow import SEGMENTS
@@ -44,17 +45,15 @@ AREAS = ("output_areas_2022.json", "7a2eb326aadf0cb2db16a92dac4c43129baca1f93976
 PEOPLE = ("people_night_day_2022.csv", "19545bc80995461dfef4d01843ee8d115a254f1e2e3f11d8823585ade103d8d9",
           "https://www.scotlandscensus.gov.uk/documents/scotlands-census-2022-workplace-and-daytime-population-tables-council-area-and-output-area")
 YEAR = "2025"
-# National Travel Survey 2025, active travel: 215 miles walked per person in the year (England).
 WALKED_KM_A_YEAR = 215 * 1.609344
 WALKING_KMH = 4.8
 CLASSES = {"primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "footway", "path"}
-# How much of an area's walking a metre of each kind of street draws, against an ordinary street. An assumption.
 DRAW = {"pedestrian": 6, "living_street": 1, "primary": 1.5, "secondary": 1.5, "footway": 0.5, "path": 0.3}
-NOT_WALKS = {"sidewalk", "crosswalk", "cycle_crossing"}  # beside or across a street that is already in
+NOT_WALKS = {"sidewalk", "crosswalk", "cycle_crossing"}
 PATHS = {"pedestrian", "footway", "path"}
 SHORTEST_PATH_M = 90
 SHORTEST_M = 40
-FEWEST = 0.4  # walkers on a line in its busiest hour: below this it stays empty and is left out
+FEWEST = 0.4
 STEP_M = 0.5
 
 
@@ -77,15 +76,16 @@ def walking_share(progress, by_day):
 
 
 def out_share(starts, by_day):
-    """How much of the way from its night to its day an area is in each hour, 0 to 1."""
-    trips = {row[1]: (float(row[2]), float(row[4])) for row in table(by_day, "NTS0504b_day_purpose", None)}  # commuting, education
+    """How much of the way from its night to its day an area is halfway through each hour, 0 to 1.
+
+    The table does not tell out from back: what starts before noon goes out, and the rest comes back.
+    """
+    trips = {row[1]: (float(row[2]), float(row[4])) for row in table(by_day, "NTS0504b_day_purpose", None)}
     going = np.zeros(24)
     for column, name in enumerate(("Commuting", "Education")):
         [row] = [row for row in table(starts, "NTS0502b_purpose_by_start_time", name)]
         going += np.array(row[2:26], dtype=float) * sum(trips[day][column] for day in trips if day not in ("Saturday", "Sunday"))
-    # The table does not tell out from back: what starts before noon goes out, the rest comes back.
     out, back = np.where(np.arange(24) < 12, going, 0), np.where(np.arange(24) >= 12, going, 0)
-    # Halfway through each hour.
     there = (np.cumsum(out) - out / 2) / out.sum() - (np.cumsum(back) - back / 2) / back.sum()
     work = {day: sum(counts) for day, counts in trips.items()}
     weekdays = np.mean([value for day, value in work.items() if day not in ("Saturday", "Sunday")])
@@ -121,7 +121,6 @@ def add_people(pieces, codes, shapes, people):
     for index, piece in enumerate(pieces):
         area = area_of[index]
         piece["night"], piece["day"] = (count * draw[index] / total[area] / piece["line"].length for count in people[codes[area]])
-    # An area with no street of its own (a single tower) goes to the street nearest to it.
     lines = shapely.STRtree(shapely.points(middles))
     region = shapely.box(*shapely.multipoints(shapely.points(middles)).bounds)
     lost = 0
@@ -152,7 +151,6 @@ def lines(pieces, ground, busiest):
         points, runs = [], []
         for part, turned in parts:
             fresh = ground.follow(part["points"][::-1] if turned else part["points"], 3.0, 1.5)
-            # People for each kilometre of street, by night and by day.
             run = [round(part["night"] * 1000), round(part["day"] * 1000), int(part["path"])]
             fresh = fresh if not points else fresh[1:]
             if runs and runs[-1][1:] == run:

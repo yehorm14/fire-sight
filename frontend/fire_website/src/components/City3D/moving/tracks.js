@@ -1,16 +1,18 @@
-// Turns the files of traffic_flow.py and people_flow.py into timetables: for each line of streets, where something
-// that travels it is after every STEP seconds. One place in a timetable then holds as many cars as a real road
-// would: slow streets fill up and fast ones thin out, without another rule.
+/**
+ * Turns the files of traffic_flow.py and people_flow.py into timetables: for each line of streets, where something
+ * that travels it is after every STEP seconds. One place in a timetable then holds as many cars as a real road
+ * would: slow streets fill up and fast ones thin out, without another rule.
+ */
 
 const EARTH_M = 40_075_016.68557849;
 const KMH = 1 / 3.6;
 const STEP = { cars: 1, people: 8 };
-// How a track's sample is laid out.
+/** How a sample is laid out. SIDE is metres to the left of the line, and `ratesOf` says what FIRST and SECOND are. */
 export const X = 0;
 export const Y = 1;
 export const Z = 2;
-export const SIDE = 3; // metres to the left of the line
-export const FIRST = 4; // see `rates`
+export const SIDE = 3;
+export const FIRST = 4;
 export const SECOND = 5;
 export const SAMPLE = 6;
 
@@ -61,7 +63,7 @@ export function timetable({ points, runs }, step, factsOf) {
   const out = [];
   let [at, until] = [0, runs[0][0]];
   let facts = factsOf(runs[0]);
-  let wait = 0; // seconds until the next sample
+  let untilNext = 0;
   const push = (a, b, share) => out.push(
     a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share, facts.side, facts.first, facts.second,
   );
@@ -73,9 +75,9 @@ export function timetable({ points, runs }, step, factsOf) {
     }
     const [a, b] = [points[i - 1], points[i]];
     const takes = Math.hypot(b[0] - a[0], b[1] - a[1]) / facts.speed;
-    let t = wait;
+    let t = untilNext;
     for (; t < takes; t += step) push(a, b, t / takes);
-    wait = t - takes;
+    untilNext = t - takes;
   }
   return Float32Array.from(out);
 }
@@ -124,7 +126,7 @@ function sortOf(mix, draw, pick) {
 
 /**
  * Everything that can move: `tracks` with their timetables, and one entry per mover in flat arrays. There are as
- * many as the busiest hour needs. `rank` says how busy it has to be before each shows.
+ * many as the busiest hour needs. Each shows where the rate is above its `rank` times the track's `full`.
  */
 export function createFleet(kind, data) {
   const rates = ratesOf(kind, data);
@@ -155,13 +157,12 @@ export function createFleet(kind, data) {
     if (!needed) continue;
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
-    // Shown where the place's rate is above `rank * full`.
     tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, from: movers.phase.length, movers: needed });
     for (let i = 0; i < needed; i += 1) {
-      // Evenly along the line but for a little, so that no car drives inside the one ahead.
+      /** Evenly along the line but for a little, so that no car drives inside the one ahead. */
       movers.phase.push(((i + 0.5 + (random() - 0.5) * (cars ? 0.6 : 1)) / needed) * seconds);
       movers.rank.push((start + i * 0.6180339887) % 1);
-      // Cars: the lane. People: which way they walk, and which side of the street they keep to.
+      /** Cars: the lane. People: which way they walk, and which side of the street they keep to. */
       movers.side.push(cars ? i % lanes : (random() < 0.5 ? -1 : 1) * (4.5 + random() * 2.5));
       movers.sort.push(cars ? sortOf(data.mix[line.motorway ? 'motorway' : 'street'], random(), random()) : Number(random() < 0.5));
       movers.tint.push(random());

@@ -1,11 +1,11 @@
 import { FIRST, SAMPLE, SECOND, SIDE, X, Y, Z } from './tracks';
 
 export const LANE_M = 3.1;
-// The last and first seconds of a line, over which a mover fades.
+/** The first and last seconds of a line, over which a mover fades. */
 const FADE_S = 3;
 const MARGIN_M = 20;
 const STRIDES_A_SECOND = 1;
-// In a flow, how far back the tail reaches, in points.
+/** The points of a flow, from the end of its tail to its head. */
 export const TAIL = 6;
 
 export const smooth = (from, to, value) => {

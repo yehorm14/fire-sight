@@ -76,7 +76,7 @@ it('says what the streets may be missing and that their age is not known', () =>
 it('says traffic is also fetched when a link opens with it on', () => {
   show(LIVE_SOURCES);
   expect(entry('Live council traffic readings'))
-    .toHaveTextContent('readings are fetched only while traffic is on, including when a link opens with it on');
+    .toHaveTextContent('readings are fetched only while they are switched on, including when a link opens with it on');
 });
 
 it('names a layer with no source record instead of leaving it out', () => {
