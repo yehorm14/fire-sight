@@ -1,0 +1,42 @@
+import ColourKey from '../../glass/ColourKey';
+import CouncilSelect from './CouncilSelect';
+import { AREA_BANDS, COUNCIL_BANDS, bandOf, countLabel, keyOf, nationName } from './ukRisk';
+
+/** What burns, in the words of the release: Scotland counts more kinds of building than the others. */
+const kindOf = (uk) => uk.nation.accuracy[uk.measure].what;
+
+function Key({ list, value, nightMode, label, caption }) {
+  return <ColourKey steps={keyOf(list, nightMode)} chosen={bandOf(list, value)?.id} chosenLabel="the one described" caption={caption} label={label} />;
+}
+
+/** The council in view, or the small area picked on the map: its number, the key, and what the number rests on. */
+export default function UkFigure({ uk, nightMode, onSelectCouncil }) {
+  const { council, area, nation, measure, manifest, near } = uk;
+  if (!council || !nation) return <p className="city-wait" role="status">Loading the UK…</p>;
+  const inNation = nationName(council.nation);
+  const year = manifest.forecast_year;
+  const score = area?.[`${measure}_score`];
+  const share = council.share[measure];
+  return (
+    <div className="city-facts uk-facts">
+      <CouncilSelect councils={uk.councils} code={council.code} onSelect={onSelectCouncil} />
+      <p className="city-figure" data-testid="uk-figure">
+        {area ? <><strong>{score}</strong>{' '}<span>out of 100 in {inNation}</span></>
+          : <><strong>{share}<small>%</small></strong>{' '}<span>of its areas are in the riskiest <br />tenth of {inNation}</span></>}
+      </p>
+      {/* The key is of what is drawn: areas from close by, councils from high up. */}
+      {near
+        ? <Key list={AREA_BANDS} value={score} nightMode={nightMode} label="Colours: risk score of an area" caption="score" />
+        : <Key list={COUNCIL_BANDS} value={share} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />}
+      <div className="uk-words">
+        {area ? (
+          <p>
+            <b>{area.name}</b>: {countLabel(area[`${measure}_expected`])} {kindOf(uk)} expected in {year},
+            {' '}likely {area[`${measure}_low`]} to {area[`${measure}_high`]}.
+          </p>
+        ) : <p>{countLabel(council[`${measure}_expected`])} {kindOf(uk)} expected in {year}.{near && ' Press an area for its own number.'}</p>}
+        <p>A rank within {inNation}, learned from {nation.rests_on}. It does not say that a building will burn.</p>
+      </div>
+    </div>
+  );
+}

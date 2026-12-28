@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
 import { wardFill } from './fires/wardAppearance';
@@ -267,5 +268,33 @@ describe('the third-party street style', () => {
     ];
     const ids = (basemap) => cityStyle(state, basemap).layers.map(({ id }) => id);
     expect(ids({ ...basemapFixture, layers: [...basemapFixture.layers, ...extra] })).toEqual(ids(basemapFixture));
+  });
+});
+
+describe('away from Glasgow', () => {
+  const uk = { measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', drawn: ['E08000035'], council: 'E08000035', area: 'E01011264' };
+  const elsewhere = { ...state, traffic: null, uk, elsewhere: true };
+
+  it.each([['with streets', basemapFixture], ['without streets', null]])('is a style MapLibre accepts, %s', (_, basemap) => {
+    for (const nightMode of [false, true]) {
+      for (const areas of [null, uk.areas]) {
+        const style = cityStyle({ ...elsewhere, nightMode, uk: { ...uk, areas, area: null } }, basemap);
+        expect(validateStyleMin(style).map(({ message }) => message)).toEqual([]);
+      }
+    }
+  });
+
+  it("draws the UK's areas and OpenStreetMap's buildings instead of Glasgow's wards and blocks", () => {
+    const ids = cityStyle(elsewhere, basemapFixture).layers.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(['uk-council', 'uk-area', 'uk-buildings']));
+    expect(ids).not.toContain('buildings');
+    expect(ids.filter((id) => id.startsWith('ward'))).toEqual([]);
+    expect(cityStyle(elsewhere, null).layers.map(({ id }) => id)).not.toContain('uk-buildings');
+  });
+
+  it("keeps Glasgow's own blocks when its small areas are shown", () => {
+    const ids = cityStyle({ ...elsewhere, elsewhere: false }, basemapFixture).layers.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(['uk-area', 'buildings']));
+    expect(ids).not.toContain('uk-buildings');
   });
 });
