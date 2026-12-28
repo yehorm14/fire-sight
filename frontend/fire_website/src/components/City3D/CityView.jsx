@@ -32,7 +32,7 @@ const NOTICES = {
 };
 const DATA_FAILED = 'The city data could not load.';
 const SITE_ZOOM = 15.5;
-/** Between a picked building and the card that covers the lower part of a small screen. */
+/** Between a picked building and the card about it. */
 const PICK_ROOM_PX = 60;
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
@@ -153,10 +153,12 @@ export default function CityView() {
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
-    if (compact && pick?.look) {
-      const [map, drop] = [container.current, controls.current.querySelector('.city-drop')].map((element) => element.getBoundingClientRect().top);
-      city.current?.reveal(pick.look.at, drop - map - PICK_ROOM_PX);
-    }
+    if (!pick?.look) return;
+    const box = (element) => element.getBoundingClientRect();
+    const map = box(container.current);
+    city.current?.reveal(pick.look.at, compact
+      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX }
+      : { right: box(panels.current).left - map.left - PICK_ROOM_PX });
   }, [pick, compact]);
 
   useEffect(() => {
