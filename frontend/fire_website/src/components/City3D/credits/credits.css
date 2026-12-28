@@ -21,9 +21,7 @@
   cursor: pointer;
 }
 
-.city-credits-scroll {
-  max-height: 40dvh;
-  overflow: auto;
+.city-credits-all {
   overflow-wrap: anywhere;
 }
 

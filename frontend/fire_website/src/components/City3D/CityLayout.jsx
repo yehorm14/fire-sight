@@ -72,6 +72,10 @@ export default function CityLayout({
       {!compact && <>, © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a></>}
     </p>
   );
+  // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
+  const noted = pick?.kind === 'block' || detector || notices.length > 0 || !basemapEnabled
+    || traffic.data || [traffic.status, flood.status].includes('error');
+  const wide = flood.scenario || (compact && noted);
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -88,7 +92,7 @@ export default function CityLayout({
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering} aria-label="Dwelling fires by year"
-          className={`city-pieces${flood.scenario || (compact && (pick?.kind === 'block' || detector)) ? ' city-pieces-wide' : ''}`}
+          className={`city-pieces${wide ? ' city-pieces-wide' : ''}`}
         >
           <div ref={drop} className="city-glass city-drop">
             {/* Above the figures, so that the drop grows upwards and they stay where they are. */}
@@ -97,6 +101,11 @@ export default function CityLayout({
               {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
               {usable && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
+              {/* The map would show less than SEPA's and not say so, with the menu closed. */}
+              {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
+                <p role="status">Some flood areas could not load, so the map may show less than SEPA&apos;s. Try again from the menu.</p>
+              )}
+              {!open && flood.status === 'error' && <p role="status">The flood map could not load. Try again from the menu.</p>}
               {!basemapEnabled && <p role="status">Streets and names are switched off for this deployment.</p>}
               {notices.map(([id, text]) => (
                 <p key={id} className="city-notice" role="status">

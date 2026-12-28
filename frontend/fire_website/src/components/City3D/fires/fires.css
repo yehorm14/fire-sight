@@ -326,6 +326,11 @@
   gap: 12px;
   margin-top: 16px;
   white-space: nowrap;
+  container-type: inline-size;
+}
+
+.city-view .city-axis > span:last-child {
+  margin-left: auto;
 }
 
 .city-view .city-axis span span {
@@ -333,7 +338,22 @@
   white-space: pre;
 }
 
-/* What else is on the map now, above the figures. */
+/* The drop says "forecast" just beside it, so a short line keeps to what is new. */
+@container (max-width: 455px) {
+  .city-view .city-axis[data-forecast] :is(span:first-child, span span span) {
+    display: none;
+  }
+
+  .city-view .city-axis[data-forecast] span span::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+@container (max-width: 235px) {
+  .city-view .city-axis span span {
+    white-space: normal;
+  }
+}
 
 .city-view .city-wait {
   margin: 12px 0;

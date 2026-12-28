@@ -95,7 +95,7 @@ export default function FloodLists({ scenario, wardText, onShow }) {
   const failed = wardText.status === 'error' || (wardText.status === 'ready' && !data?.floods);
   return (
     <div className="city-flood-lists">
-      <h3>In the selected ward</h3>
+      <h3 className="city-visually-hidden">In the selected ward</h3>
       <LayerStatus
         status={failed ? 'error' : wardText.status}
         loading="Loading the flood lists for this ward…"
