@@ -419,6 +419,7 @@ it('puts the picked block card in the side column on a wide screen and under the
   // Over a short map the card was squeezed until its heading and Close button were cut through.
   expect(wide.closest('.city-stage')).toBeNull();
   expect(wide.closest('aside').firstElementChild).toContainElement(wide);
+  expect(screen.getByText(/^Height lines 10 m apart/).closest('.city-stage')).not.toBeNull();
   expect(screen.getByRole('group', { name: 'Fly to' })).toBeInTheDocument();
   unmount();
   vi.clearAllMocks();
@@ -431,7 +432,9 @@ it('puts the picked block card in the side column on a wide screen and under the
   const card = screen.getByRole('region', { name: '32.8 m average height' });
   // Over a short phone map it would cover most of it and the fires legend.
   expect(card.closest('.city-stage')).toBeNull();
-  expect(card.closest('.city-notes').previousElementSibling).toHaveClass('city-stage');
+  const legend = card.closest('.city-notes').previousElementSibling;
+  expect(legend).toHaveClass('city-fires-legend');
+  expect(legend.previousElementSibling).toHaveClass('city-stage');
   expect(screen.getByText('Fly to a place').closest('.city-stage')).not.toBeNull();
 });
 

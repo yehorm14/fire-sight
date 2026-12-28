@@ -34,6 +34,7 @@ import './CityView.css';
 const NOTICES = {
   openmaptiles: 'Streets and names could not load. Everything else works.',
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
+  contours: 'The height lines could not load. Everything else works.',
   buildings: 'Some 3D buildings could not load. The counts and lists are not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
@@ -330,7 +331,7 @@ export default function CityView() {
                     <div className="city-overlay">
                       <PlaceMenu places={PLACES} disabled={!hasMap} compact={compact} onFly={flyTo} />
                     </div>
-                    <FiresLegend year={year} nightMode={nightMode} />
+                    {!compact && <FiresLegend year={year} nightMode={nightMode} />}
                     {/* On a phone the full credits are below the fold, so this one stays on the map. */}
                     <p className="city-map-credit">
                       © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
@@ -338,6 +339,8 @@ export default function CityView() {
                   </>
                 )}
               </div>
+              {/* Under a small map, which it would cover a sixth of. */}
+              {usable && compact && <FiresLegend year={year} nightMode={nightMode} below />}
               {usable && compact && <div className="city-notes">{cards}</div>}
               {/* Under the map, not on it: a short map has no room for it beside the legend and a card. */}
               {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
@@ -356,7 +359,7 @@ export default function CityView() {
                 )}
                 <FloodPanel flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />
                 <TrafficPanel traffic={traffic} />
-                <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
+                <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} folded={compact} />
                 {usable && <MapHelp stacked={compact} />}
               </aside>
             </>

@@ -1,14 +1,20 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-25
+- **As of:** 2026-12-28
 - **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 602 Python tests (in CI, which skips the three that need SEPA's PDFs) and 476 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 481 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-28: Finishing the 3D view's design
+- **Done:** the hills can be read: height lines every 10 m from the committed terrain (`contours.py`), stronger shading, and a "Cathkin Braes" place. On phones the header is one line, the fires legend sits under the map instead of on it, the map is taller and the ten tallest blocks are in a closed list. On wide screens the header lines up with the page and the credits take one row. The zoom buttons follow Night mode. Pictures: [before](docs/city3d/finish-before.jpg), [after](docs/city3d/finish-after.jpg).
+- **Checks:** `check:city3d` expected "readings have" where the traffic panel has said "1 reading has" since the entry below; it now takes both.
+- **Known limits:** the height lines stop at the ward boundaries, and the ground was smoothed over about 21 m, so they are for reading the hills and not for measuring. They add 0.3 MB to the opening view (1.76 MB of city data before compression on a wide screen, limit 3 MB).
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-25: Small faults after the third release
 - **Done:** keyboard focus stays on the page after every Retry button on the overview and the ward map; the map keeps its place when late data arrives after the person has moved it; popups stay clear of the "Retry wards" notice and, at 375x553 and 360x560, of the zoom buttons; the 3D traffic card shows the current reading; the ward link field follows the view; wording fixes in the ward search, the traffic panel and the baseline explanation; two tests no longer depend on when mocked data arrives.

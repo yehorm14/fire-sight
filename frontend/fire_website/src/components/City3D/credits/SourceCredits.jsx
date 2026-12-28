@@ -7,6 +7,7 @@ import './credits.css';
 const LAYERS = [
   ['buildings', 'Buildings'],
   ['terrain', 'Terrain'],
+  ['contours', 'Height lines'],
   ['fires', 'Fires and ward shapes'],
   ['floods', 'Flood extents'],
   ['wards_text', 'Ward text (block lists and street names)'],
