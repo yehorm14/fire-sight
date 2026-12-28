@@ -71,7 +71,7 @@ function Sources({ block, look }) {
  * `look` is of building/look.js and `at` of useUk.js.
  */
 export default function BlockCard({ block, look, at, sites, onClose, onShow }) {
-  const peopleFile = useApiResource(block.uid ? '/data/city3d/people.json' : null, FAILED, EXTERNAL);
+  const peopleFile = useApiResource(block.uid ? '/data/city3d/residents.json' : null, FAILED, EXTERNAL);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
   const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
   const stations = nearestSites(sites?.data, 'fire', look.at);

@@ -44,6 +44,14 @@ const STREETS = {
   ],
 };
 
+/**
+ * One street tile, the same for every place, as the street map makes them: in its middle a building 30 m high and about
+ * 145 m wide at Manchester with a restaurant inside, "Stub Street" south of it, and a motorway junction, which is a point.
+ */
+const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
+/** The middle of one such tile, in Manchester. */
+const STUB_BUILDING = '53.48151,-2.25220';
+
 const failures = [];
 const report = (ok, label, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `: ${detail}` : ''}`);
@@ -56,7 +64,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 /** A fresh browser context that records what the page requests and complains about. */
-async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false, init } = {}) {
+async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false, init, streetTile = '' } = {}) {
   const context = await browser.newContext({ viewport, hasTouch, colorScheme: 'light' });
   context.setDefaultTimeout(SLOW_MS);
   const seen = { requests: [], bytes: [], bad: [], errors: [] };
@@ -75,6 +83,7 @@ async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, r
     const url = route.request().url();
     const headers = { 'access-control-allow-origin': '*' };
     if (url.includes('/styles/')) return route.fulfill({ json: STREETS, headers });
+    if (url.startsWith('https://tiles.openfreemap.org/stub/')) return route.fulfill({ body: streetTile, contentType: 'application/x-protobuf', headers });
     if (url.startsWith('https://tiles.openfreemap.org/')) return route.fulfill({ body: '', contentType: 'application/x-protobuf', headers });
     if (url.endsWith('/sites')) return route.fulfill({ json: [{ siteId: 'A', from: { description: 'Test street', long: '-4.25', lat: '55.86' } }], headers });
     return route.fulfill({ json: [{ groupKey: 'A', time: '2026-01-01T12:00:00', measurements: { flow: [{ value: 9 }] } }], headers });
@@ -649,6 +658,104 @@ try {
       report(results.every(Boolean), `with the street style ${what}, an overhanging block stays drawn and picked through Retry and a context loss`, results.join(', '));
       await view.context.close();
     }
+  }
+
+  if (inPart(2)) {
+    const { page, context, seen } = await open(CENTRE);
+    const camera = () => page.evaluate(() => ({ bearing: window.cityMap.getBearing(), zoom: window.cityMap.getZoom() }));
+    const canvas = await page.locator('.city-map canvas').boundingBox();
+    await page.mouse.move(canvas.x + canvas.width * 0.5, canvas.y + canvas.height * 0.5);
+    const start = await camera();
+    let [turned, last] = [0, start.bearing];
+    for (let slide = 0; slide < 30 && turned < 360; slide += 1) {
+      for (let step = 0; step < 4; step += 1) await page.mouse.wheel(60, 2);
+      await arrive(page);
+      const { bearing } = await camera();
+      turned += (bearing - last + 540) % 360 - 180;
+      last = bearing;
+    }
+    const round = await camera();
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, 400);
+    await arrive(page);
+    const zoomed = await camera();
+    report(turned >= 360 && Math.abs(round.zoom - start.zoom) < 0.01 && zoomed.zoom < round.zoom - 0.1 && Math.abs(zoomed.bearing - round.bearing) < 0.01,
+      'two fingers slid sideways turn the map all the way round, and the wheel still zooms', JSON.stringify({ turned: Math.round(turned), start, round, zoomed }));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(CENTRE, { viewport: PHONE, hasTouch: true });
+    const client = await context.newCDPSession(page);
+    const fingers = (type, degrees) => {
+      const [x, y, reach] = [195, 330, 90];
+      const [across, down] = [Math.cos((degrees * Math.PI) / 180) * reach, Math.sin((degrees * Math.PI) / 180) * reach];
+      return client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + across, y: y + down, id: 1 }, { x: x - across, y: y - down, id: 2 }] });
+    };
+    const before = await page.evaluate(() => window.cityMap.getBearing());
+    await fingers('touchStart', 0);
+    for (let degrees = 5; degrees <= 120; degrees += 5) {
+      await fingers('touchMove', degrees);
+      await pause(20);
+    }
+    await fingers('touchEnd');
+    await arrive(page);
+    const after = await page.evaluate(() => window.cityMap.getBearing());
+    const twist = Math.abs((after - before + 540) % 360 - 180);
+    report(twist > 80, 'on a phone two fingers twisted turn the map', `${Math.round(twist)} degrees for a twist of 120`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  if (inPart(2)) {
+    const residents = readData('residents.json');
+    const { page, context, seen } = await open(CENTRE);
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    await settle(page);
+    const middleOf = (layer, wanted) => page.evaluate(([id, uids]) => {
+      const map = window.cityMap;
+      for (const { properties, geometry } of map.queryRenderedFeatures({ layers: [id] })) {
+        if (uids && !uids.includes(properties.uid)) continue;
+        const ring = { Point: () => [geometry.coordinates], Polygon: () => geometry.coordinates[0] }[geometry.type]?.();
+        if (!ring) continue;
+        const { x, y } = map.project([0, 1].map((axis) => ring.reduce((sum, point) => sum + point[axis], 0) / ring.length));
+        const top = map.queryRenderedFeatures([x, y], { layers: ['signs', 'buildings'].filter((name) => map.getLayer(name)) })[0];
+        if (document.elementFromPoint(x, y)?.tagName !== 'CANVAS' || top?.layer.id !== id || (uids && top.properties.uid !== properties.uid)) continue;
+        return { x, y, ...properties };
+      }
+      return null;
+    }, [layer, wanted]);
+    const block = await middleOf('buildings', Object.keys(residents));
+    if (block) await page.mouse.click(block.x, block.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('home fires').waitFor().catch(() => {});
+    const facts = block ? await card.innerText() : 'no block with a range in view';
+    const [low, high] = residents[block?.uid] ?? [];
+    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /Nearest fire station/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
+      'a Glasgow building shows its people as a range, the nearest fire station and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
+    await page.goto(`${origin}/?at=55.86843,-4.25551,15.5,0,0`);
+    await page.waitForSelector('.city-map[data-map-state="ready"]');
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    await settle(page);
+    const sign = await middleOf('signs');
+    if (sign) await page.mouse.click(sign.x, sign.y);
+    const told = sign ? await card.innerText() : 'no sign in view';
+    report(/Cowcaddens Fire Station/.test(told) && /1 fire engine/.test(told) && /Next nearest/.test(told), 'a fire station has a sign, which opens its engines, crew and neighbours', told.replace(/\s+/g, ' ').slice(0, 200));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
+    await settle(page);
+    const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
+    await page.mouse.click(x, y);
+    const card = page.locator('.city-pick');
+    await card.getByText('home fires').waitFor().catch(() => {});
+    const facts = await card.count() ? await card.innerText() : 'no card';
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /Fire Station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
+      'a building outside Glasgow shows its street, height, what is inside, the nearest station and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    quiet.push(...seen.errors);
+    await context.close();
   }
 
   // 9b: with streets, terrain and buildings all failing, every notice can be read in full, scrolling the notes at most.
@@ -1325,7 +1432,6 @@ try {
     await context.close();
   }
 
-  // 24: the map is flat from high up, leans back as the reader zooms in, and is flat again on the way out.
   if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/', { viewport });

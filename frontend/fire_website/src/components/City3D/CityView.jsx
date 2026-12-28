@@ -33,7 +33,7 @@ const NOTICES = {
 const DATA_FAILED = 'The city data could not load.';
 const SITE_ZOOM = 15.5;
 /** Between a picked building and the card about it. */
-const PICK_ROOM_PX = 60;
+const PICK_ROOM_PX = { above: 60, beside: 130 };
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -157,8 +157,8 @@ export default function CityView() {
     const box = (element) => element.getBoundingClientRect();
     const map = box(container.current);
     city.current?.reveal(pick.look.at, compact
-      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX }
-      : { right: box(panels.current).left - map.left - PICK_ROOM_PX });
+      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX.above }
+      : { right: box(panels.current).left - map.left - PICK_ROOM_PX.beside });
   }, [pick, compact]);
 
   useEffect(() => {
