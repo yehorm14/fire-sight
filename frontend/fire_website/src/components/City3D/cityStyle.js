@@ -62,7 +62,12 @@ export const CONTOURS_PATH = '/data/city3d/contours.geojson';
 const absolute = (source) => ({ ...source, tiles: source.tiles.map((path) => window.location.origin + path) });
 
 const DROPPED_SOURCE_LAYERS = new Set(['building', 'poi', 'boundary', 'aerodrome_label', 'landuse', 'aeroway']);
-const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label_(country|state|city)/;
+const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label_(country|state)/;
+// In Glasgow the wards' names stand in their place.
+const CITY_LABEL = /label_city/;
+const TOWN_LABEL = /label_(city|town)/;
+// From high up the roads of a whole county would hide its small areas.
+const FAINT_FROM_AFAR = ['interpolate', ['linear'], ['zoom'], 7, 0.15, 10, 0.4, 13, 1];
 
 // Quiet street map: neutral ground and one road colour, so ward colours carry the data.
 function basemapLayer(layer, colors) {
@@ -128,7 +133,7 @@ export async function loadBasemap(signal) {
 const RELIEF_FADE_ZOOM = 13.5;
 const RELIEF_END_ZOOM = 15;
 const hillshadeLayer = (colors) => ({
-  id: 'relief', type: 'hillshade', source: 'terrain', maxzoom: RELIEF_END_ZOOM,
+  id: 'relief', type: 'hillshade', source: 'terrain', minzoom: TERRAIN_SOURCE.minzoom, maxzoom: RELIEF_END_ZOOM,
   paint: {
     'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], RELIEF_FADE_ZOOM, 0.85, RELIEF_END_ZOOM, 0],
     'hillshade-illumination-anchor': 'map',
@@ -148,7 +153,7 @@ const contourLayers = (colors) => [
     paint: { 'line-color': colors.contour, 'line-width': 0.8, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 12.5, 0.4] },
   },
   {
-    id: 'contours-bold', type: 'line', source: 'contours', filter: isBold,
+    id: 'contours-bold', type: 'line', source: 'contours', minzoom: 9, filter: isBold,
     paint: { 'line-color': colors.contour, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.8], 'line-opacity': 0.6 },
   },
 ];
@@ -187,9 +192,10 @@ export function cityStyle(viewState, basemap) {
   const isWater = (layer) => layer['source-layer'] === 'water' || layer['source-layer'] === 'waterway';
   const land = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] !== 'transportation' && !isWater(layer));
   const water = base.filter((layer) => layer.type !== 'symbol' && isWater(layer));
-  const streets = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] === 'transportation');
-  const labels = base.filter((layer) => layer.type === 'symbol')
-    .map((layer) => ({ ...layer, minzoom: Math.max(layer.minzoom ?? 0, 13.5) }));
+  const streets = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] === 'transportation')
+    .map((layer) => (state.elsewhere && layer.type === 'line' ? { ...layer, paint: { ...layer.paint, 'line-opacity': FAINT_FROM_AFAR } } : layer));
+  const labels = base.filter((layer) => layer.type === 'symbol' && (state.elsewhere || !CITY_LABEL.test(layer.id)))
+    .map((layer) => (state.elsewhere && TOWN_LABEL.test(layer.id) ? layer : { ...layer, minzoom: Math.max(layer.minzoom ?? 0, 13.5) }));
   // Street names lie on the ground, so buildings must cover them.
   const isStreetName = (layer) => layer['source-layer'] === 'transportation_name';
   const slots = CITY_LAYERS.map((module) => module.layers(state));
@@ -228,7 +234,7 @@ export function cityStyle(viewState, basemap) {
       ...slot('overStreets'),
       ...(state.hasStreets ? [contourLabelLayer(colors)] : []),
       ...labels.filter(isStreetName),
-      ...BUILDING_LAYERS.map((id) => buildingsLayer(colors, id)),
+      ...(state.elsewhere ? [] : BUILDING_LAYERS.map((id) => buildingsLayer(colors, id))),
       ...slot('above'),
       ...labels.filter((layer) => !isStreetName(layer)),
       ...slot('labels'),

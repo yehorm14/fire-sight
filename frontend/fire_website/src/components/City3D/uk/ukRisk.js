@@ -1,0 +1,126 @@
+import { FORECAST_BANDS } from '../../../forecastBands';
+import { wardFill } from '../fires/wardAppearance';
+
+// The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map.
+export const NATIONS = [
+  { id: 'england', name: 'England' },
+  { id: 'scotland', name: 'Scotland' },
+  { id: 'wales', name: 'Wales' },
+  { id: 'northern_ireland', name: 'Northern Ireland' },
+];
+export const nationName = (id) => NATIONS.find((nation) => nation.id === id)?.name ?? '';
+
+export const MEASURES = [
+  { id: 'homes', label: 'Homes' },
+  { id: 'buildings', label: 'Commercial buildings' },
+];
+
+// From this zoom the councils give way to their small areas.
+export const AREAS_ZOOM = 9;
+// A score of 90 is where the riskiest tenth of a nation's areas begins.
+const TOP_TENTH = 90;
+export const RISKIEST_LISTED = 12;
+
+// The four reds of the ward map, from dark to pale.
+const REDS = FORECAST_BANDS.filter(({ dashed }) => !dashed);
+const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
+/** An area's score: its place among the areas of its nation, 0 to 100. */
+export const AREA_BANDS = bands([[TOP_TENTH, '90 or more'], [75, '75–89'], [50, '50–74'], [0, '0–49']]);
+/** A council's share of areas in the riskiest tenth of its nation, in percent. A nation as a whole has 10. */
+export const COUNCIL_BANDS = bands([[20, '20% or more'], [10, '10–19%'], [5, '5–9%'], [0, '0–4%']]);
+
+/** The band of a number, or null without one. */
+export const bandOf = (list, value) => list.find(({ min }) => value >= min) ?? null;
+export const keyOf = (list, nightMode) => list.map(({ id, label, band }) => ({ id, label, color: wardFill(band, nightMode) }));
+
+/** MapLibre's colour for a property, by the bands. */
+export function bandColor(list, property, nightMode) {
+  const [first, ...rest] = keyOf(list, nightMode).map(({ color }, at) => [list[at].min, color]).reverse();
+  return ['step', ['get', property], first[1], ...rest.flat()];
+}
+
+const share = (council, measure) => Math.round((council[`${measure}_top_tenth_areas`] / council.areas) * 100);
+
+/** Every council of the four `councils.json` files, by code. `share` is its COUNCIL_BANDS number for each measure. */
+export function councilIndex(files) {
+  return new Map(NATIONS.flatMap(({ id }) => files[id].map((council) => [council.code, {
+    ...council, nation: id, share: Object.fromEntries(MEASURES.map((measure) => [measure.id, share(council, measure.id)])),
+  }])));
+}
+
+/** The council outlines with what colours them. */
+export function councilShapes(outlines, councils) {
+  return {
+    type: 'FeatureCollection',
+    features: outlines.features.filter(({ id }) => councils.has(id)).map(({ id, geometry }) => {
+      const council = councils.get(id);
+      return {
+        type: 'Feature', geometry,
+        properties: { council: id, name: council.name, ...council.share },
+      };
+    }),
+  };
+}
+
+/** One council's numbers (`columns`, `rows`) joined to its outlines, which are in the same order. */
+export function councilAreas(council, table, shapes) {
+  if (table.rows.length !== shapes.features.length) throw new Error(`The areas of ${council} do not match their outlines.`);
+  return table.rows.map((row, at) => {
+    const { id, geometry } = shapes.features[at];
+    if (row[0] !== id) throw new Error(`The areas of ${council} do not match their outlines.`);
+    return { type: 'Feature', geometry, properties: { council, ...Object.fromEntries(table.columns.map((name, i) => [name, row[i]])) } };
+  });
+}
+
+const PLACE = /^([ENSW]\d{8})(?:\.([ENSW]\d{8}))?$/;
+/** `?place=council` or `?place=council.area`. */
+export function parsePlace(text) {
+  const [, council = null, area = null] = PLACE.exec(text ?? '') ?? [];
+  return { council, area };
+}
+export const formatPlace = (council, area) => (area ? `${council}.${area}` : council);
+
+export const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+export const inBox = ([x, y], box) => boxesMeet([x, y, x, y], box);
+
+const polygonsOf = ({ type, coordinates }) => (type === 'Polygon' ? [coordinates] : coordinates);
+
+function inRing([x, y], ring) {
+  let inside = false;
+  for (let i = 1; i < ring.length; i += 1) {
+    const [[x1, y1], [x2, y2]] = [ring[i - 1], ring[i]];
+    if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)) inside = !inside;
+  }
+  return inside;
+}
+
+/** The council under a point, or null at sea and abroad. */
+export function councilAt(point, shapes, councils) {
+  const hit = shapes.features.find(({ properties, geometry }) => inBox(point, councils.get(properties.council).box)
+    && polygonsOf(geometry).some(([outer]) => inRing(point, outer)));
+  return hit?.properties.council ?? null;
+}
+
+const distance = ([x, y], [west, south, east, north]) => Math.hypot(x - (west + east) / 2, (y - (south + north) / 2) * 1.8);
+/** The councils to draw area by area, nearest first. A tilted map can see very far, so there is a limit. */
+export function councilsInView(councils, { box, centre }, most) {
+  return [...councils.values()].filter((council) => boxesMeet(council.box, box))
+    .sort((a, b) => distance(centre, a.box) - distance(centre, b.box)).slice(0, most).map(({ code }) => code);
+}
+
+export function areaBox({ geometry }) {
+  const points = polygonsOf(geometry).flat(2);
+  const [lons, lats] = [0, 1].map((axis) => points.map((point) => point[axis]));
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
+}
+
+// On a small screen a council can be framed just too far out for its areas, so the camera then goes the rest of the way.
+export const viewOf = ([west, south, east, north]) => ({
+  bounds: [[west, south], [east, north]], bearing: 0, zoomOut: 0.2, reach: AREAS_ZOOM + 0.05,
+});
+
+/** Fewer than ten with one decimal, and never "0". */
+export function countLabel(value) {
+  if (value < 0.1) return 'fewer than 0.1';
+  return value < 10 ? value.toFixed(1) : Math.round(value).toLocaleString('en-GB');
+}
