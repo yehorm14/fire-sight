@@ -9,6 +9,7 @@ const LAYERS = [
   ['terrain', 'Terrain'],
   ['contours', 'Height lines'],
   ['fires', 'Fires and ward shapes'],
+  ['uk_risk', 'Risk across the UK'],
   ['floods', 'Flood extents'],
   ['wards_text', 'Ward text (block lists and street names)'],
   ['openstreetmap', 'Streets, river and names'],
@@ -40,7 +41,7 @@ export default function SourceCredits() {
       <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
-        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA and Glasgow City Council.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, MHCLG, NISRA, VOA, FSA and mySociety.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
       <details>

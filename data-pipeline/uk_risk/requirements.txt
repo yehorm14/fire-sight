@@ -1,0 +1,6 @@
+# Added to requirements.txt at the repository root for building and checking a release.
+scikit-learn==1.10.0
+scipy==1.18.1
+shapely==2.1.2
+pyogrio==0.11.1
+pyproj==3.7.2

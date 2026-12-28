@@ -28,6 +28,7 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 ## Features
 
 - One [map of the whole city](#the-map): flat from high up, 3D as you zoom in, with dwelling fires by ward and year.
+- Zoom out for the [risk of fire across the UK](docs/UK_RISK.md): 43,494 small areas in four nations, for homes and for commercial buildings.
 - SEPA flood extents and live council traffic, both optional.
 - "Why this ward": the baseline score, what it is made of, and the scored DataZones of each ward (746 in all).
 - "Explain this ward" using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
@@ -76,7 +77,7 @@ flowchart LR
     G --> F
 ```
 
-Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode, the tallest buildings and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode, the high buildings and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ## Live demo
 

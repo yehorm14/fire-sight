@@ -1,6 +1,6 @@
 # ADR-003: React, Vite and Leaflet single-page frontend with URL state
 
-- **Status:** superseded by [ADR-008](ADR-008-one-maplibre-map.md) for the map; React, Vite and state in the URL stay
+- **Status:** superseded by ADR-008 ([one map](ADR-008-one-maplibre-map.md)) for the map; React, Vite and state in the URL stay
 - **Date:** 2026-12-15
 - **Advisor review:** Approve (2026-12-15)
 
