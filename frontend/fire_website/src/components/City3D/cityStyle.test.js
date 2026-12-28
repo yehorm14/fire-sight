@@ -292,6 +292,12 @@ describe('away from Glasgow', () => {
     expect(cityStyle(elsewhere, null).layers.map(({ id }) => id)).not.toContain('uk-buildings');
   });
 
+  it('draws the roads fainter from high up, and only away from Glasgow', () => {
+    const road = (viewState) => cityStyle(viewState, basemapFixture).layers.find(({ id }) => id === 'road_minor').paint;
+    expect(road(elsewhere)['line-opacity']).toBeInstanceOf(Array);
+    expect(road(state)).not.toHaveProperty('line-opacity');
+  });
+
   it("keeps Glasgow's own blocks when its small areas are shown", () => {
     const ids = cityStyle({ ...elsewhere, elsewhere: false }, basemapFixture).layers.map(({ id }) => id);
     expect(ids).toEqual(expect.arrayContaining(['uk-area', 'buildings']));
