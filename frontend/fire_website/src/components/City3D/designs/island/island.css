@@ -1,0 +1,1218 @@
+/* Gabarito, copyright 2023 The Gabarito Project Authors, SIL OFL 1.1: see gabarito-LICENSE.txt. */
+@font-face {
+  font-family: "Gabarito";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./gabarito.woff2") format("woff2");
+}
+
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+.design-island.city-view {
+  /* Plum glass, over the day map and the night one: thin at the rim, denser where text stands. */
+  color-scheme: dark;
+  --il-tint: 47 27 66;
+  --il-thin: .3;
+  --il-dense: .75;
+  --il-solid: #3a2350;
+  --il-lit: rgb(255 245 234 / .1);
+  --il-lit-more: rgb(255 245 234 / .18);
+  --il-bright: 255 255 255;
+  --il-shadow: 0 16px 40px rgb(24 8 36 / .32), 0 2px 6px rgb(24 8 36 / .2);
+  --il-sun: #ffce4a;
+  --il-on-sun: #2b1840;
+  --il-rod: #d3c3d8;
+  --city-surface: var(--il-solid);
+  --city-ink: #fff5ea;
+  --city-muted: #ebdfe9;
+  --city-line: rgb(255 245 234 / .22);
+  --city-hover: var(--il-lit-more);
+  --city-accent: var(--il-sun);
+  --city-focus: #fff;
+  background: #3a2350;
+  color: var(--city-ink);
+  font-family: "Gabarito", "Source Sans 3", sans-serif;
+}
+
+.design-island.city-view.night-mode {
+  --il-tint: 27 15 40;
+  --il-solid: #22142f;
+  --il-bright: 226 208 240;
+  --il-shadow: 0 16px 40px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .3);
+  --il-sun: #f7c14e;
+  --il-rod: #b5a4be;
+  --city-ink: #f8ecdf;
+  --city-muted: #d6c9d7;
+  background: #1a0f25;
+}
+
+.design-island .il-main {
+  --gap: 16px;
+  --cap: 72px;
+  --foot: 80px;
+  --pad: 14px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto var(--foot) / auto minmax(0, 1fr) auto;
+  gap: 30px 12px;
+  padding-top: var(--gap);
+  overflow: clip;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.design-island .il-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-island .il-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b1840;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-island.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+/* The glass. liquidGlass.js bends the map at its rim in Chromium; the blur here is for every other browser. */
+.design-island :is(.il-glass, .il-foot-glass, .il-marker-glass) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--il-tint) / var(--il-thin));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Under the text, with a soft edge that leaves the rim clear. */
+.design-island :is(.il-glass, .il-foot-glass)::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 28px;
+  background: rgb(var(--il-tint) / var(--il-dense));
+  filter: blur(4px);
+}
+
+/* The bright edge: light from the top left, and out again at the bottom right. */
+.design-island :is(.il-glass, .il-marker-glass)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(var(--il-bright) / .95), rgb(var(--il-bright) / .22) 32% 68%, rgb(var(--il-bright) / .8));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Small pieces that do not bend. */
+.design-island :is(.il-key, .il-notes > *, .city-map-credit, .city-skip),
+.design-island.city-view .maplibregl-ctrl-group {
+  border: 1px solid rgb(var(--il-bright) / .34);
+  background: rgb(var(--il-tint) / .78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--city-ink);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .design-island :is(.il-glass, .il-foot-glass, .il-key, .il-notes > *, .city-map-credit, .city-skip),
+  .design-island.city-view .maplibregl-ctrl-group {
+    background: var(--il-solid);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .design-island :is(.il-glass, .il-foot-glass, .il-key, .il-notes > *, .city-map-credit, .city-skip),
+  .design-island.city-view .maplibregl-ctrl-group {
+    background: var(--il-solid);
+  }
+}
+
+/* The room that the island may grow into. */
+.design-island .il-stage {
+  z-index: 3;
+  grid-area: 1 / 1 / 2 / -1;
+  container-type: size;
+  /* With much to say above the years the glass may lie over it, rather than have no room of its own. */
+  height: max(100%, min(28rem, 100dvh - var(--gap) - var(--foot) - 12px));
+  pointer-events: none;
+}
+
+/* The island. */
+.design-island .il-island {
+  --wide: 39.5rem;
+  --radius: 34px;
+  position: relative;
+  width: min(var(--wide), 100% - 2 * var(--gap));
+  margin: 0 auto;
+  pointer-events: auto;
+  border-radius: var(--radius);
+  box-shadow: var(--il-shadow);
+  transition: width .42s linear(0, .22 8%, .62 20%, .9 32%, 1.02 44%, 1.045 54%, 1.03 66%, 1.005 82%, 1);
+}
+
+.design-island .il-open {
+  --wide: 47.5rem;
+}
+
+.design-island .il-cap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--cap);
+  padding: 0 14px 0 20px;
+}
+
+.design-island .il-brand a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  color: inherit;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.design-island .il-mark {
+  width: 32px;
+  height: 32px;
+  fill: var(--il-sun);
+}
+
+.design-island .il-mark circle {
+  fill: var(--city-ink);
+}
+
+/* Number, ward and what the number is. The ward's button covers all three. */
+.design-island .il-now {
+  position: relative;
+  display: grid;
+  grid-template: 28px 20px / auto 15.25rem;
+  column-gap: 12px;
+  align-content: center;
+  height: 60px;
+  padding: 0 8px 0 14px;
+  border-radius: 18px;
+}
+
+.design-island .il-now:hover,
+.design-island .il-now:has([aria-expanded="true"]) {
+  background: var(--il-lit);
+}
+
+.design-island .il-now p {
+  display: contents;
+}
+
+.design-island .il-now strong {
+  grid-row: 1 / 3;
+  align-self: center;
+  min-width: 1.15em;
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 48px;
+  letter-spacing: -.03em;
+  text-align: right;
+}
+
+.design-island .il-now p > span {
+  grid-area: 2 / 2;
+  color: var(--city-muted);
+  font-size: .875rem;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.design-island .il-now b {
+  color: var(--il-sun);
+  font-weight: 600;
+}
+
+.design-island .il-ward {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 24px;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.design-island .il-ward::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+
+.design-island.city-view .il-ward:focus-visible {
+  outline: none;
+}
+
+.design-island .il-ward:focus-visible::before {
+  outline: 3px solid var(--city-focus);
+}
+
+.design-island .il-ward::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid var(--il-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  transition: rotate .3s;
+}
+
+.design-island .il-ward[aria-expanded="true"]::after {
+  margin-top: 4px;
+  rotate: 225deg;
+}
+
+.design-island .il-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  min-width: 6.25rem;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-island .il-toggle:is(:hover, [aria-expanded="true"]) {
+  background: var(--il-lit);
+}
+
+.design-island .il-wait {
+  margin: 0;
+}
+
+/* What the glass grows into: the row goes from nothing to its content's height. */
+.design-island .il-grow {
+  position: relative;
+  display: grid;
+  grid-template-rows: 0fr;
+  border-radius: 0 0 var(--radius) var(--radius);
+  /* Not hidden: nothing may scroll the content inside the glass. */
+  overflow: clip;
+  visibility: hidden;
+  transition: grid-template-rows .34s cubic-bezier(.3, .9, .3, 1), visibility 0s .34s;
+}
+
+.design-island .il-open .il-grow {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.design-island .il-grow > div {
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* As large as in the open glass from the start, so that nothing in it moves while the glass grows. */
+.design-island .il-scroll {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: min(47.5rem, 100cqw - 2 * var(--gap));
+  max-height: calc(100cqh - var(--cap));
+  padding: 4px 24px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* The wards. */
+.design-island .il-wards {
+  display: grid;
+  grid-template-rows: repeat(8, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 8px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.design-island .il-wards button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: .9375rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-island .il-wards button:is(:hover, [aria-current]) {
+  background: var(--il-lit);
+}
+
+.design-island .il-wards [aria-current] {
+  color: var(--il-sun);
+  font-weight: 600;
+}
+
+.design-island.city-view .il-wards button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* A number on its colour on the map: in the key and in the list. */
+.design-island .il-step {
+  flex: none;
+  display: grid;
+  place-content: center;
+  min-width: 36px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--step);
+  /* The darkest step is close to the glass. */
+  box-shadow: inset 0 0 0 1px rgb(255 245 234 / .5);
+  color: #2b1840;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.design-island :is(.il-step-middle, .il-step-more) {
+  color: #fff;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.design-island .il-step.il-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.design-island .il-step.il-striped > span:first-child {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+/* A choice, with its own arrow. */
+.design-island select {
+  appearance: none;
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-island select option {
+  background: var(--il-solid);
+  color: var(--city-ink);
+}
+
+.design-island .il-row-choice::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: solid var(--il-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+/* The menu: what changes the map, and what explains it. */
+.design-island .il-menu:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+
+.design-island .il-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-island :is(h2, h3) {
+  font-weight: 600;
+}
+
+.design-island.city-view .city-button {
+  border: 0;
+  border-radius: 22px;
+  background: var(--il-lit);
+  color: inherit;
+}
+
+.design-island.city-view .city-button:hover:not(:disabled) {
+  background: var(--il-lit-more);
+}
+
+/* The three places: one pill in three parts. */
+.design-island.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+}
+
+.design-island.city-view .city-places .city-button {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.design-island.city-view .city-places .city-button:first-of-type {
+  border-radius: 22px 6px 6px 22px;
+}
+
+.design-island.city-view .city-places .city-button:last-of-type {
+  border-radius: 6px 22px 22px 6px;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.design-island .il-row-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.design-island .il-row-choice::after {
+  right: 16px;
+  top: 19px;
+}
+
+.design-island .il-row-choice select {
+  min-width: 0;
+  max-width: 14.5rem;
+  height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--il-lit);
+  font-weight: 600;
+}
+
+.design-island .il-row-choice select:hover {
+  background: var(--il-lit-more);
+}
+
+.design-island .il-row-choice label {
+  flex: none;
+}
+
+.design-island .city-toggle,
+.design-island .il-row-choice label,
+.design-island .il-link,
+.design-island .il-menu summary {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-island .il-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-island.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.design-island.city-view .city-toggle:hover {
+  background: none;
+}
+
+.design-island.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--il-rod);
+  cursor: pointer;
+}
+
+.design-island .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--city-ink);
+  transition: translate .15s;
+}
+
+.design-island.city-view .city-toggle input:checked {
+  background: var(--il-sun);
+  box-shadow: none;
+}
+
+.design-island .city-toggle input:checked::after {
+  translate: 20px 0;
+  background: var(--il-on-sun);
+}
+
+.design-island .city-traffic,
+.design-island .il-detail,
+.design-island .il-menu details {
+  font-size: .9375rem;
+}
+
+.design-island .il-menu .city-muted,
+.design-island .city-credits {
+  font-size: .875rem;
+}
+
+.design-island .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-island .il-menu summary,
+.design-island .il-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-island .il-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-island .il-menu summary::after,
+.design-island .il-link::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: solid var(--il-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-island .il-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-island .il-link::after {
+  rotate: -45deg;
+}
+
+.design-island :is(.il-menu summary, .il-link):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-island .il-menu a {
+  color: inherit;
+}
+
+/* Above the years. */
+.design-island .il-notes {
+  z-index: 1;
+  grid-area: 2 / 2;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: calc(100dvh - var(--gap) - var(--cap) - var(--foot) - 50px);
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: .9375rem;
+}
+
+.design-island .il-notes > * {
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 20px;
+}
+
+.design-island .il-notes > p > span {
+  white-space: nowrap;
+}
+
+.design-island .il-notes .il-notice > span {
+  white-space: normal;
+}
+
+.design-island .il-notes .city-flood-key {
+  display: grid;
+  gap: 2px;
+}
+
+.design-island .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-island .city-flood-key strong {
+  font-weight: 600;
+}
+
+.design-island.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-island .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+  border-color: #fff;
+}
+
+.design-island.city-view .il-notes .city-pick {
+  width: 24rem;
+  padding: 12px 12px 8px 18px;
+  border-radius: 24px;
+}
+
+.design-island .il-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-island .il-traffic-key span {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-island .il-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.design-island .il-notice .city-button {
+  flex: none;
+}
+
+.design-island .il-years {
+  z-index: 1;
+  grid-area: 2 / 1 / 4 / -1;
+  display: grid;
+  grid-template: subgrid / subgrid;
+  outline: none;
+  pointer-events: none;
+}
+
+.design-island .il-years > * {
+  pointer-events: auto;
+}
+
+.design-island .il-play {
+  grid-area: 1 / 1;
+  align-self: end;
+  display: grid;
+  place-content: center;
+  width: 56px;
+  height: 56px;
+  margin-left: var(--gap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--il-sun);
+  box-shadow: var(--il-shadow);
+  color: var(--il-on-sun);
+  cursor: pointer;
+}
+
+.design-island .il-play:hover {
+  background: var(--city-ink);
+}
+
+.design-island .il-play svg {
+  width: 28px;
+  height: 28px;
+}
+
+.design-island .il-legend {
+  grid-area: 1 / 3;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-right: var(--gap);
+}
+
+.design-island.city-view .city-map-credit {
+  position: static;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 11px;
+  font-size: .8125rem;
+  line-height: 22px;
+}
+
+.design-island .il-key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border-radius: 22px;
+  font-size: .875rem;
+}
+
+.design-island .il-key p {
+  margin: 0;
+}
+
+.design-island .il-key ul {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-island .il-key li {
+  min-width: 46px;
+}
+
+.design-island .il-key .il-key-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.design-island .il-key-striped {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.design-island .il-key-striped::before {
+  content: "";
+  width: 14px;
+  height: 18px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, var(--il-rod) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--il-rod);
+}
+
+/* The bottom edge of the window: a low sill of glass, the years standing on it. */
+.design-island .il-foot {
+  grid-area: 2 / 1 / 3 / -1;
+  position: relative;
+  container-type: inline-size;
+}
+
+/* Past the other three edges, so that only the upper rim is seen. */
+.design-island .il-foot-glass {
+  --il-dense: .7;
+  inset: 0 -30px -30px;
+  box-shadow: 0 -10px 30px rgb(24 8 36 / .2), inset 0 1.5px 0 rgb(var(--il-bright) / .6);
+}
+
+.design-island .il-bars {
+  position: absolute;
+  inset: 30px var(--pad) 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  justify-items: center;
+}
+
+.design-island .il-bars span {
+  width: min(38%, 22px);
+  min-height: 4px;
+  transition: height .4s cubic-bezier(.3, .9, .3, 1);
+  border-radius: 6px 6px 0 0;
+  background: var(--il-rod);
+}
+
+.design-island .il-bars .il-striped {
+  background: repeating-linear-gradient(135deg, var(--il-rod) 0 2.5px, transparent 2.5px 5px);
+  box-shadow: inset 0 0 0 1.5px var(--il-rod);
+}
+
+.design-island .il-bars .il-on {
+  background: var(--il-sun);
+}
+
+.design-island .il-bars .il-on.il-striped {
+  background: repeating-linear-gradient(135deg, var(--il-sun) 0 3px, transparent 3px 5.5px);
+  box-shadow: inset 0 0 0 2px var(--il-sun);
+}
+
+.design-island .il-marker {
+  --w: 84px;
+  position: absolute;
+  top: -24px;
+  bottom: -40px;
+  left: 0;
+  width: var(--w);
+  border-radius: 36px;
+  translate: clamp(4px, var(--pad) + (var(--at) + .5) * (100cqw - 2 * var(--pad)) / var(--n) - var(--w) / 2, 100cqw - var(--w) - 4px);
+  transition: translate .38s linear(0, .3 14%, .75 32%, .98 48%, 1.03 60%, 1.02 72%, 1);
+}
+
+.design-island .il-marker-glass {
+  background: rgb(255 245 234 / .06);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 6px 22px rgb(24 8 36 / .35), inset 0 6px 14px rgb(var(--il-bright) / .16);
+}
+
+.design-island .il-marker span {
+  position: absolute;
+  inset: 28px 6px auto;
+  border-radius: 10px;
+  background: rgb(var(--il-tint) / .5);
+  box-shadow: 0 0 6px 4px rgb(var(--il-tint) / .5);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.design-island .il-first {
+  position: absolute;
+  top: 11px;
+  left: var(--gap);
+  margin: 0;
+  color: var(--city-muted);
+  font-size: .8125rem;
+  line-height: 18px;
+}
+
+/* Unseen, over the bars: its thumb is one bar wide, so a press lands on the bar under it. */
+.design-island .il-foot input {
+  position: absolute;
+  inset: 0 var(--pad);
+  width: calc(100% - 2 * var(--pad));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-island .il-foot input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc((100cqw - 2 * var(--pad)) / var(--n));
+  height: var(--foot);
+}
+
+.design-island .il-foot input::-moz-range-thumb {
+  width: calc((100cqw - 2 * var(--pad)) / var(--n));
+  height: var(--foot);
+  border: 0;
+}
+
+.design-island .il-foot:has(input:focus-visible) .il-marker {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #2b1840;
+}
+
+/* The map's own buttons. */
+.design-island.city-view .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: var(--gap);
+}
+
+.design-island.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-island.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.design-island.city-view .maplibregl-ctrl-group button {
+  width: 46px;
+  border: 0;
+}
+
+/* The icons are pictures drawn in dark grey. */
+.design-island.city-view .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+
+.design-island.city-view .city-skip:focus {
+  top: calc(var(--gap) + var(--cap) + 12px);
+  left: calc(50% - 4rem);
+  border-radius: 24px;
+}
+
+.design-island.city-view .city-fallback {
+  inset: calc(var(--gap) + var(--cap)) 0 calc(var(--foot) + 80px);
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.design-island .il-no-map .city-map {
+  display: none;
+}
+
+.design-island .il-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-island .il-failed .il-brand {
+  position: static;
+  width: fit-content;
+}
+
+.design-island .il-failed a {
+  color: inherit;
+}
+
+.design-island .il-failed [role="alert"] {
+  margin: 24px 0;
+  font-size: 1.125rem;
+}
+
+.design-island .il-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.design-island :is(.il-bars span, .il-step, .il-key-striped::before, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* The credit goes over the key, which leaves room for what stands beside them. */
+@media (max-width: 1240px) {
+  .design-island .il-legend {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+/* A small screen: still one screen and no more, unless it is very low. */
+@media (max-width: 960px) {
+  .design-island .il-main {
+    --gap: 12px;
+    flex: none;
+    height: 100dvh;
+    min-height: 24rem;
+  }
+
+  /* Fixed, and as tall as the screen ever gets, so that a folding address bar never redraws it. */
+  .design-island .il-map {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+  }
+
+  .design-island .il-stage {
+    grid-row: 1 / -1;
+    height: auto;
+    margin-bottom: var(--gap);
+  }
+
+  /* What the open glass covers leaves, so that nothing looks out from under it. */
+  .design-island :is(.il-notes, .il-play, .il-legend, .maplibregl-ctrl-top-right) {
+    transition: opacity .2s;
+  }
+
+  .design-island .il-main:has(.il-open) :is(.il-notes, .il-play, .il-legend, .maplibregl-ctrl-top-right) {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 800px) {
+  .design-island .il-main {
+    min-height: 30rem;
+  }
+
+  /* Over the row of play and key, under the zoom buttons. */
+  .design-island .il-notes {
+    grid-area: 1 / 1 / 2 / -1;
+    max-height: calc(100% - var(--cap) - 64px);
+    margin: 0 var(--gap);
+    border-radius: 20px;
+  }
+
+  .design-island.city-view .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + var(--cap) + 10px);
+  }
+
+  /* Side by side they leave more of the map. */
+  .design-island.city-view .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .design-island .il-menu:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .design-island .il-wards {
+    grid-template-rows: repeat(12, auto);
+  }
+}
+
+@media (max-width: 660px) {
+  .design-island .il-main {
+    --cap: 132px;
+    --foot: 80px;
+    --pad: 10px;
+    min-height: 34rem;
+    row-gap: 32px;
+  }
+
+  /* Logo and Menu, and under them the number, large. */
+  .design-island .il-cap {
+    display: grid;
+    grid-template: 50px 74px / 1fr auto;
+    gap: 0;
+    padding: 2px 8px 2px 18px;
+  }
+
+  .design-island .il-now {
+    grid-area: 2 / 1 / 3 / 3;
+    grid-template: 30px 20px / auto minmax(0, 1fr);
+    height: 74px;
+    margin: 0 0 0 -8px;
+    padding: 0 8px;
+    column-gap: 10px;
+    border-radius: 26px;
+  }
+
+  .design-island .il-now strong {
+    font-size: 4.5rem;
+    line-height: 66px;
+    text-align: left;
+  }
+
+  .design-island .il-ward {
+    font-size: 1.125rem;
+  }
+
+  .design-island .il-ward::before {
+    border-radius: 26px;
+  }
+
+  .design-island .il-scroll {
+    padding: 8px 16px 16px;
+  }
+
+  .design-island .il-wards {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .design-island .il-wards button {
+    font-size: 1.0625rem;
+  }
+
+  .design-island .il-marker {
+    --w: 74px;
+  }
+
+  .design-island .il-marker span {
+    font-size: .9375rem;
+  }
+
+  .design-island .il-bars span {
+    width: 56%;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .design-island .il-key {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 6px 10px 9px;
+    border-radius: 18px;
+    line-height: 20px;
+  }
+
+  .design-island .il-key ul {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .design-island .il-notes .city-flood-key {
+    font-size: .875rem;
+  }
+}
+
+/* The narrower phones: the longer ward names still fit. */
+@media (max-width: 389px) {
+  .design-island .il-ward {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .design-island .il-now strong {
+    font-size: 3.5rem;
+  }
+
+  /* The forecast's sentence takes two lines. */
+  .design-island .il-now {
+    grid-template-rows: 26px 32px;
+  }
+
+  .design-island .il-now p > span {
+    font-size: .8125rem;
+    line-height: 15px;
+    white-space: normal;
+  }
+}
