@@ -90,7 +90,6 @@ def england_outlines(_):
     return {row[0]: row[2] for row in json.loads((RAW / BOUNDARIES).read_text()) if row[0].startswith("E")}
 
 
-# nation: (results, outlines, kind of area, what the numbers rest on)
 NATIONS = {
     "england": (england, england_outlines, "LSOA 2021", "its own fires"),
     "scotland": (scotland, S.outlines, "data zone 2011", "its own fires"),
@@ -159,7 +158,7 @@ def publish(out: Path, name: str, fill, about: dict) -> Path:
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     write_json(out / "current.json", {"release": name, "manifest_sha256": sha256(final / "manifest.json")})
-    for path in out.rglob("*"):  # the atomic writer makes files only their owner can read
+    for path in out.rglob("*"):
         path.chmod(0o755 if path.is_dir() else 0o644)
     return final
 

@@ -54,11 +54,12 @@ def track_record(d, chances):
 
 
 def outlines(rows):
+    """Outlines of these buildings, simplified by a metre or two."""
     with np.load(L.OUTLINES) as stored:
         end, wkb = stored["end"], stored["wkb"].tobytes()
     start = np.concatenate([[0], end[:-1]])
     shapes = shapely.from_wkb([wkb[start[i]:end[i]] for i in rows])
-    small = shapely.simplify(shapes, .000015)  # a metre or two
+    small = shapely.simplify(shapes, .000015)
     return np.where(shapely.is_valid(small) & ~shapely.is_empty(small), small, shapes)
 
 
