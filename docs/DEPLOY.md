@@ -5,10 +5,7 @@
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `VITE_BACKEND_URL` | frontend `.env.local` | API base URL. Local development defaults to `http://localhost:8000`. Production displays a configuration error if unset. |
-| `VITE_MAP_BASEMAP` | frontend, optional | Set to `boundaries` to use ward geometry without external tiles |
-| `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` | frontend, optional | Browser tile URL template and required provider attribution. Set both to use a custom raster provider in the light theme |
-| `VITE_EVENTS_API_URL` | frontend, optional | External events feed. Leave unset to hide events |
-| `VITE_EVENTS_DEMO` | frontend, optional | Set to `true` to show labelled sample events in place of the external feed |
+| `VITE_MAP_BASEMAP` | frontend, optional | Set to `boundaries` for a map without streets and names, which then asks no outside tile service |
 | `CORS_ORIGINS` | backend | Comma-separated allowed origins, default `http://localhost:5173,http://127.0.0.1:5173` |
 | `FIRE_SIGHT_MOCK_MODE` | backend, optional | Set to `1` to deliberately serve sample data only. `/api/ready` then reports `mode: "mock"` (see [readiness](#liveness-and-model-data-readiness)) |
 | `RENDER`, `ENVIRONMENT` | backend, set by the platform | Production is detected when `RENDER` is set (Render sets it) or `ENVIRONMENT=production`. Production turns off the API docs and warns when `CORS_ORIGINS` is unset. On Render, an unset `FORWARDED_ALLOW_IPS` also keeps live explanations off |
@@ -55,16 +52,6 @@ Keep it current:
 
 Copy `backend/.env.example` to `backend/.env` and `frontend/fire_website/.env.example` to `.env.local`.
 
-## Event feed format
-
-The feed returns a JSON array or an object containing an `events` array. An invalid response shape shows an error with retry. Individual invalid entries are skipped so valid events in the same response still appear.
-
-Use `YYYY-MM-DD` for a whole calendar day in the viewer's local time or an ISO timestamp such as `2026-11-26T18:00:00Z` for a timed event. A timestamp without an offset uses the viewer's local time. An optional `endDate` gives a range. A date-only end includes the entire final calendar day.
-
-The map shows only events expecting more than 1,000 people (`estimatedAttendance`, `attendance` or `expectedAttendance`); smaller events, and those with no figure, are left out.
-
-The browser bounds the feed (`frontend/fire_website/src/components/Map/EventLayer.jsx`). A response over 1,000,000 bytes is refused: a larger `Content-Length` is rejected before reading, and without that header the download stops once it passes the limit. The map then shows "The events feed is too large to show." with Retry. Only the first 5,000 entries are read, and at most 200 markers are drawn for the selected window; when either cap applies, a status message says the map shows a subset. The ward explorer keeps working whatever the feed returns.
-
 ## Backend on Render
 
 `render.yaml` defines the service. Set `CORS_ORIGINS` to your frontend URL, for example `https://<your-frontend-host>` (the exact origin, no trailing slash). If it is unset, the API only accepts requests from localhost, the browser blocks the deployed frontend, and the API logs a startup warning.
@@ -89,17 +76,13 @@ Set the project root to `frontend/fire_website` and `VITE_BACKEND_URL` to the Re
 
 **Every `VITE_*` value is public.** Vite includes exposed values in the downloaded browser build. Keep provider secrets on the backend. Restrict a token intended for browser tile use to your deployed domain, or proxy it where the provider permits.
 
-The Vercel configuration adds a Content Security Policy, HSTS, frame protection, nosniff, a referrer policy and a permissions policy to every frontend path. The policy allows the configured backend and active event feed, and the tile origins needed by the configured basemap. It also allows connections under `https://api.glasgow.gov.uk/traffic/v1/movement/` only, the council traffic feed that the 3D view reads only when its traffic toggle is on. Supply HTTPS URLs with DNS hostnames or site-relative paths for same-origin services. If a provider redirects browser requests to a different origin, choose its direct endpoint or serve it through an approved same-origin proxy. The bundled MapLibre worker is served by the frontend origin. [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-ts) · [MapLibre CSP directives](https://maplibre.org/maplibre-gl-js/docs/#csp-directives)
+The Vercel configuration adds a Content Security Policy, HSTS, frame protection, nosniff, a referrer policy and a permissions policy to every frontend path. The policy allows the configured backend and, unless streets are off, OpenFreeMap. It also allows connections under `https://api.glasgow.gov.uk/traffic/v1/movement/` only, the council traffic feed that the map reads only while traffic is on. Supply HTTPS URLs with DNS hostnames or site-relative paths for same-origin services. If a provider redirects browser requests to a different origin, choose its direct endpoint or serve it through an approved same-origin proxy. The bundled MapLibre worker is served by the frontend origin. [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-ts) · [MapLibre CSP directives](https://maplibre.org/maplibre-gl-js/docs/#csp-directives)
 
-Files under `/data/city3d/` (the 3D view's data) are sent with `Cache-Control: public, max-age=0, must-revalidate`. Their names have no content hash and they refer to each other, so a browser checks each one with the server before reusing it: unchanged files are answered with 304 and nothing is downloaded again, and after a deployment the next load gets the new files together. A view left open during a deployment can hold files of both until it is reloaded.
+Files under `/data/city3d/` (the map's data) are sent with `Cache-Control: public, max-age=0, must-revalidate`. Their names have no content hash and they refer to each other, so a browser checks each one with the server before reusing it: unchanged files are answered with 304 and nothing is downloaded again, and after a deployment the next load gets the new files together. A map left open during a deployment can hold files of both until it is reloaded.
 
-### Street basemap
+### Streets
 
-The default uses OpenFreeMap Liberty in the light theme and OpenFreeMap Dark in the night theme. The styles use OpenStreetMap vector data through MapLibre's Leaflet adapter. Night mode increases street-label contrast and distinguishes water from land. OpenFreeMap's public service requires no account or key. Review its [FAQ](https://openfreemap.org/) and keep the linked map credits visible. The service is best effort and the vector renderer requires WebGL 2.
-
-To use a custom light raster basemap, set `VITE_MAP_TILE_URL` to the browser tile template and `VITE_MAP_TILE_ATTRIBUTION` to its required credit and rebuild. For a template containing `{s}`, set `VITE_MAP_TILE_SUBDOMAINS` to the provider's comma-separated list if it differs from `a,b,c`. The browser and the Content Security Policy use the same list. Night mode still uses OpenFreeMap Dark. Include the provider's full credit and linked OpenStreetMap attribution when using OpenStreetMap-based tiles. The attribution is shown as plain text. Write each link as `<a href="https://example.com/credit">Provider</a>`. The site keeps HTTPS links and displays the text from other markup.
-
-Set `VITE_MAP_BASEMAP=boundaries` for a build with zero tile requests. Specifying just one provider override also leaves the boundary view active and shows a configuration message. If street tiles fail or the browser lacks WebGL support, the ward geometry and forecasts remain usable. The map offers a retry or a switch to ward boundaries. Visitors can also turn the street map on or off under Layers.
+Streets and names come from [OpenFreeMap](https://openfreemap.org/) (Liberty by day, Dark at night), drawn from OpenStreetMap data. The public service needs no account or key and is best effort. If it fails, the map shows a notice with Retry and everything else keeps working. Keep the credits in the menu and on the map visible. Set `VITE_MAP_BASEMAP=boundaries` for a build that never asks for streets.
 
 ## Publishing the demo (checklist)
 
@@ -108,7 +91,7 @@ The live demo's addresses are in the [README](../README.md#live-demo). For a cop
 1. Render: create a Blueprint from `render.yaml`. Leave `OPENAI_API_KEY` unset; explanations use the built-in templates. Note the service URL.
 2. Vercel: project root `frontend/fire_website`, env `VITE_BACKEND_URL` = the Render URL, then deploy. Note the frontend URL.
 3. Render: set `CORS_ORIGINS` to the exact frontend origin and redeploy the API.
-4. Run the smoke check (below). Open the frontend in a private window, switch Sample and Model, click a ward and press Explain.
+4. Run the smoke check (below). Open the frontend in a private window, choose a ward, open "Why this ward" in the menu and press Explain.
 5. Only then add the URL to the README "Live demo" section and the repository homepage field (repository Settings, or `gh repo edit --homepage <url>`).
 
 The free Render tier sleeps when idle, so the first request can take about a minute.
@@ -119,16 +102,16 @@ The free Render tier sleeps when idle, so the first request can take about a min
 python scripts/smoke_check.py --api https://<api-host> --frontend https://<frontend-host>
 ```
 
-The check uses GET and OPTIONS requests and needs no credentials. It verifies API liveness and model readiness, the same 23 correctly labelled wards in Model and Mock, and a working ward explanation. With `--frontend`, it checks the app shell, CSP and nosniff on both the root page and a cold ward link, plus CORS for that origin. It also checks the app shell and headers at `/?view=3d`, the 23 wards of `/data/city3d/wards.geojson` and one building tile (200 and not the app shell), and reports for information whether the `.geojson` and `.pbf` files arrive compressed. To check the headers locally, serve the production build with the same policy builder used by `vercel.mjs`. Vite's regular development server does not serve the Vercel response headers. The script exits non-zero on failure. The explanation request uses the built-in template when live explanations are disabled. With live explanations disabled, add `--require-forecast-release` to verify that the selected ward's point forecast and release agree across the map data, ward detail and built-in explanation. The check also verifies that the release has paired null interval bounds.
+The check uses GET and OPTIONS requests and needs no credentials. It verifies API liveness and model readiness, the same 23 correctly labelled wards in Model and Mock, and a working ward explanation. With `--frontend`, it checks the app shell, CSP and nosniff on both the root page and a ward link, plus CORS for that origin. It also checks the 23 wards of `/data/city3d/wards.geojson` and one building tile (200 and not the app shell), and reports for information whether the `.geojson` and `.pbf` files arrive compressed. To check the headers locally, serve the production build with the same policy builder used by `vercel.mjs`. Vite's regular development server does not serve the Vercel response headers. The script exits non-zero on failure. The explanation request uses the built-in template when live explanations are disabled. With live explanations disabled, add `--require-forecast-release` to verify that the selected ward's point forecast and release agree across the map data, ward detail and built-in explanation. The check also verifies that the release has paired null interval bounds.
 
 The smoke check runs no JavaScript and opens no browser. It does not cover:
 
-- what the pages draw: the maps, WebGL, console errors, failed requests or Content Security Policy violations in a browser;
-- in the 3D view, any file but the ward file and one building tile: not the other building tiles, terrain, flood tiles, ward text files, the council traffic feed or the OpenFreeMap streets;
-- the premises and DataZone endpoints, the events feed, and explanations for more than one ward. A live explanation passes the basic check without its wording being judged;
+- what the page draws: the map, WebGL, console errors, failed requests or Content Security Policy violations in a browser;
+- any map file but the ward file and one building tile: not the other building tiles, terrain, flood tiles, ward text files, the council traffic feed or the OpenFreeMap streets;
+- the premises and DataZone endpoints, and explanations for more than one ward. A live explanation passes the basic check without its wording being judged;
 - cache headers, phones, screen readers or particular browsers.
 
-After a release, also open the overview, a ward map and `/?view=3d` in a browser and watch the console.
+After a release, also open the map in a browser, zoom in until it turns 3D, open a ward link and watch the console.
 
 ## Undoing a release
 
@@ -141,7 +124,7 @@ Neither way below has been tried on this project.
 ```bash
 git fetch origin
 git switch -c task/revert-release origin/main
-git revert -m 1 <release-merge-commit>   # the 3D view release is 80c40ee
+git revert -m 1 <release-merge-commit>   # the 3D view release is 14098e9
 git push -u origin task/revert-release
 gh pr create --base main
 ```

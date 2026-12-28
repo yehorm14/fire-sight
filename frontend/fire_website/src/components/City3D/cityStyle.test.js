@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
-import { wardFill } from '../Map/wardAppearance';
+import { wardFill } from './fires/wardAppearance';
 import { BUILDINGS_SOURCE, cityColors, cityStyle, CONTOURS_PATH, loadBasemap, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES } from './cityStyle';
 import { WHOLE_CITY } from './places';
 import { basemapFixture } from './testData';

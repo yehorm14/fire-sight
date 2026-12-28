@@ -3,7 +3,7 @@
  * that keyboard focus waits on a heading or control that stays instead of falling back to the top of
  * the page. By default that is the panel's heading.
  */
-export function keepFocus(button, within = 'section', selector = 'h2') {
+export function keepFocus(button, within = 'section', selector = 'h2, h3') {
   const target = button.closest(within)?.querySelector(selector);
   if (!target) return;
   // A button is focusable already, and tabindex -1 would take it out of the Tab order.

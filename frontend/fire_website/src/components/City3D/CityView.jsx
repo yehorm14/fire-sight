@@ -14,7 +14,7 @@ import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, wardView } from './places';
 import { useTraffic } from './traffic/useTraffic';
 import { useAnnouncer } from './useAnnouncer';
-import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
+import { parseCamera, useCityLocation } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 
@@ -22,7 +22,7 @@ const NOTICES = {
   openmaptiles: 'Streets and names could not load. Everything else works.',
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
   contours: 'The height lines could not load. Everything else works.',
-  buildings: 'Some 3D buildings could not load. The counts and lists are not affected.',
+  buildings: 'Some buildings could not load. The counts and lists are not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
 const EXTERNAL = { external: true };
@@ -120,10 +120,6 @@ export default function CityView() {
   const latestAnnounce = useRef(announce);
   const hasData = mapState !== null;
 
-  useEffect(() => {
-    document.title = 'Glasgow in 3D · Fire Sight';
-  }, []);
-
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
@@ -137,18 +133,14 @@ export default function CityView() {
       if (restored.ward) {
         if (restored.ward !== left.ward) showWard(restored.ward);
       } else if (restored.at) show(parseCamera(restored.at), 'Showing that view again.');
-      else show(OPENING_CAMERA, 'Showing the opening view.');
+      else show(OPENING_CAMERA, 'Showing the whole city.');
     };
   });
   useEffect(() => {
     if (mapState) city.current?.update(mapState);
   }, [mapState]);
 
-  const onCamera = useCallback((at) => {
-    // The opening view needs no camera in the link, and Back to it then shows it again.
-    const { ward, at: known } = readCityLocation();
-    if (ward || known || at !== formatCamera(OPENING_CAMERA)) update({ at });
-  }, [update]);
+  const onCamera = useCallback((at) => update({ at }), [update]);
 
   useEffect(() => {
     if (!supported || !hasData) return undefined;
@@ -239,7 +231,7 @@ export default function CityView() {
     setPick(null);
     movedOn.current = true;
     city.current?.setPicked(uid);
-    city.current?.fly({ center: [lon, lat], zoom: 17, pitch: 55 });
+    city.current?.fly({ center: [lon, lat], zoom: 17 });
     container.current.scrollIntoView?.({ block: 'nearest' });
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
