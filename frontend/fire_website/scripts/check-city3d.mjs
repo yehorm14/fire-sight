@@ -986,8 +986,10 @@ try {
     await context.close();
   }
 
-  // 16b: a link to a council opens on its small areas, one of them can be picked, and from high up the councils show.
-  // Going back to Glasgow brings the wards back. The shapes pass the Content Security Policy.
+  /**
+   * 16b: a link to a council opens on its small areas, one of them can be picked, and from high up the councils show.
+   * Going back to Glasgow brings the wards back. The shapes pass the Content Security Policy.
+   */
   if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?place=E08000035', { viewport });
@@ -998,7 +1000,6 @@ try {
     await arrive(page);
     await drawn('uk-area');
     const council = await number.textContent();
-    // The middle of the free part of the map, which both sizes leave above the drop.
     await page.mouse.click(viewport.width * 0.6, viewport.height * 0.3);
     await page.waitForFunction(() => /[?&]place=E\d{8}\.E\d{8}/.test(window.location.search));
     const area = await number.textContent();
@@ -1086,8 +1087,10 @@ try {
     await context.close();
   }
 
-  // 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
-  // shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
+  /**
+   * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
+   * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
+   */
   if (inPart(4)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
@@ -1096,7 +1099,7 @@ try {
     for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
       const text = readData(`wards/${id}.json`);
       await page.getByLabel('Ward', { exact: true }).selectOption(id);
-      // Above 18 m, as in BlocksPanel.jsx.
+      /** Above 18 m, as in BlocksPanel.jsx. */
       const want = text.blocks.tallest.filter((uid) => text.block_details[uid].height > 18);
       await page.waitForFunction(({ uids }) => {
         const items = [...document.querySelectorAll('.city-blocks li')];

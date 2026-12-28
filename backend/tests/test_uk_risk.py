@@ -209,7 +209,7 @@ def test_committed_council_outlines_are_those_of_the_areas():
     shapes = OUT / "shapes-1"
     committed = {f["id"]: f["geometry"] for f in json.loads((shapes / council_outlines.FILE).read_text())["features"]}
     assert set(committed) == {path.stem for path in shapes.glob("*/*.json")}
-    # Two nations are enough to notice shapes that were changed without their outlines.
-    for made in council_outlines.council_outlines(shapes, ("wales", "northern_ireland"))["features"]:
+    enough_to_notice_changed_shapes = ("wales", "northern_ireland")
+    for made in council_outlines.council_outlines(shapes, enough_to_notice_changed_shapes)["features"]:
         a, b = (shapely.make_valid(shapely.from_geojson(json.dumps(g))) for g in (made["geometry"], committed[made["id"]]))
         assert a.symmetric_difference(b).area < .01 * a.area, made["id"]

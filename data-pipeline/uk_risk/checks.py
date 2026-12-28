@@ -21,7 +21,7 @@ from .model import CurvedPoisson, blend, explained, predict, steadiness, tenths,
 
 INPUTS = Path(os.environ.get("UK_RISK_INPUTS", RAW))
 RELEASE = Path(os.environ.get("UK_RISK_RELEASE", Path(__file__).resolve().parents[2] / "frontend/fire_website/public/data/uk-risk"))
-FLATS, DEPRIVATION = 20, slice(2, 9)  # columns of england.inputs for homes
+FLATS_COLUMN, DEPRIVATION_COLUMNS = 20, slice(2, 9)
 LAST = len(E.YEARS) - 1
 results = []
 
@@ -109,7 +109,7 @@ def simulate(d):
         noisy = np.c_[X, rng.normal(size=len(X))]
         p, model = predict(noisy, fires[:, :LAST], g)
         y, record, effect = fires[:, LAST], fires[:, :LAST].sum(1) + .1, model.effects(noisy)
-        found = effect[:, DEPRIVATION].sum(1)
+        found = effect[:, DEPRIVATION_COLUMNS].sum(1)
         before = predict(noisy, fires[:, :LAST - 1], g)[0]
         k = steadiness(fires[:, LAST - 1], before)
         inside = (y >= nbinom.ppf(.05, k, k / (k + p))) & (y <= nbinom.ppf(.95, k, k / (k + p)))
@@ -132,7 +132,7 @@ def null(d):
     X, widths = E.inputs(d, "homes", LAST), []
     for seed in range(5):
         _, fires, _ = pretend(d, np.random.default_rng(500 + seed), deprivation=0)
-        widths.append(width(predict(X, fires[:, :LAST], E.groups(d))[1].effects(X)[:, DEPRIVATION].sum(1)))
+        widths.append(width(predict(X, fires[:, :LAST], E.groups(d))[1].effects(X)[:, DEPRIVATION_COLUMNS].sum(1)))
     check("made-up fires with no link to deprivation: finds none", max(widths) < 1.12, f"worst x{max(widths):.3f}")
 
 
@@ -180,8 +180,8 @@ def borrowed(e):
             p, fold = B.left_out(e, nation, kind)
             y, record = e[kind][:, LAST], e[kind][:, :LAST].sum(1) + .1
             ours, past = ([top_share(v[fold == f], y[fold == f]) for f in range(5)] for v in (p, record))
-            # Northern Ireland has only food premises to describe its businesses, so less is asked of it there.
-            floor = .9 if (nation, kind) == ("northern_ireland", "buildings") else .98
+            knows_only_food_premises = (nation, kind) == ("northern_ireland", "buildings")
+            floor = .9 if knows_only_food_premises else .98
             check(f"{name}'s model, {words}: in English fire services it never saw, as good as their own past fires"
                   if floor > .9 else f"{name}'s model, {words}: in English fire services it never saw, within a tenth of "
                   "their own past fires", sum(ours) > floor * sum(past), f"top 10% {short(ours)} against {short(past)}")

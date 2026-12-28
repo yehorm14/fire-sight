@@ -62,9 +62,9 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 
 ## Checks
 ```bash
-bash data-pipeline/uk_risk/run_checks.sh
+bash data-pipeline/uk_risk/run_checks.sh          # or name the parts to run
 ```
-Eight containers without a network, about three minutes. They check that:
+They need the four `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Eight containers without a network, about three minutes. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
@@ -87,6 +87,8 @@ python -m uk_risk.release 2026-27.1 --date 2026-12-28    # writes the files, ref
 python -m uk_risk.council_outlines                       # only when the area outlines have changed
 bash uk_risk/run_checks.sh                               # all must pass before the files are committed
 ```
+
+The manifest names the hash of the model's code. Release 2026-27.1 was made with the code of commit `210da7b`. Since then only comments have gone from `england.py`, `scotland.py` and `borrowed.py`: the parsed code is the same, the hash is not.
 
 ## Files
 Under `frontend/fire_website/public/data/uk-risk/`:

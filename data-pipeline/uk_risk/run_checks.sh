@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Run every check in its own container: no network, read-only, no privileges.
-#   bash data-pipeline/uk_risk/run_checks.sh [part ...]
-# Needs the four .npz files in raw/uk_risk (see docs/UK_RISK.md). About three minutes.
-# CA_FILE=<path> adds a certificate for pip, for machines behind a proxy.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 release="$(cd .. && pwd)/frontend/fire_website/public/data/uk-risk"

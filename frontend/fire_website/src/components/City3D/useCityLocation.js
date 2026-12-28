@@ -67,8 +67,10 @@ export function useCityLocation(onRestore) {
 
   useEffect(() => {
     function restore() {
-      // Back to another place in the UK shows its own camera. Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
-      // without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+      /**
+       * Back to another place in the UK shows its own camera. Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
+       * without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+       */
       const left = current.current;
       const restored = readCityLocation();
       if (restored.ward && restored.place === left.place) restored.at = left.at ?? restored.at;

@@ -26,7 +26,7 @@ from .model import CurvedPoisson
 from .scotland import as_geojson, census_shares
 
 log = logging.getLogger(__name__)
-LEARN_FROM = 6  # years of English fires
+LEARN_FROM = 6
 KINDS = {"wales": E.KINDS, "northern_ireland": E.KINDS}
 FOOD = ("food_premises", "care_hospital_childcare", "food_distributor", "food_manufacturer", "food_shop_small",
         "hotel_guesthouse", "other_catering", "pub_bar_club", "restaurant_cafe", "school_college", "supermarket",
@@ -58,7 +58,7 @@ def build_wales():
     codes = pd.Index([row[0] for row in areas])
     shapes = shapely.from_geojson([json.dumps(row[2]) for row in areas])
     councils = pd.read_csv(open_snapshot("councils.csv")).set_index("name").council
-    council = np.array([row[1].rsplit(" ", 1)[0] for row in areas])  # "Isle of Anglesey 001A"
+    council = np.array([row[1].rsplit(" ", 1)[0] for row in areas])
     service = {name: s for s, names in SERVICES.items() for name in names}
     people = pd.read_csv(open_snapshot("census_homes.csv.gz"), index_col="area").people.reindex(codes)
     d = {"code": codes.to_numpy(str), "name": np.array([row[1] for row in areas]), "council_name": council,
@@ -76,7 +76,6 @@ def build_northern_ireland():
     zones = pd.read_csv(open_snapshot("northern_ireland_zones.csv"), index_col="area")
     about = {row["properties"]["SDZ2021_cd"]: row["properties"] for row in northern_ireland_shapes()}
     english = deprivation(pd.Index(E.load()["code"]))[:, 0]
-    # Its index cannot be compared with England's, so the ranks are laid over England's scores.
     place = 1 - (zones.deprivation_rank.rank() - .5) / len(zones)
     return {"code": zones.index.to_numpy(str), "name": np.array([about[z]["SDZ2021_nm"].replace("_", " ") for z in zones.index]),
             "council": np.array([about[z]["LGD2014_cd"] for z in zones.index]),

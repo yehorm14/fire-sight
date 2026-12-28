@@ -65,7 +65,7 @@ const absolute = (source) => ({ ...source, tiles: source.tiles.map((path) => win
 
 const DROPPED_SOURCE_LAYERS = new Set(['building', 'poi', 'boundary', 'aerodrome_label', 'landuse', 'aeroway']);
 const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label_(country|state)/;
-// In Glasgow the wards' names stand in their place.
+/** In Glasgow the wards' names stand in their place. */
 const CITY_LABEL = /label_city/;
 const TOWN_LABEL = /label_(city|town)/;
 // From high up the roads of a whole county would hide its small areas.

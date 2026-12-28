@@ -1,0 +1,40 @@
+# Opening the map
+
+The page draws from its own static files. It needs neither the API nor the street service, and one failed layer never hides another.
+
+```mermaid
+sequenceDiagram
+  participant Visitor
+  participant Page
+  participant Files
+  participant Map
+  participant Streets
+  participant Fallback
+  Visitor->>Page: open a link, with or without a ward
+  Page->>Files: wards with fires per year, list of blocks
+  alt no WebGL2
+    Page->>Fallback: the wards as a model, and the table
+  else
+    Page->>Map: create it on the ward of the link, or the whole city
+    Map-->>Page: ready, the panels work already
+    Map->>Streets: street style
+    alt streets fail
+      Map-->>Page: a notice with Retry, all else stays
+    else
+      Map->>Map: draw streets and names
+    end
+  end
+  Visitor->>Map: zoom out of Glasgow
+  Map->>Page: where it is
+  Page->>Files: councils, then the areas in view
+  Page->>Map: risk in place of the wards
+  Visitor->>Page: choose a ward or a year
+  Page->>Page: write it in the address
+  Page->>Map: new state, and fly to the ward
+  %% Visitor = outside
+  %% Streets = outside
+  %% Files = frontend/fire_website/src/useApiResource.js#useApiResource
+  %% Page = frontend/fire_website/src/components/City3D/CityView.jsx#CityView
+  %% Map = frontend/fire_website/src/components/City3D/cityMap.js#createCityMap
+  %% Fallback = frontend/fire_website/src/components/City3D/MapFallback.jsx#MapFallback
+```

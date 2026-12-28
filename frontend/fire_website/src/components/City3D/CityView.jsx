@@ -29,7 +29,7 @@ const NOTICES = {
 const DATA_FAILED = 'The city data could not load.';
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
-// Where the page is about without a map.
+/** Where the page is about without a map. */
 const HOME = firstRegion({ camera: null, glasgow: GLASGOW });
 const NO_MAP = ['unsupported', 'failed'];
 
@@ -256,7 +256,7 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
-  // For a link that names a place and no camera, once the place is known.
+  /** For a link that names a place and no camera, once the place is known. */
   const linkedView = opening.place && hasMap ? uk.viewOf(opening.place) : null;
   const linkShown = useRef(false);
   useEffect(() => {
