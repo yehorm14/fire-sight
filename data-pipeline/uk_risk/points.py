@@ -10,6 +10,9 @@ The points are an adjustment by the reader and not part of the model: tested at
 proved in rules/Points.lean. The map must follow it, and rules/points-examples.json,
 written by Lean, holds the answers it has to give. Only counts are written,
 never a name or a place.
+
+PER_TYPE is how many shops of a type count, MOST the cap on all points together,
+and FIRST the points a type starts with.
 """
 
 import json
@@ -26,7 +29,7 @@ log = logging.getLogger(__name__)
 FOLDER = "shops-1"
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=places/type=place/"
 UK = -8.7, 49.8, 1.8, 60.9
-PER_TYPE, MOST, FIRST = 3, 15, 2  # shops of a type that count, the cap on all points together, points at the start
+PER_TYPE, MOST, FIRST = 3, 15, 2
 TYPES = {
     "vape": ("Vape shops", "Areas with one had 43% more fires in shops than similar areas (30 to 57%), but 19% fewer in "
              "all commercial buildings (2 to 25%)"),
@@ -71,6 +74,7 @@ def sort_out(table):
 
 
 def main() -> None:
+    """Outlines are simplified, so a shop on a border can lie just outside all of them: it goes to the nearest."""
     configure_logging()
     table = places()
     table["type"] = sort_out(table)
@@ -81,7 +85,6 @@ def main() -> None:
             where.append((path.parent.name, path.stem, shape["id"]))
             shapes.append(json.dumps(shape["geometry"]))
     points = shapely.points(table.lon, table.lat)
-    # Outlines are simplified, so a shop on a border can lie just outside all of them.
     row, area = shapely.STRtree(shapely.from_geojson(shapes)).query_nearest(points, max_distance=.002, all_matches=False)
     counts = np.zeros((len(where), len(TYPES)), int)
     np.add.at(counts, (area, table.type.to_numpy()[row]), 1)
