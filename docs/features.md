@@ -90,6 +90,24 @@
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/people_flow.py#walking_share`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
+### See how soon a fire engine arrives
+
+- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
+- Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
+- Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, a street outside Glasgow
+- Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See the riskiest hours
+
+- Open: http://localhost:5173, then Menu, then "The riskiest hours"
+- Do: move the hour, or press a bar
+- Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
+- Also try: the hours file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
+- Diagram: none, because it is one file that is loaded and drawn
+
 ### See the council's live readings
 
 - Open: http://localhost:5173, then Menu
