@@ -3,7 +3,7 @@ import PickCard from '../PickCard';
 import { NearestList } from '../sites/SiteCard';
 import { nearestSites } from '../sites/sites';
 import { nationName } from '../uk/ukRisk';
-import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, usesText } from './facts';
+import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, metresText, usesText } from './facts';
 import './building.css';
 
 const EXTERNAL = { external: true };
@@ -13,7 +13,7 @@ function Height({ block }) {
   if (!block.height) return 'Not on the open map';
   return (
     <>
-      {Math.round(block.height)} m, {floorsText(block.height)}
+      {metresText(block.height)}, {floorsText(block.height)}
       {block.height > HIGH_M && <small>Over {HIGH_M} m, crews cannot easily reach the top from outside.</small>}
     </>
   );
@@ -60,7 +60,8 @@ function Sources({ block, look }) {
           is {block.highest} m. One outline ({block.uid}) can cover a whole row of homes.
         </p>
       ) : <p>The outline and height are from OpenStreetMap, where volunteers draw them.</p>}
-      <p>The floors are worked out from the height.{look.streets && ' The street is the nearest one, not the address. What is inside is what OpenStreetMap shows, so some is missing.'}</p>
+      <p>The floors are worked out from the height.{look.streets && ' The street is the nearest one, not the address. What is inside is what OpenStreetMap shows, so some is missing.'}
+        {block.uid && ' The people are the census count of a few streets, shared over their homes; in tests about four in five such ranges held the true number.'}</p>
     </details>
   );
 }
@@ -70,7 +71,7 @@ function Sources({ block, look }) {
  * `look` is of building/look.js and `at` of useUk.js.
  */
 export default function BlockCard({ block, look, at, sites, onClose, onShow }) {
-  const peopleFile = useApiResource(block.uid && block.ward_id ? `/data/city3d/people/${block.ward_id}.json` : null, FAILED, EXTERNAL);
+  const peopleFile = useApiResource(block.uid ? '/data/city3d/people.json' : null, FAILED, EXTERNAL);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
   const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
   const stations = nearestSites(sites?.data, 'fire', look.at);

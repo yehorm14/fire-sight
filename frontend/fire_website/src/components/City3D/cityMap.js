@@ -425,10 +425,11 @@ export async function createCityMap({
     else map.flyTo({ ...next, duration: 2600, essential: false });
   }
 
-  /** Moves the map up when a place lies lower on the screen than `bottom`, in pixels from its top. */
-  function reveal(place, bottom) {
-    const below = map.project(place).y - bottom;
-    if (below > 0) map.panBy([0, below], { duration: reducedMotion() ? 0 : 500 });
+  /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
+  function reveal(place, { right = Infinity, bottom = Infinity }) {
+    const { x, y } = map.project(place);
+    const by = [Math.max(0, x - right), Math.max(0, y - bottom)];
+    if (by[0] || by[1]) map.panBy(by, { duration: reducedMotion() ? 0 : 500 });
   }
 
   if (MAP_BASEMAP_ENABLED) loadStreets();
