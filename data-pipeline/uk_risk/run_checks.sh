@@ -37,7 +37,7 @@ run() {
 if [ $# -gt 0 ]; then
   run "$@"
 else
-  run leak simulate learn strict release null scotland borrowed
+  run leak simulate learn strict release null scotland borrowed loop
   run london_past london_leak london_made_up london_release  # each needs about 3 GB of memory
 fi
 exit $failed

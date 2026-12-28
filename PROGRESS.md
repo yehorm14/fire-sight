@@ -10,6 +10,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: UK risk model, part 3: the learning loop and shop points
+- **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
+- **Done:** `learn.py` writes forecasts down before the fires are known, checks the new figures, marks them, and lets a rival replace the live model only after three clear wins and the owner's yes ([ADR-011](docs/decisions/ADR-011-learning-loop.md)). It takes exactly the steps of the rules checked with TLA+. Forecasts for 2026/27 are frozen. Vape shops, phone shops, shopping centres and firework sellers are counted per area, with a points rule proved in Lean.
+- **Next:** England's small-area figures for 2026/27, expected in summer 2027, are the first to mark; London's can be marked from April 2027. The map still has to draw the points.
+
 ### 2026-12-28: UK risk model, part 2: single buildings in London
 - **Asked for:** risk for a precise building where the data can carry it.
 - **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.

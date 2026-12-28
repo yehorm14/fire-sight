@@ -64,7 +64,7 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 ```bash
 bash data-pipeline/uk_risk/run_checks.sh
 ```
-Twelve containers without a network, about seven minutes, four of them for London's buildings. They check that:
+Thirteen containers without a network, about seven minutes, four of them for London's buildings and one for the learning loop. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
@@ -123,6 +123,32 @@ bash uk_risk/run_checks.sh london_past london_leak london_made_up london_release
 Both sources replace their files (London monthly, Overture after about two months), so keep `raw/uk_risk/london*.npz` with each release: their hashes are in the manifest.
 
 Files are under `frontend/fire_website/public/data/uk-risk-buildings/`: `current.json`, `<release>/manifest.json` (what a level means, test results, credit, licence), `<release>/london/councils.json` and `<release>/london/<borough>.json`, GeoJSON outlines with `level` and, where the map knows it, `height` in metres.
+
+## The learning loop
+Every release trains the model again on the newest fires. Changing the model itself takes more ([ADR-011](decisions/ADR-011-learning-loop.md)): a rival has to forecast before the fires are known, win three years in a row, by a clear margin, and get the owner's yes. The forecasts for 2026/27 are written down in `data-pipeline/uk_risk/ledger.json`.
+
+```bash
+cd data-pipeline
+python -m uk_risk.learn status
+python -m uk_risk.learn score london_buildings FORECAST.npz    # when the year's fires are out and the inputs are rebuilt
+python -m uk_risk.learn next london_buildings                  # then freeze the next forecasts
+python -m uk_risk.learn switch london_buildings --owner-says yes
+```
+
+`uk_risk/rules/` holds the rules, checked with TLA+ and Lean, and how the code is compared with them.
+
+## Shop points
+A reader can add -5 to +5 points for vape shops, phone shops, shopping centres and firework sellers, starting at +2. It is their adjustment, shown apart from the model's score: "62 = model 57 + your points 5". The rule is in `uk_risk/points.py` and proved in `uk_risk/rules/Points.lean`: at most three shops of a type count, all points together move a score by at most 15, and the result stays in 0 to 100. In tests, 2 points a type made forecasts neither better nor worse, and 5 slightly worse.
+
+Two sets of files beside the releases, made by `python -m uk_risk.points` and `python -m uk_risk.counts`:
+
+| File under `public/data/uk-risk/` | Holds |
+|---|---|
+| `shops-1/types.json` | The types, first points, limits and what was found about each |
+| `shops-1/<nation>/<council>.json` | `{area: [shops per type]}`, only areas that have any |
+| `counts-1/<nation>/<council>.json` | `{area: [people, homes]}` |
+
+A program that shows points must give the answers in `uk_risk/rules/points-examples.json`.
 
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
