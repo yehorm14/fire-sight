@@ -6,26 +6,34 @@ import WardTable from './fires/WardTable';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import NightToggle from '../glass/NightToggle';
 import TrafficPanel from './traffic/TrafficPanel';
+import UkDetails from './uk/UkDetails';
 import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, index, pageScrolls,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
       <div className="city-group">
-        <FloodChoices flood={flood} />
+        {inGlasgow && <FloodChoices flood={flood} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
-        <TrafficPanel traffic={traffic} />
+        {inGlasgow && <TrafficPanel traffic={traffic} />}
+        {inGlasgow && usable && (
+          <label className="city-toggle">
+            <input type="checkbox" checked={uk.active} onChange={(event) => uk.showInGlasgow(event.target.checked)} />
+            Risk by small area
+          </label>
+        )}
       </div>
-      {flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
+      {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
-        {fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
-        {fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
-        <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
+        {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
+        {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
+        {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
+        {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
         {usable && <MapHelp pageScrolls={pageScrolls} />}
       </div>
       <SourceCredits />

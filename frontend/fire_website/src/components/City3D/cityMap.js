@@ -1,4 +1,4 @@
-import { Map as MapLibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, NavigationControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_BASEMAP_ENABLED } from '../../config';
@@ -8,10 +8,13 @@ import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
+import { WHOLE_CITY } from './places';
+import { PROTOCOL, answer } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
 setWorkerUrl(workerUrl);
+addProtocol(PROTOCOL, answer);
 
 const CAMERA_WRITE_MS = 500;
 // A phone screen has two or three pixels per point. Drawing at 1.5 costs about half as many pixels as 2,
@@ -23,15 +26,19 @@ const CONTEXT_LOST_MS = 5_000;
 const STREETS_WAIT_MS = 10_000;
 // No footprint reaches further than this past the tile that holds it (backend/tests checks every one).
 const MAX_OVERHANG_M = 200;
+// The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
+// outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
+const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
- * `onPick` gets { kind: 'block' | 'detector' | 'ward', properties, wardId } or null.
+ * `onPick` gets { kind: 'block' | 'detector' | 'ward' | 'area' | 'council', properties, wardId } or null.
+ * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, and as soon as inGlasgow changes.
  */
 export async function createCityMap({
-  container, state: initial, camera, signal, room, onPick, onCamera, onSourceError, onReady, onContextLost,
+  container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
 }) {
   signal.throwIfAborted();
   let state = initial;
@@ -47,12 +54,12 @@ export async function createCityMap({
     style: cityStyle(state, null),
     ...still,
     ...TILE_OPTIONS,
-    minZoom: 9,
+    minZoom: 2,
     maxZoom: 19,
     maxPitch: MAX_TILT,
     transformCameraUpdate: tilt.move,
-    // Tall enough for the whole city to fit across a phone.
-    maxBounds: [[-4.95, 55.55], [-3.55, 56.16]],
+    // The UK small in the middle, with Europe around it. Further away there is nothing to find.
+    maxBounds: [[-75, 25], [65, 75]],
     pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia?.(PHONE).matches ? PHONE_PIXEL_RATIO : 2),
     attributionControl: false,
     // One finger scrolls the page when the map is a block in it; two fingers move the map.
@@ -63,7 +70,7 @@ export async function createCityMap({
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
   // The keys are described once, in CityView, for everyone who reaches the map.
-  map.getCanvas().setAttribute('aria-label', 'Map of Glasgow');
+  map.getCanvas().setAttribute('aria-label', 'Map of Glasgow and the UK');
   map.getCanvas().setAttribute('aria-describedby', 'city-map-help');
 
   const addImage = (id) => {
@@ -254,27 +261,30 @@ export async function createCityMap({
 
   map.on('click', ({ point, lngLat }) => {
     if (!styleReady) return;
-    const hits = hitsAt(point, ['detector', 'ward']);
+    const hits = hitsAt(point, ['detector', 'ward', 'area', 'council']);
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
     // Detectors are drawn over the blocks, wards on the ground.
     const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
-    const block = detector ? null : blockAt(point, lngLat);
+    const block = detector || state.elsewhere ? null : blockAt(point, lngLat);
+    const [place] = hits.filter((hit) => ['area', 'council'].includes(pickable[hit.layer.id]));
     setPicked(block?.properties.uid ?? null);
     if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
     else if (block) onPick({ kind: 'block', properties: block.properties, wardId: block.properties.ward_id });
+    else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   });
   map.on('mousemove', ({ point, lngLat }) => {
     // Mid-flight every picture is new, and its blocks would be read again for each.
     if (!styleReady || map.isMoving()) return;
-    map.getCanvas().style.cursor = hitsAt(point, ['detector']).length || blockAt(point, lngLat) ? 'pointer' : '';
+    map.getCanvas().style.cursor = hitsAt(point, ['detector']).length || (!state.elsewhere && blockAt(point, lngLat)) ? 'pointer' : '';
   });
 
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
-    const { zoomOut = 0, ...view } = rest;
+    const { zoomOut = 0, reach = 0, ...view } = rest;
     const fitted = map.cameraForBounds(bounds, { padding: room(), bearing: view.bearing });
-    const zoom = fitted.zoom - zoomOut;
+    const fit = fitted.zoom - zoomOut;
+    const zoom = fit < reach && fit > reach - 1 ? reach : fit;
     return { ...fitted, zoom, pitch: tiltAt(zoom), ...view };
   }
   if (!still) map.jumpTo(cameraOf(camera));
@@ -299,6 +309,30 @@ export async function createCityMap({
       onCamera(at);
     }, CAMERA_WRITE_MS);
   });
+
+  const [[west, south], [east, north]] = WHOLE_CITY.bounds;
+  let wholeCityZoom;
+  let inGlasgow = null;
+  function measureCity() {
+    wholeCityZoom = map.cameraForBounds(WHOLE_CITY.bounds, { padding: room() })?.zoom ?? 10;
+  }
+  function isInGlasgow() {
+    const { lng, lat } = map.getCenter();
+    const out = inGlasgow === false ? ENTERS_CITY : LEAVES_CITY;
+    return map.getZoom() >= wholeCityZoom - out && lng >= west && lng <= east && lat >= south && lat <= north;
+  }
+  function tellRegion() {
+    inGlasgow = isInGlasgow();
+    const { lng, lat } = map.getCenter();
+    onRegion({ zoom: map.getZoom(), box: map.getBounds().toArray().flat(), centre: [lng, lat], inGlasgow });
+  }
+  measureCity();
+  tellRegion();
+  map.on('resize', measureCity);
+  map.on('move', () => {
+    if (isInGlasgow() !== inGlasgow) tellRegion();
+  });
+  map.on('moveend', tellRegion);
 
   let lostTimer;
   map.on('webglcontextlost', () => {

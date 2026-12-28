@@ -13,13 +13,13 @@ function watchMotion(onChange) {
 }
 const prefersReducedMotion = () => window.matchMedia?.(REDUCED_MOTION).matches ?? false;
 
-/** The chosen ward and year, from the URL. `wards` is null until wards.geojson has loaded. */
-export function useFires({ wards, entry, update }) {
+/** The chosen ward and year, from the URL. `wards` is null until wards.geojson has loaded. Nothing plays while `hidden`. */
+export function useFires({ wards, entry, update, hidden = false }) {
   const [started, setPlaying] = useState(false);
   // With reduced motion nothing advances by itself: the play button steps one year instead.
   const reducedMotion = useSyncExternalStore(watchMotion, prefersReducedMotion);
-  const playing = started && !reducedMotion;
-  if (started && reducedMotion) setPlaying(false);
+  const playing = started && !reducedMotion && !hidden;
+  if (started && !playing) setPlaying(false);
   const years = wards?.years ?? NO_YEARS;
   const latest = years.findLastIndex(({ forecast }) => !forecast);
   const chosen = years.findIndex(({ year }) => year.startsWith(entry.year));
