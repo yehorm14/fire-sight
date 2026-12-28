@@ -1,0 +1,921 @@
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+.design-floating.city-view {
+  --city-surface: #f7f9f6;
+  --city-ink: #17211c;
+  --city-muted: #53605a;
+  --city-line: #d9e0da;
+  --city-hover: #e3eae4;
+  --city-accent: #24584a;
+  --city-focus: #17211c;
+  --fl-well: #ebf0eb;
+  --fl-edge: #7b887f;
+  --fl-quiet: #83918a;
+  --fl-mark: #cf7a00;
+  --fl-shadow: 0 1px 2px rgb(12 22 17 / .2), 0 10px 28px rgb(12 22 17 / .2);
+  background: #dfe6e0;
+  color: var(--city-ink);
+}
+
+.design-floating.city-view.night-mode {
+  --city-surface: #141917;
+  --city-ink: #eff3ef;
+  --city-muted: #adb8b1;
+  --city-line: #2e3733;
+  --city-hover: #2b3430;
+  --city-accent: #a9d3c0;
+  --city-focus: #fff;
+  --fl-well: #212926;
+  --fl-edge: #7d8a83;
+  --fl-quiet: #75837b;
+  --fl-mark: #ffc24d;
+  --fl-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 10px 28px rgb(0 0 0 / .45);
+  background: #0c100e;
+}
+
+.design-floating .fl-main {
+  --gap: 16px;
+  --side: 20px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.design-floating .fl-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-floating .fl-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #17211c;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-floating.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+/* The one card. */
+.design-floating .fl-dock {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+  width: 21.5rem;
+  max-height: calc(100% - 2 * var(--gap));
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--city-surface);
+  box-shadow: var(--fl-shadow);
+}
+
+.design-floating .fl-brand a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.design-floating .fl-dock .fl-brand {
+  padding: 8px var(--side) 0;
+}
+
+.design-floating .fl-flame {
+  fill: var(--fl-mark);
+}
+
+.design-floating .fl-card {
+  padding: 4px var(--side) 18px;
+  outline: none;
+}
+
+.design-floating .fl-wait {
+  margin: 12px 0;
+}
+
+.design-floating .fl-ward {
+  position: relative;
+}
+
+.design-floating .fl-ward label {
+  position: absolute;
+  left: 14px;
+  top: 0;
+  line-height: 48px;
+  color: var(--city-muted);
+  pointer-events: none;
+}
+
+/* Every menu of choices: a soft well with its own arrow. */
+.design-floating select {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 34px 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fl-well);
+  color: var(--city-ink);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-floating select:hover {
+  background: var(--city-hover);
+}
+
+.design-floating :is(.fl-ward, .fl-row)::after {
+  content: "";
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border: solid var(--city-ink);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.design-floating .fl-ward select {
+  width: 100%;
+  min-height: 48px;
+  padding-left: 60px;
+}
+
+.design-floating .fl-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.design-floating .fl-now p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.design-floating .fl-now strong {
+  font-size: 3.5rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-floating .fl-now p > span {
+  font-weight: 600;
+}
+
+.design-floating .fl-now p > span > span {
+  display: block;
+  color: var(--city-muted);
+  font-weight: 400;
+}
+
+.design-floating .fl-now b {
+  color: var(--city-ink);
+}
+
+.design-floating .fl-round {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fl-well);
+  color: var(--city-accent);
+  cursor: pointer;
+}
+
+.design-floating .fl-round:hover {
+  background: var(--city-hover);
+}
+
+/* Years: grey-green bars, the chosen one in the ward's own colour on the map. */
+.design-floating .fl-years {
+  position: relative;
+  margin-top: 12px;
+}
+
+.design-floating .fl-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 92px;
+  padding-bottom: 18px;
+  background: linear-gradient(var(--city-line), var(--city-line)) 0 calc(100% - 7px) / 100% 4px no-repeat;
+}
+
+.design-floating .fl-bar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1.5px;
+}
+
+.design-floating .fl-bar > span {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--fl-quiet);
+}
+
+.design-floating .fl-bar-on > span {
+  background: var(--bar);
+}
+
+.design-floating .fl-bar-on::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  width: 18px;
+  height: 18px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--city-accent);
+}
+
+.design-floating .fl-bar.fl-striped > span {
+  background: repeating-linear-gradient(135deg, var(--fl-quiet) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px var(--fl-quiet);
+}
+
+.design-floating .fl-bar-on.fl-striped > span {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 5px);
+  box-shadow: inset 0 0 0 1.5px var(--bar);
+}
+
+/* Unseen, over the bars: its thumb is one bar wide, so a press lands on the bar under it. */
+.design-floating .fl-years input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-floating .fl-years input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / var(--years));
+  height: 100px;
+}
+
+.design-floating .fl-years input::-moz-range-thumb {
+  width: calc(100% / var(--years));
+  height: 100px;
+  border: 0;
+}
+
+.design-floating .fl-years:has(input:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.design-floating .fl-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  line-height: 1.2;
+}
+
+.design-floating .fl-small {
+  margin: 10px 0 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+}
+
+.design-floating .fl-key {
+  margin-top: 16px;
+  font-size: .875rem;
+  line-height: 1.2;
+}
+
+.design-floating .fl-key p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.design-floating .fl-key ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-floating .fl-key li {
+  color: var(--city-muted);
+  text-align: center;
+}
+
+.design-floating .fl-key li > span:first-child {
+  display: block;
+  height: 12px;
+  margin-bottom: 5px;
+  background-color: var(--bar);
+  box-shadow: inset 0 0 0 1px rgb(23 33 28 / .25);
+}
+
+.design-floating .fl-key li:first-child > span:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.design-floating .fl-key li:last-child > span:first-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.design-floating .fl-key li > .fl-striped:first-child,
+.design-floating .fl-dot.fl-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-floating .fl-key .fl-key-on {
+  color: var(--city-ink);
+  font-weight: 700;
+}
+
+.design-floating .fl-key .fl-key-on > span:first-child {
+  box-shadow: 0 0 0 2px var(--city-ink);
+}
+
+.design-floating .city-flood-key {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--city-line);
+}
+
+.design-floating .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-floating.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-floating .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+}
+
+.design-floating .fl-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: .875rem;
+}
+
+.design-floating .fl-traffic-key span {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-floating .fl-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--city-line);
+  font-size: .875rem;
+}
+
+.design-floating .fl-notice .city-button {
+  flex: none;
+}
+
+/* The map's own buttons and the menu button make one column at the right. */
+.design-floating .fl-toggle {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--city-surface);
+  box-shadow: var(--fl-shadow);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-floating .fl-toggle:hover {
+  background: var(--city-hover);
+}
+
+.design-floating.city-view .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 52px);
+  right: var(--gap);
+}
+
+.design-floating.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-floating.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--fl-shadow);
+}
+
+.design-floating.city-view .city-map-credit {
+  padding: 2px 8px;
+  border-top-left-radius: 8px;
+  color: var(--city-muted);
+}
+
+.design-floating.city-view .city-skip {
+  top: var(--gap);
+  left: calc(50% - 4rem);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--fl-shadow);
+}
+
+/* The menu, and above it the block or detector picked on the map. */
+.design-floating .fl-side {
+  position: absolute;
+  z-index: 2;
+  top: var(--gap);
+  right: 7.75rem;
+  width: 22rem;
+  /* Clear of the credit line under it. */
+  max-height: calc(100% - var(--gap) - 32px);
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--city-surface);
+  box-shadow: var(--fl-shadow);
+}
+
+.design-floating .fl-side:not(:has(.city-pick)):has(.fl-menu[hidden]) {
+  display: none;
+}
+
+/* Open, the menu takes the corner: its button lies in its heading and the zoom buttons step aside. */
+.design-floating .fl-open .fl-side {
+  right: var(--gap);
+}
+
+.design-floating .fl-open .fl-toggle {
+  top: calc(var(--gap) + 10px);
+  right: calc(var(--gap) + 14px);
+  background: var(--fl-well);
+  box-shadow: none;
+}
+
+.design-floating.city-view .fl-open .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: calc(22rem + var(--gap) + 8px);
+}
+
+.design-floating .fl-menu-title {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0;
+  padding: 0 var(--side);
+  line-height: 64px;
+  background: var(--city-surface);
+  font-size: 1.25rem;
+}
+
+.design-floating.city-view .city-pick {
+  max-width: none;
+  padding: 12px var(--side) 6px;
+  border: 0;
+  background: none;
+}
+
+.design-floating .city-pick .city-button {
+  flex: none;
+}
+
+.design-floating .fl-menu {
+  padding: 0 var(--side) 16px;
+}
+
+.design-floating.city-view .fl-open .city-pick {
+  margin: 2px var(--side) 16px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--city-line);
+  border-radius: 0;
+}
+
+.design-floating .fl-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-floating.city-view .city-button {
+  border: 0;
+  border-radius: 10px;
+  background: var(--fl-well);
+}
+
+.design-floating.city-view .city-button:hover:not(:disabled) {
+  background: var(--city-hover);
+}
+
+.design-floating.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px;
+}
+
+.design-floating.city-view .city-places .city-button {
+  padding-inline: 6px;
+  font-size: 1rem;
+}
+
+.design-floating .fl-group {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+/* The first follows the three places with no line between. */
+.design-floating .city-places + .fl-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.design-floating .fl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.design-floating .fl-row label,
+.design-floating .city-toggle,
+.design-floating .fl-link,
+.design-floating .fl-menu summary {
+  font-weight: 600;
+}
+
+.design-floating .fl-row select {
+  min-width: 0;
+  max-width: 13.5rem;
+}
+
+.design-floating .fl-row label {
+  flex: none;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-floating .fl-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-floating.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.design-floating.city-view .city-toggle:hover {
+  background: none;
+}
+
+.design-floating.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--fl-edge);
+  cursor: pointer;
+}
+
+.design-floating .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--city-surface);
+  transition: translate .15s;
+}
+
+.design-floating .city-toggle input:checked {
+  background: var(--city-accent);
+}
+
+.design-floating .city-toggle input:checked::after {
+  translate: 18px 0;
+}
+
+.design-floating .city-traffic,
+.design-floating .fl-detail,
+.design-floating .fl-menu details {
+  font-size: .9375rem;
+}
+
+.design-floating .fl-menu .city-muted,
+.design-floating .city-credits {
+  font-size: .875rem;
+}
+
+.design-floating .city-traffic .city-toggle {
+  font-size: 1rem;
+}
+
+.design-floating .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-floating .fl-menu summary,
+.design-floating .fl-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-floating .fl-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-floating .fl-menu summary::after,
+.design-floating .fl-link::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px;
+  border: solid var(--city-muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.design-floating .fl-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-floating .fl-link::after {
+  rotate: -45deg;
+}
+
+.design-floating :is(.fl-menu summary, .fl-link):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-floating .fl-menu a {
+  color: inherit;
+}
+
+.design-floating .fl-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-floating .fl-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-floating .fl-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-floating .fl-wards td {
+  text-align: end;
+}
+
+.design-floating .fl-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-floating .fl-wards button:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-floating .fl-wards tr:has([aria-current]) {
+  font-weight: 700;
+}
+
+.design-floating .fl-wards [aria-current] {
+  font-weight: 700;
+}
+
+.design-floating .fl-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px rgb(23 33 28 / .25);
+}
+
+.design-floating .city-credits {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--city-line);
+}
+
+.design-floating.city-view .city-fallback {
+  padding: 40px 40px 40px 26rem;
+  max-width: 62rem;
+}
+
+.design-floating .fl-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-floating .fl-failed a {
+  color: inherit;
+}
+
+.design-floating .fl-failed [role="alert"] {
+  margin: 24px 0;
+}
+
+.design-floating .fl-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.design-floating :is(.fl-bar, .fl-key li > span, .fl-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* A small screen: the map across the top, the card under it as a sheet, the menu over everything. */
+@media (max-width: 960px) {
+  .design-floating .fl-main {
+    --gap: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .design-floating .fl-map {
+    position: relative;
+    inset: auto;
+    flex: none;
+    /* What the card leaves of the screen. Not dvh: the map would be redrawn each time the address bar folds. */
+    height: calc(100svh - 21.75rem);
+    min-height: 15rem;
+  }
+
+  .design-floating .fl-dock {
+    display: contents;
+  }
+
+  .design-floating .fl-dock .fl-brand {
+    position: absolute;
+    top: var(--gap);
+    left: var(--gap);
+    padding: 0 14px 0 10px;
+    border-radius: 12px;
+    background: var(--city-surface);
+    box-shadow: var(--fl-shadow);
+  }
+
+  .design-floating .fl-card {
+    position: relative;
+    flex: 1;
+    margin-top: -16px;
+    padding: 16px max(var(--side), 50% - 17rem) 18px;
+    border-radius: 16px 16px 0 0;
+    background: var(--city-surface);
+  }
+
+  .design-floating.city-view .city-map-credit {
+    right: auto;
+    bottom: 16px;
+    left: 0;
+    border-radius: 0 8px 0 0;
+  }
+
+  /* Room for the flood key on the first screen, at least its first line on the shortest phones. */
+  .design-floating .fl-flooded .fl-map {
+    height: calc(100svh - 33rem);
+    min-height: 13.5rem;
+  }
+
+  .design-floating.city-view .city-pick {
+    padding: 0 0 6px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--city-line);
+    border-radius: 0;
+  }
+
+  .design-floating .fl-main .fl-side {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    overscroll-behavior: contain;
+  }
+
+  .design-floating .fl-open .fl-toggle {
+    position: fixed;
+    top: 10px;
+    right: 14px;
+  }
+
+  .design-floating.city-view .fl-open .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + 52px);
+    right: var(--gap);
+  }
+
+  .design-floating.city-view .city-fallback {
+    padding: 72px 20px 32px;
+  }
+
+  html:has(.design-floating .fl-open) {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 680px) {
+  .design-floating .fl-flooded .fl-bars {
+    height: 56px;
+  }
+
+  .design-floating .fl-flooded .city-flood-key {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+}
