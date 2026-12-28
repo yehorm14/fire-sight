@@ -5,6 +5,7 @@ import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import NightToggle from '../glass/NightToggle';
+import { NearestStations, SitesToggle } from './sites/SitesPanel';
 import TrafficPanel from './traffic/TrafficPanel';
 import UkDetails from './uk/UkDetails';
 import WardEvidence from './ward/WardEvidence';
@@ -12,13 +13,14 @@ import WardEvidence from './ward/WardEvidence';
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
+        {usable && <SitesToggle sites={sites} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {inGlasgow && <TrafficPanel traffic={traffic} />}
         {inGlasgow && usable && (
@@ -34,6 +36,7 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
+        {sites.on && <NearestStations sites={sites} centre={centre} onShow={onShowSite} />}
         {usable && <MapHelp pageScrolls={pageScrolls} />}
       </div>
       <SourceCredits />

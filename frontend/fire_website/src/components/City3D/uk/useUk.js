@@ -9,9 +9,9 @@ import {
 const MOST_COUNCILS = 60;
 /** So that councils that arrive together are drawn together. */
 const GATHER_MS = 250;
-// The colour of a council stays under its areas until they have come in.
+/** The colour of a council stays under its areas until they have come in. */
 const COVERED_MS = 700;
-// From the whole of Glasgow the next step is often outwards, so what is around it is made ready: no more than this.
+/** From the whole of Glasgow the next step is often outwards, so what is around it is made ready: no more than this. */
 const READY_COUNCILS = 6;
 const READY_ZOOM = 12;
 const NONE = [];

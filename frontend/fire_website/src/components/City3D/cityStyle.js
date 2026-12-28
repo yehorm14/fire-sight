@@ -68,7 +68,7 @@ const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label
 /** In Glasgow the wards' names stand in their place. */
 const CITY_LABEL = /label_city/;
 const TOWN_LABEL = /label_(city|town)/;
-// From high up the roads of a whole county would hide its small areas.
+/** From high up the roads of a whole county would hide its small areas. */
 const FAINT_FROM_AFAR = over(7, 0.15, 10, 0.4, 13, 1);
 
 // Quiet street map: neutral ground and one road colour, so ward colours carry the data.
@@ -176,7 +176,6 @@ const buildingsLayer = (colors, id) => ({
   minzoom: 13,
   ...(id in WIDE_BUILDINGS_SOURCES ? { filter: ['step', ['zoom'], false, 13, ['get', 'large'], 14, true] } : {}),
   paint: {
-    // Below zoom 14 the tiles hold only the large blocks, so the others rise after them.
     'fill-extrusion-height': rising(13, 0, 14, ['case', ['boolean', ['get', 'large'], false], ['get', 'height'], 0], 15, ['get', 'height']),
     'fill-extrusion-color': ['case',
       ['boolean', ['feature-state', 'picked'], false], colors.picked,
