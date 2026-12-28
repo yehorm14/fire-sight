@@ -1,0 +1,17 @@
+nation,place,kind,year,fires
+wales,North Wales,homes,2023/24,362
+wales,North Wales,homes,2024/25,354
+wales,North Wales,homes,2025/26,348
+wales,Mid and West Wales,homes,2023/24,451
+wales,Mid and West Wales,homes,2024/25,447
+wales,Mid and West Wales,homes,2025/26,429
+wales,South Wales,homes,2023/24,687
+wales,South Wales,homes,2024/25,631
+wales,South Wales,homes,2025/26,643
+northern_ireland,Northern Ireland,homes,2024-08 to 2025-07,807
+northern_ireland,Belfast,homes,2024-08 to 2025-07,206
+northern_ireland,Mid and East Antrim,homes,2024-08 to 2025-07,78
+northern_ireland,"Armagh City, Banbridge and Craigavon",homes,2024-08 to 2025-07,75
+northern_ireland,"Newry, Mourne and Down",homes,2024-08 to 2025-07,71
+northern_ireland,Ards and North Down,homes,2024-08 to 2025-07,63
+northern_ireland,Derry City and Strabane,homes,2024-08 to 2025-07,63

@@ -1,6 +1,7 @@
 import { firesLayer } from './fires/firesLayer';
 import { floodLayer } from './flood/floodLayer';
 import { trafficLayer } from './traffic/trafficLayer';
+import { ukLayer } from './uk/ukLayer';
 
 /**
  * Layer module contract (ADR-007). Every function is pure: no map object, no fetch.
@@ -10,9 +11,10 @@ import { trafficLayer } from './traffic/trafficLayer';
  *   flaggedBlocks?(state)   uids the core marks as 'flooded'
  *   missingImage?(id)       ImageData for a style image this module names, or null
  *   imageIds?               style images the core adds before any tile asks for them
- *   pickable                style layer id -> 'ward' | 'detector'
- * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic }.
+ *   pickable                style layer id -> 'ward' | 'detector' | 'area' | 'council'
+ * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, uk, elsewhere }.
+ * `elsewhere` is true while the map is not about Glasgow. `uk` is null then only until its data has loaded.
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.
  */
-export const CITY_LAYERS = [firesLayer, floodLayer, trafficLayer];
+export const CITY_LAYERS = [ukLayer, firesLayer, floodLayer, trafficLayer];

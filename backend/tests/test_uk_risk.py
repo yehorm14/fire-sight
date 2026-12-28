@@ -1,0 +1,215 @@
+"""The UK risk model: its rules on small made-up data, and the committed release."""
+
+import csv
+import hashlib
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+np = pytest.importorskip("numpy")
+for package in ("scipy", "sklearn", "shapely"):
+    pytest.importorskip(package)
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "data-pipeline"))
+
+from uk_risk import borrowed, council_outlines, england, fetch, model, release, scotland  # noqa: E402
+
+OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
+TOTAL_BYTES, FILE_BYTES = 40_000_000, 3_000_000
+
+
+def made_up(areas=600, years=7, seed=0):
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(areas, 3))
+    groups = [np.arange(areas) // 200, np.arange(areas) // 50]
+    fires = rng.poisson(np.exp(.8 * X[:, [0]] + .3), (areas, years)).astype(float)
+    return X, fires, groups
+
+
+def test_prediction_adds_up_to_the_last_year_and_ranks_by_the_real_cause():
+    X, fires, groups = made_up()
+    p, fitted = model.predict(X, fires[:, :6], groups)
+    assert p.min() > 0
+    assert p.sum() == pytest.approx(fires[:, 5].sum())
+    assert model.top_share(p, fires[:, 6]) > .2
+    effect = fitted.effects(X).std(0)
+    assert effect[0] > 10 * max(effect[1:])
+
+
+def test_order_of_areas_does_not_matter():
+    X, fires, groups = made_up()
+    mix = np.random.default_rng(1).permutation(len(X))
+    p, _ = model.predict(X, fires, groups)
+    q, _ = model.predict(X[mix], fires[mix], [g[mix] for g in groups])
+    assert np.allclose(q, p[mix], atol=1e-6)
+
+
+def test_blend_stays_between_the_model_and_the_record():
+    expected, record = np.full(200, 2.), np.random.default_rng(2).poisson(2 * np.random.default_rng(3).gamma(2, .5, 200))
+    H = record[:, None].astype(float)
+    p = model.blend(expected, H, [np.zeros(200)])
+    scaled = record.mean()
+    assert ((p >= np.minimum(scaled, record) - 1e-9) & (p <= np.maximum(scaled, record) + 1e-9)).all()
+
+
+def test_score_runs_from_0_to_100_and_follows_the_forecast():
+    s = release.score(np.array([3., 1., 2., 9., 5.]))
+    assert s.tolist() == [50, 0, 25, 100, 75]
+
+
+def england_data(rng, areas=300):
+    d = {"service": np.arange(areas) // 150, "council": np.arange(areas) // 30,
+         "neighbours": rng.integers(0, areas, (areas, 8)), "km2": rng.gamma(2, 1, areas)}
+    d |= {k: rng.uniform(500, 3000, areas) for k in ("people", "people_2019", "dwellings")}
+    d |= {k: rng.normal(size=(areas, 7)) for k in ("deprivation", "deprivation_2019")}
+    d |= {"house_types": rng.random((areas, 4)), "census": rng.random((areas, 14))}
+    d |= {f"premises_{y}": rng.random((areas, 10)) for y in range(2018, 2027)}
+    d |= {f"jobs_{y}": rng.random((areas, 12)) for y in range(2018, 2025)}
+    d |= {k: rng.poisson(1.5, (areas, 9)).astype(float) for k in ("homes", "buildings")}
+    return d | {"incidents": rng.poisson(2, (areas, 9, 23))}
+
+
+@pytest.mark.parametrize("kind", ["homes", "buildings"])
+def test_a_forecast_never_reads_the_year_it_predicts(kind):
+    from uk_risk.checks import scrambled
+    d = england_data(np.random.default_rng(4))
+    assert (england.forecast(d, kind, 5) == england.forecast(scrambled(d, kind, 5, np.random.default_rng(5)), kind, 5)).all()
+    changed = {**d, kind: d[kind] + (np.arange(9) == 4) * np.arange(300)[:, None] % 7}
+    assert (england.forecast(d, kind, 5) != england.forecast(changed, kind, 5)).any()
+
+
+def test_repeated_rows_in_a_spreadsheet_are_all_counted(tmp_path):
+    def row(cells, repeats=1):
+        return (f'<table:table-row table:number-rows-repeated="{repeats}">'
+                + "".join(f"<table:table-cell><text:p>{c}</text:p></table:table-cell>" for c in cells) + "</table:table-row>")
+    head = ["LSOA_CODE", "FINANCIAL_YEAR", "INCIDENT_TYPE", "E_CODE_TERRITORY"]
+    fire = ["E01000001", "2025/26", "Primary fire - dwelling", "E31000046"]
+    body = row(["A title"]) + row(head) + row(fire, 3) + row(fire) + row([""], 1000)
+    path = tmp_path / "fires.ods"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("content.xml", '<d xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+                         f'xmlns:text="t"><table:table table:name="2025">{body}</table:table></d>')
+    assert fetch.count_fires(path) == {tuple(fire): 4}
+
+
+def test_hidden_small_counts_read_as_two():
+    import pandas as pd
+    assert england.numbers(pd.Series(["10", "[c]", None])).tolist() == [10, 2, 0]
+
+
+def test_a_release_is_written_whole_and_never_changed(tmp_path):
+    def fill(folder):
+        release.write_json(folder / "a.json", 1)
+        return {}
+
+    def broken(folder):
+        release.write_json(folder / "a.json", 2)
+        raise RuntimeError
+    release.publish(tmp_path, "r1", fill, {})
+    before = (tmp_path / "current.json").read_text()
+    with pytest.raises(RuntimeError):
+        release.publish(tmp_path, "r2", broken, {})
+    with pytest.raises(SystemExit):
+        release.publish(tmp_path, "r1", fill, {})
+    assert (tmp_path / "current.json").read_text() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["current.json", "r1"]
+
+
+@pytest.fixture(scope="module")
+def released():
+    folder = OUT / json.loads((OUT / "current.json").read_text())["release"]
+    return folder, json.loads((folder / "manifest.json").read_text())
+
+
+def test_committed_release_matches_its_manifest(released):
+    folder, manifest = released
+    current = json.loads((OUT / "current.json").read_text())
+    assert current["manifest_sha256"] == hashlib.sha256((folder / "manifest.json").read_bytes()).hexdigest()
+    found = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+             for p in folder.rglob("*") if p.is_file() and p.name != "manifest.json"}
+    assert found == manifest["files"]
+    assert manifest["sources"] == release.sources()
+    sizes = [p.stat().st_size for p in OUT.rglob("*") if p.is_file()]
+    assert sum(sizes) < TOTAL_BYTES and max(sizes) < FILE_BYTES
+
+
+@pytest.mark.parametrize("nation, areas", [("england", 33755), ("scotland", 6972), ("wales", 1917),
+                                           ("northern_ireland", 850)])
+def test_council_files_hold_every_area_once_with_a_shape(released, nation, areas):
+    folder, manifest = released
+    with (folder / nation / "areas.csv").open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.reader(handle))
+    columns, everything = rows[0], {row[0]: row for row in rows[1:]}
+    assert columns == list(release.COLUMNS)
+    assert len(everything) == len(rows) - 1 == manifest["nations"][nation]["areas"] == areas
+    seen, councils = {}, json.loads((folder / nation / "councils.json").read_text(encoding="utf-8"))
+    for council in councils:
+        part = json.loads((folder / nation / f"{council['code']}.json").read_text(encoding="utf-8"))
+        shapes = json.loads((OUT / release.SHAPES / nation / f"{council['code']}.json").read_text())["features"]
+        assert part["columns"] == columns
+        assert [row[0] for row in part["rows"]] == [shape["id"] for shape in shapes]
+        assert len(part["rows"]) == council["areas"]
+        west, south, east, north = council["box"]
+        assert -9 < west < east < 2 and 49 < south < north < 61
+        seen |= {row[0]: [str(v) for v in row] for row in part["rows"]}
+    assert seen == everything
+    for kind in england.KINDS:
+        i = columns.index(f"{kind}_score")
+        for row in everything.values():
+            score, expected, low, high = (float(v) for v in row[i:i + 4])
+            assert 0 <= score <= 100 and expected > 0 and low <= high
+        total = sum(council[f"{kind}_expected"] for council in councils)
+        assert total == pytest.approx(manifest["nations"][nation]["expected"][kind], rel=.001)
+
+
+def test_scotland_never_reads_the_two_years_not_yet_known():
+    rng = np.random.default_rng(6)
+    d = {"council": np.arange(300) // 30, "km2": rng.gamma(2, 1, 300), "census": rng.random((300, 14)),
+         "deprivation": rng.random((300, 8)), "people": rng.uniform(300, 900, 300),
+         "households": rng.uniform(100, 400, 300), "homes": rng.poisson(1.5, (300, 16)).astype(float),
+         **{f"jobs_{y}": rng.random((300, 12)) for y in range(2018, 2025)}}
+    later = {**d, "homes": d["homes"].copy()}
+    later["homes"][:, 14:] = 99
+    assert (scotland.forecast(d, "homes", 15) == scotland.forecast(later, "homes", 15)).all()
+    later["homes"][:, 13] += np.arange(300) % 7
+    assert (scotland.forecast(d, "homes", 15) != scotland.forecast(later, "homes", 15)).any()
+
+
+def test_borrowed_curves_follow_size_and_stop_at_the_edge_of_what_they_saw():
+    rng = np.random.default_rng(7)
+    X, size = rng.normal(size=(2000, 1)), rng.uniform(100, 500, 2000)
+    fires = rng.poisson(size / 300 * np.exp(.5 * X[:, 0]))
+    there = np.array([[0.], [0.], [50.], [90.]])
+    p = borrowed.lend(X, fires, size, there, np.array([100., 200., 300., 300.]))
+    assert p[1] == pytest.approx(2 * p[0])
+    assert p[2] == p[3] < 6
+
+
+def test_snapshots_open():
+    for path in fetch.SNAPSHOTS.glob("*.csv*"):
+        with fetch.open_snapshot(path.name) as handle:
+            assert len(next(csv.reader(handle))) > 1
+
+
+def test_a_council_outline_closes_slits_and_drops_islets():
+    import shapely
+    left, right = shapely.box(0, 51, .1, 51.1), shapely.box(.1005, 51, .2, 51.1)
+    islet, island = shapely.box(.3, 51, .301, 51.001), shapely.box(.4, 51, .45, 51.05)
+    outline = council_outlines.outline([left, right, islet, island])
+    assert [part.bounds for part in sorted(shapely.get_parts(outline), key=lambda part: part.bounds)] == [
+        pytest.approx((0, 51, .2, 51.1), abs=.002), pytest.approx((.4, 51, .45, 51.05), abs=.002)]
+
+
+def test_committed_council_outlines_are_those_of_the_areas():
+    import shapely
+    shapes = OUT / "shapes-1"
+    committed = {f["id"]: f["geometry"] for f in json.loads((shapes / council_outlines.FILE).read_text())["features"]}
+    assert set(committed) == {path.stem for path in shapes.glob("*/*.json")}
+    enough_to_notice_changed_shapes = ("wales", "northern_ireland")
+    for made in council_outlines.council_outlines(shapes, enough_to_notice_changed_shapes)["features"]:
+        a, b = (shapely.make_valid(shapely.from_geojson(json.dumps(g))) for g in (made["geometry"], committed[made["id"]]))
+        assert a.symmetric_difference(b).area < .01 * a.area, made["id"]

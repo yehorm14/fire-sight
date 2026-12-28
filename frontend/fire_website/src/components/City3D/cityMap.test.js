@@ -12,6 +12,7 @@ const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // and setStyle fires style.load before it returns whenever the diff changes something.
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: () => {},
+  addProtocol: () => {},
   NavigationControl: class {},
   Map: class {
     handlers = {};
@@ -77,8 +78,11 @@ vi.mock('maplibre-gl', () => ({
     isSourceLoaded(id) { return !this.unanswered.has(id); }
     hits = [];
     queryRenderedFeatures() { return this.hits; }
-    getCenter() { return { lng: -4.25, lat: 55.86 }; }
-    getZoom() { return 16; }
+    centre = { lng: -4.25, lat: 55.86 };
+    zoom = 16;
+    getCenter() { return this.centre; }
+    getZoom() { return this.zoom; }
+    getBounds() { return { toArray: () => [[-5, 55], [-4, 56]] }; }
     pitch = 60;
     getPitch() { return this.pitch; }
     getBearing() { return 0; }
@@ -92,7 +96,7 @@ vi.mock('./cityStyle', () => ({
   cityStyle: (state, basemap) => ({ ...state, ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -121,7 +125,7 @@ afterEach(() => {
 const room = () => ({ top: 72, right: 24, bottom: 156, left: 280 });
 
 async function start() {
-  const callbacks = { room, onPick: vi.fn(), onCamera: vi.fn(), onContextLost: vi.fn(), onReady: vi.fn() };
+  const callbacks = { room, onPick: vi.fn(), onCamera: vi.fn(), onRegion: vi.fn(), onContextLost: vi.fn(), onReady: vi.fn() };
   const city = await createCityMap({
     container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, ...callbacks,
   });
@@ -263,7 +267,7 @@ it('reports the camera once the map is still, not in the middle of the next flig
 it('reports a failed tile of any building source as the buildings', async () => {
   const onSourceError = vi.fn();
   await createCityMap({
-    container: null, state: {}, camera: {}, signal: new AbortController().signal, onSourceError,
+    container: null, state: {}, camera: {}, signal: new AbortController().signal, room, onRegion: vi.fn(), onSourceError,
   });
   for (const sourceId of ['buildings', 'buildings-wide', 'terrain']) made.map.emit('error', { sourceId });
   expect(onSourceError.mock.calls).toEqual([['buildings'], ['buildings'], ['terrain']]);
@@ -273,7 +277,7 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   const bounds = [[-4.3, 55.8], [-4.2, 55.9]];
   const view = { bounds, bearing: 0, zoomOut: 0.2 };
   const city = await createCityMap({
-    container: null, state: {}, camera: view, signal: new AbortController().signal, room,
+    container: null, state: {}, camera: view, signal: new AbortController().signal, room, onRegion: vi.fn(),
   });
   expect(made.map.options.center).toBeUndefined();
   const framed = { center: [-4.25, 55.85], zoom: 12.8, pitch: tiltAt(12.8), bearing: 0 };
@@ -341,7 +345,7 @@ async function startWithStreets() {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const onSourceError = vi.fn();
   const city = await createCityMap({
-    container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, onSourceError, onReady: vi.fn(), onContextLost: vi.fn(),
+    container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, room, onRegion: vi.fn(), onSourceError, onReady: vi.fn(), onContextLost: vi.fn(),
   });
   return { city, map: made.map, style, onSourceError };
 }
@@ -490,4 +494,51 @@ it('gives up the street style request when the map is removed', async () => {
   style.reject(new Error('aborted'));
   await flush();
   expect(onSourceError).not.toHaveBeenCalled();
+});
+
+it('picks a small area or a council, and away from Glasgow looks for no block', async () => {
+  const { city, map, onPick } = await start();
+  const area = { layer: { id: 'uk-area' }, properties: { council: 'E08000035', area: 'E01011264' } };
+  const council = { layer: { id: 'uk-council' }, properties: { council: 'E08000035' } };
+  blockAt.mockClear();
+  city.update({ flooded: [], elsewhere: true });
+  map.hits = [area, council];
+  map.emit('click', { point: {} });
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: area.properties, wardId: null });
+  map.hits = [council];
+  map.emit('click', { point: {} });
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: council.properties, wardId: null });
+  expect(blockAt).not.toHaveBeenCalled();
+});
+
+it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
+  const { map, onRegion } = await start();
+  /** The whole city fits at zoom 13 here. */
+  const told = () => onRegion.mock.lastCall[0].inGlasgow;
+  const go = (zoom, centre = { lng: -4.25, lat: 55.86 }) => {
+    Object.assign(map, { zoom, centre });
+    map.emit('move');
+    return told();
+  };
+  expect(onRegion.mock.calls).toEqual([[{ zoom: 16, box: [-5, 55, -4, 56], centre: [-4.25, 55.86], inGlasgow: true }]]);
+  expect(go(12.4)).toBe(true);
+  expect(onRegion).toHaveBeenCalledTimes(1);
+  expect(go(12.2)).toBe(false);
+  expect(go(12.4)).toBe(false);
+  expect(go(12.7)).toBe(true);
+  expect(go(16, { lng: -3.19, lat: 55.95 })).toBe(false);
+  expect(onRegion).toHaveBeenCalledTimes(4);
+  map.emit('moveend');
+  expect(onRegion).toHaveBeenCalledTimes(5);
+});
+
+it('goes a little closer than a council needs when its areas would only just be missing', async () => {
+  const { city, map } = await start();
+  const zoomOf = (zoom) => {
+    map.cameraForBounds.mockReturnValueOnce({ center: [0, 0], zoom, bearing: 0 });
+    city.fly({ bounds: [[0, 0], [1, 1]], bearing: 0, reach: 9.05 });
+    return map.flyTo.mock.lastCall[0].zoom;
+  };
+  expect([7.5, 8.8, 9.05, 11].map(zoomOf)).toEqual([7.5, 9.05, 9.05, 11]);
+  expect(map.flyTo.mock.lastCall[0]).not.toHaveProperty('reach');
 });
