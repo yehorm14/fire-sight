@@ -129,14 +129,14 @@ jobs:
       - run: npm run build
 
   # The map in headless Chromium with software WebGL. The whole check takes long, so it runs as
-  # four parts side by side.
+  # five parts side by side.
   city3d:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: frontend/fire_website
