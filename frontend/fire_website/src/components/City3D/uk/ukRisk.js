@@ -15,8 +15,9 @@ export const MEASURES = [
   { id: 'buildings', label: 'Commercial buildings' },
 ];
 
-// From this zoom the councils give way to their small areas.
+// The councils have given way to their small areas at this zoom. The areas begin to show a little further out.
 export const AREAS_ZOOM = 9;
+export const AREAS_FROM = 8.6;
 // A score of 90 is where the riskiest tenth of a nation's areas begins.
 const TOP_TENTH = 90;
 export const RISKIEST_LISTED = 12;

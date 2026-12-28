@@ -3,7 +3,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_BASEMAP_ENABLED } from '../../config';
 import { CITY_LAYERS } from './cityLayers';
-import { BUILDING_LAYERS, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
+import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
+import { keepGroundFresh } from './freshGround';
 import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
@@ -29,19 +30,26 @@ const MAX_OVERHANG_M = 200;
 // The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
 // outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
 const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
+// Terrain only counts once the map leans back. While MapLibre drapes the ground on it, the ground is a picture that is
+// stretched during a zoom and drawn again afterwards, all at once; without it every frame is drawn afresh.
+const [HILLS_FROM, HILLS_UNTIL] = [12, 11.7];
+const HILLS_REACH = 0.1;
+// How often the page hears where the map is while it moves, so that what comes next is loading before it rests.
+const REGION_MS = 300;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets.
+ * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets and hills.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
  * `onPick` gets { kind: 'block' | 'detector' | 'ward' | 'area' | 'council', properties, wardId } or null.
- * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, and as soon as inGlasgow changes.
+ * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
+ * now and then on the way.
  */
 export async function createCityMap({
   container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
 }) {
   signal.throwIfAborted();
-  let state = initial;
+  let state = { ...initial, hills: false };
   // The street style. It is another host's, so the map is made without it and takes it when it arrives.
   let basemap = null;
 
@@ -225,7 +233,7 @@ export async function createCityMap({
       restoring = false;
       const terrain = map.getTerrain();
       map.setTerrain(null);
-      map.setTerrain(terrain);
+      if (terrain) map.setTerrain(terrain);
     }
     flagged = new Set();
     for (const id of CITY_LAYERS.flatMap((module) => module.imageIds ?? [])) addImage(id);
@@ -261,7 +269,8 @@ export async function createCityMap({
 
   map.on('click', ({ point, lngLat }) => {
     if (!styleReady) return;
-    const hits = hitsAt(point, ['detector', 'ward', 'area', 'council']);
+    // What does not show is still in the style, so that it can fade in.
+    const hits = hitsAt(point, ['detector', ...(state.uk?.shown ? ['area', 'council'] : ['ward'])]);
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
     // Detectors are drawn over the blocks, wards on the ground.
     const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
@@ -324,15 +333,34 @@ export async function createCityMap({
   function tellRegion() {
     inGlasgow = isInGlasgow();
     const { lng, lat } = map.getCenter();
+    toldAt = performance.now();
     onRegion({ zoom: map.getZoom(), box: map.getBounds().toArray().flat(), centre: [lng, lat], inGlasgow });
   }
+  let toldAt = 0;
   measureCity();
   tellRegion();
   map.on('resize', measureCity);
   map.on('move', () => {
-    if (isInGlasgow() !== inGlasgow) tellRegion();
+    const late = !inGlasgow && performance.now() - toldAt > REGION_MS;
+    if (late || isInGlasgow() !== inGlasgow) tellRegion();
   });
   map.on('moveend', tellRegion);
+
+  function hasHills() {
+    const { lng, lat } = map.getCenter();
+    const [left, bottom, right, top] = TERRAIN_SOURCE.bounds;
+    return map.getZoom() >= (state.hills ? HILLS_UNTIL : HILLS_FROM) && lng >= left - HILLS_REACH && lng <= right + HILLS_REACH
+      && lat >= bottom - HILLS_REACH && lat <= top + HILLS_REACH;
+  }
+  function raiseHills() {
+    const hills = hasHills();
+    if (hills === state.hills) return;
+    state = { ...state, hills };
+    if (styleReady) apply();
+  }
+  raiseHills();
+  map.on('move', raiseHills);
+  keepGroundFresh(map);
 
   let lostTimer;
   map.on('webglcontextlost', () => {
@@ -359,7 +387,7 @@ export async function createCityMap({
     setPicked,
     retryStreets,
     update(next) {
-      state = next;
+      state = { ...next, hills: state.hills };
       if (styleReady) apply();
     },
     remove() {
