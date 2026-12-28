@@ -1,247 +1,467 @@
-.city-fires-ward label {
-  font-weight: 600;
+.city-view .city-small {
+  margin: 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 18px;
 }
 
-.city-fires-ward select {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  font-size: 1.125rem;
-}
-
-.city-panels .city-fires p.city-fires-figure {
-  margin: 10px 0 0;
-  padding: 10px 14px 12px;
-  border-radius: 6px;
-  background: var(--bar);
-  color: #1f1a1b;
-  font-weight: 600;
-}
-
-.city-panels .city-fires p.city-fires-figure-dark {
-  color: #fff;
-}
-
-.city-fires-figure strong {
-  display: block;
-  font-size: 3.25rem;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.city-fires-years {
-  --thumb: 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 12px;
-  align-items: center;
-  margin-top: 14px;
-}
-
-.city-fires-bars {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
-}
-
-.city-fires-bars {
-  height: 92px;
-  border-bottom: 1px solid var(--city-muted);
-}
-
-.city-fires-bar {
-  min-width: 0;
-  padding: 0 1px;
+/* The tall drop: ward, number beside the colours, and what the number counts. */
+.city-view .city-drop {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  max-height: calc(100dvh - 38px - 72px);
+  padding: 30px 24px 28px;
+  border-radius: 64px 64px 64px 28px;
 }
 
-.city-fires-bar-count {
-  font-weight: 700;
-  line-height: 1.1;
+.city-view .city-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  gap: 0 12px;
 }
 
-.city-fires-bar-fill {
-  width: 100%;
-  max-width: 24px;
-  flex-shrink: 1;
-  border-radius: 3px 3px 0 0;
-  background: var(--bar);
-}
-
-.city-fires-swatch-forecast,
-.city-fires-bar-forecast .city-fires-bar-fill {
-  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
-}
-
-.city-fires-bar-forecast .city-fires-bar-fill {
-  border: 1.5px dashed var(--city-ink);
-  border-bottom: 0;
-}
-
-.city-fires-bar:hover .city-fires-bar-fill {
-  box-shadow: 0 0 0 1px var(--city-ink);
-}
-
-.city-fires-bar-selected .city-fires-bar-fill {
-  box-shadow: 0 0 0 2px var(--city-ink);
-}
-
-/* The thumb centre lines up with the centre of each year's bar. */
-.city-fires-years input {
-  --inset: calc((100% / var(--years) - var(--thumb)) / 2);
+.city-view .city-ward-name {
+  position: relative;
   grid-column: 1 / -1;
-  width: calc(100% - 2 * var(--inset));
-  min-height: 44px;
-  margin: 0 var(--inset);
-  appearance: none;
-  background: linear-gradient(var(--city-line), var(--city-line)) center / 100% 4px no-repeat;
-  cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px 0 8px;
+  border-radius: 10px;
 }
 
-.city-fires-years input::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--thumb);
-  height: var(--thumb);
-  border: 3px solid var(--city-surface);
-  border-radius: 50%;
-  background: var(--city-accent);
-  box-shadow: 0 0 0 1px var(--city-accent);
-}
-
-.city-fires-years input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: var(--thumb);
-  height: var(--thumb);
-  border: 3px solid var(--city-surface);
-  border-radius: 50%;
-  background: var(--city-accent);
-  box-shadow: 0 0 0 1px var(--city-accent);
-}
-
-.city-panels .city-fires p.city-fires-years-note {
+.city-view .city-ward-name p {
   margin: 0;
-  line-height: 1.3;
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.01em;
 }
 
-.city-fires-play {
-  grid-column: 2;
-  min-width: 6.5rem;
-}
-
-.city-fires-legend {
+.city-view .city-ward-name select {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
-  padding: 8px 12px;
-  font-size: .9375rem;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
 }
 
-/* Under the map on a small screen. */
-.city-fires-legend-below {
-  position: static;
-  padding: 8px 22px;
-  border-top: 1px solid var(--city-line);
-  line-height: 1.3;
+.city-view .city-ward-name:has(select:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
 }
 
-/* One joined strip, pale to dark, with each step named under it. */
-.city-fires-legend ul {
-  margin: 6px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(4rem, 1fr));
-  list-style: none;
+.city-view .city-figure {
+  display: contents;
 }
 
-.city-fires-legend li {
-  display: grid;
-  gap: 2px;
+.city-view .city-figure strong {
+  grid-column: 1;
+  align-self: center;
+  padding-left: 6px;
+  font-size: 6.625rem;
+  font-weight: 700;
+  line-height: 112px;
+  letter-spacing: -.045em;
+}
+
+.city-view .city-figure > span {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  padding-left: 8px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.city-view .city-figure b {
+  font-weight: 700;
+}
+
+/* The key: the numbers stand on the colours, highest on top. */
+.city-view .city-legend {
+  grid-area: 2 / 2;
+  padding: 10px 0 8px;
+}
+
+.city-view .city-legend p {
   text-align: center;
 }
 
-.city-fires-swatch {
-  height: 14px;
-  border: solid var(--city-ink);
-  border-width: 1px 0;
-  background-color: var(--bar);
+.city-view .city-legend ul {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 3px;
+  padding: 0;
+  list-style: none;
 }
 
-.city-fires-legend li:first-child .city-fires-swatch {
-  border-left-width: 1px;
-}
-
-.city-fires-legend li:last-child .city-fires-swatch {
-  border-right-width: 1px;
-}
-
-.city-fires-swatch-forecast {
-  background-color: transparent;
-}
-
-.city-fires-table-scroll {
-  border-block: 1px solid var(--city-line);
-}
-
-.city-fires-table table {
-  width: 100%;
-  max-width: 44rem;
-  border-collapse: collapse;
-  line-height: 1.3;
-}
-
-.city-fires-table caption {
-  padding: 6px 0;
-  text-align: start;
-}
-
-.city-fires-table :is(th, td) {
-  padding: 0 8px 0 0;
-  border-bottom: 1px solid var(--city-line);
-  text-align: start;
-  font-variant-numeric: tabular-nums;
-}
-
-.city-fires-table thead th {
-  padding-block: 6px;
-  background: var(--city-surface);
+.city-view .city-legend li {
+  position: relative;
+  display: grid;
+  place-content: center;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--step);
+  box-shadow: inset 0 0 0 1px rgb(43 24 64 / .45);
+  color: #2b1840;
   font-size: .9375rem;
-  vertical-align: bottom;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.city-fires-table button {
+.city-view .city-legend :is(.city-step-middle, .city-step-more) {
+  color: #fff;
+}
+
+.city-view .city-legend li:first-child {
+  border-radius: 13px 13px 5px 5px;
+}
+
+.city-view .city-legend li:last-child {
+  border-radius: 5px 5px 13px 13px;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.city-view .city-legend .city-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.city-view .city-legend .city-striped > span:first-child {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+.city-view .city-legend .city-legend-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1.5px;
+  z-index: 1;
+}
+
+/* The long low piece: play, and the years to scrub. */
+.city-view .city-years {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 26px;
+  padding: 18px 38px 14px 22px;
+}
+
+.city-view .city-years[hidden] {
+  display: none;
+}
+
+.city-view .city-years > .city-years-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 54px;
+}
+
+.city-view .city-play {
+  position: relative;
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--city-sun);
+  color: var(--city-on-sun);
+  cursor: pointer;
+}
+
+.city-view .city-play:hover {
+  background: #fff5ea;
+}
+
+.city-view .city-play svg {
+  width: 28px;
+  height: 28px;
+}
+
+.city-view .city-track {
+  position: relative;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.city-view .city-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 54px;
+}
+
+.city-view .city-bar {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 14%;
+}
+
+.city-view .city-bar > span {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--city-bar);
+}
+
+.city-view .city-bar.city-striped > span {
+  background: repeating-linear-gradient(135deg, var(--city-bar) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--city-bar);
+}
+
+.city-view .city-bar-on > span {
+  background: var(--city-sun);
+  box-shadow: 0 0 0 1.5px var(--city-on-sun);
+}
+
+.city-view .city-bar-on.city-striped > span {
+  background: repeating-linear-gradient(135deg, var(--city-on-sun) 0 1.5px, var(--city-sun) 1.5px 4.5px);
+  box-shadow: 0 0 0 1.5px var(--city-on-sun);
+}
+
+/* For the keyboard and screen readers. A press or a drag goes to the pane. */
+.city-view .city-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* As wide as the years, so that a share of its own width is a year. */
+.city-view .city-rail {
+  position: absolute;
+  inset: 0;
+  translate: calc((var(--at) + .5) / var(--years) * 100%) 0;
+  pointer-events: none;
+}
+
+.city-view .city-lens {
+  position: absolute;
+  left: -37px;
+  top: -50px;
+  bottom: -14px;
+  width: 74px;
+  border-radius: 32px;
+  box-shadow: var(--glass-depth), 0 1px 3px rgb(43 16 58 / .3), 0 3px 9px rgb(43 16 58 / .2);
+  scale: calc(1 + var(--pull)) calc(1 - var(--pull) * .35);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.city-view [data-held] .city-lens {
+  cursor: grabbing;
+}
+
+/* Clear, but for the year in its head. */
+.city-view .city-lens::before {
+  inset: 9px 7px auto;
+  height: 24px;
+  border-radius: 12px;
+  background: rgb(var(--glass-tint) / .72);
+  filter: blur(4px);
+}
+
+.city-view .city-lens > span {
+  position: absolute;
+  inset: 11px 0 auto;
+  font-size: .9375rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.city-view :is(.city-ward-name:has(select:focus-visible), .city-track:has(input:focus-visible) .city-lens) {
+  box-shadow: 0 0 0 7px var(--city-halo);
+}
+
+.city-view .city-track:has(.city-lens-bars) {
+  container-type: inline-size;
+}
+
+.city-view .city-lens:has(.city-lens-bars)::before {
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+  background: rgb(var(--glass-tint) / .93);
+  filter: none;
+}
+
+.city-view .city-lens-bars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.city-view .city-lens-bars .city-bars {
+  position: absolute;
+  left: 50%;
+  bottom: 17px;
+  width: 160cqw;
+  height: 64px;
+  translate: calc((var(--at) + .5) / var(--years) * -100%) 0;
+}
+
+.city-view .city-track:has(input:focus-visible) .city-lens {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.city-view .city-axis {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  white-space: nowrap;
+}
+
+.city-view .city-axis span span {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* What else is on the map now, above the figures. */
+
+.city-view .city-wait {
+  margin: 12px 0;
+}
+
+.city-view .city-pieces-wide .city-drop {
+  padding-block: 26px 24px;
+  border-radius: 48px 48px 48px 28px;
+}
+
+.city-view .city-pieces-wide .city-facts {
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+}
+
+.city-view .city-pieces-wide .city-ward-name {
+  grid-area: 1 / 2;
+  min-height: 44px;
+  padding-left: 0;
+}
+
+.city-view .city-pieces-wide .city-ward-name p {
+  font-size: 1.1875rem;
+}
+
+.city-view .city-pieces-wide .city-figure strong {
+  grid-area: 1 / 1 / 3 / 2;
+  padding-left: 6px;
+  font-size: 4.5rem;
+  line-height: 80px;
+}
+
+.city-view .city-pieces-wide .city-figure > span {
+  grid-area: 2 / 2;
+  padding-left: 0;
+  font-size: .9375rem;
+  line-height: 18px;
+}
+
+.city-view .city-pieces-wide .city-legend {
+  grid-area: 3 / 1 / 4 / 3;
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  padding: 14px 4px 0 8px;
+}
+
+.city-view .city-pieces-wide .city-legend p {
+  grid-area: 1 / 1;
+  text-align: start;
+}
+
+.city-view .city-pieces-wide .city-legend ul {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+/* Lying down, the key runs from low to high. */
+.city-view .city-pieces-wide .city-legend .city-step-zero {
+  order: 1;
+  border-radius: 13px 5px 5px 13px;
+}
+
+.city-view .city-pieces-wide .city-legend .city-step-fewer {
+  order: 2;
+}
+
+.city-view .city-pieces-wide .city-legend .city-step-middle {
+  order: 3;
+}
+
+.city-view .city-pieces-wide .city-legend .city-step-more {
+  order: 4;
+  border-radius: 5px 13px 13px 5px;
+}
+
+.city-view .city-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.city-view .city-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.city-view .city-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.city-view .city-wards td {
+  font-weight: 600;
+  text-align: end;
+}
+
+.city-view .city-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 0;
   border: 0;
-  border-inline-start: 4px solid transparent;
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
-  text-decoration: underline;
-  text-underline-offset: .2em;
   cursor: pointer;
 }
 
-.city-fires-table button:hover {
-  background: var(--city-hover);
-}
-
-.city-fires-table button:focus-visible {
-  outline-offset: -3px;
-}
-
-.city-fires-table button[aria-current] {
-  border-inline-start-color: var(--city-accent);
-  background: var(--city-hover);
+.city-view .city-wards [aria-current] {
   font-weight: 700;
+}
+
+.city-view .city-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1.5px var(--city-muted);
+}
+
+.city-view .city-dot.city-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
 }
