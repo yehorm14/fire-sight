@@ -1,0 +1,60 @@
+{
+  "id": "traffic_flow",
+  "title": "Typical traffic on Glasgow's main streets, for the moving cars",
+  "publisher": "Department for Transport; OpenStreetMap contributors through Overture Maps",
+  "licence": "Open Database License 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "Contains Department for Transport data licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
+  "licences": [
+    {
+      "for": "Traffic counts",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Streets, and this file",
+      "name": "ODbL 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "Evening and night pattern (Li, Zhao and Wang 2025)",
+      "name": "CC0 1.0",
+      "url": "https://github.com/YueLi-0816/TrafficFlowData"
+    }
+  ],
+  "source_url": "https://roadtraffic.dft.gov.uk/downloads",
+  "source_date": "counts for 2025, streets of 2026-12-16",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "segments.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
+      "sha256": "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d860eb0188c3a80053"
+    },
+    {
+      "name": "dft_traffic_counts_aadf.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
+      "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 475055,
+    "sha256": "6098b6918d44c16a60d31fe77cd061357ecb26d153b3f7fde2f9a1dbf4e5dca2"
+  },
+  "counts": {
+    "lines": 1175,
+    "km_with_a_count": 301,
+    "km_estimated": 558,
+    "middle_error_of_the_next_count_on_a_road": 0.28,
+    "counts_tested": 117
+  },
+  "limits": [
+    "Simulated from yearly counts and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
+    "301 km of these streets carry the Department for Transport's 2025 figure for their road, some counted that year and most worked out by it from earlier counts. The other 558 km have the middle value of counted roads of their kind, which can be wrong by half or more.",
+    "Tested on 117 places in Glasgow: the next figure on the same road was 28% out in the middle case.",
+    "Weekday hours from 07:00 to 19:00 were counted in Glasgow. Nights and weekends lean on the pattern of Great Britain.",
+    "Speeds are assumed: 65% of the limit on streets, more on motorways. Slip roads are a guess.",
+    "Small residential streets have no counts and stay empty. That does not mean that nobody drives there."
+  ]
+}
