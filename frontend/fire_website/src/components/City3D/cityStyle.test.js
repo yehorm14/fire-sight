@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import { createExpression, featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
 import { wardFill } from './fires/wardAppearance';
@@ -81,6 +81,14 @@ it('draws every building source alike, with only the large blocks of the wide on
   for (const wide of layers.slice(1)) {
     expect(wide.paint).toEqual(layers[0].paint);
     expect(wide.filter).toEqual(['step', ['zoom'], false, 13, ['get', 'large'], 14, true]);
+  }
+});
+
+it('stands every block of a coarse tile at its full height one zoom level on, also those without the mark for large ones', () => {
+  for (const layer of cityStyle(state, null).layers.filter(({ type }) => type === 'fill-extrusion')) {
+    const { value } = createExpression(layer.paint['fill-extrusion-height'], { type: 'number' });
+    const height = (zoom) => value.evaluate({ zoom }, { type: 'Polygon', properties: { height: 17 } });
+    expect([layer.id, height(13), height(14), height(15)]).toEqual([layer.id, 0, 17, 17]);
   }
 });
 
