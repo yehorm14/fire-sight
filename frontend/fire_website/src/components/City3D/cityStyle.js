@@ -68,6 +68,9 @@ const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label
 /** In Glasgow the wards' names stand in their place. */
 const CITY_LABEL = /label_city/;
 const TOWN_LABEL = /label_(city|town)/;
+/** With open water on, waterLayer.js names the lochs itself: the street map keeps the names of bays and firths. */
+const withoutLochNames = (layer) => (layer['source-layer'] === 'water_name'
+  ? { ...layer, filter: ['all', layer.filter ?? true, ['!=', ['get', 'class'], 'lake']] } : layer);
 /** From high up the roads of a whole county would hide its small areas. */
 const FAINT_FROM_AFAR = over(7, 0.15, 10, 0.4, 13, 1);
 
@@ -197,7 +200,8 @@ export function cityStyle(viewState, basemap) {
   const streets = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] === 'transportation')
     .map((layer) => (state.elsewhere && layer.type === 'line' ? { ...layer, paint: { ...layer.paint, 'line-opacity': FAINT_FROM_AFAR } } : layer));
   const labels = base.filter((layer) => layer.type === 'symbol' && (state.elsewhere || !CITY_LABEL.test(layer.id)))
-    .map((layer) => (state.elsewhere && TOWN_LABEL.test(layer.id) ? layer : { ...layer, minzoom: Math.max(layer.minzoom ?? 0, 13.5) }));
+    .map((layer) => (state.elsewhere && TOWN_LABEL.test(layer.id) ? layer : { ...layer, minzoom: Math.max(layer.minzoom ?? 0, 13.5) }))
+    .map((layer) => (state.water ? withoutLochNames(layer) : layer));
   // Street names lie on the ground, so buildings must cover them.
   const isStreetName = (layer) => layer['source-layer'] === 'transportation_name';
   const slots = CITY_LAYERS.map((module) => module.layers(state));

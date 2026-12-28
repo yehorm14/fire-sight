@@ -73,6 +73,8 @@ export const waterLayer = {
             'text-field': ['format', ['get', 'name'], {}, ['case', ['==', ['get', 'name'], ''], '', '\n'], {}, LABEL, { 'font-scale': 0.9 }],
             'text-font': ['Noto Sans Bold'], 'text-size': over(6, 11, 14, 14), 'text-max-width': 9, 'text-padding': 6,
             'symbol-sort-key': ['-', 0, ['get', 'area']],
+            /** Without another place to go, a label under a fire station's sign is left out: Loch Ness was. */
+            'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8, 'text-justify': 'auto',
           },
           paint: { 'text-color': color.text, 'text-halo-color': color.halo, 'text-halo-width': 1.6 },
         })) : []),
