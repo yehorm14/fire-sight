@@ -1,0 +1,68 @@
+{
+  "id": "arrivals",
+  "title": "How long a fire engine needs to each street of Glasgow",
+  "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service and the London Fire Brigade",
+  "licences": [
+    {
+      "for": "Roads and the times on them",
+      "name": "Open Database License v1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "Stations",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "credit": "© Scottish Fire and Rescue Service, 2026"
+    },
+    {
+      "for": "Fire engine records",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    }
+  ],
+  "attribution": "Roads © OpenStreetMap contributors, Overture Maps Foundation. Contains public sector information licensed under the Open Government Licence v3.0: Scottish Fire and Rescue Service, London Fire Brigade and Home Office.",
+  "source_url": "https://docs.overturemaps.org/guides/transportation/",
+  "source_date": "2026-12-16",
+  "retrieved_on": "2026-12-28",
+  "documents": [
+    {
+      "name": "The board's decision on stations, 22 June 2026",
+      "url": "https://www.firescotland.gov.uk/news/sfrs-board-approve-changes-to-more-than-30-fire-stations/"
+    }
+  ],
+  "inputs": [
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "8ab16d17c603c292325853d4d5a0e54c89fa0e2d5c26537c283e64c10142371a"
+    },
+    {
+      "name": "data-pipeline/arrivals/speeds.json",
+      "url": null,
+      "sha256": "ac4ef2df52c8bf97fc2fcdb20f9e66cf7a3ef593b5ee8bb1c8ce6d8a74a2fd05"
+    },
+    {
+      "name": "sites.geojson",
+      "url": "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FSOS2025-2026FireStationsDataset.xlsx",
+      "sha256": "8dfcf2361de1932d03b2ea0909cc7067540077b43ac7ea609133baac5dcb0d35"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 843915,
+    "sha256": "d14df5177b42de79922d5844b7650349a934d5700e804266362c007425f7e0f4"
+  },
+  "counts": {
+    "stretches": 24368,
+    "street_names": 5720,
+    "stations": 20
+  },
+  "limits": [
+    "Times are worked out, not recorded. The Scottish service publishes none by street or by hour.",
+    "Speeds, and how they change through the day, were learned from 120,000 fire engine trips in London. On London's home fires of 2025 and 2026, which the model had not seen, half of its times for the first engine were within 45 seconds, and for the second within 70.",
+    "Tested on six other English cities, its usual time was between 51 seconds too short and 35 too long.",
+    "It takes each engine to be in its station and free to leave. It does not know roadworks, weather or which engine control would send.",
+    "From the call to sending an engine it takes 75 seconds, the Scottish service's median. On-call crews get four minutes more than full-time ones to set off, which is an assumption.",
+    "When Govan lost its second engine in 2023, the Scottish service found that second engines came 57 seconds later there. These sums say 91, so they may overstate what a change does."
+  ]
+}

@@ -25,9 +25,11 @@ export function useSources() {
   const sites = useRecord('sites');
   const trafficFlow = useRecord('traffic_flow');
   const peopleFlow = useRecord('people_flow');
+  const arrivals = useRecord('arrivals');
+  const hours = useRecord('hours');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, traffic_flow: trafficFlow, people_flow: peopleFlow }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, traffic_flow: trafficFlow, people_flow: peopleFlow, arrivals, hours }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
     ...LIVE_SOURCES,
-  }), [buildings, terrain, contours, fires, floods, wardsText, sites, trafficFlow, peopleFlow]);
+  }), [buildings, terrain, contours, fires, floods, wardsText, sites, trafficFlow, peopleFlow, arrivals, hours]);
 }

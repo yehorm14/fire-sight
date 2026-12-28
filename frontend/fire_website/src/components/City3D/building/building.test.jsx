@@ -5,6 +5,8 @@ import BlockCard from './BlockCard';
 import { areaFires, averageBlock, comparison, floorsText, metresText, usesText } from './facts';
 import { lookAt } from './look';
 
+const NO_ARRIVALS = { status: 'idle', at: () => null };
+
 const [LON, LAT] = [-4.25, 55.86];
 const METRE = 1 / 111_195;
 const place = (east, north) => [LON + (east * METRE) / Math.cos((LAT * Math.PI) / 180), LAT + north * METRE];
@@ -63,7 +65,7 @@ it('gives an average for blocks of ten homes or more, and nothing for fewer', ()
 
 it('tells what a block is, who may live there and what fires its area has', async () => {
   serve(FILES);
-  render(<BlockCard block={block} look={look} at={at} sites={null} onClose={() => {}} />);
+  render(<BlockCard block={block} look={look} at={at} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   const card = screen.getByRole('region', { name: 'Building near High Street' });
   expect(await screen.findByText(/About 35 to 55/)).toHaveTextContent('Not a count of who is inside now.');
   expect(card).toHaveTextContent('33 m, about 9 to 11 floorsOver 18 m');
@@ -75,10 +77,10 @@ it('tells what a block is, who may live there and what fires its area has', asyn
 
 it('says so where there is no estimate or no mapped height', async () => {
   serve(FILES);
-  const { rerender } = render(<BlockCard block={{ ...block, uid: 'other' }} look={look} at={at} sites={null} onClose={() => {}} />);
+  const { rerender } = render(<BlockCard block={{ ...block, uid: 'other' }} look={look} at={at} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(await screen.findByText('No estimate for this building')).toBeInTheDocument();
   expect(screen.queryByText(/An average block/)).toBeNull();
-  rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} onClose={() => {}} />);
+  rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(screen.getByRole('region', { name: 'Building' })).toHaveTextContent('HeightNot on the open map');
   expect(screen.queryByText('People living here')).toBeNull();
 });
