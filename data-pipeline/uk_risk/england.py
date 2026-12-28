@@ -25,9 +25,9 @@ log = logging.getLogger(__name__)
 INPUTS = RAW / "england.npz"
 FIRST_YEAR = 2017
 YEARS = [f"{y}/{(y + 1) % 100:02d}" for y in range(FIRST_YEAR, 2026)]
-KINDS = {"homes": "home fires", "commercial": "commercial building fires"}
+KINDS = {"homes": "home fires", "buildings": "commercial building fires"}
 OTHER = "Primary fire - other buildings - "
-# Kept out of "commercial": outbuildings, institutions and places where people live.
+# Kept out of "buildings": outbuildings, institutions and places where people live.
 NOT_COMMERCIAL = ("Shed", "Prison", "Young Off", "Agricult", "Residential", "Student", "Hostel", "Sheltered", "Hospital")
 # Every other kind of incident with over 5,000 records, used to correct the home score.
 INCIDENTS = (
@@ -68,6 +68,25 @@ def small_areas(archive: str, member: str, key: str, codes, **rows):
     return table.set_index(key).reindex(codes)
 
 
+def square_km(shapes) -> np.ndarray:
+    middle = shapely.get_coordinates(shapely.centroid(shapes))[:, 1]
+    return shapely.area(shapes) * 111.32 * np.cos(np.radians(middle)) * 110.57
+
+
+def house_types(codes):
+    """Homes in each area, and the share that are flats, terraced, semi-detached and detached."""
+    homes = small_areas("ctsop31.zip", ".csv", "ecode", codes, band="All")
+    total = np.maximum(numbers(homes.all_properties), 1)
+    return total, np.column_stack([numbers(homes[c]) for c in HOUSE_TYPES]) / total[:, None]
+
+
+def premises(codes) -> dict[int, np.ndarray]:
+    """Number and total rateable value of business premises by kind, for each year from 2018."""
+    tables = [small_areas("ndr_oa_2026.zip", f"SOP_OA_{what}_{kind}.csv", "area_code", codes)
+              for kind in PREMISES for what in ("counts", "rv")]
+    return {y: np.log1p(np.column_stack([numbers(table[str(y)]) for table in tables])) for y in range(2018, 2027)}
+
+
 def domain_columns(table):
     return [next(c for c in table.columns if c.startswith(domain)) for domain in DOMAINS]
 
@@ -78,9 +97,8 @@ def build() -> dict[str, np.ndarray]:
     shapes = shapely.from_geojson([json.dumps(row[2]) for row in areas])
     middle = shapely.get_coordinates(shapely.centroid(shapes))
     squash = np.cos(np.radians(middle[:, 1]))
-    km2 = shapely.area(shapes) * 111.32 * squash * 110.57
     flat = np.c_[middle[:, 0] * squash, middle[:, 1]]
-    d = {"code": codes.to_numpy(str), "name": np.array([row[1] for row in areas]), "km2": km2,
+    d = {"code": codes.to_numpy(str), "name": np.array([row[1] for row in areas]), "km2": square_km(shapes),
          "neighbours": cKDTree(flat).query(flat, k=9)[1][:, 1:].astype(np.int32)}
 
     fires = pd.read_csv(RAW / FIRE_COUNTS, dtype={"area": str})
@@ -90,7 +108,7 @@ def build() -> dict[str, np.ndarray]:
     fires = fires[fires.area.isin(codes)]
     row, year = codes.get_indexer(fires.area), pd.Index(YEARS).get_indexer(fires.year)
     commercial = fires.type.str.startswith(OTHER) & ~fires.type.str.contains("|".join(NOT_COMMERCIAL))
-    for kind, wanted in {"homes": fires.type == "Primary fire - dwelling", "commercial": commercial}.items():
+    for kind, wanted in {"homes": fires.type == "Primary fire - dwelling", "buildings": commercial}.items():
         d[kind] = np.zeros((len(codes), len(YEARS)))
         np.add.at(d[kind], (row[wanted], year[wanted]), fires.n[wanted])
     column = pd.Index(INCIDENTS).get_indexer(fires.type)
@@ -111,13 +129,8 @@ def build() -> dict[str, np.ndarray]:
         "lsoa11").lsoa21.transform("size")
     d["people_2019"] = np.maximum(shared.groupby(links.lsoa21).sum().reindex(codes).to_numpy(float), 100)
 
-    homes = small_areas("ctsop31.zip", ".csv", "ecode", codes, band="All")
-    d["dwellings"] = np.maximum(numbers(homes.all_properties), 1)
-    d["house_types"] = np.column_stack([numbers(homes[c]) for c in HOUSE_TYPES]) / d["dwellings"][:, None]
-    premises = [small_areas("ndr_oa_2026.zip", f"SOP_OA_{what}_{kind}.csv", "area_code", codes)
-                for kind in PREMISES for what in ("counts", "rv")]
-    for y in range(2018, 2027):
-        d[f"premises_{y}"] = np.log1p(np.column_stack([numbers(table[str(y)]) for table in premises]))
+    d["dwellings"], d["house_types"] = house_types(codes)
+    d |= {f"premises_{y}": table for y, table in premises(codes).items()}
 
     jobs = pd.read_csv(open_snapshot("jobs.csv.gz"))
     for y, table in jobs.groupby("year"):
@@ -141,7 +154,7 @@ def inputs(d, kind, t, strict=False):
     return np.column_stack([
         np.log(d["people"]), np.log(d["dwellings"]), d["deprivation"], np.log(d["people"] / d["km2"]),
         d[f"premises_{max(2018, year)}"], d["house_types"],
-        d[f"jobs_{max(2018, year - 2)}"] if kind == "commercial" else d["census"]])
+        d[f"jobs_{max(2018, year - 2)}"] if kind == "buildings" else d["census"]])
 
 
 def groups(d):
@@ -173,7 +186,7 @@ def corrected_homes(d, bases, t, strict=False):
 
 def forecast(d, kind, t, strict=False):
     """Expected fires in year t for each area. This is the published number."""
-    if kind == "commercial":
+    if kind == "buildings":
         return base(d, kind, t, strict)[0]
     bases = {s: base(d, kind, s, strict)[0] for s in range(FIRST_HOME_YEAR, t + 1)}
     return corrected_homes(d, bases, t, strict)
@@ -189,7 +202,7 @@ def main() -> None:
     d = build()
     np.savez_compressed(INPUTS, **d)
     log.info("%s areas, %s home and %s commercial fires -> %s",
-             len(d["code"]), int(d["homes"].sum()), int(d["commercial"].sum()), INPUTS)
+             len(d["code"]), int(d["homes"].sum()), int(d["buildings"].sum()), INPUTS)
 
 
 if __name__ == "__main__":

@@ -3,3 +3,4 @@
 !pipeline_io.py
 !uk_risk/*.py
 !uk_risk/requirements.txt
+!uk_risk/snapshots

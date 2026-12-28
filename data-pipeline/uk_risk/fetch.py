@@ -56,10 +56,20 @@ FILES = {
     "ndr_oa_2026.zip": (
         GOV_UK + "69f9bdfaa96f4d06cda76fc0/ndr_stock_oa_2026.zip",
         "6922729e42ec98ffa41880c2fd613e26100f1afe176f6451ac32511375796bd3"),
+    "scotland_zones.zip": (
+        "https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry_2011.zip",
+        "846950b7dc74fdedc8a6c5c3d9fd9c5afeca3477a103505b590613bc9704bed8"),
+    "northern_ireland_zones.zip": (
+        "https://www.nisra.gov.uk/files/nisra/publications/geography-sdz2021-geojson.zip",
+        "515dc2c756a4dfd9b2b26132831d4c3f7016fc22e3f8e101de7a80ba1bf6e1d8"),
 }
 BOUNDARIES = "lsoa21.json"
 BOUNDARIES_SHA256 = "9507a81eb5f32853e5f7f01654b6c2a17a3147a18293ff49370f646329aff093"  # of the file written here
 BOUNDARIES_URL = ONS + "LSOA_2021_EW_BSC_V4_RUC/FeatureServer/0/query"
+SIMD = "simd2020.json"
+SIMD_SHA256 = "e49ae46e23c376f5854449a2c16dbc216abaf675432b506ca28f170a8de84a10"  # of the file written here
+SIMD_URL = "https://maps.gov.scot/server/rest/services/ScotGov/PeopleSociety/MapServer/7/query"
+SIMD_FIELDS = ("sape2017", "incrate", "emprate", "hlthcif", "edurank", "gaccrank", "crimerate", "houseocrat", "housencrat")
 FIRE_FILES = ("fires_2017_2023.ods", "fires_2023_2026.ods")
 FIRE_COUNTS = "fires_england.csv"
 TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
@@ -112,6 +122,24 @@ def download_boundaries() -> None:
     with atomic_text_writer(path) as handle:
         json.dump(sorted(rows, key=lambda row: row[0]), handle, separators=(",", ":"))
     check(path, BOUNDARIES_SHA256)
+
+
+def download_simd() -> None:
+    """The Scottish index of deprivation 2020 by data zone, as [zone, council, *SIMD_FIELDS]."""
+    path = RAW / SIMD
+    if not path.exists():
+        rows, step = {}, 1000
+        for start in range(0, 9000, step):
+            reply = requests.get(SIMD_URL, timeout=120, params={
+                "where": "1=1", "outFields": ",".join(("datazone", "laname", *SIMD_FIELDS)), "returnGeometry": "false",
+                "orderByFields": "objectid", "resultOffset": start, "resultRecordCount": step, "f": "json"})
+            reply.raise_for_status()
+            for feature in reply.json()["features"]:
+                zone = feature["attributes"]
+                rows[zone["datazone"]] = [zone[f] for f in ("datazone", "laname", *SIMD_FIELDS)]
+        with atomic_text_writer(path) as handle:
+            json.dump([rows[zone] for zone in sorted(rows)], handle, separators=(",", ":"))
+    check(path, SIMD_SHA256)
 
 
 def sheet_rows(path: Path):
@@ -167,7 +195,10 @@ def write_fire_counts() -> None:
 
 
 def open_snapshot(name: str):
-    return gzip.open(SNAPSHOTS / name, "rt", encoding="utf-8", newline="")
+    path = SNAPSHOTS / name
+    if path.suffix == ".gz":
+        return gzip.open(path, "rt", encoding="utf-8", newline="")
+    return path.open(encoding="utf-8", newline="")
 
 
 def main() -> None:
@@ -176,6 +207,7 @@ def main() -> None:
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(download, FILES))
     download_boundaries()
+    download_simd()
     write_fire_counts()
 
 

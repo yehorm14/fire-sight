@@ -10,11 +10,12 @@
 
 ## Session log (newest first)
 
-### 2026-12-28: UK risk model, part 1: England by small area
+### 2026-12-28: UK risk model, part 1: every small area of the UK
 - **Asked for:** the owner approved building the fire risk model for the whole UK: as precise as the data allows, by building where possible and by area elsewhere, with everything checked first.
-- **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), fits the model on 247,075 home and 69,129 commercial building fires, and writes a forecast for 2026/27 for 33,755 areas as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
-- **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%).
-- **Not done yet:** single buildings, the other nations, the yearly learning loop, points per shop type, and the map does not draw it yet. Going live needs the owner's yes.
+- **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), learns from England's 247,075 home and 69,129 commercial building fires and from Scotland's own, and writes a forecast for 2026/27 for 43,494 areas in all four nations as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
+- **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%). Scotland: 30% and 44%, two years ahead (29% and 44%). Wales and Northern Ireland publish no fires by small area, so their model is learned in England; its totals of home fires are within 3% of the real ones.
+- **Weakest part:** commercial buildings in Northern Ireland, which rest on food premises only.
+- **Not done yet:** single buildings, the yearly learning loop, points per shop type, and the map does not draw it yet. Going live needs the owner's yes.
 
 ### 2026-12-28: One map
 - **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.

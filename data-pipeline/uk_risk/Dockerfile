@@ -6,6 +6,7 @@ RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/r
     pip install --no-cache-dir -r /tmp/pipeline.txt -r /tmp/uk_risk.txt
 COPY pipeline_io.py /app/
 COPY uk_risk/*.py /app/uk_risk/
+COPY uk_risk/snapshots /app/uk_risk/snapshots
 RUN useradd --uid 10001 runner
 USER runner
 WORKDIR /app
