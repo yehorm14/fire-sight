@@ -5,13 +5,15 @@ import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
 import { wardTextFixture } from './testData';
+import { COMPACT, PAGE_SCROLLS } from './useMedia';
 import { hasWebGL2 } from './webgl';
 
 vi.mock('./cityMap', () => ({ createCityMap: vi.fn() }));
 vi.mock('./webgl', () => ({ hasWebGL2: vi.fn() }));
-// The flood panel is replaced so that this checks only what the view hands it.
+// The flood panels are replaced so that this checks only what the view hands them.
 vi.mock('./flood/FloodPanel', () => ({
-  default: ({ onShow }) => (
+  FloodChoices: () => null,
+  FloodDetail: ({ onShow }) => (
     <button type="button" disabled={!onShow} onClick={() => onShow({ uid: 'NS56NE_2', lon: -4.2455, lat: 55.8583 })}>
       Flood list item
     </button>
@@ -44,6 +46,9 @@ const go = (link) => act(() => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 });
 
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+const menu = () => document.getElementById('city-menu');
+
 async function mapOptions() {
   await vi.waitFor(() => expect(createCityMap).toHaveBeenCalled());
   // Lets the view take the map it was handed.
@@ -55,12 +60,12 @@ it('opens on the latest recorded year and marks forecast years as forecasts', as
   render(<CityView />);
   const slider = await screen.findByRole('slider', { name: 'Financial year' });
   expect(slider).toHaveAttribute('aria-valuetext', 'FY 2025/26, 25 dwelling fires, observed');
-  expect(screen.queryByText(/No uncertainty range is published for this forecast/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/no uncertainty range/)).not.toBeInTheDocument();
   await mapOptions();
 
   fireEvent.change(slider, { target: { value: '17' } });
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('dwelling fires forecast for FY 2026/27');
-  expect(screen.getByText(/No uncertainty range is published for this forecast/)).toBeInTheDocument();
+  expect(screen.getByText(/no uncertainty range/)).toBeInTheDocument();
   expect(window.location.search).toContain('year=2026');
   await vi.waitFor(() => expect(city.update).toHaveBeenLastCalledWith(
     expect.objectContaining({ year: { year: '2026/2027', forecast: true } })));
@@ -116,6 +121,7 @@ it('shows the ward chosen in the menu or the table, and again on Back, but not o
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   const { onPick } = await mapOptions();
+  openMenu();
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
 
   fireEvent.change(select, { target: { value: 'S13002975' } });
@@ -201,6 +207,7 @@ it('returns to the opening camera on Back to the page as it opened, and leaves t
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   const { camera, onCamera } = await mapOptions();
+  openMenu();
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
   fireEvent.change(select, { target: { value: 'S13002975' } });
   act(() => onCamera('55.85000,-4.22000,12.80,45,0'));
@@ -246,14 +253,17 @@ it('shows a picked block, follows its ward and says when a height is estimated',
 it('flies to a listed block and marks it', async () => {
   render(<CityView />);
   await mapOptions();
+  openMenu();
   fireEvent.click(await screen.findByRole('button', { name: 'Show on map: NS56NE_1' }));
   await vi.waitFor(() => expect(city.setPicked).toHaveBeenCalledWith('NS56NE_1'));
   expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ center: [-4.2578, 55.8622] }));
 });
 
 it('lets the flood panel move the map to a listed block', async () => {
+  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<CityView />);
   await mapOptions();
+  openMenu();
   const item = await screen.findByRole('button', { name: 'Flood list item' });
   await vi.waitFor(() => expect(item).toBeEnabled());
   fireEvent.click(item);
@@ -266,9 +276,9 @@ it('keys the map while a flood scenario is on, and not while floods are off', as
   render(<CityView />);
   const key = await screen.findByRole('group', { name: 'Flood map key' });
   expect(key).toHaveTextContent("SEPA's map shows: River flooding, high likelihood");
-  // On the map it would cover the fires legend and push an opened card down.
-  expect(key.closest('.city-stage')).toBeNull();
-  expect(key.previousElementSibling).toHaveClass('city-stage');
+  // SEPA's credit has to be in sight with its map, so the key is on the glass and not in the closed menu.
+  expect(key.closest('.city-drop')).not.toBeNull();
+  expect(menu()).not.toBeVisible();
   act(() => {
     window.history.replaceState(null, '', '/?view=3d');
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -285,28 +295,30 @@ it('names the layer that failed and keeps the slider', async () => {
   expect(screen.getByRole('slider')).toBeEnabled();
 });
 
-it('puts the failure notices at the top of the side column, not over the map', async () => {
+it('puts the failure notices on the glass, above the ward, with the menu closed', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
   const { onSourceError } = await mapOptions();
   act(() => onSourceError('buildings'));
   const notice = screen.getByText(/Some 3D buildings could not load/);
-  expect(notice.closest('.city-stage')).toBeNull();
-  expect(notice.closest('aside').firstElementChild).toContainElement(notice);
+  expect(notice).toBeVisible();
+  expect(notice.compareDocumentPosition(screen.getByLabelText('Ward')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it('keeps every panel working without WebGL2 and never creates the map', async () => {
   hasWebGL2.mockReturnValue(false);
+  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<CityView />);
   expect(screen.getByRole('heading', { name: '3D is not available in this browser' })).toBeInTheDocument();
   const slider = await screen.findByRole('slider');
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2009/10');
+  openMenu();
   expect(await screen.findByTestId('block-count')).toHaveTextContent('870');
   expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
   expect(createCityMap).not.toHaveBeenCalled();
   // There is no map, so nothing to say about moving it.
-  expect(screen.queryByRole('heading', { name: 'Using the map' })).not.toBeInTheDocument();
+  expect(screen.queryByText('How to use the map')).not.toBeInTheDocument();
 });
 
 it('shows the fallback when the map cannot start', async () => {
@@ -320,6 +332,7 @@ it('shows the fallback when the map cannot start', async () => {
 it('says so when the traffic feed is down and leaves the toggle on', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
+  openMenu();
   fireEvent.click(screen.getByLabelText('Live traffic'));
   // The feed is asked a second time, after a pause, before the message shows.
   expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
@@ -345,6 +358,7 @@ async function pickDetector() {
   window.history.replaceState(null, '', '/?view=3d&traffic=1');
   render(<CityView />);
   const { onPick } = await mapOptions();
+  openMenu();
   await screen.findByRole('button', { name: 'Load new readings' });
   act(() => onPick(detectorPick));
   expect(screen.getByRole('heading', { name: 'Traffic flow 5' })).toBeInTheDocument();
@@ -392,11 +406,12 @@ it('states source, licence and date for the fire and building data', async () =>
   expect(entry('Buildings')).toHaveTextContent('Date: 2025-03-10.');
 });
 
-it('colours the ward figure like the ward on the map', async () => {
+it('marks the step of the colour key that the chosen ward has on the map', async () => {
   render(<CityView />);
   const figure = await screen.findByTestId('ward-figure');
-  const count = Number(figure.querySelector('strong').textContent);
-  expect(figure.style.getPropertyValue('--bar')).toBe(getForecastBand(count).color);
+  const band = getForecastBand(Number(figure.querySelector('strong').textContent));
+  const chosen = screen.getByText('(the chosen ward)').closest('li');
+  expect(chosen).toHaveClass(`city-step-${band.id}`);
 });
 
 it('explains when the city data cannot load', async () => {
@@ -409,51 +424,86 @@ it('explains when the city data cannot load', async () => {
 
 const block = { uid: 'NS56NE_1', height: 32.8, highest: 82.4, estimated: false };
 
-function narrow() {
+function narrow(...queries) {
   vi.stubGlobal('matchMedia', (query) => ({
-    matches: query === '(max-width: 960px)',
+    matches: queries.includes(query),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
 }
 
-it('puts the picked block card in the side column on a wide screen and under the map on a narrow one', async () => {
+it('puts the picked block card beside the map on a wide screen and on the glass over a narrow one', async () => {
   const { unmount } = render(<CityView />);
   await screen.findByRole('slider');
   const wideMap = await mapOptions();
   act(() => wideMap.onPick({ kind: 'block', properties: block, wardId: null }));
   const wide = screen.getByRole('region', { name: '32.8 m average height' });
-  // Over a short map the card was squeezed until its heading and Close button were cut through.
-  expect(wide.closest('.city-stage')).toBeNull();
-  expect(wide.closest('aside').firstElementChild).toContainElement(wide);
-  expect(document.querySelector('.city-fires-legend').closest('.city-stage')).not.toBeNull();
-  expect(screen.getByRole('group', { name: 'Fly to' })).toBeInTheDocument();
+  // It answers a pick on the map, so it is in sight with the menu closed.
+  expect(wide.closest('aside')).not.toBeNull();
+  expect(menu()).not.toContainElement(wide);
+  expect(wide).toBeVisible();
   unmount();
   vi.clearAllMocks();
 
-  narrow();
+  narrow(COMPACT);
   render(<CityView />);
   await screen.findByRole('slider');
   const { onPick } = await mapOptions();
   act(() => onPick({ kind: 'block', properties: block, wardId: null }));
   const card = screen.getByRole('region', { name: '32.8 m average height' });
-  // Over a short phone map it would cover most of it and the fires legend.
-  expect(card.closest('.city-stage')).toBeNull();
-  const legend = card.closest('.city-notes').previousElementSibling;
-  expect(legend).toHaveClass('city-fires-legend');
-  expect(legend.previousElementSibling).toHaveClass('city-stage');
-  expect(screen.getByRole('group', { name: 'Fly to' }).closest('.city-stage')).not.toBeNull();
+  expect(card.closest('.city-drop')).not.toBeNull();
+  expect(card).toBeVisible();
+});
+
+it('opens the menu with one button and closes it with the same one or with Escape', async () => {
+  render(<CityView />);
+  await screen.findByRole('slider');
+  const button = screen.getByRole('button', { name: 'Menu' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(button).toHaveAttribute('aria-controls', 'city-menu');
+  expect(menu()).not.toBeVisible();
+  fireEvent.click(button);
+  expect(button).toHaveAccessibleName('Close');
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(menu()).toBeVisible();
+  // Beside the map on a wide screen, so the map and the years stay in use.
+  expect(document.querySelector('[inert]')).toBeNull();
+  fireEvent.click(button);
+  expect(menu()).not.toBeVisible();
+  fireEvent.click(button);
+  const night = screen.getByLabelText('Night mode');
+  night.focus();
+  fireEvent.keyDown(night, { key: 'Escape' });
+  expect(menu()).not.toBeVisible();
+  expect(button).toHaveFocus();
+});
+
+it('closes the menu on a phone when a choice in it moves the map, which it covers', async () => {
+  narrow(COMPACT);
+  render(<CityView />);
+  await screen.findByRole('slider');
+  await mapOptions();
+  openMenu();
+  // Nothing behind the menu can be reached while it covers it.
+  expect(document.querySelector('.city-stage')).toHaveAttribute('inert');
+  expect(document.getElementById('city-controls')).toHaveAttribute('inert');
+  fireEvent.click(screen.getByLabelText('Night mode'));
+  expect(menu()).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'The Clyde' }));
+  expect(city.fly).toHaveBeenCalled();
+  expect(menu()).not.toBeVisible();
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+  expect(document.querySelector('[inert]')).toBeNull();
 });
 
 it('puts a street map notice under the flood key on a narrow screen, so that the key is not pushed down', async () => {
-  narrow();
+  narrow(COMPACT);
   window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<CityView />);
   const key = await screen.findByRole('group', { name: 'Flood map key' });
   const { onSourceError } = await mapOptions();
   act(() => onSourceError('openmaptiles'));
-  const notice = screen.getByText(/Streets and names could not load/);
-  expect(notice).toHaveAttribute('role', 'status');
+  const notice = screen.getByText(/Streets and names could not load/).closest('[role="status"]');
   expect(key.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
@@ -464,6 +514,7 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
   const announced = () => screen.getAllByRole('status').find((item) => item.className.includes('city-visually-hidden'));
   expect(announced()).toBeEmptyDOMElement();
 
+  openMenu();
   // The place buttons stay disabled until the view has rendered with the map.
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'The Clyde' }));
@@ -501,12 +552,12 @@ it('skips the map to the ward and year controls', async () => {
   expect(window.location.hash).toBe('');
 });
 
-it('keeps the table of wards in the side column, so that opening it never shrinks the map', async () => {
+it('keeps the list of wards closed in the menu', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
-  const table = screen.getByText('All 23 wards as a table').closest('details');
+  const table = screen.getByText('All 23 wards').closest('details');
   expect(table).not.toHaveAttribute('open');
-  expect(table.closest('aside')).not.toBeNull();
+  expect(menu()).toContainElement(table);
 });
 
 it('describes how to move the map without a mouse, and ties the description to the map', async () => {
@@ -519,29 +570,36 @@ it('describes how to move the map without a mouse, and ties the description to t
 });
 
 it('says that one finger scrolls the page only where it does', async () => {
-  narrow();
+  narrow(COMPACT);
+  const { unmount } = render(<CityView />);
+  await screen.findByRole('slider');
+  expect(screen.getByText(/^Touch: one finger moves the map/)).toBeInTheDocument();
+  unmount();
+  narrow(COMPACT, PAGE_SCROLLS);
   render(<CityView />);
   await screen.findByRole('slider');
   expect(screen.getByText(/^Touch: one finger scrolls the page/)).toBeInTheDocument();
   expect(screen.getByText(/^Mouse: drag to move, hold Ctrl \(Cmd on a Mac\) and scroll to zoom/)).toBeInTheDocument();
 });
 
-it('has one page heading and the panels below it', async () => {
+it('has one page heading and the menu below it', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
+  openMenu();
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   const names = screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent);
-  expect(names).toEqual(expect.arrayContaining([
-    'Dwelling fires by year', 'Traffic', 'Lists, help and sources',
-  ]));
+  expect(names[0]).toBe('Menu');
+  expect(names).toContain('Traffic');
 });
 
 it('offers nothing that needs the map until there is one, and says nothing it has not done', async () => {
   let made;
   createCityMap.mockReturnValue(new Promise((done) => { made = done; }));
+  window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   await mapOptions();
+  openMenu();
   const clyde = screen.getByRole('button', { name: 'The Clyde' });
   const show = await screen.findByRole('button', { name: 'Show on map: NS56NE_1' });
   expect(screen.getByText('Loading the 3D map…')).toBeInTheDocument();

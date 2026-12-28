@@ -18,7 +18,6 @@
   --city-ink: #2b1840;
   --city-muted: #352049;
   --city-line: rgb(62 33 84 / .26);
-  --city-accent: #2b1840;
   --city-focus: #2b1840;
   /* Around each focus ring, so that it shows on dark roofs as well as on glass. */
   --city-halo: #fff;
@@ -45,7 +44,6 @@
   --city-ink: #fff5ea;
   --city-muted: #ede1ea;
   --city-line: rgb(255 245 234 / .24);
-  --city-accent: var(--city-sun);
   --city-focus: #fff;
   --city-halo: #2b1840;
   background: #1a0f25;
@@ -485,6 +483,12 @@
   font-weight: 600;
 }
 
+.city-view:has(.city-failed) {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
 .city-view .city-failed {
   max-width: 40rem;
   margin: 0 auto;
@@ -682,19 +686,6 @@
     margin-top: 13px;
   }
 
-  /* The drop says "forecast" just above, so the line keeps to what is new. */
-  .city-view .city-axis[data-forecast] :is(span:first-child, span span span) {
-    display: none;
-  }
-
-  .city-view .city-axis[data-forecast] {
-    justify-content: flex-end;
-  }
-
-  .city-view .city-axis[data-forecast] span span::first-letter {
-    text-transform: uppercase;
-  }
-
   /* The drop spreads to hold more words, in one step. */
   .city-view .city-pieces-wide .city-drop {
     width: auto;
@@ -742,19 +733,6 @@
   .city-view .city-legend li {
     height: 22px;
   }
-
-  /* No room above the figures: a notice lies beside them. */
-  .city-view .city-pieces:not(.city-pieces-wide) .city-notes {
-    position: absolute;
-    left: calc(100% + 14px);
-    top: 0;
-    width: 17rem;
-    margin: 0;
-    padding: 10px 16px;
-    border: 0;
-    border-radius: 22px;
-    background: rgb(var(--glass-tint) / .85);
-  }
 }
 
 /* A window zoomed to about 400%, too low for the pieces to lie on the map: it fills the first screen, they follow
@@ -786,6 +764,64 @@
   }
 }
 
+/* Little room above the figures: smaller words, so that a flood map's credit is in sight without scrolling. */
+@media (max-width: 359px), (min-width: 560px) and (max-height: 479px) {
+  .city-view .city-pieces-wide .city-notes {
+    gap: 3px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .city-view .city-pieces-wide .city-notes .city-flood-key {
+    gap: 2px;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+
+  .city-view .city-pieces-wide .city-flood-key .city-muted {
+    font-size: .75rem;
+  }
+}
+
+/* A low window: the zoom buttons lie in a row, clear of the lens at the last years. */
+@media (min-width: 560px) and (max-height: 479px) {
+  .city-stage .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .city-view .city-pieces-wide .city-drop {
+    padding-block: 14px 16px;
+  }
+
+  .city-view .city-pieces-wide .city-legend {
+    padding-top: 8px;
+  }
+}
+
+/* The shortest phones: the zoom buttons take the place of the name in the top row, and leave the drop their own. */
+@media (max-width: 559px) and (max-height: 600px) {
+  .city-view .city-main {
+    --city-top: 68px;
+  }
+
+  .city-view .city-brand a {
+    width: 48px;
+    padding-right: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .city-view .maplibregl-ctrl-top-right {
+    top: var(--gap);
+    right: calc(var(--gap) + 6.75rem);
+  }
+
+  .city-stage .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 48px;
+  }
+}
+
 /* The narrowest phones: the line under the years takes the whole width. */
 @media (max-width: 359px) {
   .city-view .city-years {
@@ -808,22 +844,6 @@
 
   .city-view .city-pieces.city-pieces-wide .city-drop {
     padding: 14px 10px 12px;
-  }
-
-  .city-view .city-pieces-wide .city-notes {
-    gap: 3px;
-    margin-bottom: 4px;
-    padding-bottom: 4px;
-  }
-
-  .city-view .city-pieces-wide .city-notes .city-flood-key {
-    gap: 2px;
-    font-size: .8125rem;
-    line-height: 1.2;
-  }
-
-  .city-view .city-pieces-wide .city-flood-key .city-muted {
-    font-size: .75rem;
   }
 
   .city-view .city-pieces-wide .city-ward-name p {
