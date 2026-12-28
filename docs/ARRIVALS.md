@@ -55,6 +55,8 @@ The city as a whole hardly changes, single areas do. On the streets that Yorkhil
 `hours.json` has `fires`, `deaths` and `rate` (per 1,000 fires: rate, low, high) for each hour.
 
 ## Rebuild
-1. `uv run data-pipeline/arrivals/learn.py` (about 5 minutes and 1 GB of downloads; London replaces two of its files every month, so their pins need a look)
-2. `uv run data-pipeline/city3d/arrivals.py` (after every run of step 1 or of `sites.py`)
-3. `uv run data-pipeline/city3d/risky_hours.py` (a new workbook each autumn)
+With `PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'`:
+
+1. `uv run $PINS data-pipeline/arrivals/learn.py` (about 5 minutes and 1 GB of downloads; London replaces two of its files every month, so their pins need a look)
+2. `uv run $PINS data-pipeline/city3d/arrivals.py` (after every run of step 1 or of `sites.py`)
+3. `uv run $PINS data-pipeline/city3d/risky_hours.py` (a new workbook each autumn)

@@ -114,11 +114,11 @@ def test_the_range_holds_about_eight_in_ten_fires_the_model_never_saw():
 
 
 def test_a_rate_from_few_deaths_has_a_wide_range():
+    """The exact 95% range of a count of 10 is 4.80 to 18.39."""
     pytest.importorskip("python_calamine")
     import risky_hours
 
     assert risky_hours.rate(0, 1000)[:2] == [0, 0]
-    # The exact 95% range of a count of 10 is 4.80 to 18.39.
     assert risky_hours.rate(10, 1000) == [10, 4.8, 18.4]
 
 

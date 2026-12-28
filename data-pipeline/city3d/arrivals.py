@@ -1,15 +1,17 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["numpy==2.6.0", "pandas==3.1.2", "pyarrow==27.0.0", "pyproj==3.8.0", "scipy==1.18.1", "shapely==2.2.0"]
-# ///
 """Work out how long a fire engine needs to each street of Glasgow (docs/ARRIVALS.md).
 
-    uv run data-pipeline/city3d/arrivals.py [--cache DIR] [--out DIR]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'
+    uv run $PINS data-pipeline/city3d/arrivals.py [--cache DIR] [--out DIR]
 
 Speeds, crew times and the spread come from data-pipeline/arrivals/speeds.json, the stations from sites.geojson, the
 roads from Overture Maps, and the station changes from the board of the Scottish Fire and Rescue Service (CHANGES).
 Each street of the city is cut into stretches of about STRETCH_M. A stretch keeps the drive from every station that
 could send its first or second engine, now or after the changes, at any hour. The page works out the rest.
+
+CHANGES is what the board decided on 22 June 2026, to happen within five years, for stations that serve Glasgow; `day` is
+the crew from 8 am to 6 pm on weekdays, where it differs. CALL_S is the Scottish service's own median from the call to
+sending an engine. ON_CALL_S is our assumption: on-call crews live or work about five minutes away, four more than a
+full-time crew needs.
 """
 
 import argparse
@@ -39,8 +41,6 @@ ROADS_SHA256 = "8ab16d17c603c292325853d4d5a0e54c89fa0e2d5c26537c283e64c10142371a
 WARDS = ROOT / "backend/data/glasgow_wards.geojson"
 DECISION = "https://www.firescotland.gov.uk/news/sfrs-board-approve-changes-to-more-than-30-fire-stations/"
 WORKBOOK = "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FSOS2025-2026FireStationsDataset.xlsx"
-# What the board decided on 22 June 2026, to happen within five years, for stations that serve Glasgow.
-# `day` is the crew from 8 am to 6 pm on weekdays, where it differs from the rest of the week.
 CHANGES = {
     "Yorkhill": {"engines": 0, "says": "closes"},
     "Cowcaddens": {"engines": 2, "says": "is rebuilt next door with a second engine"},
@@ -48,8 +48,8 @@ CHANGES = {
     "Springburn": {"engines": 1, "says": "loses one of its two engines"},
     "Milngavie": {"engines": 1, "crew": "on-call", "day": "full-time", "says": "keeps its full-time crew on weekdays from 8 am to 6 pm, and is on call at other times"},
 }
-CALL_S = 75  # the Scottish service's own median from the call to sending an engine
-ON_CALL_S = 240  # on-call crews live or work about five minutes away: four more than a full-time crew needs
+CALL_S = 75
+ON_CALL_S = 240
 STRETCH_M = 160
 SIMPLIFY_M = 4
 UNIT_S = 4
