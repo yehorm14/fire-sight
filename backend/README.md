@@ -282,7 +282,7 @@ Response shape:
   "source": "fallback",
   "data_source": "mock",
   "source_version": "sample",
-  "text": "This premises is flagged as Priority 1 because it combines evacuation complexity, dense residential occupancy, and limited appliance access. City-centre demand and planned development pressure may affect prevention demand over the 6 months. This should be treated as a prevention-review and inspection-prioritisation signal, not an official safety judgement."
+  "text": "• Key intervention: Prioritise for Home Fire Safety Visit campaign and review high-rise operational intelligence.\n• Inspection priority: Priority 1 for High-rise residential block, Anderston. Risk drivers: evacuation complexity, dense residential occupancy, limited appliance access.\n• Future pressure over 6 months: City-centre demand and planned development pressure. This is an inspection-prioritisation signal, not an official safety judgement."
 }
 ```
 

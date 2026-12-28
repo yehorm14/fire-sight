@@ -14,7 +14,7 @@ function geoDataKey(geoData) {
 }
 
 export default function RiskLayer({
-  lead, highlightedBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision,
+  lead, highlightedBand, forecastMode, geoData, nightMode, patterned, showConcentration, selectedWardId, onSelectWard, frameRevision, framing,
 }) {
   const map = useMap();
   const geoJsonRef = useRef(null);
@@ -32,7 +32,7 @@ export default function RiskLayer({
     const { band } = wardMeasure(feature.properties, forecastMode, lead);
     const concentrated = showConcentration && highDataZoneCount(feature.properties) > 0;
     const usesPattern = patterned || concentrated;
-    const stroke = nightMode ? '#f8fafc' : '#172334';
+    const stroke = nightMode ? '#faf8f8' : '#2a2022';
     const isBandMatch = highlightedBand === band.id;
     const dimFill = highlightedBand && !isBandMatch && !selected;
 
@@ -40,7 +40,7 @@ export default function RiskLayer({
       fillColor: usesPattern ? `url(#${patternId}${band.id}${concentrated ? '-concentration' : ''})` : wardFill(band, nightMode),
       weight: selected ? 4.5 : isBandMatch ? 3.2 : 1.4,
       opacity: 1,
-      color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
+      color: selected ? (nightMode ? '#fff29d' : '#1f1a1b') : stroke,
       dashArray: band.dashed ? '5 4' : null,
       fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (dimFill ? 0.38 : 1),
     };
@@ -69,6 +69,7 @@ export default function RiskLayer({
   }, [map]);
 
   // Framing happens only for intentional changes: new geometry, a ward choice or "Show all Glasgow".
+  // New geometry leaves the view alone once the person has moved the map.
   useEffect(() => {
     const regions = geoJsonRef.current;
     if (!regions) return;
@@ -76,24 +77,27 @@ export default function RiskLayer({
     selected?.bringToFront();
 
     map.invalidateSize({ pan: false, debounceMoveend: true });
+    // Framing newly arrived wards is the page's own move, which an open popup must tell apart.
+    const arrived = framedData.current !== geoData;
+    framedData.current = geoData;
+    const last = framing?.current;
+    const keepView = last?.moved && last.ward === selectedWardId && last.revision === frameRevision;
     const bounds = (selected || regions).getBounds();
-    if (bounds.isValid()) {
+    if (!keepView && bounds.isValid()) {
       const container = map.getContainer();
       const explorer = container.closest('.ward-map-explorer');
       const sidebar = explorer?.querySelector('.explorer-side')?.getBoundingClientRect();
       const canvas = container.getBoundingClientRect();
       const rightPadding = sidebar?.width ? Math.max(48, canvas.right - sidebar.left + 16) : 48;
-      // Framing newly arrived wards is the page's own move, which an open popup must tell apart.
-      const arrived = framedData.current !== geoData;
-      framedData.current = geoData;
       if (arrived) map.fire('autoframestart');
       map.fitBounds(bounds, {
         paddingTopLeft: [48, 24], paddingBottomRight: [rightPadding, 24],
         maxZoom: selected ? 14 : 12, animate: false,
       });
       if (arrived) map.fire('autoframeend');
+      if (last) Object.assign(last, { moved: false, ward: selectedWardId, revision: frameRevision });
     }
-  }, [geoData, map, selectedWardId, frameRevision]);
+  }, [geoData, map, selectedWardId, frameRevision, framing]);
 
   function onEachFeature(feature, layer) {
     const ward = feature.properties;
@@ -129,7 +133,7 @@ export default function RiskLayer({
   const selectedUnavailable = selectedFeature && wardMeasure(selectedFeature.properties, forecastMode, lead).band.dashed;
   const selectionHalo = {
     className: 'ward-outline-halo',
-    color: nightMode ? '#0f172a' : '#fff',
+    color: nightMode ? '#1f1a1b' : '#fff',
     dashArray: selectedUnavailable ? '5 4' : null,
     fill: false,
     interactive: false,
