@@ -62,7 +62,7 @@ function Sources({ block, look }) {
         </p>
       ) : <p>The outline and height are from OpenStreetMap, where volunteers draw them.</p>}
       <p>The floors are worked out from the height.{look.streets && ' The street is the nearest one, not the address. What is inside is what OpenStreetMap shows, so some is missing.'}
-        {block.uid && ' The people are the census count of a few streets, shared over their homes; in tests about four in five such ranges held the true number.'}</p>
+        {block.uid && ' The people are one postcode\'s census count, shared over its homes. In tests, about four in five such ranges held a postcode\'s true number.'}</p>
     </details>
   );
 }
