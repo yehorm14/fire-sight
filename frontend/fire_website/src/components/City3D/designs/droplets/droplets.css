@@ -1,0 +1,1502 @@
+/* Gabarito, copyright 2023 The Gabarito Project Authors, SIL OFL 1.1: see gabarito-LICENSE.txt. */
+@font-face {
+  font-family: "Gabarito";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./gabarito.woff2") format("woff2");
+}
+
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+.design-droplets.city-view {
+  /* Clear glass: a pale tint under the text only, dark ink by day and pale ink at night. */
+  color-scheme: light;
+  --dp-tint: 255 250 247;
+  --dp-clear: .54;
+  --dp-solid: #fdf6f2;
+  --dp-lit: rgb(62 33 84 / .1);
+  --dp-lit-more: rgb(62 33 84 / .18);
+  /* The bright edge, strongest where the light comes in and where it leaves. */
+  --dp-rim: linear-gradient(135deg, #fff 0 12%, rgb(255 255 255 / .35) 38% 62%, rgb(255 255 255 / .95) 90%);
+  --dp-depth: inset 0 0 16px rgb(255 255 255 / .35), inset -4px -8px 18px rgb(62 33 84 / .2);
+  --dp-fall: 0 1px 3px rgb(43 16 58 / .3), 0 14px 34px rgb(43 16 58 / .3);
+  --dp-sun: #ffce4a;
+  --dp-on-sun: #2b1840;
+  --dp-sign: #2b1840;
+  --dp-bar: #5b4169;
+  --city-surface: var(--dp-solid);
+  --city-ink: #2b1840;
+  --city-muted: #352049;
+  --city-line: rgb(62 33 84 / .26);
+  --city-hover: var(--dp-lit-more);
+  --city-accent: #2b1840;
+  --city-focus: #2b1840;
+  /* Around each focus ring, so that it shows on dark roofs as well as on glass. */
+  --dp-halo: #fff;
+  background: #f1e8ec;
+  color: var(--city-ink);
+  font-family: "Gabarito", "Source Sans 3", sans-serif;
+}
+
+.design-droplets.city-view.night-mode {
+  color-scheme: dark;
+  --dp-tint: 24 13 36;
+  --dp-clear: .62;
+  --dp-solid: #22142f;
+  --dp-lit: rgb(255 245 234 / .13);
+  --dp-lit-more: rgb(255 245 234 / .22);
+  --dp-rim: linear-gradient(135deg, rgb(255 250 255 / .85) 0 12%, rgb(255 250 255 / .16) 38% 62%, rgb(255 250 255 / .6) 90%);
+  --dp-depth: inset 0 0 16px rgb(255 250 255 / .1), inset -4px -8px 18px rgb(10 3 18 / .4);
+  --dp-fall: 0 1px 3px rgb(0 0 0 / .5), 0 14px 34px rgb(0 0 0 / .45);
+  --dp-sign: #f7c14e;
+  --dp-sun: #f7c14e;
+  --dp-bar: #cfc0d6;
+  --city-ink: #fff5ea;
+  --city-muted: #ede1ea;
+  --city-line: rgb(255 245 234 / .24);
+  --city-accent: var(--dp-sun);
+  --city-focus: #fff;
+  --dp-halo: #2b1840;
+  background: #1a0f25;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .design-droplets.city-view.city-view {
+    --dp-clear: .92;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .design-droplets.city-view.city-view {
+    --dp-clear: 1;
+  }
+}
+
+/* The glass. The bend at the rim comes from liquidGlass.js, where the browser can draw it. */
+.design-droplets :is(.dp-glass, .dp-brand a, .dp-toggle, .dp-side, .city-map-credit, .city-skip),
+.design-droplets.city-view .maplibregl-ctrl-group {
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  box-shadow: var(--dp-depth), var(--dp-fall);
+  color: var(--city-ink);
+}
+
+/* The tint, fading out before the rim. */
+.design-droplets .dp-glass::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border-radius: inherit;
+  background: rgb(var(--dp-tint) / var(--dp-clear));
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.design-droplets .dp-glass {
+  position: relative;
+  z-index: 0;
+}
+
+.design-droplets.city-view .maplibregl-ctrl-group,
+.design-droplets .dp-brand a {
+  position: relative;
+}
+
+.design-droplets :is(.dp-glass, .dp-brand a, .dp-toggle, .dp-side)::after,
+.design-droplets.city-view .maplibregl-ctrl-group::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--dp-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.design-droplets :is(.dp-brand a, .dp-toggle, .city-map-credit, .city-skip),
+.design-droplets.city-view .maplibregl-ctrl-group {
+  background: rgb(var(--dp-tint) / var(--dp-clear));
+}
+
+.design-droplets.city-view :focus-visible {
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--dp-halo);
+}
+
+.design-droplets .dp-main {
+  --gap: 16px;
+  --side: 22px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.design-droplets .dp-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-droplets .dp-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b1840;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-droplets.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* The two corners. */
+.design-droplets .dp-brand {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+}
+
+.design-droplets :is(.dp-brand a, .dp-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-droplets .dp-brand a {
+  padding: 0 18px 0 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+/* The eye is yellow and white on plum, day and night. */
+.design-droplets .dp-mark {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #3a2350;
+  fill: #ffce4a;
+}
+
+.design-droplets .dp-mark circle {
+  fill: #fff5ea;
+}
+
+.design-droplets .dp-toggle {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  padding: 0 18px 0 14px;
+}
+
+.design-droplets .dp-toggle:hover {
+  background-color: var(--dp-solid);
+}
+
+.design-droplets.city-view .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 58px);
+  right: var(--gap);
+}
+
+.design-droplets.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-droplets.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.design-droplets.city-view .maplibregl-ctrl-group button {
+  width: 48px;
+  border: 0;
+}
+
+/* The icons are pictures drawn in dark grey. */
+.design-droplets.city-view.night-mode .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+
+.design-droplets.city-view .city-map-credit {
+  position: absolute;
+  right: var(--gap);
+  bottom: 6px;
+  padding: 0 9px;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: .8125rem;
+  line-height: 22px;
+}
+
+.design-droplets.city-view .city-skip:focus {
+  position: absolute;
+  top: var(--gap);
+  left: calc(50% - 4rem);
+  border-radius: 24px;
+}
+
+/* The two pieces stand on one line at the lower left, with the map between and around them. */
+.design-droplets .dp-pieces {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: 20px;
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 43rem);
+  align-items: end;
+  gap: 14px;
+  outline: none;
+  pointer-events: none;
+}
+
+.design-droplets .dp-pieces:focus-visible {
+  box-shadow: none;
+}
+
+.design-droplets .dp-pieces > * {
+  pointer-events: auto;
+}
+
+.design-droplets .dp-small {
+  margin: 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+/* The tall drop: ward, number beside the colours, and what the number counts. */
+.design-droplets .dp-drop {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 38px - 72px);
+  padding: 30px 24px 28px;
+  border-radius: 64px 64px 64px 28px;
+}
+
+.design-droplets .dp-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  gap: 0 12px;
+}
+
+.design-droplets .dp-ward {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px 0 8px;
+  border-radius: 10px;
+}
+
+.design-droplets .dp-ward p {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.01em;
+}
+
+.design-droplets .dp-ward select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+
+.design-droplets .dp-ward:has(select:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+/* Every menu of choices: its own arrow. */
+.design-droplets select {
+  appearance: none;
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-droplets select option {
+  background: var(--dp-solid);
+  color: var(--city-ink);
+}
+
+.design-droplets :is(.dp-ward, .dp-row-choice)::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: calc(50% - 7px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--dp-sign);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.design-droplets .dp-now {
+  display: contents;
+}
+
+.design-droplets .dp-now strong {
+  grid-column: 1;
+  align-self: center;
+  padding-left: 6px;
+  font-size: 6.625rem;
+  font-weight: 700;
+  line-height: 112px;
+  letter-spacing: -.045em;
+}
+
+.design-droplets .dp-now > span {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  padding-left: 8px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.design-droplets .dp-now b {
+  font-weight: 700;
+}
+
+/* The key: the numbers stand on the colours, highest on top. */
+.design-droplets .dp-key {
+  grid-area: 2 / 2;
+  padding: 10px 0 8px;
+}
+
+.design-droplets .dp-key p {
+  text-align: center;
+}
+
+.design-droplets .dp-key ul {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 3px;
+  padding: 0;
+  list-style: none;
+}
+
+.design-droplets .dp-key li {
+  position: relative;
+  display: grid;
+  place-content: center;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--step);
+  box-shadow: inset 0 0 0 1px rgb(43 24 64 / .45);
+  color: #2b1840;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.design-droplets .dp-key :is(.dp-step-middle, .dp-step-more) {
+  color: #fff;
+}
+
+.design-droplets .dp-key li:first-child {
+  border-radius: 13px 13px 5px 5px;
+}
+
+.design-droplets .dp-key li:last-child {
+  border-radius: 5px 5px 13px 13px;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.design-droplets .dp-key .dp-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.design-droplets .dp-key .dp-striped > span:first-child {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+.design-droplets .dp-key .dp-key-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1.5px;
+  z-index: 1;
+}
+
+/* The long low piece: play, and the years to scrub. */
+.design-droplets .dp-low {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 26px;
+  padding: 18px 38px 14px 22px;
+}
+
+.design-droplets .dp-low[hidden] {
+  display: none;
+}
+
+.design-droplets .dp-low > .dp-strip {
+  position: absolute;
+  inset: 0;
+  border-radius: 54px;
+}
+
+.design-droplets .dp-play {
+  position: relative;
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dp-sun);
+  color: var(--dp-on-sun);
+  cursor: pointer;
+}
+
+.design-droplets .dp-play:hover {
+  background: #fff5ea;
+}
+
+.design-droplets .dp-play svg {
+  width: 28px;
+  height: 28px;
+}
+
+.design-droplets .dp-years {
+  position: relative;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.design-droplets .dp-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 54px;
+}
+
+.design-droplets .dp-year {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 14%;
+}
+
+.design-droplets .dp-year > span {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--dp-bar);
+}
+
+.design-droplets .dp-year.dp-striped > span {
+  background: repeating-linear-gradient(135deg, var(--dp-bar) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--dp-bar);
+}
+
+.design-droplets .dp-year-on > span {
+  background: var(--dp-sun);
+  box-shadow: 0 0 0 1.5px var(--dp-on-sun);
+}
+
+.design-droplets .dp-year-on.dp-striped > span {
+  background: repeating-linear-gradient(135deg, var(--dp-on-sun) 0 1.5px, var(--dp-sun) 1.5px 4.5px);
+  box-shadow: 0 0 0 1.5px var(--dp-on-sun);
+}
+
+/* For the keyboard and screen readers. A press or a drag goes to the pane. */
+.design-droplets .dp-years input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* As wide as the years, so that a share of its own width is a year. */
+.design-droplets .dp-rail {
+  position: absolute;
+  inset: 0;
+  translate: calc((var(--at) + .5) / var(--years) * 100%) 0;
+  pointer-events: none;
+}
+
+.design-droplets .dp-rail .dp-lens {
+  position: absolute;
+  left: -37px;
+  top: -50px;
+  bottom: -14px;
+  width: 74px;
+  border-radius: 32px;
+  box-shadow: var(--dp-depth), 0 1px 3px rgb(43 16 58 / .3), 0 3px 9px rgb(43 16 58 / .2);
+  scale: calc(1 + var(--pull)) calc(1 - var(--pull) * .35);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.design-droplets [data-held] .dp-lens {
+  cursor: grabbing;
+}
+
+/* Clear, but for the year in its head. */
+.design-droplets .dp-lens::before {
+  inset: 9px 7px auto;
+  height: 24px;
+  border-radius: 12px;
+  background: rgb(var(--dp-tint) / .72);
+  filter: blur(4px);
+}
+
+.design-droplets .dp-lens > span {
+  position: absolute;
+  inset: 11px 0 auto;
+  font-size: .9375rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.design-droplets :is(.dp-ward:has(select:focus-visible), .dp-years:has(input:focus-visible) .dp-lens) {
+  box-shadow: 0 0 0 7px var(--dp-halo);
+}
+
+.design-droplets .dp-years:has(.dp-larger) {
+  container-type: inline-size;
+}
+
+.design-droplets .dp-lens:has(.dp-larger)::before {
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+  background: rgb(var(--dp-tint) / .93);
+  filter: none;
+}
+
+.design-droplets .dp-larger {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.design-droplets .dp-larger .dp-bars {
+  position: absolute;
+  left: 50%;
+  bottom: 17px;
+  width: 160cqw;
+  height: 64px;
+  translate: calc((var(--at) + .5) / var(--years) * -100%) 0;
+}
+
+.design-droplets .dp-years:has(input:focus-visible) .dp-lens {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.design-droplets .dp-axis {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  white-space: nowrap;
+}
+
+.design-droplets .dp-axis span span {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* What else is on the map now, above the figures. */
+.design-droplets .dp-notes {
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0 8px 12px;
+  padding: 0 0 12px;
+  overflow: auto;
+  border-bottom: 1px solid var(--city-line);
+  font-size: .9375rem;
+  font-weight: 500;
+}
+
+/* A notice that the page hides or drops leaves no empty line behind. */
+.design-droplets .dp-notes:not(:has(> :not([style*="none"]))) {
+  display: none;
+}
+
+.design-droplets .dp-notes > p {
+  margin: 0;
+}
+
+.design-droplets .dp-notes .city-flood-key {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.design-droplets .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-droplets .city-flood-key strong {
+  font-weight: 700;
+}
+
+.design-droplets.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-droplets .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+  border-color: var(--city-ink);
+}
+
+.design-droplets .dp-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-droplets .dp-traffic-key span {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-droplets .dp-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.design-droplets .dp-notice span {
+  flex: 1 1 9rem;
+}
+
+.design-droplets .dp-wait {
+  margin: 12px 0;
+}
+
+/* With a flood map or a pick to explain, the drop spreads, and its figures lie down in two rows. */
+.design-droplets .dp-wide {
+  grid-template-columns: 23.5rem minmax(0, 43rem);
+}
+
+.design-droplets .dp-wide .dp-drop {
+  padding-block: 26px 24px;
+  border-radius: 48px 48px 48px 28px;
+}
+
+.design-droplets .dp-wide .dp-facts {
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+}
+
+.design-droplets .dp-wide .dp-ward {
+  grid-area: 1 / 2;
+  min-height: 44px;
+  padding-left: 0;
+}
+
+.design-droplets .dp-wide .dp-ward p {
+  font-size: 1.1875rem;
+}
+
+.design-droplets .dp-wide .dp-now strong {
+  grid-area: 1 / 1 / 3 / 2;
+  padding-left: 6px;
+  font-size: 4.5rem;
+  line-height: 80px;
+}
+
+.design-droplets .dp-wide .dp-now > span {
+  grid-area: 2 / 2;
+  padding-left: 0;
+  font-size: .9375rem;
+  line-height: 18px;
+}
+
+.design-droplets .dp-wide .dp-key {
+  grid-area: 3 / 1 / 4 / 3;
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  padding: 14px 4px 0 8px;
+}
+
+.design-droplets .dp-wide .dp-key p {
+  grid-area: 1 / 1;
+  text-align: start;
+}
+
+.design-droplets .dp-wide .dp-key ul {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+/* Lying down, the key runs from low to high. */
+.design-droplets .dp-wide .dp-key .dp-step-zero {
+  order: 1;
+  border-radius: 13px 5px 5px 13px;
+}
+
+.design-droplets .dp-wide .dp-key .dp-step-fewer {
+  order: 2;
+}
+
+.design-droplets .dp-wide .dp-key .dp-step-middle {
+  order: 3;
+}
+
+.design-droplets .dp-wide .dp-key .dp-step-more {
+  order: 4;
+  border-radius: 5px 13px 13px 5px;
+}
+
+/* On a wide window the pieces stand beside the credit line, on a narrower one above it. */
+@media (max-width: 1279px) {
+  .design-droplets .dp-pieces {
+    bottom: 38px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .design-droplets .dp-wide {
+    grid-template-columns: 23.5rem minmax(0, min(43rem, 100vw - 23.5rem - 340px));
+  }
+}
+
+/* The menu, and above it the block or detector picked on the map: a sheet of the same glass beside the bar. */
+.design-droplets .dp-main .dp-side {
+  position: absolute;
+  z-index: 2;
+  top: var(--gap);
+  right: calc(var(--gap) + 8.5rem);
+  width: 23.5rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--gap) - 42px);
+  background: rgb(var(--dp-tint) / max(.8, var(--dp-clear)));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+/* Under the heading, which holds the Close button and stays. */
+.design-droplets .dp-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.design-droplets .dp-side:not(:has(.city-pick)):has(.dp-menu[hidden]) {
+  display: none;
+}
+
+/* Open, the sheet takes the corner: its button lies in its heading and the zoom buttons step aside. */
+.design-droplets .dp-main.dp-open .dp-side {
+  right: var(--gap);
+  animation: dp-in .24s cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes dp-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+.design-droplets .dp-open .dp-toggle {
+  top: calc(var(--gap) + 8px);
+  right: calc(var(--gap) + 10px);
+  height: 44px;
+  border-color: transparent;
+  background: var(--dp-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--city-line);
+}
+
+.design-droplets.city-view .dp-open .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: calc(23.5rem + var(--gap) + 10px);
+}
+
+.design-droplets .dp-menu-title {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--side);
+  line-height: 60px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.design-droplets.city-view .city-pick {
+  max-width: none;
+  padding: 12px 14px 6px var(--side);
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.design-droplets .city-pick .city-button {
+  flex: none;
+}
+
+.design-droplets .dp-menu {
+  padding: 0 var(--side) 18px;
+}
+
+.design-droplets.city-view .dp-open .dp-side .city-pick {
+  margin: 0 var(--side) 14px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--city-line);
+  border-radius: 0;
+}
+
+.design-droplets .dp-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-droplets :is(h2, h3) {
+  font-weight: 600;
+}
+
+.design-droplets.city-view .city-button {
+  border: 0;
+  border-radius: 22px;
+  background: var(--dp-lit);
+  color: inherit;
+}
+
+.design-droplets.city-view .city-button:hover:not(:disabled) {
+  background: var(--dp-lit-more);
+}
+
+/* The three places: one pill in three parts. */
+.design-droplets.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+}
+
+.design-droplets.city-view .city-places .city-button {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.design-droplets.city-view .city-places .city-button:first-of-type {
+  border-radius: 22px 6px 6px 22px;
+}
+
+.design-droplets.city-view .city-places .city-button:last-of-type {
+  border-radius: 6px 22px 22px 6px;
+}
+
+.design-droplets .dp-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+/* The first follows the three places with no line between. */
+.design-droplets .city-places + .dp-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.design-droplets .dp-row-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.design-droplets .dp-row-choice::after {
+  right: 16px;
+  top: 18px;
+}
+
+.design-droplets .dp-row-choice select {
+  min-width: 0;
+  max-width: 14.5rem;
+  height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--dp-lit);
+  font-weight: 600;
+}
+
+.design-droplets .dp-row-choice select:hover {
+  background: var(--dp-lit-more);
+}
+
+.design-droplets .dp-row-choice label {
+  flex: none;
+}
+
+.design-droplets .city-toggle,
+.design-droplets .dp-row-choice label,
+.design-droplets .dp-link,
+.design-droplets .dp-menu summary {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-droplets .dp-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-droplets.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.design-droplets.city-view .city-toggle:hover {
+  background: none;
+}
+
+.design-droplets.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--dp-bar);
+  cursor: pointer;
+}
+
+.design-droplets .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--city-ink);
+  transition: translate .15s;
+}
+
+.design-droplets.city-view .city-toggle input:checked {
+  background: var(--dp-sun);
+  box-shadow: none;
+}
+
+.design-droplets .city-toggle input:checked::after {
+  translate: 20px 0;
+  background: var(--dp-on-sun);
+}
+
+.design-droplets .city-traffic,
+.design-droplets .dp-detail,
+.design-droplets .dp-menu details {
+  font-size: .9375rem;
+}
+
+.design-droplets .dp-menu .city-muted,
+.design-droplets .city-credits {
+  font-size: .875rem;
+}
+
+.design-droplets .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-droplets .dp-menu summary,
+.design-droplets .dp-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-droplets .dp-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-droplets .dp-menu summary::after,
+.design-droplets .dp-link::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: solid var(--dp-sign);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-droplets .dp-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-droplets .dp-link::after {
+  rotate: -45deg;
+}
+
+.design-droplets :is(.dp-menu summary, .dp-link, .dp-wards button):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-droplets .dp-menu a {
+  color: inherit;
+}
+
+.design-droplets .dp-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.design-droplets .dp-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-droplets .dp-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-droplets .dp-wards td {
+  font-weight: 600;
+  text-align: end;
+}
+
+.design-droplets .dp-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-droplets .dp-wards [aria-current] {
+  font-weight: 700;
+}
+
+.design-droplets .dp-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1.5px var(--city-muted);
+}
+
+.design-droplets .dp-dot.dp-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-droplets .city-credits {
+  margin-top: 14px;
+}
+
+.design-droplets.city-view .city-fallback {
+  inset: 80px 0 9.5rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.design-droplets .dp-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-droplets .dp-failed .dp-brand {
+  position: static;
+  width: fit-content;
+}
+
+.design-droplets .dp-failed a {
+  color: inherit;
+}
+
+.design-droplets .dp-failed [role="alert"] {
+  margin: 24px 0;
+  font-size: 1.125rem;
+}
+
+.design-droplets .dp-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.design-droplets :is(.dp-year > span, .dp-key li, .dp-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* A small screen: the map stays behind, and the pieces float over its foot. */
+@media (max-width: 960px) {
+  .design-droplets.city-view {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* As tall as the screen ever gets, so that a folding address bar never redraws it. */
+  .design-droplets .dp-map {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+  }
+
+  .design-droplets.city-view .city-map-credit {
+    z-index: 1;
+  }
+
+  /* The rail that carries the lens reaches past the edge. */
+  .design-droplets .dp-main {
+    overflow-x: clip;
+  }
+
+  .design-droplets .dp-main .dp-side {
+    position: fixed;
+    inset: var(--gap);
+    width: auto;
+    max-height: none;
+    animation-name: dp-rise;
+  }
+
+  @keyframes dp-rise {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  /* The menu covers the screen: only the map shows through it. */
+  .design-droplets.city-view .dp-open :is(.dp-pieces, .dp-brand, .city-map-credit, .maplibregl-ctrl-top-right) {
+    visibility: hidden;
+  }
+
+  /* No map to float over: the words, then the pieces. */
+  .design-droplets.city-view:has(.dp-no-map) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .design-droplets .dp-no-map .dp-map {
+    position: static;
+    height: auto;
+  }
+
+  .design-droplets .dp-no-map .city-map {
+    display: none;
+  }
+
+  .design-droplets.city-view .dp-no-map .city-fallback {
+    position: static;
+    padding: 80px 20px 60px;
+  }
+
+  .design-droplets .dp-no-map .dp-pieces {
+    position: relative;
+    inset: auto;
+    margin: 0 var(--gap) var(--gap);
+  }
+}
+
+/* A phone: the drop stands over the end of the low piece, and the map keeps the room beside it. */
+@media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
+  .design-droplets .dp-main {
+    --gap: 12px;
+    /* Where the zoom buttons end. The drop stops short of them. */
+    --dp-top: 212px;
+  }
+
+  .design-droplets .dp-pieces {
+    grid-template-columns: minmax(0, 1fr);
+    /* The head of the lens stands in the gap. */
+    gap: 40px;
+  }
+
+  .design-droplets .dp-drop {
+    width: 12rem;
+    max-height: calc(100dvh - 38px - 95px - 40px - 72px);
+    padding: 16px 16px 18px;
+    border-radius: 44px 44px 44px 22px;
+  }
+
+  .design-droplets .dp-facts {
+    grid-template-columns: minmax(0, 1fr) 3.5rem;
+    gap: 0 8px;
+  }
+
+  .design-droplets .dp-ward {
+    padding-left: 4px;
+  }
+
+  .design-droplets .dp-ward p {
+    font-size: 1.1875rem;
+  }
+
+  .design-droplets .dp-now strong {
+    padding-left: 4px;
+    font-size: 5rem;
+    line-height: 88px;
+  }
+
+  .design-droplets .dp-now > span {
+    padding-left: 4px;
+    font-size: .9375rem;
+    line-height: 18px;
+  }
+
+  .design-droplets .dp-key li {
+    height: 22px;
+    font-size: .875rem;
+  }
+
+  .design-droplets .dp-low {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 14px 26px 10px 14px;
+  }
+
+  .design-droplets .dp-low > .dp-strip {
+    border-radius: 45px;
+  }
+
+  .design-droplets .dp-play {
+    width: 48px;
+    height: 48px;
+  }
+
+  .design-droplets .dp-bars {
+    height: 40px;
+  }
+
+  .design-droplets .dp-rail .dp-lens {
+    left: -34px;
+    top: -46px;
+    bottom: -12px;
+    width: 68px;
+    border-radius: 30px;
+  }
+
+  .design-droplets .dp-larger .dp-bars {
+    bottom: 15px;
+    height: 48px;
+  }
+
+  .design-droplets .dp-axis {
+    margin-top: 13px;
+  }
+
+  /* The drop says "forecast" just above, so the line keeps to what is new. */
+  .design-droplets .dp-axis[data-forecast] :is(span:first-child, span span span) {
+    display: none;
+  }
+
+  .design-droplets .dp-axis[data-forecast] {
+    justify-content: flex-end;
+  }
+
+  .design-droplets .dp-axis[data-forecast] span span::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* The drop spreads to hold more words, in one step. */
+  .design-droplets .dp-wide .dp-drop {
+    width: auto;
+    max-height: calc(100dvh - 38px - 95px - 40px - var(--dp-top));
+    padding: 20px 14px 18px;
+    border-radius: 38px 38px 38px 22px;
+  }
+
+  .design-droplets .dp-wide .dp-notes .city-flood-key {
+    font-size: .875rem;
+  }
+
+  .design-droplets.city-view .dp-notes .city-pick {
+    padding: 0;
+  }
+}
+
+/* A short phone: the zoom buttons lie in a row, above the drop at its tallest. */
+@media (max-width: 559px) and (max-height: 760px) {
+  .design-droplets .dp-main {
+    --dp-top: 114px;
+  }
+
+  .design-droplets.city-view .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .design-droplets.city-view .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + 52px);
+  }
+}
+
+/* A phone on its side: a lower drop, with the logo above it. */
+@media (min-width: 560px) and (max-height: 430px) {
+  .design-droplets .dp-drop {
+    padding-block: 14px 16px;
+    border-radius: 48px 48px 48px 26px;
+  }
+
+  .design-droplets .dp-now strong {
+    font-size: 5rem;
+    line-height: 80px;
+  }
+
+  .design-droplets .dp-key li {
+    height: 22px;
+  }
+
+  /* No room above the figures: a notice lies beside them. */
+  .design-droplets .dp-pieces:not(.dp-wide) .dp-notes {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 0;
+    width: 17rem;
+    margin: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 22px;
+    background: rgb(var(--dp-tint) / .85);
+  }
+}
+
+/* A window zoomed to 400%: too low for the pieces, so the page scrolls them over the map. */
+@media (max-width: 559px) and (max-height: 479px) {
+  .design-droplets.city-view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .design-droplets .dp-pieces {
+    position: relative;
+    inset: auto;
+    padding: 120px var(--gap) 38px;
+  }
+
+  .design-droplets .dp-pieces .dp-drop {
+    max-height: none;
+  }
+}
+
+/* The narrowest phones: the line under the years takes the whole width. */
+@media (max-width: 359px) {
+  .design-droplets .dp-low {
+    column-gap: 14px;
+    padding: 12px 20px 10px 12px;
+  }
+
+  .design-droplets .dp-play {
+    grid-row: 1;
+  }
+
+  .design-droplets .dp-axis {
+    grid-column: 1 / -1;
+    margin: 9px 4px 0 10px;
+  }
+
+  .design-droplets .dp-axis:not([data-forecast]) {
+    padding-left: 52px;
+  }
+
+  .design-droplets .dp-pieces.dp-wide .dp-drop {
+    padding: 14px 10px 12px;
+  }
+
+  .design-droplets .dp-wide .dp-notes {
+    gap: 3px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .design-droplets .dp-wide .dp-notes .city-flood-key {
+    gap: 2px;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+
+  .design-droplets.city-view .dp-wide .city-flood-key .city-muted {
+    font-size: .75rem;
+  }
+
+  .design-droplets .dp-wide .dp-ward p {
+    font-size: 1.0625rem;
+  }
+
+  .design-droplets .dp-wide .dp-key {
+    padding-top: 8px;
+  }
+}
