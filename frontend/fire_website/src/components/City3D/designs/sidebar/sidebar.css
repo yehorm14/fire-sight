@@ -1,0 +1,670 @@
+/* Pale sage, dark ink. Red belongs to the fire data alone. */
+.design-sidebar.city-view {
+  --city-surface: #e4ebe0;
+  --city-ink: #1c2821;
+  --city-muted: #4b5a50;
+  --city-line: #bfccbc;
+  --city-hover: #d2dfce;
+  --city-accent: #2f5d46;
+  --city-focus: #17452f;
+  --sb-raised: #f8fbf7;
+  --sb-gap: var(--sb-raised);
+  --sb-flame: #a85c00;
+  --sb-edge: #71827a;
+  --sb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231c2821' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  --side: 21rem;
+  position: relative;
+  background: var(--city-surface);
+  color: var(--city-ink);
+  line-height: 1.4;
+}
+
+.design-sidebar.city-view.night-mode {
+  --city-surface: #18211c;
+  --city-ink: #eef3ee;
+  --city-muted: #b3c1b7;
+  --city-line: #38463d;
+  --city-hover: #243029;
+  --city-accent: #a8cfb6;
+  --city-focus: #ffd84d;
+  --sb-raised: #2c3a32;
+  --sb-gap: var(--city-surface);
+  --sb-flame: #ffc24d;
+  --sb-edge: #7f9287;
+  --sb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23eef3ee' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+/* Layout: the sidebar's header, controls and body in one column, the map in the other. */
+.design-sidebar.city-view .sb-header {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: var(--side);
+  height: 60px;
+  padding: 0 8px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.design-sidebar.city-view .sb-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 60px auto minmax(8rem, 1fr) auto / var(--side) minmax(0, 1fr);
+  overflow: auto;
+}
+
+.design-sidebar.city-view .sb-stage {
+  grid-area: 1 / 2 / 4 / 3;
+  position: relative;
+  margin: 10px 10px 10px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--city-hover);
+}
+
+.design-sidebar.city-view .sb-stage:has(.city-fallback) {
+  background: var(--sb-raised);
+}
+
+.design-sidebar.city-view .city-flood-key {
+  grid-area: 4 / 2;
+  padding: 0 14px 10px 4px;
+  border: 0;
+}
+
+.design-sidebar.city-view .sb-controls {
+  grid-area: 2 / 1;
+  padding: 4px 16px 10px;
+}
+
+.design-sidebar.city-view .sb-controls:focus {
+  outline: none;
+}
+
+.design-sidebar.city-view .sb-body {
+  grid-area: 3 / 1 / 5 / 2;
+  position: relative;
+  min-height: 0;
+  contain: size;
+  padding: 0 8px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--city-line) transparent;
+}
+
+.design-sidebar.city-view :is(h1, h2, p) {
+  margin: 0;
+}
+
+.design-sidebar.city-view a {
+  color: inherit;
+  text-underline-offset: .2em;
+}
+
+.design-sidebar.city-view .sb-brand {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.design-sidebar.city-view .sb-brand svg {
+  fill: var(--sb-flame);
+}
+
+/* Buttons and menus: a soft fill, no outline. */
+.design-sidebar.city-view :is(.sb-quiet, .city-button) {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sb-raised);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-sidebar.city-view :is(.sb-menu-button, .sb-back) {
+  background: none;
+}
+
+.design-sidebar.city-view :is(.sb-quiet, .city-button):hover:not(:disabled) {
+  background: var(--city-hover);
+}
+
+.design-sidebar.city-view .city-button:disabled {
+  color: var(--city-muted);
+}
+
+.design-sidebar.city-view select,
+.design-sidebar.city-view select.city-button {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 32px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  appearance: none;
+  background: var(--sb-chevron) right 12px center no-repeat var(--sb-raised);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-sidebar.city-view option {
+  background: var(--sb-raised);
+  color: var(--city-ink);
+}
+
+/* Year and key */
+.design-sidebar.city-view h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.design-sidebar.city-view .sb-year {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.design-sidebar.city-view .sb-year select {
+  flex: 1 1 11.5rem;
+  width: auto;
+}
+
+.design-sidebar.city-view .sb-year button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-sidebar.city-view .sb-year svg {
+  fill: currentColor;
+}
+
+.design-sidebar.city-view .sb-key {
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  font-size: .875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.design-sidebar.city-view .sb-key-colour {
+  display: block;
+  height: 10px;
+  margin-bottom: 3px;
+}
+
+.design-sidebar.city-view .sb-key li:first-child .sb-key-colour {
+  border-radius: 5px 0 0 5px;
+}
+
+.design-sidebar.city-view .sb-key li:last-child .sb-key-colour {
+  border-radius: 0 5px 5px 0;
+}
+
+/* The wards */
+.design-sidebar.city-view .sb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-sidebar.city-view .sb-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-sidebar.city-view .sb-list button:hover {
+  background: var(--city-hover);
+}
+
+.design-sidebar.city-view .sb-list button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The chosen ward stays in sight, at the edge of the list, wherever the list is scrolled to. */
+.design-sidebar.city-view .sb-list li:has([aria-current]) {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  bottom: -12px;
+  background: var(--city-surface);
+}
+
+.design-sidebar.city-view .sb-list button[aria-current] {
+  background: var(--sb-raised);
+  font-weight: 700;
+}
+
+.design-sidebar.city-view .sb-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+
+.design-sidebar.city-view .sb-name {
+  flex: 1;
+}
+
+.design-sidebar.city-view .sb-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One ward */
+.design-sidebar.city-view .sb-ward {
+  padding: 0 8px;
+}
+
+.design-sidebar.city-view .sb-back {
+  margin-left: -8px;
+  padding: 0 10px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-sidebar.city-view .sb-back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.design-sidebar.city-view .sb-ward h2 {
+  margin-top: 6px;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.design-sidebar.city-view .sb-ward h2:focus {
+  outline: none;
+}
+
+.design-sidebar.city-view .sb-figure strong {
+  display: block;
+  font-size: 3.5rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-sidebar.city-view .sb-chart {
+  position: relative;
+  margin: 18px 0 14px;
+  container-type: inline-size;
+}
+
+.design-sidebar.city-view .sb-bars {
+  height: 96px;
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+}
+
+.design-sidebar.city-view .sb-bars > span {
+  padding: 0 1.5px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 3px solid transparent;
+}
+
+.design-sidebar.city-view .sb-bars > .sb-chosen {
+  border-bottom-color: var(--city-ink);
+}
+
+.design-sidebar.city-view .sb-bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+}
+
+.design-sidebar.city-view .sb-chart input {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100px;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+/* The map's colours, edged so that the pale ones show too. Forecasts are striped. */
+.design-sidebar.city-view :is(.sb-key-colour, .sb-swatch, .sb-bar) {
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--city-ink) 45%, transparent);
+}
+
+.design-sidebar.city-view .sb-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--sb-gap) 3px 5.5px);
+}
+
+/* As wide as a bar, so that a click lands on the year under it. */
+.design-sidebar.city-view .sb-chart input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100cqw / var(--years));
+  height: 100px;
+}
+
+.design-sidebar.city-view .sb-chart input::-moz-range-thumb {
+  width: calc(100cqw / var(--years));
+  height: 100px;
+  border: 0;
+}
+
+.design-sidebar.city-view .sb-chart:has(input:focus-visible) .sb-bars {
+  border-radius: 4px;
+  outline: 3px solid var(--city-focus);
+  outline-offset: 3px;
+}
+
+.design-sidebar.city-view .sb-chart p {
+  margin-top: 4px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--city-muted);
+  font-size: .875rem;
+}
+
+/* Rows that open: in a ward and in the menu */
+.design-sidebar.city-view summary,
+.design-sidebar.city-view .sb-row,
+.design-sidebar.city-view .city-toggle {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-sidebar.city-view summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-sidebar.city-view summary::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 8px;
+  background: var(--sb-chevron) center no-repeat;
+}
+
+.design-sidebar.city-view .sb-row::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 8px;
+  background: var(--sb-chevron) center no-repeat;
+  transform: rotate(-90deg);
+}
+
+.design-sidebar.city-view [open] > summary::after {
+  transform: scaleY(-1);
+}
+
+.design-sidebar.city-view :is(summary, .sb-row, .city-toggle):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-sidebar.city-view .sb-body :is(ol, ul):not(.sb-list) {
+  margin: 6px 0;
+  padding-left: 1.3rem;
+}
+
+.design-sidebar.city-view .sb-body :not(.sb-list) > li {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.design-sidebar.city-view .sb-body li > span {
+  display: block;
+}
+
+.design-sidebar.city-view .sb-body :is(details, .city-flood, .city-traffic) p {
+  margin: 0 0 10px;
+}
+
+.design-sidebar.city-view h3 {
+  margin: 10px 0 4px;
+  font-size: 1rem;
+}
+
+.design-sidebar.city-view :is(.city-flood-scroll, .city-traffic-scroll) {
+  border: 0;
+  border-radius: 10px;
+  background: var(--sb-raised);
+}
+
+.design-sidebar.city-view .city-flood-scroll .city-button {
+  background: var(--city-surface);
+}
+
+.design-sidebar.city-view .city-traffic-scroll thead th {
+  background: var(--sb-raised);
+}
+
+/* Menu */
+.design-sidebar.city-view .sb-menu {
+  padding: 0 8px;
+}
+
+.design-sidebar.city-view .sb-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.design-sidebar.city-view .sb-places h2 {
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.design-sidebar.city-view .sb-places button {
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+
+.design-sidebar.city-view .city-traffic .city-toggle,
+.design-sidebar.city-view .city-traffic .city-toggle:hover:not(:disabled) {
+  padding: 0;
+  background: none;
+}
+
+/* The ward's own page has the flood lists, so the menu does not repeat them. */
+.design-sidebar.city-view .sb-menu .city-flood-lists,
+.design-sidebar.city-view .sb-ward .city-flood-lists > h3 {
+  display: none;
+}
+
+.design-sidebar.city-view .sb-body .city-flood .city-field + :not(.city-field) {
+  margin-top: 12px;
+}
+
+/* A switch, on the right of its row. */
+.design-sidebar.city-view .city-toggle {
+  width: 100%;
+  flex-direction: row-reverse;
+}
+
+.design-sidebar.city-view .city-toggle input {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--sb-edge);
+  cursor: pointer;
+}
+
+.design-sidebar.city-view .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sb-raised);
+  transition: transform .15s;
+}
+
+.design-sidebar.city-view .city-toggle input:checked {
+  background: var(--city-accent);
+}
+
+.design-sidebar.city-view .city-toggle input:checked::after {
+  transform: translateX(18px);
+}
+
+/* What the map says: a picked block, a notice */
+.design-sidebar.city-view .sb-pick,
+.design-sidebar.city-view .sb-notice {
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: var(--sb-raised);
+}
+
+.design-sidebar.city-view .sb-pick .city-card {
+  max-width: none;
+  padding: 6px 8px 10px 12px;
+  border: 0;
+  background: none;
+}
+
+.design-sidebar.city-view .sb-pick .city-button {
+  background: var(--city-surface);
+}
+
+.design-sidebar.city-view .sb-notice {
+  padding: 6px 6px 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .9375rem;
+}
+
+.design-sidebar.city-view .sb-notice .city-button {
+  flex: none;
+  background: var(--city-surface);
+}
+
+.design-sidebar.city-view .sb-failure {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-width: 44rem;
+  padding: 8px 16px;
+  display: grid;
+  gap: 16px;
+}
+
+/* On the map */
+.design-sidebar.city-view .city-map-credit {
+  padding: 2px 10px;
+  border-radius: 10px 0 0;
+}
+
+.design-sidebar.city-view .maplibregl-ctrl-group {
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* A phone, or a narrow window: the map, then the same three parts under it. */
+@media (max-width: 960px) {
+  .design-sidebar.city-view .sb-header {
+    position: static;
+    width: auto;
+    height: 52px;
+    padding: 0 4px 0 14px;
+  }
+
+  .design-sidebar.city-view .sb-main {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .design-sidebar.city-view .sb-stage {
+    height: 42svh;
+    min-height: 12rem;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .design-sidebar.city-view .city-flood-key {
+    padding: 2px 14px 8px;
+    gap: 0 20px;
+    font-size: .8125rem;
+  }
+
+  .design-sidebar.city-view .city-flood-key .city-muted {
+    font-size: .75rem;
+  }
+
+  .design-sidebar.city-view[data-view="menu"] .sb-year {
+    display: none;
+  }
+
+  .design-sidebar.city-view .sb-controls {
+    padding: 14px 14px 8px;
+  }
+
+  .design-sidebar.city-view .sb-body {
+    contain: none;
+    padding: 0 6px 16px;
+    overflow: visible;
+  }
+
+  .design-sidebar.city-view .sb-list li:has([aria-current]) {
+    bottom: 0;
+  }
+}
+
+/* A small phone: both keys stay on the first screen with a flood map on. */
+@media (max-width: 359px) {
+  .design-sidebar.city-view .sb-main:has(.city-flood-key) .sb-stage {
+    height: 11rem;
+    min-height: 0;
+  }
+}
