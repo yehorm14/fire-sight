@@ -1,0 +1,1041 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url('./SchibstedGrotesk-latin-wght.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* CityView.css loads after this file, so rules that override it start with both root classes.
+   Each tile's colour has one job: lilac the answer, mint a place, butter the years, sand what the map's marks mean. */
+.design-tiles.city-view {
+  --font-interface: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --city-surface: #faf7f1;
+  --city-ink: #2b2140;
+  --city-muted: #54496a;
+  --city-line: rgb(43 33 64 / .18);
+  --city-hover: #fff;
+  --city-accent: #2b2140;
+  --city-focus: #2b2140;
+  --ts-lilac: #d5c8f5;
+  --ts-mint: #b9e3ca;
+  --ts-butter: #f8df90;
+  --ts-sand: #ece4d6;
+  --ts-dark: #2b2140;
+  --ts-on-dark: #f3eefc;
+  --ts-wall: #d8cdf6;
+  --ts-lit: #ffbb33;
+  --ts-well: rgb(255 255 255 / .6);
+  --ts-bar: #a07a17;
+  --ts-switch: #847a94;
+  --ts-rim: rgb(43 33 64 / .5);
+  background: var(--city-surface);
+  color: var(--city-ink);
+  font-family: var(--font-interface);
+}
+
+.design-tiles.city-view.night-mode {
+  --city-surface: #15121d;
+  --city-ink: #f5f0ff;
+  --city-muted: #cfc6de;
+  --city-line: rgb(255 255 255 / .2);
+  --city-hover: rgb(255 255 255 / .24);
+  --city-accent: #f5f0ff;
+  --city-focus: #fff;
+  --ts-lilac: #4a3a7a;
+  --ts-mint: #1d4f3e;
+  --ts-butter: #66510f;
+  --ts-sand: #38323f;
+  --ts-dark: #15121d;
+  --ts-well: rgb(255 255 255 / .14);
+  --ts-bar: #d3b04c;
+  --ts-switch: #968ba8;
+  --ts-rim: rgb(255 255 255 / .45);
+}
+
+.design-tiles .ts-main {
+  --edge: 16px;
+  --gap: 8px;
+  --pad: 14px;
+  --round: 18px;
+  /* The tray the tiles lie in: their corner and one gap more. */
+  --tray: 23.5rem;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.design-tiles .ts-map {
+  position: absolute;
+  inset: 0;
+  background: var(--city-surface);
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-tiles .ts-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b2140;
+  border-radius: inherit;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-tiles.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+/* The grid: two columns, equal gaps, one corner. */
+.design-tiles .ts-head,
+.design-tiles .ts-tiles,
+.design-tiles .ts-side {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  width: var(--tray);
+  background: var(--ts-dark);
+}
+
+.design-tiles .ts-head {
+  top: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 8px 0 calc(var(--gap) + var(--pad));
+  border-radius: 26px 26px 0 0;
+  color: var(--ts-on-dark);
+}
+
+.design-tiles .ts-head a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  text-decoration: none;
+}
+
+.design-tiles .ts-mark {
+  fill: var(--ts-wall);
+}
+
+.design-tiles .ts-lit {
+  fill: var(--ts-lit);
+}
+
+.design-tiles .ts-head button {
+  min-width: 80px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .16);
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* Not on touch, where it would stay after the tap. */
+@media (hover: hover) {
+  .design-tiles .ts-head button:hover {
+    background: rgb(255 255 255 / .28);
+  }
+}
+
+.design-tiles .ts-head :focus-visible {
+  outline-color: #fff;
+}
+
+.design-tiles .ts-tiles {
+  top: calc(var(--edge) + 60px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  max-height: calc(100% - 2 * var(--edge) - 60px);
+  padding: 0 var(--gap) var(--gap);
+  border-radius: 0 0 26px 26px;
+  overflow: auto;
+  outline: none;
+}
+
+.design-tiles .ts-tiles > * {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--ts-sand);
+}
+
+.design-tiles .ts-tiles > .ts-number {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--ts-lilac);
+  font-size: .9375rem;
+  font-weight: 500;
+}
+
+.design-tiles .ts-number strong {
+  flex: 1;
+  margin: -4px 0 0 -5px;
+  font-size: 7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.055em;
+}
+
+.design-tiles .ts-number .ts-long {
+  font-size: 5rem;
+}
+
+.design-tiles .ts-tiles > .ts-ward {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  background: var(--ts-mint);
+}
+
+.design-tiles .ts-ward label {
+  font-size: .875rem;
+}
+
+.design-tiles .ts-ward p {
+  margin: 2px 0 0;
+  min-height: 2.3em;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+}
+
+.design-tiles .ts-ward select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-tiles .ts-ward:has(select:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: -5px;
+}
+
+.design-tiles :is(.ts-ward, .ts-row)::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -7px;
+  border: solid var(--city-ink);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.design-tiles .ts-ward::after {
+  top: 24px;
+}
+
+.design-tiles .ts-tiles > .ts-key {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: .8125rem;
+  line-height: 1.2;
+}
+
+.design-tiles .ts-key p {
+  margin: 0;
+  font-size: .875rem;
+}
+
+.design-tiles .ts-key ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-tiles .ts-key li {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.design-tiles .ts-key li > span:first-child {
+  display: block;
+  height: 20px;
+  margin-bottom: 5px;
+  border-radius: 5px;
+  background-color: var(--bar);
+}
+
+/* The palest step is close to the tile's own colour by day. */
+.design-tiles .ts-key li:first-child > span:first-child {
+  box-shadow: inset 0 0 0 1px var(--ts-rim);
+}
+
+.design-tiles .ts-key li > .ts-striped:first-child,
+.design-tiles .ts-dot.ts-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-tiles .ts-key .ts-key-on {
+  font-weight: 700;
+}
+
+.design-tiles .ts-key .ts-key-on > span:first-child {
+  box-shadow: 0 0 0 2.5px var(--city-ink);
+}
+
+/* Years: one colour, the chosen one in ink on a paler column. */
+.design-tiles .ts-tiles > .ts-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  background: var(--ts-butter);
+}
+
+.design-tiles .ts-round {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--city-ink);
+  color: var(--ts-butter);
+  cursor: pointer;
+}
+
+.design-tiles .ts-years {
+  position: relative;
+  flex: 1;
+}
+
+.design-tiles .ts-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 84px;
+}
+
+.design-tiles .ts-bar {
+  display: flex;
+  align-items: flex-end;
+  padding: 4px 1.5px;
+  border-radius: 5px;
+}
+
+.design-tiles .ts-bar > span {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 2px;
+  background: var(--ts-bar);
+}
+
+.design-tiles .ts-bar-on {
+  background: var(--ts-well);
+}
+
+.design-tiles .ts-bar-on > span {
+  background: var(--city-ink);
+}
+
+.design-tiles .ts-bar.ts-striped > span {
+  background: repeating-linear-gradient(135deg, var(--ts-bar) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--ts-bar);
+}
+
+.design-tiles .ts-bar-on.ts-striped > span {
+  background: repeating-linear-gradient(135deg, var(--city-ink) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--city-ink);
+}
+
+/* Unseen, over the bars: its thumb is one bar wide, so a press lands on the bar under it. */
+.design-tiles .ts-years input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-tiles .ts-years input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / var(--years));
+  height: 100px;
+}
+
+.design-tiles .ts-years input::-moz-range-thumb {
+  width: calc(100% / var(--years));
+  height: 100px;
+  border: 0;
+}
+
+.design-tiles .ts-years:has(input:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.design-tiles .ts-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 3px 0 0;
+  font-size: .8125rem;
+  line-height: 1.2;
+}
+
+.design-tiles .ts-small {
+  flex-basis: 100%;
+  margin: 10px 0 0;
+  font-size: .8125rem;
+}
+
+.design-tiles .ts-tiles > .city-flood-key {
+  display: grid;
+  gap: 4px;
+  border: 0;
+  font-size: .875rem;
+  line-height: 1.35;
+}
+
+.design-tiles .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-tiles.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-tiles .city-flood-swatch {
+  flex: none;
+  width: 20px;
+  height: 14px;
+  margin: 2px 0 0;
+  border: 0;
+  border-radius: 4px;
+}
+
+.design-tiles .ts-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: .875rem;
+}
+
+.design-tiles .ts-traffic-key {
+  justify-content: start;
+  gap: 8px;
+}
+
+.design-tiles .ts-traffic-key span {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-tiles .ts-note .city-button {
+  flex: none;
+}
+
+.design-tiles .ts-wait {
+  background: var(--ts-lilac);
+}
+
+/* The map's own buttons: a tile as well. */
+.design-tiles.city-view .maplibregl-ctrl-top-right {
+  top: var(--edge);
+  right: var(--edge);
+}
+
+.design-tiles.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--ts-dark);
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group:not(:empty) {
+  box-shadow: none;
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: rgb(255 255 255 / .2);
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.4);
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group button:focus-visible {
+  outline-color: #fff;
+}
+
+.design-tiles.city-view .maplibregl-ctrl-group button + button {
+  border-top: 0;
+}
+
+.design-tiles.city-view .city-map-credit {
+  padding: 3px 10px;
+  border-top-left-radius: 10px;
+  color: var(--city-muted);
+}
+
+.design-tiles.city-view .city-skip {
+  top: var(--edge);
+  left: calc(50% + 4rem);
+  border: 0;
+  border-radius: var(--round);
+}
+
+/* The menu is a second pair of columns beside the first. The block or detector picked on the map is its top tile. */
+.design-tiles .ts-side {
+  top: var(--edge);
+  left: calc(var(--edge) + var(--tray) + var(--gap));
+  /* Clear of the credit line under it. */
+  max-height: calc(100% - var(--edge) - 32px);
+  padding: var(--gap);
+  overflow: auto;
+  border-radius: 26px;
+}
+
+.design-tiles .ts-side:not(:has(.city-pick)):has(.ts-menu[hidden]) {
+  display: none;
+}
+
+.design-tiles.city-view .city-pick {
+  max-width: none;
+  padding: var(--pad);
+  border: 0;
+  border-radius: var(--round);
+  background: var(--ts-sand);
+}
+
+.design-tiles .city-pick h2 {
+  font-size: 1.1875rem;
+}
+
+.design-tiles .city-pick p:last-child {
+  margin-bottom: 0;
+}
+
+.design-tiles .city-pick .city-button {
+  flex: none;
+}
+
+.design-tiles .city-pick + .ts-menu {
+  margin-top: var(--gap);
+}
+
+/* Half tiles that grow to the full width when opened, or when left alone in their row. */
+.design-tiles .ts-menu:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.design-tiles .ts-menu > * {
+  flex: 1 0 calc(50% - var(--gap) / 2);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--ts-lilac);
+}
+
+.design-tiles .ts-menu > :is(.city-places, .ts-flood, .city-credits, details[open], .city-traffic, .ts-night) {
+  flex-basis: 100%;
+}
+
+.design-tiles .ts-menu > #city-map-help {
+  flex: none;
+  width: 1px;
+  padding: 0;
+}
+
+.design-tiles .ts-menu > :is(.ts-flood, .city-traffic, .ts-night) {
+  background: var(--ts-sand);
+}
+
+.design-tiles .ts-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-tiles .ts-menu :is(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+.design-tiles.city-view .city-button {
+  border: 0;
+  border-radius: 12px;
+  background: var(--ts-well);
+}
+
+.design-tiles.city-view .city-button:hover:not(:disabled) {
+  background: var(--city-hover);
+}
+
+.design-tiles.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  padding: 0;
+  background: none;
+}
+
+.design-tiles.city-view .city-places .city-button {
+  min-height: 72px;
+  padding: 12px;
+  border-radius: var(--round);
+  background: var(--ts-mint);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: start;
+}
+
+.design-tiles.city-view .city-places .city-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ts-mint), #fff 35%);
+}
+
+/* A name at the left, its control at the right. */
+.design-tiles .ts-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.design-tiles .ts-row + .ts-row {
+  margin-top: 8px;
+}
+
+.design-tiles .ts-row label,
+.design-tiles .city-toggle,
+.design-tiles .ts-link,
+.design-tiles .ts-menu summary {
+  font-weight: 650;
+}
+
+.design-tiles .ts-row label {
+  flex: none;
+}
+
+.design-tiles .ts-row select {
+  appearance: none;
+  min-width: 0;
+  width: 13.5rem;
+  min-height: 44px;
+  padding: 0 36px 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ts-well);
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-tiles .ts-row select:hover {
+  background: var(--city-hover);
+}
+
+.design-tiles select option {
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.design-tiles .ts-detail {
+  margin-top: 14px;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-tiles .ts-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-tiles.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.design-tiles.city-view .city-traffic .city-toggle {
+  /* Its tap area reaches the edges of the tile. */
+  margin: calc(var(--pad) * -1);
+  padding: var(--pad);
+  background: none;
+}
+
+.design-tiles.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--ts-switch);
+  cursor: pointer;
+}
+
+.design-tiles .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ts-sand);
+  transition: translate .15s;
+}
+
+.design-tiles .city-toggle input:checked {
+  background: var(--city-accent);
+}
+
+.design-tiles .city-toggle input:checked::after {
+  translate: 18px 0;
+}
+
+.design-tiles :is(.city-traffic, .ts-detail, .ts-menu details) {
+  font-size: .9375rem;
+}
+
+.design-tiles .ts-menu .city-muted,
+.design-tiles .city-credits {
+  font-size: .8125rem;
+}
+
+.design-tiles .city-traffic .city-toggle {
+  font-size: 1rem;
+}
+
+.design-tiles .city-traffic .city-toggle ~ * {
+  margin-top: 6px;
+}
+
+.design-tiles .ts-menu summary,
+.design-tiles .ts-link {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-tiles .ts-menu > details > summary,
+.design-tiles .ts-link {
+  font-size: .9375rem;
+}
+
+.design-tiles .ts-menu > details > summary {
+  min-height: calc(44px + 2 * var(--pad));
+  margin: calc(var(--pad) * -1);
+  padding: var(--pad);
+}
+
+/* Inside a tile: rows, with a line's height of their own. */
+.design-tiles .ts-menu > * > :not(summary) summary {
+  align-items: center;
+  min-height: 44px;
+}
+
+.design-tiles .ts-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-tiles .ts-menu summary::after,
+.design-tiles .ts-link::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 3px 4px 0;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-tiles .ts-menu > * > :not(summary) summary::after {
+  margin-top: -5px;
+}
+
+.design-tiles .ts-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-tiles .ts-link::after {
+  rotate: -45deg;
+}
+
+.design-tiles :is(.ts-menu summary, .ts-link):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-tiles .ts-menu a {
+  color: inherit;
+}
+
+.design-tiles .ts-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-tiles .ts-wards caption {
+  padding-bottom: 6px;
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-tiles .ts-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-tiles .ts-wards td {
+  text-align: end;
+}
+
+.design-tiles .ts-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-tiles .ts-wards button:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-tiles .ts-wards tr:has([aria-current]),
+.design-tiles .ts-wards [aria-current] {
+  font-weight: 700;
+}
+
+.design-tiles .ts-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--ts-rim);
+}
+
+/* Small print on the tray itself. */
+.design-tiles .ts-menu > .city-credits {
+  background: none;
+  color: var(--ts-on-dark);
+}
+
+.design-tiles.city-view .ts-menu > .city-credits .city-muted {
+  color: inherit;
+}
+
+/* Whole tiles: the ring lies inside, in the tile's own colour. */
+.design-tiles .ts-menu > .ts-link:focus-visible,
+.design-tiles .ts-menu > details > summary:focus-visible,
+.design-tiles .city-places button:focus-visible {
+  outline-offset: -5px;
+  border-radius: var(--round);
+}
+
+.design-tiles .ts-menu > .city-credits :focus-visible {
+  outline-color: #fff;
+}
+
+.design-tiles.city-view .city-fallback {
+  padding: 40px 40px 40px calc(var(--tray) + 56px);
+  max-width: 62rem;
+}
+
+.design-tiles .ts-failed {
+  --pad: 14px;
+  --round: 18px;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-tiles .ts-failed .ts-head {
+  position: static;
+  width: auto;
+}
+
+.design-tiles .ts-failed :is([role="alert"], .city-credits) a {
+  color: inherit;
+}
+
+.design-tiles .ts-failed [role="alert"] {
+  margin: 8px 0 20px;
+  padding: 20px;
+  border-radius: var(--round);
+  background: var(--ts-sand);
+}
+
+.design-tiles .ts-failed [role="alert"] p {
+  margin-top: 0;
+}
+
+.design-tiles .ts-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 650;
+}
+
+.design-tiles :is(.ts-bar, .ts-key li > span, .ts-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* A small screen: the map is the largest tile, with the others under it. The menu's tiles take their place. */
+@media (max-width: 960px) {
+  .design-tiles .ts-main {
+    --edge: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    padding: 0 var(--edge) var(--edge);
+    background: var(--ts-dark);
+  }
+
+  .design-tiles .ts-main > :is(.ts-head, .ts-tiles, .ts-map) {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  /* Under the menu, which comes before it. */
+  .design-tiles .ts-main > .ts-tiles {
+    z-index: auto;
+  }
+
+  .design-tiles .ts-main > .ts-head {
+    margin-bottom: calc(var(--gap) * -1);
+    padding: 0 0 0 calc(var(--pad) - var(--gap));
+  }
+
+  .design-tiles .ts-main > .ts-tiles {
+    padding: 0;
+  }
+
+  .design-tiles .ts-main > .ts-map {
+    flex: none;
+    /* What the tiles leave of the screen. Not dvh: the map would be redrawn each time the address bar folds. */
+    height: calc(100svh - 27rem);
+    min-height: 15rem;
+    overflow: hidden;
+    border-radius: var(--round);
+    /* Clips the canvas to the corners in Safari. */
+    isolation: isolate;
+  }
+
+  .design-tiles .ts-tiles {
+    overflow: visible;
+  }
+
+  .design-tiles.city-view .city-map-credit {
+    right: auto;
+    left: 0;
+    border-radius: 0 10px 0 0;
+  }
+
+  .design-tiles .ts-flooded .ts-map {
+    height: calc(100svh - 37rem);
+  }
+
+  /* The flood key beside the colour key, so that it is on the first screen. */
+  .design-tiles .ts-flooded .ts-time {
+    order: 1;
+  }
+
+  .design-tiles .ts-open .ts-head {
+    position: fixed;
+    z-index: 3;
+    inset: 0 var(--edge) auto;
+  }
+
+  .design-tiles .ts-main .ts-side {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    max-height: none;
+    padding: 60px var(--edge) var(--edge);
+    border-radius: 0;
+    overscroll-behavior: contain;
+  }
+
+  .design-tiles.city-view .city-fallback {
+    padding: 20px;
+  }
+
+  html:has(.design-tiles .ts-open) {
+    overflow: hidden;
+  }
+}
+
+/* A short window with a flood map on: more of its key on the first screen. */
+@media (max-height: 680px) {
+  .design-tiles .ts-flooded .ts-bars {
+    height: 56px;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 680px) {
+  .design-tiles .ts-flooded .ts-map {
+    min-height: 10rem;
+  }
+}
