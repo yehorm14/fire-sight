@@ -1,4 +1,4 @@
-"""Write and read Mapbox Vector Tiles (spec 2.1) for one polygon layer.
+"""Write and read Mapbox Vector Tiles (spec 2.1): layers of polygons, or of single points.
 
 Pure Python, no dependencies, so the tests can run without the geo stack.
 Polygons are lists of rings, exterior first, each ring a list of integer
@@ -9,7 +9,7 @@ import struct
 
 EXTENT = 4096
 
-POINT_TYPE_POLYGON = 3
+POINT_TYPE_POINT, POINT_TYPE_POLYGON = 1, 3
 MOVE_TO, LINE_TO, CLOSE_PATH = 1, 2, 7
 
 
@@ -133,8 +133,16 @@ def encode_value(value) -> bytes:
     return field(3, 1, struct.pack("<d", value))
 
 
-def encode_layer(name: str, features, extent: int = EXTENT) -> bytes:
-    """features: iterable of (id, properties dict, polygons), written in the order given."""
+def encode_point(point) -> bytes:
+    x, y = point
+    return b"".join(varint(c) for c in (MOVE_TO | 1 << 3, zigzag(x), zigzag(y)))
+
+
+def encode_layer(name: str, features, extent: int = EXTENT, points: bool = False) -> bytes:
+    """features: iterable of (id, properties dict, polygons), written in the order given.
+
+    With `points` the third item is one integer (x, y) instead of polygons."""
+    kind, encode = (POINT_TYPE_POINT, encode_point) if points else (POINT_TYPE_POLYGON, encode_geometry)
     keys, values = {}, {}
     body = bytearray(field(1, 2, name.encode()))
     for feature_id, properties, polygons in features:
@@ -145,8 +153,8 @@ def encode_layer(name: str, features, extent: int = EXTENT) -> bytes:
             tags.append(values.setdefault((type(value), value), len(values)))
         message = field(1, 0, varint(feature_id))
         message += field(2, 2, b"".join(varint(t) for t in tags))
-        message += field(3, 0, varint(POINT_TYPE_POLYGON))
-        message += field(4, 2, encode_geometry(polygons))
+        message += field(3, 0, varint(kind))
+        message += field(4, 2, encode(polygons))
         body += field(2, 2, message)
     for key in keys:
         body += field(3, 2, key.encode())
@@ -209,7 +217,7 @@ def decode_geometry(data: bytes):
             cursor_x += _unzigzag(dx)
             cursor_y += _unzigzag(dy)
             ring.append((cursor_x, cursor_y))
-    return rings
+    return [*rings, ring] if ring else rings
 
 
 def decode_tile(data: bytes):

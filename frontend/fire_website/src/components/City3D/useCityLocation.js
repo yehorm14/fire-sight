@@ -23,6 +23,7 @@ const PARAMS = {
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
   traffic: (value) => value === '1',
   signs: (value) => value === '0',
+  water: (value) => value === '1',
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',

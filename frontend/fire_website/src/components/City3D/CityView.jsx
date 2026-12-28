@@ -17,6 +17,8 @@ import { useSites } from './sites/useSites';
 import { useTraffic } from './traffic/useTraffic';
 import { formatPlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
+import { useWater } from './water/useWater';
+import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
 import { parseCamera, useCityLocation } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
@@ -27,11 +29,17 @@ const NOTICES = {
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
   contours: 'The height lines could not load. Everything else works.',
   buildings: 'Some buildings could not load. The counts and lists are not affected.',
+  'open-water': 'Some open water could not load. The list of the nearest water is not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
 const SITE_ZOOM = 15.5;
 /** Between a picked building and the card about it. */
 const PICK_ROOM_PX = 60;
+const WATER_ZOOM = 14.5;
+/** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
+const ABOVE_CARD = 0.3;
+const WATER_CARDS = ['water', 'hydrant'];
+const CARDS = ['block', 'detector', 'site', ...WATER_CARDS];
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -44,6 +52,8 @@ function describePick(hit, state) {
   if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
   if (hit.kind === 'site') return `Selected ${hit.properties.name}.`;
+  if (hit.kind === 'water') return `Selected ${waterName(hit.properties)}.`;
+  if (hit.kind === 'hydrant') return 'Selected a hydrant.';
   if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
   const ward = state?.wards.features.find(({ properties }) => properties.ward_id === hit.wardId);
   return ward ? `Selected ward ${ward.properties.ward_name}.` : '';
@@ -120,6 +130,7 @@ export default function CityView() {
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
+  const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const sources = useSources();
 
   // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
@@ -130,14 +141,15 @@ export default function CityView() {
   if (pick?.kind === 'detector' && !detector) setPick(null);
 
   if (pick?.kind === 'site' && !sites.on) setPick(null);
+  if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, sites: sites.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, sites.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, sites: sites.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, sites.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -148,10 +160,11 @@ export default function CityView() {
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
-    if (!pick?.look) return;
+    const place = pick?.look?.at ?? (WATER_CARDS.includes(pick?.kind) && !pick.flown ? pick.properties.at : null);
+    if (!place) return;
     const box = (element) => element.getBoundingClientRect();
     const map = box(container.current);
-    city.current?.reveal(pick.look.at, compact
+    city.current?.reveal(place, compact
       ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX }
       : { right: box(panels.current).left - map.left - PICK_ROOM_PX });
   }, [pick, compact]);
@@ -214,7 +227,7 @@ export default function CityView() {
         fail('lost');
       },
       onPick: (hit) => {
-        setPick(hit && ['block', 'detector', 'site'].includes(hit.kind) ? hit : null);
+        setPick(hit && CARDS.includes(hit.kind) ? hit : null);
         if (hit?.properties.council) latestPickPlace.current(hit.properties.council, hit.properties.area);
         if (hit?.wardId) latestPickWard.current(hit.wardId);
         latestAnnounce.current(describePick(hit, latestState.current));
@@ -277,6 +290,15 @@ export default function CityView() {
     city.current?.setPicked(null);
     setPick({ kind: 'site', properties: { ...found.properties, at }, wardId: null });
     city.current?.fly({ center: at, zoom: SITE_ZOOM });
+    announce(`Showing ${name} on the map.`);
+  }
+
+  function showWater({ kind, properties, name, at }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind, properties: { ...properties, at }, wardId: null, flown: true });
+    const offset = compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0];
+    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset });
     announce(`Showing ${name} on the map.`);
   }
 
@@ -362,6 +384,8 @@ export default function CityView() {
         traffic={traffic}
         sites={sites}
         onShowSite={usable && hasMap ? showSite : null}
+        water={water}
+        onShowWater={usable && hasMap ? showWater : null}
         centre={shownRegion.centre}
         wardText={wardText}
         mapErrors={mapErrors}

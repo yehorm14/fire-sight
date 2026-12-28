@@ -52,7 +52,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 /**
  * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills and building.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
- * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
+ * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'hydrant' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
@@ -287,10 +287,11 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
+  const SIGNS = ['site', 'hydrant'];
   /** The sign at a point, with room around it for a finger. */
   function signAt({ x, y }) {
     const room = [[x - SIGN_ROOM_PX, y - SIGN_ROOM_PX], [x + SIGN_ROOM_PX, y + SIGN_ROOM_PX]];
-    return hitsAt([x, y], ['site'])[0] ?? hitsAt(room, ['site'])[0] ?? null;
+    return hitsAt([x, y], SIGNS)[0] ?? hitsAt(room, SIGNS)[0] ?? null;
   }
 
   /** What a press on a building says: { mark, properties, look }, or null. */
@@ -316,11 +317,13 @@ export async function createCityMap({
     const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
     const site = detector ? null : signAt(point);
     const block = detector || site ? null : buildingAt(point, lngLat);
+    const water = detector || site || block ? null : hitsAt(point, ['water'])[0];
     const [place] = hits.filter((hit) => ['area', 'council'].includes(pickable[hit.layer.id]));
     setPicked(block?.properties.uid ?? null, block?.mark);
     if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
-    else if (site) onPick({ kind: 'site', properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
+    else if (site) onPick({ kind: pickable[site.layer.id], properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
     else if (block) onPick({ kind: 'block', properties: block.properties, look: block.look, wardId: block.properties.ward_id ?? null });
+    else if (water) onPick({ kind: 'water', properties: { ...water.properties, id: water.id, at: lngLat.toArray() }, wardId: null });
     else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   });
@@ -330,7 +333,7 @@ export async function createCityMap({
     /** Outside Glasgow MapLibre's own answer will do: it is quick, and only the arrow depends on it. */
     const onBuilding = () => (state.elsewhere
       ? map.getLayer(UK_BUILDINGS) && map.queryRenderedFeatures(point, { layers: [UK_BUILDINGS] }).length > 0 : blockAt(point, lngLat));
-    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site']).length || onBuilding() ? 'pointer' : '';
+    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site', 'hydrant', 'water']).length || onBuilding() ? 'pointer' : '';
   });
 
   function cameraOf({ bounds, ...rest }) {
