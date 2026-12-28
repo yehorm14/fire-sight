@@ -1,25 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../App.css';
+import '../glass/styles';
 import { MAP_BASEMAP_ENABLED } from '../../config';
 import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
-// First, so that a piece can shape its own glass.
-import './glass/glass.css';
 import Announcer from './Announcer';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useFires } from './fires/useFires';
-import { mapRoom } from './glass/mapRoom';
+import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, wardView } from './places';
 import { useTraffic } from './traffic/useTraffic';
 import { useAnnouncer } from './useAnnouncer';
 import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
-import { COMPACT, PAGE_SCROLLS, useMedia } from './useMedia';
+import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
-// Last, so that its breakpoints override the feature styles imported above.
-import './CityView.css';
 
 const NOTICES = {
   openmaptiles: 'Streets and names could not load. Everything else works.',

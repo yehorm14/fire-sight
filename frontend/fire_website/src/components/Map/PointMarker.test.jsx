@@ -91,197 +91,53 @@ describe('PointMarker popup focus', () => {
 describe('PointMarker popup placement', () => {
   const marker = <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed" />
 
-  it.each([
-    ['below it, where it sits under the header', { top: 108, bottom: 224 }, 232],
-    ['below the header alone, where it sits at the foot of the map', { top: 800, bottom: 860 }, 70],
-  ])('pans the popup clear of the street map notice: %s', async (_, notice, padding) => {
-    const rects = {
-      'leaflet-container': { top: 0, height: 900 },
-      'explorer-top': { bottom: 62 },
-      'map-feed-notices': notice,
-    }
+  // The page's glass, as boxes on the screen, with the map under all of it.
+  const openAmong = async (boxes) => {
+    const rects = { 'leaflet-container': { top: 0, right: 1440, bottom: 900, left: 0, width: 1440, height: 900 }, ...boxes }
     const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
       const name = Object.keys(rects).find((key) => this.classList.contains(key))
       return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
-    })
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-    let map
-    render(
-      <div className="ward-map-explorer">
-        <div className="explorer-top" />
-        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
-        <div className="map-feed-notices"><div className="basemap-status" /></div>
-      </div>
-    )
-    const opened = vi.fn()
-    map.on('popupopen', opened)
-    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
-    await screen.findByRole('heading', { name: 'Fair' })
-    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingTopLeft).toEqual([12, padding])
-    spy.mockRestore()
-    vi.unstubAllGlobals()
-  })
-
-  it.each([
-    ['reach up to its close button', 278, 56],
-    ['stay below its close button', 392, 12],
-  ])('pans the popup beside the map tools only where they %s', async (_, toolsTop, padding) => {
-    const rects = {
-      'leaflet-container': { top: 0, left: 0, right: 375, width: 375, height: 553 },
-      'explorer-top': { bottom: 274 },
-      'explorer-map-tools': { top: toolsTop, left: 323 },
-    }
-    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      const name = Object.keys(rects).find((key) => this.classList.contains(key))
-      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
-    })
-    let map
-    render(
-      <div className="ward-map-explorer">
-        <div className="explorer-top" />
-        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
-        <nav className="explorer-map-tools" />
-      </div>
-    )
-    const opened = vi.fn()
-    map.on('popupopen', opened)
-    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
-    await screen.findByRole('heading', { name: 'Fair' })
-    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingBottomRight).toEqual([padding, 12])
-    spy.mockRestore()
-  })
-
-  it.each([
-    ['the model notice and its retry', <div className="explorer-recovery"><p role="status">Model data is unavailable</p></div>, 232],
-    ['the ward retry', <div className="explorer-recovery"><div className="explorer-status" /></div>, 232],
-    ['an overlay notice', <div className="event-feed-status" />, 232],
-    ['only its hidden announcements', <div className="explorer-recovery"><p className="sr-only" role="status" /></div>, 70],
-  ])('pans the popup clear of the notice area when it holds %s', async (_, content, padding) => {
-    const rects = {
-      'leaflet-container': { top: 0, height: 900 },
-      'explorer-top': { bottom: 62 },
-      'map-feed-notices': { top: 108, bottom: 224 },
-    }
-    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      const name = Object.keys(rects).find((key) => this.classList.contains(key))
-      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
-    })
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-    let map
-    render(
-      <div className="ward-map-explorer">
-        <div className="explorer-top" />
-        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
-        <div className="map-feed-notices">{content}</div>
-      </div>
-    )
-    const opened = vi.fn()
-    map.on('popupopen', opened)
-    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
-    await screen.findByRole('heading', { name: 'Fair' })
-    expect(opened.mock.calls[0][0].popup.options.autoPanPaddingTopLeft).toEqual([12, padding])
-    spy.mockRestore()
-    vi.unstubAllGlobals()
-  })
-
-  // Opens a popup under a street map notice; `resize` reports a change while the observer is connected.
-  const openUnderNotice = async () => {
-    const rects = {
-      'leaflet-container': { top: 0, height: 900 },
-      'explorer-top': { bottom: 62 },
-      'map-feed-notices': { top: 108, bottom: 224 },
-    }
-    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      const name = Object.keys(rects).find((key) => this.classList.contains(key))
-      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
-    })
-    let resized
-    const disconnect = vi.fn()
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(callback) { resized = callback }
-      observe() {}
-      disconnect = disconnect
     })
     let map
     // A new element each time, as when the layer above re-renders with a ward or status response.
     const page = (extra) => (
-      <div className="ward-map-explorer">
-        <div className="explorer-top" />
+      <div className="city-main">
         <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>
           <PointMarker position={[55.86, -4.25]} icon={L.divIcon()} label="Event: Fair" name="Fair" badge="Event feed" />
           {extra}
         </MapContainer>
-        <div className="map-feed-notices"><div className="basemap-status" /></div>
+        {['city-tools', 'city-drop', 'city-periods', 'city-panels'].map((name) => <div key={name} className={name} />)}
       </div>
     )
-    const { container, rerender, unmount } = render(page())
+    const { rerender, unmount } = render(page())
     const opened = vi.fn()
     map.on('popupopen', opened)
     fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
     await screen.findByRole('heading', { name: 'Fair' })
-    const { popup } = opened.mock.calls[0][0]
-    const update = vi.spyOn(popup, 'update')
-    const resize = () => { if (!disconnect.mock.calls.length) resized() }
-    const restore = () => { spy.mockRestore(); vi.unstubAllGlobals() }
-    const removeNotice = () => container.querySelector('.basemap-status').remove()
+    const { options } = opened.mock.calls[0][0].popup
     const pans = vi.fn()
     map.on('autopanstart', pans)
     const redraw = (extra) => { pans.mockClear(); rerender(page(extra)) }
-    // Puts the popup back under the header, as its growing does, without counting as the person's move.
+    // Puts the popup back under the glass, as its growing does, without counting as the person's move.
     const displace = () => { map.fire('autopanstart').panBy([0, -150], { animate: false }) }
-    return { map, popup, update, pans, redraw, displace, disconnect, resize, removeNotice, unmount, restore }
+    return { map, options, pans, redraw, displace, unmount, restore: () => spy.mockRestore() }
   }
-
-  it('pans the open popup again when the street map notice goes, until the popup closes', async () => {
-    const { map, popup, update, disconnect, resize, removeNotice, restore } = await openUnderNotice()
-
-    resize()
-    expect(update).not.toHaveBeenCalled()
-
-    // A pan that the popup makes itself is not the person moving the map.
-    map.fire('autopanstart').panBy([0, 40], { animate: false })
-    removeNotice()
-    resize()
-    expect(popup.options.autoPanPaddingTopLeft).toEqual([12, 70])
-    expect(update).toHaveBeenCalledTimes(1)
-
-    map.closePopup()
-    expect(disconnect).toHaveBeenCalled()
-    restore()
-  })
+  const drop = { top: 650, right: 216, bottom: 880, left: 16, width: 200, height: 230 }
+  const years = { top: 824, right: 676, bottom: 880, left: 228, width: 448, height: 56 }
 
   it.each([
-    ['dragged or panned it', (map) => map.panBy([0, -150], { animate: false })],
-    ['zoomed it', (map) => map.setZoom(13, { animate: false })],
-  ])('leaves the map where it is when the notice changes after the person has %s', async (_, move) => {
-    const { map, update, resize, removeNotice, restore } = await openUnderNotice()
-    move(map)
-    update.mockClear()
-    removeNotice()
-    resize()
-    expect(update).not.toHaveBeenCalled()
-    restore()
-  })
-
-  it('still follows the notice after the page has framed arriving ward data', async () => {
-    const { map, update, resize, removeNotice, restore } = await openUnderNotice()
-    map.fire('autoframestart').fitBounds([[55.8, -4.4], [55.9, -4.1]], { animate: false })
-    map.fire('autoframeend')
-    update.mockClear()
-    removeNotice()
-    resize()
-    expect(update).toHaveBeenCalledTimes(1)
-    // The person's own move still stops it.
-    map.panBy([0, -150], { animate: false })
-    update.mockClear()
-    document.querySelector('.explorer-top').getBoundingClientRect = () => ({ bottom: 90 })
-    resize()
-    expect(update).not.toHaveBeenCalled()
+    ['the drop, the years and the zoom buttons', { 'city-tools': { top: 68, bottom: 188, left: 1380 } }, [232, 72], [64, 92]],
+    ['zoom buttons in a row at the top, which it stands under', { 'city-tools': { top: 12, bottom: 56, left: 1200 } }, [232, 72], [24, 92]],
+    ['the open menu', { 'city-panels': { left: 1048, width: 376 } }, [232, 72], [416, 92]],
+  ])('pans the popup clear of %s', async (_, boxes, topLeft, bottomRight) => {
+    const { options, restore } = await openAmong({ 'city-drop': drop, 'city-periods': years, ...boxes })
+    expect(options.autoPanPaddingTopLeft).toEqual(topLeft)
+    expect(options.autoPanPaddingBottomRight).toEqual(bottomRight)
     restore()
   })
 
   it('does not pan again on a re-render after the person has moved the map, until it is reopened', async () => {
-    const { map, pans, redraw, displace, restore } = await openUnderNotice()
+    const { map, pans, redraw, displace, restore } = await openAmong()
     displace()
     redraw()
     expect(pans).toHaveBeenCalled()
@@ -304,7 +160,7 @@ describe('PointMarker popup placement', () => {
   })
 
   it('still pans on a re-render after the page has framed arriving ward data', async () => {
-    const { map, pans, redraw, restore } = await openUnderNotice()
+    const { map, pans, redraw, restore } = await openAmong()
     map.fire('autoframestart').panBy([0, -150], { animate: false })
     map.fire('autoframeend')
     redraw()
@@ -312,11 +168,10 @@ describe('PointMarker popup placement', () => {
     restore()
   })
 
-  it('stops watching the notice and the map when its marker is removed', async () => {
-    const { map, disconnect, unmount, restore } = await openUnderNotice()
+  it('stops watching the map when its marker is removed', async () => {
+    const { map, unmount, restore } = await openAmong()
     const off = vi.spyOn(map, 'off')
     unmount()
-    expect(disconnect).toHaveBeenCalled()
     expect(off).toHaveBeenCalledWith('movestart', expect.any(Function))
     restore()
   })
@@ -330,36 +185,5 @@ describe('PointMarker popup placement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
     const heading = await screen.findByRole('heading', { name: 'Fair' })
     expect(heading.closest('.leaflet-pane')).toHaveClass('leaflet-popup-pane')
-  })
-
-  it.each([
-    ['the header and the side column', 'absolute', [412, 12]],
-    ['the header alone, where the side column is not over the map', 'static', [12, 12]],
-  ])('pans the popup clear of %s', async (_, position, bottomRight) => {
-    const rects = {
-      'leaflet-container': { top: 0, right: 1440 },
-      'explorer-top': { bottom: 62 },
-      'explorer-side': { left: 1040 },
-    }
-    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      const name = Object.keys(rects).find((key) => this.classList.contains(key))
-      return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, ...rects[name] }
-    })
-    let map
-    render(
-      <div className="ward-map-explorer">
-        <div className="explorer-top" />
-        <MapContainer ref={(value) => { map = value }} center={[55.86, -4.25]} zoom={12}>{marker}</MapContainer>
-        <div className="explorer-side" style={{ position }} />
-      </div>
-    )
-    const opened = vi.fn()
-    map.on('popupopen', opened)
-    fireEvent.click(screen.getByRole('button', { name: 'Event: Fair' }))
-    await screen.findByRole('heading', { name: 'Fair' })
-    const { options } = opened.mock.calls[0][0].popup
-    expect(options.autoPanPaddingTopLeft).toEqual([12, 70])
-    expect(options.autoPanPaddingBottomRight).toEqual(bottomRight)
-    spy.mockRestore()
   })
 })

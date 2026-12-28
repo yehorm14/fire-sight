@@ -316,12 +316,12 @@ describe('EventLayer feed states', () => {
   })
 })
 
-it('keeps focus on Map options when the events retry fails again', async () => {
+it('keeps focus on the Menu button when the events retry fails again', async () => {
   const fetch = vi.fn().mockRejectedValue(new Error('offline'))
   vi.stubGlobal('fetch', fetch)
   render(
     <div className="ward-map-explorer">
-      <button type="button" className="map-options-opener">Map options</button>
+      <button type="button" className="city-menu-button">Menu</button>
       <EventLayer months={1} />
     </div>,
   )
@@ -333,5 +333,5 @@ it('keeps focus on Map options when the events retry fails again', async () => {
 
   expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledTimes(2)
-  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus()
 })

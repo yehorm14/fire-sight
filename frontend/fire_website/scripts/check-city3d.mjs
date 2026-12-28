@@ -973,6 +973,12 @@ try {
         return (note.left >= play.right || note.top >= play.bottom) && note.right <= piece.right && note.bottom <= piece.bottom;
       });
       if (!apart) faults.push('the line under the years runs into the Play button or out of its piece');
+      // The lens glides to the year.
+      const lens = await page.waitForFunction(() => {
+        const [glass, bar, piece] = ['.city-lens', '.city-bar-on', '.city-years'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+        return glass.left <= bar.left && glass.right >= bar.right && glass.top < piece.top && glass.bottom >= bar.bottom;
+      }, null, { timeout: 5_000 }).then(() => true, () => false);
+      if (!lens) faults.push('the lens does not stand over the chosen year');
     }
     report(faults.length === 0, `${size} the line under the years fits, the open ward list keeps the map height, ${closed.length} and ${opened.length} keyboard stops show a whole ring`, [...new Set(faults)].slice(0, 4).join('; '));
     quiet.push(...seen.errors);

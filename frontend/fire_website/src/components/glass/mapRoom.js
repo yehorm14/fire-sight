@@ -17,3 +17,20 @@ export function mapRoom(map, drop, years) {
     .sort((a, b) => free(b)[0] * free(b)[1] - free(a)[0] * free(a)[1]);
   return best ?? { top: EDGE, right: EDGE, bottom: EDGE, left: EDGE };
 }
+
+/** The same for the page around a Leaflet map, less the menu where it stands open beside it. */
+export function openRoom(container) {
+  const box = (selector) => container.closest('.city-main')?.querySelector(selector)?.getBoundingClientRect();
+  const drop = box('.city-drop');
+  const years = box('.city-periods');
+  if (!drop?.width) return { top: EDGE, right: EDGE, bottom: EDGE, left: EDGE };
+  const map = container.getBoundingClientRect();
+  const sheet = box('.city-panels');
+  const covered = sheet?.width ? map.right - sheet.left : 0;
+  const room = mapRoom(
+    { width: map.width - covered, height: map.height, left: map.left, bottom: map.bottom },
+    drop,
+    years?.height ? years : { top: map.bottom - EDGE },
+  );
+  return { ...room, right: room.right + covered };
+}

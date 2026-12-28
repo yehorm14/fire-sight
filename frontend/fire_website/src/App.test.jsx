@@ -7,19 +7,18 @@ const config = vi.hoisted(() => ({
   EVENTS_API_URL: '',
   EVENTS_DEMO_MODE: true,
   MAP_BASEMAP_ENABLED: true,
+  MAP_TILE_ATTRIBUTION: '',
+  MAP_TILE_SUBDOMAINS: [],
+  MAP_TILE_URL: '',
 }));
 vi.mock('./config', () => config);
 vi.mock('./components/Map/RiskMap', () => ({
-  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, options, sourceControls, recovery, onOpenLayers, onUseBoundaries, onSelectWard }) => (
+  default: ({ overlayMonths, overlayUntil, showConcentration, forecastPeriod, onUseBoundaries, onSelectWard }) => (
     <>
       <div aria-label="Map preview" data-overlay-months={overlayMonths} data-overlay-until={overlayUntil ?? ''}
         data-concentration={String(showConcentration)} data-forecast={forecastPeriod?.lead ?? ''} />
-      <button type="button" onClick={onOpenLayers}>Layers</button>
-      <button type="button" onClick={(event) => onSelectWard('0', event.currentTarget)}>Select First ward on map</button>
+      <button type="button" onClick={() => onSelectWard('0')}>Select First ward on map</button>
       <button type="button" onClick={onUseBoundaries}>Use ward boundaries only</button>
-      {options}
-      {sourceControls}
-      {recovery}
     </>
   ),
 }));
@@ -27,12 +26,12 @@ vi.mock('./components/Map/RiskMap', () => ({
 import App from './App';
 
 const ok = (data) => ({ ok: true, json: async () => data });
-// The period list stays disabled until the status and its forecast years have been rendered.
-async function forecastYears() {
-  const select = await screen.findByRole('combobox', { name: 'Forecast period' });
-  await waitFor(() => expect(select).toBeEnabled());
-  return select;
-}
+// The strip of years shows once the status has brought them.
+const forecastYears = () => screen.findByRole('slider', { name: 'Forecast timeline' });
+const openMenu = (user) => user.click(screen.getByRole('button', { name: 'Menu' }));
+const openMap = (user) => user.click(screen.getByRole('button', { name: 'Explore the ward map' }));
+const wardChoice = () => screen.getByRole('combobox', { name: 'Ward' });
+const wardShown = (name) => waitFor(() => expect(wardChoice()).toHaveDisplayValue(name));
 
 afterEach(() => {
   cleanup();
@@ -55,15 +54,18 @@ it.each([
   if (scenario === 'unavailable storage') {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage unavailable'); });
   }
-  const matchMedia = vi.fn(() => ({ matches: systemDark }));
+  const matchMedia = vi.fn(() => ({ matches: systemDark, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('matchMedia', matchMedia);
   vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
     ? { model_loaded: true }
     : { features: [] })));
+  const user = userEvent.setup();
   render(<App />);
 
+  await openMenu(user);
   expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
-  await userEvent.setup().click(screen.getByRole('button', { name: /explore the map/i }));
+  await openMap(user);
+  await openMenu(user);
   expect(screen.getByRole('checkbox', { name: 'Night mode' }).checked).toBe(expected);
   if (stored !== 'true' && stored !== 'false') {
     expect(matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
@@ -109,8 +111,9 @@ it('identifies a failed status check in both views and can retry from the map', 
   expect(await screen.findByText(notice)).toBeInTheDocument();
   expect(screen.getByText(/sample data for demonstration/i)).toBeInTheDocument();
   expect(within(screen.getByText(notice)).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: /explore the map/i }));
+  await openMap(user);
 
+  await openMenu(user);
   const model = screen.getByRole('button', { name: 'Model' });
   expect(model).toBeDisabled();
   expect(model).toHaveAttribute('title', 'Forecast service unreachable');
@@ -167,8 +170,6 @@ it.each([
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Glasgow ward data');
   await userEvent.setup().click(screen.getByRole('button', { name: 'Retry wards' }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Browse wards' }));
   expect(await screen.findByRole('option', { name: /first ward/i })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: /second ward/i })).toBeInTheDocument();
 });
@@ -183,12 +184,9 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   function button(name) {
     return screen.getByRole('button', { name });
   }
-  async function openWard(name) {
-    await user.click(button('Browse wards'));
-    await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: new RegExp(name) }));
-  }
 
   await user.click(await screen.findByRole('button', { name: /open first ward on the map/i }));
+  await openMenu(user);
   await user.click(button('Pin ward for comparison'));
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'true');
   await user.click(button('Pin ward for comparison'));
@@ -199,13 +197,15 @@ it('keeps and clears a comparison pin through the real ward controls', async () 
   expect(await screen.findByRole('button', { name: 'Pin ward for comparison' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
   await user.click(button(/open second ward on the map/i));
+  await openMenu(user);
   expect(await screen.findByText('Pinned ward · First ward')).toBeInTheDocument();
   await user.click(button('Clear pin'));
   expect(screen.queryByText('Pinned ward · First ward')).not.toBeInTheDocument();
 
-  await openWard('First ward');
+  await user.selectOptions(wardChoice(), 'First ward');
+  expect(screen.getByRole('heading', { name: 'First ward' })).toBeInTheDocument();
   expect(button('Pin ward for comparison')).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(wardChoice()).toHaveFocus();
 });
 
 const events = (url, periods) => ok(url.endsWith('/api/status')
@@ -225,8 +225,7 @@ it('ends the events window at the end of the selected financial year in Model mo
   const user = userEvent.setup();
   render(<App />);
   await forecastYears();
-  await user.click(screen.getByRole('button', { name: /explore the map/i }));
-  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  await openMap(user);
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
   expect(year).toHaveValue('1');
@@ -249,8 +248,7 @@ it('falls back to a lead * 12 month window when a year label cannot be read', as
   const user = userEvent.setup();
   render(<App />);
   await forecastYears();
-  await user.click(screen.getByRole('button', { name: /explore the map/i }));
-  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  await openMap(user);
   const year = await screen.findByRole('slider', { name: 'Forecast timeline' });
   await waitFor(() => expect(year).toBeEnabled());
   expect(year).toHaveValue('1');
@@ -266,8 +264,7 @@ it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
     : { features: [] })));
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole('button', { name: /explore the map/i }));
-  await user.click(screen.getByRole('button', { name: 'Map options' }));
+  await openMap(user);
   const period = await screen.findByRole('slider', { name: 'Sample period' });
 
   expect(overlayMonths()).toBe('1');
@@ -276,13 +273,6 @@ it('keeps the sample periods on their 6, 12 and 18 month windows', async () => {
     expect(overlayMonths()).toBe(months);
     expect(overlayUntil()).toBe('');
   }
-});
-
-it('explains that the period updates the overview and carries into the explorer', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url) => events(url, [{ lead: 1, financial_years: ['2026/2027'] }])));
-  render(<App />);
-  const select = await screen.findByRole('combobox', { name: 'Forecast period' });
-  expect(select).toHaveAccessibleDescription(/changes the map preview and ranking and sets the year for the explorer/i);
 });
 
 const releasePeriods = [
@@ -296,24 +286,18 @@ function mockRelease() {
     : { features: wardFeatures })));
 }
 
-it('lets the first Tab on a cold map skip to ward search without changing the address', async () => {
+it('lets the first Tab on a cold map skip to the ward choice without changing the address', async () => {
   window.history.replaceState(null, '', '/?view=map');
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
 
-  const search = screen.getByRole('combobox', { name: 'Find a ward' });
+  await screen.findByRole('option', { name: 'First ward' });
   await user.tab();
-  expect(screen.getByRole('link', { name: 'Skip to ward search' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Skip the map' })).toHaveFocus();
   await user.keyboard('{Enter}');
-  expect(search).toHaveFocus();
+  expect(wardChoice()).toHaveFocus();
   expect(window.location.hash).toBe('');
-
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
-  await user.keyboard('{ArrowDown}{Enter}');
-  expect(screen.getByRole('heading', { name: 'First ward' })).toHaveFocus();
-  await user.keyboard('{Escape}');
-  expect(search).toHaveFocus();
 });
 
 it('opens a cold ward link with its year, source, map layers and pin', async () => {
@@ -322,8 +306,9 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   const user = userEvent.setup();
   render(<App />);
 
-  const ward = await screen.findByRole('heading', { name: 'First ward' });
-  expect(ward).toHaveFocus();
+  await wardShown('First ward');
+  await openMenu(user);
+  expect(screen.getByRole('heading', { name: 'First ward' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
   expect(slider()).toHaveValue('2');
   await waitFor(() => expect(document.title).toBe('First ward · FY 2027/28 · Fire Sight'));
@@ -344,7 +329,7 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   expect(link).toHaveValue(window.location.href);
   selectStop(2);
 
-  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.click(screen.getByRole('tab', { name: 'Layers' }));
   expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: /Sample events/ })).toBeChecked();
   expect(slider()).toHaveAttribute('aria-valuetext', 'FY 2027/28, annual estimate');
@@ -356,11 +341,10 @@ it('pushes map, ward and options while replacing tabs, year, layer and pin chang
   render(<App />);
 
   await forecastYears();
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Browse wards' })).toBeEnabled());
-  await user.click(screen.getByRole('button', { name: 'Browse wards' }));
-  await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /First ward/ }));
+  await openMap(user);
+  await user.selectOptions(wardChoice(), 'First ward');
   selectStop(2);
+  await openMenu(user);
   await user.click(screen.getByRole('button', { name: 'Pin ward for comparison' }));
   expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
     view: 'map', ward: '0', fy: '2', layers: 'forecast', pin: '0',
@@ -374,12 +358,18 @@ it('pushes map, ward and options while replacing tabs, year, layer and pin chang
   expect(window.history.state.fireSightPanel).toBe('layers');
 
   window.history.back();
+  await waitFor(() => expect(window.location.search).toBe('?view=map&ward=0&fy=2&layers=forecast'));
+  expect(screen.getByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  window.history.back();
   await waitFor(() => expect(window.location.search).toBe('?view=map&fy=1&layers=forecast'));
   expect(screen.getByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
   window.history.back();
   expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
   window.history.forward();
   expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  window.history.forward();
+  await wardShown('First ward');
   window.history.forward();
   expect(await screen.findByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
   expect(slider()).toHaveValue('2');
@@ -423,7 +413,8 @@ it('retains the requested model ward, pin and year through a status and ward fai
 
   modelWardsAvailable = true;
   await user.click(retry);
-  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  await wardShown('First ward');
+  await openMenu(user);
   expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeInTheDocument();
   expect(slider()).toHaveValue('2');
 });
@@ -433,7 +424,7 @@ it('retains an explicit baseline on cold load', async () => {
   mockRelease();
   render(<App />);
 
-  await screen.findByRole('heading', { name: 'First ward' });
+  await wardShown('First ward');
   expect(slider()).toHaveValue('0');
   expect(new URLSearchParams(window.location.search).get('fy')).toBe('0');
 });
@@ -445,7 +436,9 @@ it('includes the effective source and year when copying an implicit model view',
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<App />);
 
-  await user.click(await screen.findByRole('button', { name: 'Copy link' }));
+  await wardShown('First ward');
+  await openMenu(user);
+  await user.click(screen.getByRole('button', { name: 'Copy link' }));
   const link = new URL(clipboard.mock.calls[0][0]);
   expect(Object.fromEntries(link.searchParams)).toEqual({ view: 'map', ward: '0', fy: '1', source: 'model' });
   expect(window.location.search).toBe('?view=map&ward=0');
@@ -470,7 +463,8 @@ it('retains an implicit model address through a temporary service failure and re
   expect(window.location.search).toBe(search);
   modelAvailable = true;
   await user.click(within(notice).getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  await wardShown('First ward');
+  await openMenu(user);
   expect(screen.getByRole('heading', { name: 'Pinned ward · Second ward' })).toBeVisible();
   expect(slider()).toHaveValue('2');
   expect(window.location.search).toBe(search);
@@ -482,11 +476,9 @@ it.each([
 ])('clears requested forecast colouring for a cold %s link', async (_label, query, periodName, annual) => {
   window.history.replaceState(null, '', '/?view=map&' + query + '&layers=forecast');
   mockRelease();
-  const user = userEvent.setup();
   render(<App />);
   await waitFor(() => expect(new URLSearchParams(window.location.search).has('layers')).toBe(false));
 
-  await user.click(screen.getByRole('button', { name: 'Layers' }));
   const timeline = await screen.findByRole('slider', { name: periodName });
   // The forecast stops arrive with the status, which can follow the wards.
   await waitFor(() => expect(Number(timeline.max)).toBeGreaterThanOrEqual(2));
@@ -495,18 +487,18 @@ it.each([
   expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', annual ? '2' : '');
 });
 
-it('consumes a dismissed city sheet entry and keeps tweaks on the returned city view', async () => {
+it('consumes a dismissed menu entry and keeps tweaks on the returned city view', async () => {
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
 
   await forecastYears();
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await openMap(user);
+  await openMenu(user);
   await user.click(screen.getByRole('checkbox', { name: /Sample premises/ }));
-  await user.click(screen.getByRole('button', { name: 'Close map options' }));
-  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Map options' })).not.toBeInTheDocument());
-  expect(screen.getByRole('button', { name: 'Layers' })).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Menu' })).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
   expect(new URLSearchParams(window.location.search).get('layers')).toBe('premises,forecast');
   window.history.back();
   expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
@@ -524,7 +516,9 @@ it('uses an available sample ward when a healthy status response confirms there 
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<App />);
 
-  const button = await screen.findByRole('button', { name: 'Copy link' });
+  await wardShown('First ward');
+  await openMenu(user);
+  const button = screen.getByRole('button', { name: 'Copy link' });
   const query = new URLSearchParams(window.location.search);
   expect(Object.fromEntries(query)).toEqual({ view: 'map', ward: '0', source: 'mock', pin: '1' });
   await user.click(button);
@@ -540,7 +534,7 @@ it('restores a concentration layer URL for Model and removes it when explicitly 
 
   const map = screen.getByLabelText('Map preview');
   await waitFor(() => expect(map).toHaveAttribute('data-concentration', 'true'));
-  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await openMenu(user);
   expect(screen.getByRole('checkbox', { name: /High DataZone concentration/ })).toBeChecked();
   selectStop(1);
   expect(map).toHaveAttribute('data-concentration', 'false');
@@ -558,19 +552,20 @@ it('keeps the selected year and the saved theme when returning to the overview',
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await forecastYears(), '2');
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  selectStop(2, await forecastYears());
+  await openMap(user);
 
+  await openMenu(user);
   const toggle = screen.getByRole('checkbox', { name: 'Night mode' });
   await user.click(toggle);
   expect(toggle).toBeChecked();
-  expect(screen.getByText(/Fire Sight forecasts use SFRS observations/)).not.toHaveClass('source-notice-warning');
   await user.click(screen.getByRole('link', { name: 'Fire Sight overview' }));
   expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
-  expect(screen.getByRole('main')).toHaveClass('night-mode');
-  expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
+  expect(document.querySelector('.overview')).toHaveClass('night-mode');
+  expect(slider()).toHaveValue('2');
   expect(localStorage.getItem('fireSightNightMode')).toBe('true');
 
+  await openMenu(user);
   const overviewToggle = screen.getByRole('checkbox', { name: 'Night mode' });
   expect(overviewToggle).toBeChecked();
   const beforeToggle = window.location.href;
@@ -581,22 +576,23 @@ it('keeps the selected year and the saved theme when returning to the overview',
   expect(window.location.href).toBe(beforeToggle);
   expect(window.history.length).toBe(entries);
   expect(localStorage.getItem('fireSightNightMode')).toBe('false');
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await openMap(user);
+  await openMenu(user);
   expect(screen.getByRole('checkbox', { name: 'Night mode' })).not.toBeChecked();
 });
 
-it('emphasizes the sample notice only when sample data are shown', async () => {
+it('says over the map that data are sample data only when they are', async () => {
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  const model = await screen.findByText(/Fire Sight forecasts use SFRS observations/);
-  expect(model).not.toHaveClass('source-notice-warning');
+  await openMap(user);
+  await openMenu(user);
+  expect(await screen.findByText(/Fire Sight forecasts use SFRS observations/)).toBeInTheDocument();
+  expect(screen.queryByRole('note')).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Sample' }));
-  expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
+  expect(screen.getByRole('note')).toHaveTextContent('Sample data for demonstration. The map shows sample baseline scores.');
 });
-
 
 it('links a direct ward to the overview while preserving its previous history entry', async () => {
   window.history.replaceState(null, '', '/?view=map&ward=0&fy=2&source=model&layers=patterns,concentration&pin=1&campaign=share');
@@ -616,7 +612,8 @@ it('links a direct ward to the overview while preserving its previous history en
   expect(screen.getByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
 
   window.history.back();
-  expect(await screen.findByRole('heading', { name: 'First ward' })).toHaveFocus();
+  expect(await screen.findByRole('heading', { name: 'Glasgow ward map' })).toHaveFocus();
+  expect(wardChoice()).toHaveDisplayValue('First ward');
   expect(window.location.href).toBe(explorerUrl);
   window.history.forward();
   await screen.findByRole('heading', { name: 'Glasgow fire forecasts' });
@@ -624,7 +621,7 @@ it('links a direct ward to the overview while preserving its previous history en
 });
 
 
-it('identifies a zero sample estimate and its period in the ward peek', async () => {
+it('identifies a zero sample estimate and its period in the ward card', async () => {
   window.history.replaceState(null, '', '/?view=map&ward=0&source=mock&fy=6');
   vi.stubGlobal('fetch', vi.fn(async (url) => ok(url.endsWith('/api/status')
     ? { model_loaded: true }
@@ -634,23 +631,29 @@ it('identifies a zero sample estimate and its period in the ward peek', async ()
       } }] })));
   render(<App />);
 
-  const peek = await screen.findByText(/sample months 1–6 · 0 sample incidents/i);
-  expect(peek).toHaveClass('explorer-peek-summary');
-  expect(peek).not.toHaveTextContent('dwelling fires');
+  const card = await screen.findByTestId('ward-figure');
+  await waitFor(() => expect(card).toHaveTextContent(/0 sample incidents$/));
+  expect(card).not.toHaveTextContent('dwelling fires');
+  expect(slider('Sample period')).toHaveAttribute('aria-valuetext', 'Sample months 1–6');
 });
 
 
-it('returns focus to a map opener after dismissing the options from another tab', async () => {
+it('shows a ward pressed on the map without opening the menu, which opens on that ward', async () => {
   mockRelease();
   const user = userEvent.setup();
   render(<App />);
 
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  const opener = screen.getByRole('button', { name: 'Select First ward on map' });
-  await user.click(opener);
-  await user.click(await screen.findByRole('tab', { name: 'Layers' }));
+  await openMap(user);
+  await screen.findByRole('option', { name: 'First ward' });
+  const ward = screen.getByRole('button', { name: 'Select First ward on map' });
+  await user.click(ward);
+  expect(wardChoice()).toHaveDisplayValue('First ward');
+  expect(ward).toHaveFocus();
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  await openMenu(user);
+  expect(screen.getByRole('tab', { name: 'Ward' })).toHaveAttribute('aria-selected', 'true');
   await user.keyboard('{Escape}');
-  expect(opener).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
 });
 
 it('keeps keyboard focus on a persistent control when the street map is removed', async () => {
@@ -659,9 +662,9 @@ it('keeps keyboard focus on a persistent control when the street map is removed'
   render(<App />);
 
   await forecastYears();
-  await user.click(screen.getByRole('button', { name: 'Explore the map' }));
+  await openMap(user);
   await user.click(screen.getByRole('button', { name: 'Use ward boundaries only' }));
-  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
   expect(new URLSearchParams(window.location.search).get('layers')).toBe('boundaries,forecast');
 });
 
@@ -687,30 +690,27 @@ function mockGovanRelease() {
 }
 
 async function expectGovanForecast(stop, year, estimate) {
-  expect(await screen.findByRole('heading', { name: 'Govan' })).toBeInTheDocument();
+  await wardShown('Govan');
   await waitFor(() => expect(slider()).toHaveValue(stop));
   expect(slider()).toHaveAttribute('aria-valuetext', year + ', annual estimate');
   expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', stop);
-  expect(document.querySelector('.explorer-peek-summary')).toHaveTextContent(`${year} · ${estimate} dwelling fires`);
+  expect(screen.getByTestId('ward-figure')).toHaveTextContent(`${estimate} dwelling fires forecast for ${year}`);
   const query = new URLSearchParams(window.location.search);
   expect([query.get('fy'), query.get('layers')]).toEqual([stop, 'forecast']);
 }
 
 it.each([
-  ['the main map link', (user) => user.click(screen.getByRole('button', { name: 'Explore the map' })), false],
+  ['the main map link', openMap, false],
   ['an overview ward polygon', (user) => user.click(screen.getByRole('button', { name: /^Govan: 39 dwelling fires/ })), true],
   ['a ranking row', (user) => user.click(screen.getByRole('button', { name: /open govan on the map, 39 dwelling fires/i })), true],
 ])('opens FY 2027/28 from %s with matching map, timeline and ward card', async (_label, open, withWard) => {
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await forecastYears(), '2');
+  selectStop(2, await forecastYears());
   await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i });
   await open(user);
-  if (!withWard) {
-    await user.click(screen.getByRole('button', { name: 'Browse wards' }));
-    await user.click(within(screen.getByRole('listbox', { name: 'Matching wards' })).getByRole('option', { name: /Govan/ }));
-  }
+  if (!withWard) await user.selectOptions(wardChoice(), 'Govan');
   await expectGovanForecast('2', 'FY 2027/28', 39);
 });
 
@@ -718,17 +718,18 @@ it('restores FY 2027/28 and Govan through Back, Forward and a cold copied link',
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await forecastYears(), '2');
+  selectStop(2, await forecastYears());
   await user.click(await screen.findByRole('button', { name: /open govan on the map, 39 dwelling fires/i }));
   await expectGovanForecast('2', 'FY 2027/28', 39);
 
   window.history.back();
   expect(await screen.findByRole('heading', { name: 'Glasgow fire forecasts' })).toHaveFocus();
-  expect(screen.getByRole('combobox', { name: 'Forecast period' })).toHaveValue('2');
+  expect(slider()).toHaveValue('2');
   window.history.forward();
   await expectGovanForecast('2', 'FY 2027/28', 39);
 
   const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce();
+  await openMenu(user);
   await user.click(screen.getByRole('button', { name: 'Copy link' }));
   const copied = clipboard.mock.calls[0][0];
   cleanup();
@@ -742,10 +743,10 @@ it('keeps a baseline overview selection on the baseline map and steps from it', 
   mockGovanRelease();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(await forecastYears(), '0');
+  selectStop(0, await forecastYears());
   await user.click(await screen.findByRole('button', { name: /open govan on the map, 70 out of 100/i }));
 
-  expect(await screen.findByRole('heading', { name: 'Govan' })).toBeInTheDocument();
+  await wardShown('Govan');
   expect(slider()).toHaveValue('0');
   expect(slider()).toHaveAttribute('aria-valuetext', 'Baseline');
   expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', '');
@@ -765,9 +766,10 @@ it.each([
   const user = userEvent.setup();
   render(<App />);
 
-  await user.click(await screen.findByRole('button', { name: 'Explore the map' }));
+  await openMap(user);
+  await openMenu(user);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Sample' })).toHaveAttribute('aria-pressed', 'true'));
-  expect(screen.getByText('Sample data for demonstration.')).toHaveClass('source-notice-warning');
+  expect(screen.getByRole('note')).toHaveTextContent('Sample data for demonstration.');
   const model = screen.getByRole('button', { name: 'Model' });
   expect(model).toBeDisabled();
   expect(model).toHaveAttribute('title', 'This deployment serves sample data only');
@@ -860,10 +862,9 @@ async function pressByKeyboard(button) {
   await userEvent.setup().keyboard('{Enter}');
 }
 
-// The explorer's heading shows only when focused, and then behind this notice on a small screen.
 it.each([
   ['overview heading', '/', 'heading', 'Glasgow fire forecasts'],
-  ['explorer’s Map options', '/?view=map', 'button', 'Map options'],
+  ['map’s Menu button', '/?view=map', 'button', 'Menu'],
 ])('keeps focus on the %s when the forecast status retry fails again', async (_view, address, role, name) => {
   window.history.replaceState(null, '', address);
   const fetch = vi.fn(async (url) => {
@@ -896,7 +897,7 @@ it('keeps focus on the ranking heading when the ward score retry fails again', a
   expect(screen.getByRole('heading', { name: 'Top five wards' })).toHaveFocus();
 });
 
-it('still closes the ward panel with Escape after retrying its DataZones', async () => {
+it('still closes the menu with Escape after retrying its DataZones', async () => {
   window.history.replaceState(null, '', '/?view=map&ward=0&panel=ward');
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url.endsWith('/api/status')) return ok({ model_loaded: true });
@@ -906,12 +907,14 @@ it('still closes the ward panel with Escape after retrying its DataZones', async
   }));
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole('button', { name: 'Show evidence' }));
+  await wardShown('First ward');
+  await openMenu(user);
+  await user.click(screen.getByRole('button', { name: 'Show evidence' }));
   await user.click(screen.getByRole('button', { name: 'Show DataZones (3)' }));
 
   await pressByKeyboard(await screen.findByRole('button', { name: 'Retry DataZones' }));
   expect(await screen.findByRole('button', { name: 'Retry DataZones' })).toBeInTheDocument();
   await user.keyboard('{Escape}');
 
-  expect(screen.queryByRole('button', { name: 'Close map options' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 });
