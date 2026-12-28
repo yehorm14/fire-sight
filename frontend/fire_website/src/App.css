@@ -6,7 +6,7 @@
   font-display: swap;
 }
 
-/* The logo's own type, and all of the 3D view's. */
+/* The logo and the headings, and all of the 3D view. */
 @font-face {
   font-family: "Gabarito";
   src: url('/fonts/Gabarito-VF.woff2') format('woff2');
@@ -28,8 +28,8 @@ body, html {
   height: 100dvh;
   overflow: hidden;
   font-family: var(--font-interface);
-  background: #f7f5f5;
-  color: #1f1a1b;
+  background: #fdf6f2;
+  color: #2b1840;
 }
 
 * {
@@ -46,14 +46,14 @@ button, input, select, textarea {
   width: 100vw;
   display: flex;
   flex-direction: column;
-  background: #f7f5f5;
-  color: #1f1a1b;
+  background: #fdf6f2;
+  color: #2b1840;
   transition: background 0.25s ease, color 0.25s ease;
 }
 
 .app-container.night-mode {
-  background: #17181c;
-  color: #ece6e7;
+  background: #1a0f25;
+  color: #fff5ea;
 }
 
 .view-loading {
@@ -67,15 +67,15 @@ button, input, select, textarea {
   padding: 6px 22px;
   font-size: .9375rem;
   line-height: 1.35;
-  background: #f3f0f0;
-  color: #3b2c2e;
-  border-bottom: 1px solid #d9d2d3;
+  background: #f3e9ee;
+  color: #2b1840;
+  border-bottom: 1px solid #dfd2da;
 }
 
 .app-container.night-mode .source-notice {
-  background: #29262a;
-  color: #ece6e7;
-  border-bottom-color: #4f494f;
+  background: #2f2040;
+  color: #fff5ea;
+  border-bottom-color: #4f3f5e;
 }
 
 .source-notice.source-notice-warning {
@@ -111,14 +111,13 @@ button, input, select, textarea {
 }
 
 .site-header {
-  --header-surface: #8c1420;
-  --header-ink: #fff;
-  --header-mark: #ffc24d;
-  --header-line: #c4727b;
-  --header-hover: #a52936;
-  --header-active: #fff;
-  --header-active-text: #7d0b1f;
-  --header-focus: #ffd84d;
+  --header-surface: #fdf6f2;
+  --header-ink: #2b1840;
+  --header-line: #85778c;
+  --header-hover: #ecdfe6;
+  --header-active: #3a2350;
+  --header-active-text: #fff5ea;
+  --header-focus: #2b1840;
   background: var(--header-surface);
   color: var(--header-ink);
   flex: none;
@@ -127,9 +126,13 @@ button, input, select, textarea {
 }
 
 .night-mode .site-header {
-  --header-surface: #4a0d16;
-  --header-line: #96525b;
-  --header-hover: #651a25;
+  --header-surface: #1a0f25;
+  --header-ink: #fff5ea;
+  --header-line: #8d7e97;
+  --header-hover: #38264a;
+  --header-active: #f7c14e;
+  --header-active-text: #2b1840;
+  --header-focus: #fff;
   color-scheme: dark;
 }
 
@@ -163,25 +166,21 @@ button, input, select, textarea {
 .site-brand {
   min-width: 44px;
   min-height: 44px;
-  padding: 4px 6px;
+  padding: 4px 12px 4px 4px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: 6px;
-  font-size: 1.125rem;
+  border-radius: 24px;
+  font-family: var(--font-brand);
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -.01em;
   line-height: 1.15;
 }
 
 .site-header a.site-brand {
   color: inherit;
   text-decoration: none;
-}
-
-.site-brand-mark {
-  display: block;
-  fill: var(--header-mark);
-  flex: none;
 }
 
 .site-header a.site-brand:hover,
@@ -195,7 +194,7 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border-radius: 6px;
+  border-radius: 22px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -246,14 +245,14 @@ button, input, select, textarea {
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--header-line);
-  border-radius: 7px;
+  border-radius: 25px;
 }
 
 .ds-btn {
   min-width: 44px;
   min-height: 44px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 22px;
   background: transparent;
   color: inherit;
   font-size: 1rem;
@@ -309,7 +308,7 @@ button, input, select, textarea {
   padding: 8px 12px;
   border-radius: 8px;
   background: #fff;
-  color: #172554;
+  color: #2b1840;
   transform: translateY(-200vh);
 }
 

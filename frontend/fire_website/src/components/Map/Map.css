@@ -20,7 +20,7 @@
   border: 1px solid rgba(148, 163, 184, 0.3) !important;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14) !important;
   border-radius: 12px !important;
-  color: #1f1a1b !important;
+  color: #2b1840 !important;
 }
 
 .leaflet-popup-tip {
@@ -28,23 +28,23 @@
 }
 
 .leaflet-popup-close-button {
-  color: #6b6163 !important;
+  color: #56456a !important;
 }
 
 .leaflet-popup-close-button:hover {
-  color: #1f1a1b !important;
+  color: #2b1840 !important;
 }
 
 /* Night mode popup shell */
 .night-mode .leaflet-popup-content-wrapper {
-  background: #1c1b20 !important;
+  background: #1f122b !important;
   border-color: rgba(148, 163, 184, 0.2) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
-  color: #ece6e7 !important;
+  color: #fff5ea !important;
 }
 
 .night-mode .leaflet-popup-tip {
-  background: #1c1b20 !important;
+  background: #1f122b !important;
 }
 
 .night-mode .leaflet-popup-close-button {
@@ -52,7 +52,7 @@
 }
 
 .night-mode .leaflet-popup-close-button:hover {
-  color: #ece6e7 !important;
+  color: #fff5ea !important;
 }
 
 /* Night mode popup content */
@@ -70,7 +70,7 @@
   top: var(--right-overlay-top, 20px);
   right: 20px;
   background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #ece6e7;
+  border: 1px solid #fff5ea;
   padding: 14px;
   border-radius: 12px;
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
@@ -84,14 +84,14 @@
 .map-legend h2 {
   margin: 0 0 0.35rem 0;
   font-size: 13px;
-  color: #1f1a1b;
+  color: #2b1840;
   letter-spacing: 0.01em;
 }
 
 .legend-subtitle {
   font-size: 11px;
   margin: 0 0 0.6rem 0;
-  color: #5c5254;
+  color: #56456a;
 }
 
 .legend-item {
@@ -99,7 +99,7 @@
   align-items: center;
   margin-bottom: 3px;
   font-size: 12px;
-  color: #463c3e;
+  color: #56456a;
   border-radius: 8px;
   padding: 4px 7px;
   transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
@@ -108,13 +108,13 @@
 
 .legend-item:hover,
 .legend-item.active {
-  background: #faf8f8;
+  background: #fdf6f2;
   transform: translateX(4px) scale(1.01);
   box-shadow: 0 4px 10px rgba(15, 23, 42, 0.09);
 }
 
 .map-legend .legend-band {
-  border: 1px solid #8a7d7f;
+  border: 1px solid #85778c;
   background: #fff;
   font: inherit;
   font-size: .75rem;
@@ -122,27 +122,27 @@
 }
 
 .map-legend .legend-band[aria-pressed='true'] {
-  border-color: #0b57c2;
-  background: #f7dfdf;
+  border-color: #3a2350;
+  background: #e6d8e8;
   box-shadow: inset 0 0 0 1px currentColor;
   font-weight: 700;
   transform: none;
 }
 
 .map-legend .legend-band:focus-visible {
-  outline: 3px solid var(--explorer-focus, #0b57c2);
+  outline: 3px solid var(--explorer-focus, #3a2350);
   outline-offset: 1px;
 }
 
 .night-mode .map-legend .legend-band {
-  border-color: #8f858a;
-  background: #17181c;
-  color: #f5f2f2;
+  border-color: #8d7e97;
+  background: #1f122b;
+  color: #fff5ea;
 }
 
 .night-mode .map-legend .legend-band[aria-pressed='true'] {
-  border-color: #fef08a;
-  background: #5e2a33;
+  border-color: #f7c14e;
+  background: #523a6a;
 }
 
 @media (forced-colors: active) {
@@ -260,7 +260,7 @@
   border-radius: 50%;
   background: #ef4444;
   border: 2px solid #fff;
-  outline: 1px solid #1f1a1b;
+  outline: 1px solid #2b1840;
   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.55);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -281,7 +281,7 @@
   height: 34px;
   border-radius: 11px;
   background: linear-gradient(180deg, #ffffff 0%, #f5f2f2 100%);
-  border: 1.5px solid #d3cccd;
+  border: 1.5px solid #d9ccde;
   box-shadow:
     0 4px 14px rgba(15, 23, 42, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -345,7 +345,7 @@
   appearance: none;
   border: 1px solid rgba(148, 163, 184, 0.95);
   background: rgba(248, 250, 252, 0.92);
-  color: #1f1a1b;
+  color: #2b1840;
   font-weight: 700;
   font-size: 11px;
   line-height: 1;
@@ -369,7 +369,7 @@
 
 .popup-ai-text {
   font-size: 12px;
-  color: #463c3e;
+  color: #56456a;
   line-height: 1.5;
   background: rgba(248, 250, 252, 0.85);
   border: 1px solid rgba(226, 232, 240, 0.9);
@@ -380,19 +380,19 @@
 
 /* Night mode AI section */
 .night-mode .popup-ai-button {
-  border-color: #a79ea1;
-  background: #2e2b32;
-  color: #f5f2f2;
+  border-color: #8d7e97;
+  background: #2f2040;
+  color: #fff5ea;
 }
 
 .night-mode .popup-ai-button:hover:not(:disabled, [aria-disabled='true']) {
-  background: #403b43;
+  background: #3d2b50;
   color: #fff;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
 }
 
 .night-mode .popup-ai-text {
-  color: #d3cccd;
+  color: #d9ccde;
   background: rgba(15, 23, 42, 0.5);
   border-color: rgba(71, 85, 105, 0.4);
 }
@@ -401,7 +401,7 @@
 .event-popup {
   min-width: 245px;
   font-family: var(--font-interface);
-  color: #1f1a1b;
+  color: #2b1840;
 }
 
 .event-popup-header {
@@ -435,8 +435,8 @@
 
 .event-popup-grid p {
   margin: 0;
-  background: #faf8f8;
-  border: 1px solid #ece6e7;
+  background: #fdf6f2;
+  border: 1px solid #fff5ea;
   border-radius: 8px;
   padding: 0.42rem 0.5rem;
   display: flex;
@@ -448,19 +448,19 @@
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #6b6163;
+  color: #56456a;
   font-weight: 700;
 }
 
 .event-popup-grid strong {
   font-size: 12px;
-  color: #1f1a1b;
+  color: #2b1840;
 }
 
 .event-popup-note {
   margin: 0.65rem 0 0;
   font-size: 11px;
-  color: #463c3e;
+  color: #56456a;
   line-height: 1.35;
 }
 
@@ -483,7 +483,7 @@
 }
 
 .night-mode .event-popup-grid strong {
-  color: #ece6e7;
+  color: #fff5ea;
 }
 
 .night-mode .event-popup-note {
@@ -505,11 +505,11 @@
 }
 
 .risk-map-container.leaflet-container {
-  background: #f0edec;
+  background: #f1e8ec;
 }
 
 .night-mode .risk-map-container.leaflet-container {
-  background: #232228;
+  background: #251734;
 }
 
 /* ── Overlay loading and recovery notices ── */
@@ -549,11 +549,11 @@
   margin: 8px 0;
   padding: 8px;
   border-radius: 8px;
-  background: #f5f2f2;
+  background: #f3e9ee;
 }
 
 .night-mode .nearby-map-points {
-  background: #2b292f;
+  background: #2f2040;
 }
 
 .nearby-map-points ul {
@@ -585,7 +585,7 @@
 }
 
 .map-legend .color-box--selected {
-  border: 3px solid #1f1a1b;
+  border: 3px solid #2b1840;
 }
 
 .night-mode .map-legend .color-box--selected {
@@ -651,7 +651,7 @@
 
 .map-point-popup .event-popup-grid > p + p {
   border-top: 1px solid currentColor;
-  border-top-color: #91858750;
+  border-top-color: #85778c50;
 }
 
 .map-point-popup .event-popup-grid strong {
