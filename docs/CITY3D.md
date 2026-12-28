@@ -28,6 +28,8 @@ Two keys are optional. `licences` (`[{"for", "name", "url", "credit"}]`, `credit
 | Ward text | `wards_text.py` | `wards/{ward_id}.json` | 3 MB |
 | Fire stations and key sites | `sites.py` | `sites.geojson`, for the whole UK, asked for once the map is ready | 0.4 MB |
 
+Hydrants and open water have a folder and budget of their own: [WATER.md](WATER.md).
+
 Total budget 30 MB, no single file over 1 MB, and at most 3 MB downloaded before the first view is usable.
 
 ### Buildings

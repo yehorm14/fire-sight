@@ -6,8 +6,8 @@ import { UK_SOURCE } from './ukSource';
 export const SourcesContext = createContext(LIVE_SOURCES);
 
 const FAILED = 'A source record could not load.';
-const useRecord = (id) => {
-  const { data } = useApiResource(`/data/city3d/sources/${id}.json`, FAILED, { external: true });
+const useRecord = (id, folder = 'city3d') => {
+  const { data } = useApiResource(`/data/${folder}/sources/${id}.json`, FAILED, { external: true });
   return data?.title ? data : null;
 };
 
@@ -23,9 +23,11 @@ export function useSources() {
   const floods = useRecord('floods');
   const wardsText = useRecord('wards_text');
   const sites = useRecord('sites');
+  const water = useRecord('water', 'water');
+  const hydrants = useRecord('hydrants', 'water');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, water, hydrants }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
     ...LIVE_SOURCES,
-  }), [buildings, terrain, contours, fires, floods, wardsText, sites]);
+  }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants]);
 }
