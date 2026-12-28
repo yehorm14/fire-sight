@@ -18,7 +18,7 @@ function readLocation(allowedLayers, restoreFocus = 'history') {
     lead: /^\d+$/.test(rawLead ?? '') && Number.isSafeInteger(Number(rawLead)) ? Number(rawLead) : null,
     source: source === 'model' || source === 'mock' ? source : null,
     layers: allowedLayers.filter((layer) => query.get('layers')?.split(',').includes(layer)),
-    panel: view === 'explorer' && PANELS.includes(panel) ? panel : ward ? 'ward' : '',
+    panel: view === 'explorer' && PANELS.includes(panel) ? panel : '',
     restoreFocus,
   };
 }

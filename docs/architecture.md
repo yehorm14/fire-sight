@@ -53,9 +53,10 @@ flowchart LR
 | `backend/response_headers.py` | Security and cache headers, plain-text 500 | | `test_response_headers.py` |
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
 | `frontend/fire_website/src/App.jsx` | Status load, source choice, overview vs explorer, Night mode | useApiResource, useAppLocation | `App.test.jsx` |
-| `src/components/Dashboard/` | Overview, rankings, ward evidence | | co-located tests |
+| `src/components/Dashboard/` | Overview (the wards as a raised model, `wardShapes.js`), top five wards, ward evidence | `glass/` | co-located tests |
+| `src/components/glass/` | What the three views share: the glass and its colours, layout and breakpoints, the drop, the period strip, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
 | `src/components/City3D/` | 3D city view at `/?view=3d` (ADR-007, lazy loaded): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/` | maplibre | co-located tests, `npm run check:city3d` |
-| `src/components/Map/` | Ward explorer, layers (risk, premises, events), basemaps, legend, timeline | Leaflet, maplibre | co-located tests |
+| `src/components/Map/` | Ward explorer, layers (risk, premises, events), basemaps, legend, menu tabs | Leaflet, maplibre | co-located tests |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
 ## Data flow
