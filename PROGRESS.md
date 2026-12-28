@@ -16,6 +16,13 @@
 - **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers have not been checked against counts. Google's terms rule out its data on this map.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-28: Smoother zoom, turning, fire stations and buildings
+- **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
+- **Done:** layers fade in and out instead of switching, and the ground stays sharp during a zoom. Two fingers slid sideways turn the map in Chrome; a twist does it in Safari and on a phone. 1,932 fire stations, 205 emergency hospitals and 90 power stations have signs. A pressed building anywhere in the UK opens a card with its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; Glasgow blocks get a likely range of people too ([guide](docs/CITY3D.md#the-view)).
+- **Known limits:** England's official station list has wrong places for about 1 in 20, so each was checked against its postcode and a second map. Outside Glasgow heights are what volunteers mapped, and there is no estimate of people. Chrome gives a page no trackpad twist.
+- **Not live:** waits for the owner's word.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-28: The UK on the map
 - **Asked for:** the owner asked for the whole UK, for a map that zooms out further, and for facts in the menu that matter to fire crews or to the curious.
 - **Done:** zooming out of Glasgow leads to the UK: councils from high up, 43,494 small areas from closer by, for home fires and for commercial buildings, each with its score, the fires expected in 2026/27 and what the numbers rest on ([guide](docs/CITY3D.md#the-view)). In Glasgow the same areas are a switch in the menu. "Tallest buildings" is now "High buildings": only blocks over 18 m, with the reason, and without the block counts and codes.

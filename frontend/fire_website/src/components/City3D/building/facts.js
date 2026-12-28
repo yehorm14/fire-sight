@@ -5,6 +5,9 @@ const LEAST_HOMES = 10;
 
 export const buildingTitle = ({ street }) => (street ? `Building near ${street}` : 'Building');
 
+/** "33 m", or "18.4 m" where a rounded number would seem to be no more than HIGH_M. */
+export const metresText = (height) => `${height > HIGH_M && Math.round(height) === HIGH_M ? height.toFixed(1) : Math.round(height)} m`;
+
 /** "about 4 or 5 floors": floors are 3 m apart in flats and nearly 4 in offices. */
 export function floorsText(height) {
   const [least, most] = [3.8, 3].map((floor) => Math.max(1, Math.round(height / floor)));
@@ -15,12 +18,12 @@ export function floorsText(height) {
 /** Years as people say them: 7, 35, 120. */
 const roundYears = (years) => (years < 10 ? Math.max(1, Math.round(years)) : years < 100 ? Math.round(years / 5) * 5 : Math.round(years / 10) * 10);
 
-/** A number beside an average, in words: "1.6 times the average of". */
+/** A number beside an average, in words: "1.6 times the average for". */
 export function comparison(ratio) {
-  if (ratio >= 1.95) return `${ratio < 9.5 ? ratio.toFixed(1).replace('.0', '') : Math.round(ratio)} times the average of`;
-  if (ratio >= 1.15) return `${Math.round((ratio - 1) * 20) * 5}% above the average of`;
-  if (ratio <= 0.85) return `${Math.round((1 - ratio) * 20) * 5}% below the average of`;
-  return 'close to the average of';
+  if (ratio >= 1.95) return `${ratio < 9.5 ? ratio.toFixed(1).replace('.0', '') : Math.round(ratio)} times the average for`;
+  if (ratio >= 1.15) return `${Math.round((ratio - 1) * 20) * 5}% above the average for`;
+  if (ratio <= 0.85) return `${Math.round((1 - ratio) * 20) * 5}% below the average for`;
+  return 'close to the average for';
 }
 
 /**
@@ -53,6 +56,6 @@ const USE_WORDS = {
 
 /** "2 places to eat, 1 shop and 1 bar or pub", those where people sleep first, or '' for none. */
 export function usesText(uses) {
-  const words = Object.keys(USE_WORDS).filter((use) => uses[use]).map((use) => `${uses[use]} ${USE_WORDS[use][uses[use] > 1 ? 1 : 0]}`);
+  const words = Object.keys(USE_WORDS).filter((use) => uses[use]).map((use) => `${uses[use]}\u00a0${USE_WORDS[use][uses[use] > 1 ? 1 : 0]}`);
   return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words.join('');
 }
