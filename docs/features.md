@@ -1,0 +1,73 @@
+# Features
+
+## Run the app
+
+- Start: `.venv/bin/python -m uvicorn main:app --app-dir backend --port 8000` and, in a second terminal in `frontend/fire_website`, `npm run dev`
+- Ready when: http://127.0.0.1:8000/api/ready answers with 200 and http://localhost:5173 shows the map
+- Stop: Ctrl-C in both terminals
+- Test data: the committed release. No keys or accounts are needed. The API has no database and writes nothing. Without internet only the streets, their names and live traffic are missing
+
+## What it does
+
+### See fires per ward and year
+
+- Open: http://localhost:5173
+- Do: choose a ward in the list, drag the year, then press play
+- Expect: the ward framed on the map, its number of fires, and the word forecast for years after the last recorded one
+- Also try: 390 px wide, Night mode, keyboard only, reduced motion (play steps one year at a time)
+- Code: `frontend/fire_website/src/components/City3D/fires/useFires.js#useFires`, `frontend/fire_website/src/components/City3D/fires/YearStrip.jsx#YearStrip`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Move from flat to 3D
+
+- Open: http://localhost:5173
+- Do: zoom in on the centre, press a building, then zoom out again
+- Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card shows the height of the block
+- Also try: tilting by hand first, a browser without WebGL2 (a raised model of the wards)
+- Code: `frontend/fire_website/src/components/City3D/tilt.js#tiltFollower`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Share what is on screen
+
+- Open: http://localhost:5173/?ward=S13002976&year=2020
+- Do: choose another ward, press Back, then reload
+- Expect: the ward, year and view of the link each time
+- Also try: a ward that doesn't exist, an old link with `view=ward`, a year out of range
+- Code: `frontend/fire_website/src/components/City3D/useCityLocation.js#useCityLocation`
+- Diagram: none, because it only reads and writes the address
+
+### See why a ward stands where it does
+
+- Open: http://localhost:5173, then Menu, then "Why this ward"
+- Do: press "Show DataZones", then "Explain this ward"
+- Expect: a score out of 100, what it is made of, the DataZones, and a text about the chosen year
+- Also try: the API stopped (it says it is waking the server, then offers Retry), another ward while it loads
+- Code: `frontend/fire_website/src/components/City3D/ward/WardEvidence.jsx#WardEvidence`, `backend/main.py#explain`
+- Diagram: [Why this ward](diagrams/why-this-ward.md)
+
+### See floods
+
+- Open: http://localhost:5173, then Menu
+- Do: choose a flood map and a likelihood
+- Expect: the water on the map, what the map can't tell you, and lists per ward
+- Also try: `?flood=nonsense`, Night mode, a flood file that fails to load
+- Code: `frontend/fire_website/src/components/City3D/flood/useFlood.js#useFlood`, `data-pipeline/city3d/floods.py#build_scenario`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See live traffic
+
+- Open: http://localhost:5173, then Menu
+- Do: switch traffic on
+- Expect: readings with their time, or a plain message that the council's service did not answer
+- Also try: switching it off while it loads, no internet
+- Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
+- Diagram: none, because it is one request to the council that is tried twice
+
+### Know if the service is healthy
+
+- Open: http://127.0.0.1:8000/api/ready
+- Do: read the answer, then change one number in `data-pipeline/output/glasgowzones.csv`, run `.venv/bin/python backend/data_contract.py`, and put the file back with git
+- Expect: 200 with a ready release, and a named problem for the changed file
+- Also try: `scripts/smoke_check.py` against the live site
+- Code: `backend/main.py#readiness_report`, `backend/data_contract.py#check_all`
+- Diagram: [From public data to the site](diagrams/data-release.md)

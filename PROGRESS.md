@@ -10,6 +10,10 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: dev-team 1.4.0
+- **Done:** moved from dev-team 0.3 to 1.4.0. New map, feature guide and runtime diagrams, which `devteam check` compares with the code.
+- **Next session:** rules for which part may import which are not set up yet.
+
 ### 2026-12-28: One map
 - **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
 - **Done:** the site opens on the map, flat over all of Glasgow. From zoom 12 to 14.5 it leans back into 3D with the zoom, and zooming out lays it flat again, also after the reader tilted it by hand (`tilt.js`). The overview, the Leaflet ward map and three packages are gone. "Why this ward" in the menu holds what the ward map alone had: the baseline score, what it is made of, the ward's DataZones and the explanation. The raised model of the wards now stands in for the map in browsers without WebGL2. Old links open their ward. The opening view needs 0.98 MB of city data on a wide screen (was 1.76 MB) and 0.68 MB on a phone. Pictures: [before](docs/city3d/glass-everywhere.jpg), [after](docs/city3d/one-map-after.jpg) (only roads near the centre are drawn in, because the street service is blocked where the pictures were taken).
