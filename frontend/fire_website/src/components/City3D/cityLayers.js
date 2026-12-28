@@ -13,10 +13,11 @@ import { ukLayer } from './uk/ukLayer';
  *   missingImage?(id)       ImageData for a style image this module names, or null
  *   imageIds?               style images the core adds before any tile asks for them
  *   pickable                style layer id -> 'ward' | 'detector' | 'site' | 'area' | 'council'
- * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, sites, uk, elsewhere, hills }.
+ * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, moving, sites, uk, elsewhere, hills }.
  * `elsewhere` is true while the map is not about Glasgow. `uk` is null until its data has loaded, and `uk.shown`
  * says whether it shows in place of the wards. `hills` is true while the ground is draped on the terrain.
  * `sites` is the address of the signs for fire stations and key sites, or null.
+ * `moving` is { cars, people, hour, day, still } or null. No module here draws it: see moving/movingLayer.js.
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.
  */
