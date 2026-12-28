@@ -2,7 +2,7 @@ import { over } from '../fade';
 import { SIGN_IDS, signImage } from './signs';
 
 const text = (nightMode) => (nightMode ? { color: '#f7f4f4', halo: '#0f0e11' } : { color: '#2a2022', halo: '#fff' });
-// From further out they would hide the councils' colours.
+/** From further out they would hide the councils' colours. */
 const FROM = 8.8;
 const NAMES_FROM = 12.5;
 
@@ -19,7 +19,6 @@ export const sitesLayer = {
         layout: {
           'icon-image': ['concat', 'sign-', ['get', 'kind']],
           'icon-size': over(FROM, 0.4, 11, 0.58, 14, 0.9, 17, 1.1),
-          // From close by every one shows, also where two stand together. Fire stations go first.
           'icon-overlap': ['step', ['zoom'], 'never', 11, 'always'],
           'icon-padding': 1,
           'symbol-sort-key': ['match', ['get', 'kind'], 'fire', 0, 'hospital', 1, 2],

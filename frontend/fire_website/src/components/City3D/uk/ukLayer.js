@@ -8,7 +8,7 @@ const colors = (nightMode) => (nightMode
 const NO_AREAS = { type: 'FeatureCollection', features: [] };
 const rounded = { 'line-join': 'round' };
 
-// The areas come in over the councils, which go only once the areas hide them, so the ground is never bare.
+/** The areas come in over the councils, which go only once the areas hide them, so the ground is never bare. */
 const COUNCILS_GONE = AREAS_ZOOM + 0.2;
 
 /**
@@ -41,7 +41,6 @@ export const ukLayer = {
           paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, 0.85, COUNCILS_GONE, 0) },
         },
         {
-          // Closer in, a council stays drawn whole until its areas are there to take its place.
           id: 'uk-council-near', type: 'fill', source: 'uk-councils', minzoom: AREAS_ZOOM,
           filter: ['!', ['in', ['get', 'council'], ['literal', uk.bare]]],
           paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, 0, COUNCILS_GONE, 0.85) },

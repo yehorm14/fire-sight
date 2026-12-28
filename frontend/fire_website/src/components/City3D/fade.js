@@ -1,4 +1,4 @@
-// How things come and go on the map: over a stretch of zoom, or for a moment, and never at once.
+/** How things come and go on the map: over a stretch of zoom, or for a moment, and never at once. */
 const FADE_MS = 450;
 
 /** A number that changes with the zoom: over(8, 0, 9, 1) goes from 0 to 1 between those two. */
@@ -12,7 +12,7 @@ export const fadeTo = (kind, opacity, hills) => ({
   [`${kind}-opacity`]: opacity || 0, [`${kind}-opacity-transition`]: { duration: hills ? 0 : FADE_MS, delay: 0 },
 });
 
-// Three quarters of the way up is done in the first third of a zoom level.
+/** Three quarters of the way up is done in the first third of a zoom level. */
 const QUICK_START = 0.01;
 /** Heights at whole zoom levels: blocks rise out of the ground as the reader zooms in, and never appear at once. */
 export const rising = (...stops) => ['interpolate', ['exponential', QUICK_START], ['zoom'], ...stops];

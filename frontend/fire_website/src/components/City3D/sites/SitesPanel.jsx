@@ -1,5 +1,6 @@
 import LayerStatus from '../LayerStatus';
-import { distanceLabel, nearestSites } from './sites';
+import { NearestList } from './SiteCard';
+import { nearestSites } from './sites';
 
 const LISTED = 5;
 
@@ -20,14 +21,7 @@ export function NearestStations({ sites, centre, onShow }) {
       <summary>Nearest fire stations</summary>
       <LayerStatus status={sites.status} loading="Loading the fire stations…" error="The fire stations could not load." onRetry={sites.retry}>
         <p>In a straight line from the middle of the map:</p>
-        <ol className="city-nearest">
-          {nearestSites(sites.data, 'fire', centre, LISTED).map((station) => (
-            <li key={station.at.join()}>
-              <button type="button" disabled={!onShow} onClick={() => onShow(station)}>{station.name}</button>
-              <span>{distanceLabel(station.metres)}</span>
-            </li>
-          ))}
-        </ol>
+        <NearestList sites={nearestSites(sites.data, 'fire', centre, LISTED)} onShow={onShow} />
       </LayerStatus>
     </details>
   );

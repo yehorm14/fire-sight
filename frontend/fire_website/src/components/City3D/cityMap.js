@@ -34,18 +34,21 @@ const UK_AND_EUROPE = [[-75, 25], [65, 75]];
  * outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
  */
 const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
-// Terrain only counts once the map leans back. While MapLibre drapes the ground on it, the ground is a picture that is
-// stretched during a zoom and drawn again afterwards, all at once; without it every frame is drawn afresh.
+/**
+ * Terrain only counts once the map leans back. While MapLibre drapes the ground on it, the ground is a picture that is
+ * stretched during a zoom and drawn again afterwards, all at once; without it every frame is drawn afresh.
+ */
 const [HILLS_FROM, HILLS_UNTIL] = [12, 11.7];
 const HILLS_REACH = 0.1;
-// How often the page hears where the map is while it moves, so that what comes next is loading before it rests.
+/** How often the page hears where the map is while it moves, so that what comes next is loading before it rests. */
 const REGION_MS = 300;
+const SIGN_ROOM_PX = 8;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets and hills.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
- * `onPick` gets { kind: 'block' | 'detector' | 'ward' | 'area' | 'council', properties, wardId } or null.
+ * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'ward' | 'area' | 'council', properties, wardId } or null.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
  */
@@ -270,17 +273,25 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
+  /** The sign at a point, with room around it for a finger. */
+  function signAt({ x, y }) {
+    const room = [[x - SIGN_ROOM_PX, y - SIGN_ROOM_PX], [x + SIGN_ROOM_PX, y + SIGN_ROOM_PX]];
+    return hitsAt([x, y], ['site'])[0] ?? hitsAt(room, ['site'])[0] ?? null;
+  }
+
   map.on('click', ({ point, lngLat }) => {
     if (!styleReady) return;
-    // What does not show is still in the style, so that it can fade in.
+    /** What does not show is still in the style, so that it can fade in. */
     const hits = hitsAt(point, ['detector', ...(state.uk?.shown ? ['area', 'council'] : ['ward'])]);
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
     // Detectors are drawn over the blocks, wards on the ground.
     const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
-    const block = detector || state.elsewhere ? null : blockAt(point, lngLat);
+    const site = detector ? null : signAt(point);
+    const block = detector || site || state.elsewhere ? null : blockAt(point, lngLat);
     const [place] = hits.filter((hit) => ['area', 'council'].includes(pickable[hit.layer.id]));
     setPicked(block?.properties.uid ?? null);
     if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
+    else if (site) onPick({ kind: 'site', properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
     else if (block) onPick({ kind: 'block', properties: block.properties, wardId: block.properties.ward_id });
     else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
@@ -288,7 +299,7 @@ export async function createCityMap({
   map.on('mousemove', ({ point, lngLat }) => {
     // Mid-flight every picture is new, and its blocks would be read again for each.
     if (!styleReady || map.isMoving()) return;
-    map.getCanvas().style.cursor = hitsAt(point, ['detector']).length || (!state.elsewhere && blockAt(point, lngLat)) ? 'pointer' : '';
+    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site']).length || (!state.elsewhere && blockAt(point, lngLat)) ? 'pointer' : '';
   });
 
   function cameraOf({ bounds, ...rest }) {

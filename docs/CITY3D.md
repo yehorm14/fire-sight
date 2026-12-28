@@ -26,6 +26,7 @@ Two keys are optional. `licences` (`[{"for", "name", "url", "credit"}]`, `credit
 | SEPA's attribution PDFs | `floods.py` | `floods/statements/*.pdf`, in the floods record | 0.3 MB |
 | Fires | `fires.py` | `wards.geojson` | 0.2 MB |
 | Ward text | `wards_text.py` | `wards/{ward_id}.json` | 3 MB |
+| Fire stations and key sites | `sites.py` | `sites.geojson`, for the whole UK, asked for once the map is ready | 0.4 MB |
 
 Total budget 30 MB, no single file over 1 MB, and at most 3 MB downloaded before the first view is usable.
 

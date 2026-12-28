@@ -1,4 +1,4 @@
-// The signs of sites.geojson: fire stations, emergency hospitals and large power stations. Nothing here knows the map.
+/** The signs of sites.geojson: fire stations, emergency hospitals and large power stations. Nothing here knows the map. */
 export const KINDS = [
   { id: 'fire', label: 'Fire station', many: 'Fire stations' },
   { id: 'hospital', label: 'Hospital with emergency care', many: 'Emergency hospitals' },

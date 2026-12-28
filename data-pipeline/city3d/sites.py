@@ -1,11 +1,8 @@
-# /// script
-# requires-python = ">=3.13,<3.14"
-# dependencies = ["numpy==2.5.5", "openpyxl==3.1.5", "pyarrow==27.0.0", "pyproj==3.7.2", "shapely==2.2.0"]
-# ///
 """Build the signs of the map: fire stations, emergency hospitals and large power stations (docs/CITY3D.md).
 
-    uv run data-pipeline/city3d/sites.py --fetch   # once: two official lists, and Overture's public bucket, about 3 minutes
-    uv run data-pipeline/city3d/sites.py [--out DIR]
+    PINS='-p 3.13 --no-project --with-requirements data-pipeline/city3d/sites-requirements.txt'
+    uv run $PINS data-pipeline/city3d/sites.py --fetch   # once: two official lists, and Overture's public bucket, about 3 minutes
+    uv run $PINS data-pipeline/city3d/sites.py [--out DIR]
 
 Fire stations of England and Scotland are the official lists of the government and of the Scottish Fire and Rescue
 Service, whose list also says how each station is crewed. No open list was found for Wales and Northern Ireland, so
@@ -66,25 +63,22 @@ INPUTS = {
 UK_BOX = (-8.7, 49.8, 1.9, 61.0)
 
 SAME_M, NAMESAKE_M = 300, 3_000
-# How far a station may lie from its postcode, and from the open maps' station of its name where the list gives no postcode.
-POSTCODE_M, NO_POSTCODE_M = 1_000, 5_000
-# The simplified council outlines leave out small islands and piers.
+FROM_POSTCODE_M, FROM_NAMESAKE_M = 1_000, 5_000
 SHORE_DEGREES, BORDER_DEGREES = 0.01, 0.03
 LEAST_CONFIDENCE = 0.2
 LEAST_MW = 50
+HAS_NO_PLACE = 9
 NATIONS = {"E": "England", "S": "Scotland", "W": "Wales", "N": "Northern Ireland"}
 KINDS = ("fire", "hospital", "power")
-# England's list calls one brigade by its initials. How a Scottish station is mainly crewed, as its list puts it, and as the page does.
-VOLUNTEERS = {"Pbfv": "Peterborough Volunteer"}
+INITIALS = {"Pbfv": "Peterborough Volunteer"}
 CREWS = {"Wholetime": "full-time", "Retained": "on-call", "Volunteer": "volunteer"}
-# Fire is a word in many company names.
 STATION = re.compile(r"fire\s*stn|fire[ -]?station|fire (and|&) (rescue|ambulance|police|community) station|fire & ambulance", re.I)
 SERVICE = re.compile(r"fire (and|&|\+) rescue|fire brigade|fire service|fire rescue|firefighters", re.I)
 NOT_A_STATION = re.compile(
     r"safety|extinguish|training|museum|alarm|headquarters|\bhq\b|control|protection|engineer|solutions|ltd|limited|cadet"
     r"|union|\bclub|charity|shop|cafe|theatre|college|heritage|studio|\bbar\b|restaurant|\bgym|\bold\b|former|workshop"
     r"|social|fitness|\barts?\b|\bpub\b|airport|airfield|\braf\b|academy", re.I)
-# What OpenStreetMap calls the fuel, as the page says it. Wind, sun and batteries are fields, not power stations.
+NOT_FOR_ALL = re.compile(r"ambulance|paramedic|mental|\bRAF\b")
 FUELS = {
     "nuclear": "Nuclear", "gas": "Gas", "gas;oil": "Gas and oil", "oil": "Oil", "diesel": "Diesel", "biomass": "Biomass", "hydro": "Hydro",
     "waste": "Waste", "biomass;waste": "Biomass and waste", "biomass;gas": "Biomass and gas",
@@ -138,8 +132,7 @@ def postcodes(folder: Path) -> str:
         query = {"where": f"PCDS IN ({names})", "outFields": "PCDS,LONG,LAT,GRIDIND", "returnGeometry": "false", "f": "json"}
         with urllib.request.urlopen(f"{INPUTS['postcodes']['url']}/query", urllib.parse.urlencode(query).encode(), timeout=60) as response:
             rows = [feature["attributes"] for feature in json.load(response)["features"]]
-        # 9 is a postcode without a place.
-        found.update({row["PCDS"]: [round(row["LONG"], 6), round(row["LAT"], 6)] for row in rows if int(row["GRIDIND"]) < 9})
+        found.update({row["PCDS"]: [round(row["LONG"], 6), round(row["LAT"], 6)] for row in rows if int(row["GRIDIND"]) < HAS_NO_PLACE})
     text = json.dumps(dict(sorted(found.items())), indent=0) + "\n"
     (folder / INPUTS["postcodes"]["name"]).write_text(text, encoding="utf-8")
     return hashlib.sha256(text.encode()).hexdigest()
@@ -169,7 +162,7 @@ def station_name(name: str) -> str:
     """The lists name a station "Killingbeck", "Bath Fire Station", "W85 Saffron Walden", "Stn 12 Retford" or "ColneP"."""
     name = re.sub(r"^(Stn )?[A-Z]?\d+ | Fgc\d+$|(?<=[a-z])[A-Z]$", "", " ".join(name.split()))
     name = re.sub(r"(?i) (retained |community )?fire (station|stn\.?)$", "", name)
-    return f"{VOLUNTEERS.get(name, name)} Fire Station"
+    return f"{INITIALS.get(name, name)} Fire Station"
 
 
 def postcode(text: str) -> str | None:
@@ -179,6 +172,7 @@ def postcode(text: str) -> str | None:
 
 
 def english_rows(path: Path) -> list[dict]:
+    """The rows of England's list. The file writes rows that are the same once, with how often they come."""
     table = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
     with zipfile.ZipFile(path) as book:
         sheets = ElementTree.fromstring(book.read("content.xml")).iter(f"{table}table")
@@ -188,8 +182,8 @@ def english_rows(path: Path) -> list[dict]:
         cells = []
         for cell in row.iter(f"{table}table-cell"):
             cells += ["".join(cell.itertext()).strip()] * min(int(cell.get(f"{table}number-columns-repeated", "1")), 10)
-        # Rows that are the same are written once; the empty end of the sheet is one row a million times.
-        if any(cells):
+        ends_the_sheet = not any(cells)
+        if not ends_the_sheet:
             rows += [cells] * int(row.get(f"{table}number-rows-repeated", "1"))
     head, *rows = rows
     return [dict(zip(head, row, strict=False)) for row in rows]
@@ -205,11 +199,11 @@ def placed(name, listed, middle, known) -> dict:
     if near(namesakes, listed, SAME_M):
         return listed
     if middle:
-        there = near(namesakes, middle, POSTCODE_M)
+        there = near(namesakes, middle, FROM_POSTCODE_M)
         if there:
             return min(there, key=lambda site: metres(site, middle))
-        return listed if metres(listed, middle) <= POSTCODE_M or near(known, listed, SAME_M) else middle
-    there = near(namesakes, listed, NO_POSTCODE_M)
+        return listed if metres(listed, middle) <= FROM_POSTCODE_M or near(known, listed, SAME_M) else middle
+    there = near(namesakes, listed, FROM_NAMESAKE_M)
     return min(there, key=lambda site: metres(site, listed)) if there else listed
 
 
@@ -259,9 +253,12 @@ def short_name(name: str) -> str:
 
 
 def plain(name: str) -> str:
-    """A name in two languages keeps the English one, and an address after a comma goes."""
-    parts = [part for part in re.split(r"\s+[/|]\s+| - ", name) if STATION.search(part)]
-    return re.split(r",\s", parts[-1] if parts else name)[0].strip()
+    """A name in two languages keeps the English one, and an address after a comma or a number at the end goes."""
+    name = re.sub(r"\u200b|\bGorsaf D[âa]n\b|\bGorsaf T[âa]n\b", "", name)
+    parts = [part for part in re.split(r"\s*[/|]\s*| - ", name) if STATION.search(part)]
+    name = re.split(r",\s", parts[-1] if parts else name)[0].strip()
+    place = re.sub(r"(?i)\s*\b(community |retained )?fire( (and|&) (rescue|ambulance))?( service)? ?-?(station|stn)\b.*$", "", name).strip()
+    return f"{place} Fire Station" if place and place != name else name
 
 
 def fire_stations(rows) -> list[dict]:
@@ -271,8 +268,7 @@ def fire_stations(rows) -> list[dict]:
               and row["confidence"] >= LEAST_CONFIDENCE and not NOT_A_STATION.search(row["name"])]
     places.sort(key=lambda row: (-row["confidence"], row["id"]))
     named = [row for row in places if STATION.search(row["name"])]
-    # The service's name alone can be an office, but beside a fire station building it is that station.
-    services = [row for row in places if row not in named and SERVICE.search(row["name"])]
+    maybe_offices = [row for row in places if row not in named and SERVICE.search(row["name"])]
 
     stations = []
     for building in buildings:
@@ -287,7 +283,7 @@ def fire_stations(rows) -> list[dict]:
         elif not any(station["name"] and short_name(station["name"]) == short_name(name) for station in near(stations, place, NAMESAKE_M)):
             stations.append({"lon": place["lon"], "lat": place["lat"], "name": name, "building": False})
     logger.info("%d buildings, %d places with a station's name, %d with the service's name only, of which %d stand apart",
-                len(buildings), len(named), len(services), sum(not near(stations, row, SAME_M) for row in services))
+                len(buildings), len(named), len(maybe_offices), sum(not near(stations, row, SAME_M) for row in maybe_offices))
     return [{"kind": "fire", "name": station["name"] if station["name"] and STATION.search(station["name"]) else "Fire station",
              "lon": station["lon"], "lat": station["lat"], "building": station["building"]} for station in stations]
 
@@ -301,7 +297,7 @@ def hospitals(rows) -> list[dict]:
     """Hospitals that OpenStreetMap marks as taking emergencies."""
     found = []
     for row in rows:
-        if row["from"] == "land_use" and row["name"] and row["tags"].get("emergency") == "yes" and not near(found, row, SAME_M):
+        if row["from"] == "land_use" and row["name"] and not NOT_FOR_ALL.search(row["name"]) and row["tags"].get("emergency") == "yes" and not near(found, row, SAME_M):
             found.append({"kind": "hospital", "name": row["name"], "lon": row["lon"], "lat": row["lat"]})
     return found
 
@@ -350,10 +346,10 @@ def read_overture(path: Path) -> list[dict]:
 
 
 def build(folder: Path) -> dict[str, list[dict]]:
+    """Every sign by nation. Where there is an official list of fire stations, it is the only one."""
     rows = read_overture(locate("overture", folder))
     known = fire_stations(rows)
     nations = in_nations([*known, *hospitals(rows), *power_stations(rows)])
-    # Where there is an official list, it is the only one.
     for nation, stations in (("England", english_stations(folder, known)), ("Scotland", scottish_stations(locate("scotland", folder)))):
         nations[nation] = [*stations, *(site for site in nations[nation] if site["kind"] != "fire")]
         there = in_or_by(nation, stations)

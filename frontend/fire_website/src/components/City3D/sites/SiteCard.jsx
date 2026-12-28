@@ -1,26 +1,42 @@
 import PickCard from '../PickCard';
+import './sites.css';
 import { distanceLabel, kindLabel, nearestSites } from './sites';
 
+const ENGINES = ['No fire engine of its own', '1 fire engine', '2 fire engines', '3 fire engines'];
+const CREWS = { 'full-time': 'crew at the station day and night', 'on-call': 'crew comes from home or work when called', volunteer: 'volunteer crew' };
+
+function describe({ kind, name, fuel, mw, crew, engines }) {
+  if (kind === 'power') return `${fuel} power station, ${mw.toLocaleString('en-GB')} MW`;
+  if (crew) return `${ENGINES[engines] ?? `${engines} fire engines`}, ${CREWS[crew]}.`;
+  return name.toLowerCase() === kindLabel(kind).toLowerCase() ? 'Its name is not on the open map.' : kindLabel(kind);
+}
+
 /** A sign that was pressed. For a fire station, also the ones around it, which would come to help. */
-export default function SiteCard({ site, at, sites, onClose, onFly }) {
-  const others = site.kind === 'fire' ? nearestSites(sites.data, 'fire', at, 4).slice(1) : [];
+export default function SiteCard({ site, sites, onClose, onShow }) {
+  const others = site.kind === 'fire' ? nearestSites(sites.data, 'fire', site.at, 4).slice(1) : [];
   return (
     <PickCard title={site.name} onClose={onClose}>
-      <p>{site.kind === 'power' ? `${site.fuel} power station, ${site.mw.toLocaleString('en-GB')} MW` : site.name === kindLabel(site.kind) ? 'Its name is not on the open map.' : kindLabel(site.kind)}</p>
+      <p>{describe(site)}</p>
       {others.length > 0 && (
         <>
           <p>Next nearest, in a straight line:</p>
-          <ul className="city-nearest">
-            {others.map((other) => (
-              <li key={other.at.join()}>
-                <button type="button" onClick={() => onFly(other)}>{other.name}</button>
-                <span>{distanceLabel(other.metres)}</span>
-              </li>
-            ))}
-          </ul>
+          <NearestList sites={others} onShow={onShow} />
         </>
       )}
-      <p className="city-muted">From OpenStreetMap and Overture Maps, not from the {site.kind === 'fire' ? 'fire service' : 'operator'}, so it can be out of date.</p>
+      {site.crew && <p className="city-muted">As the Scottish Fire and Rescue Service listed it in March 2026.</p>}
     </PickCard>
+  );
+}
+
+export function NearestList({ sites, onShow }) {
+  return (
+    <ul className="city-nearest">
+      {sites.map((site) => (
+        <li key={site.at.join()}>
+          <button type="button" disabled={!onShow} onClick={() => onShow(site)}>{site.name}</button>
+          <span>{distanceLabel(site.metres)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
