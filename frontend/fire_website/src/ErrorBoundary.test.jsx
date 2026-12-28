@@ -11,5 +11,5 @@ it('provides recovery controls when a descendant throws', () => {
 
   expect(screen.getByRole('heading', { name: 'Fire Sight ran into a problem' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Back to dashboard' })).toHaveAttribute('href', '/');
+  expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute('href', '/');
 });

@@ -6,7 +6,7 @@
   font-display: swap;
 }
 
-/* The logo and the headings, and all of the 3D view. */
+/* Everything on the page but long text. */
 @font-face {
   font-family: "Gabarito";
   src: url('/fonts/Gabarito-VF.woff2') format('woff2');
@@ -54,11 +54,6 @@ button, input, select, textarea {
 .app-container.night-mode {
   background: #1a0f25;
   color: #fff5ea;
-}
-
-.view-loading {
-  margin: auto;
-  padding: 16px;
 }
 
 /* The eye is yellow and white on plum, by day and by night. */
