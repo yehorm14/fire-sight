@@ -2,7 +2,7 @@
 
 ## Branches
 - `main`: releases only. Changed only by the owner merging a pull request. CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`.
-- `dev`: integration. The lead merges reviewed task branches here.
+- `dev`: integration. `devteam merge` lands a task here through a pull request, after it passed together with the newest `dev`.
 - `task/<issue>-<slug>`: one branch per task, created from `dev`, one implementer each.
 - Dependabot opens dependency PRs directly against `main`; the owner reviews and merges those.
 
@@ -10,7 +10,7 @@
 A task is done when all of these hold:
 1. Every acceptance criterion is met and has a test that proves it.
 2. The full test suite passes on the task branch and again on `dev` after the merge.
-3. The reviewer approved it (no open blocking issues).
+3. A verifier that did not build it ran the app and recorded a pass. High-risk work also has a second review and the owner's approval.
 4. Docs are updated where behaviour, commands or architecture changed (`README.md`, `backend/README.md`, `docs/DEPLOY.md`, `docs/PIPELINE.md`).
 5. The linked issue is updated (checklist ticked or comment with the evidence).
 6. UI changes: before/after screenshots at 1440x900 and 390x844 in light and Night mode in the PR, as the existing PRs do.

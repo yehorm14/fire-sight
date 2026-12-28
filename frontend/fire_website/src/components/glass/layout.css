@@ -432,10 +432,11 @@
   cursor: default;
 }
 
-/* The three places: one pill in three parts. */
+/** The places: one pill, in as many parts as there are. */
 .city-view .city-places {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: 2px;
 }
 
