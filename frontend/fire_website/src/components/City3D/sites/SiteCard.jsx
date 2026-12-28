@@ -33,7 +33,7 @@ export function NearestList({ sites, onShow }) {
     <ul className="city-nearest">
       {sites.map((site) => (
         <li key={site.at.join()}>
-          <button type="button" disabled={!onShow} onClick={() => onShow(site)}>{site.name}</button>
+          <button type="button" className="city-link" disabled={!onShow} onClick={() => onShow(site)}>{site.name}</button>
           <span>{distanceLabel(site.metres)}</span>
         </li>
       ))}

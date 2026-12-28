@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import BlockCard from './BlockCard';
+import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
 import SourceCredits from './credits/SourceCredits';
@@ -42,7 +42,7 @@ export default function CityLayout({
   });
   const cards = (
     <>
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={onClosePick} />}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
     </>

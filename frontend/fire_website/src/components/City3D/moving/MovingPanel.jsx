@@ -27,7 +27,7 @@ export function MovingKey({ moving, hours }) {
         {moving.people.on && <span><i className="city-moving-people" aria-hidden="true" />People walking</span>}
       </p>
       <p className="city-muted">
-        Simulated from public counts for a typical day, not live.{moving.still ? ' Standing still, as your device asks for less motion.' : ' Sped up from high up.'}
+        A simulated typical day, not live. {moving.still ? 'Standing still, as your device asks for less motion.' : 'Faster than real from high up.'}
       </p>
     </div>
   );

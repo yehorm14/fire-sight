@@ -4,14 +4,14 @@
   list-style: none;
 }
 
-.city-nearest li {
+.city-view .city-nearest li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.city-nearest button {
+.city-view .city-nearest .city-link {
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -25,11 +25,11 @@
   cursor: pointer;
 }
 
-.city-nearest button:hover {
+.city-view .city-nearest .city-link:hover {
   text-decoration-thickness: 2px;
 }
 
-.city-nearest span {
+.city-view .city-nearest span {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
