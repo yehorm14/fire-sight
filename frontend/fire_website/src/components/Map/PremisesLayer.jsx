@@ -4,6 +4,7 @@ import L from 'leaflet';
 import ExplanationResult from '../ExplanationResult';
 import PointMarker from './PointMarker';
 import MapNotice from './MapNotice';
+import { keepFocus } from '../City3D/keepFocus';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
 
 
@@ -90,7 +91,15 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
       {error && (
         <div className="event-feed-status event-feed-error" role="alert">
           {error}{' '}
-          <button type="button" onClick={result.retry}>Retry</button>
+          <button
+            type="button"
+            onClick={(event) => {
+              keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
+              result.retry();
+            }}
+          >
+            Retry
+          </button>
         </div>
       )}
       </MapNotice>

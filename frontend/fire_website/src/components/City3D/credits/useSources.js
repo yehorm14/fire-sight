@@ -17,11 +17,12 @@ export const dateLabel = (id) => (id === 'fires' ? 'SFRS counts published' : 'Da
 export function useSources() {
   const buildings = useRecord('buildings');
   const terrain = useRecord('terrain');
+  const contours = useRecord('contours');
   const fires = useRecord('fires');
   const floods = useRecord('floods');
   const wardsText = useRecord('wards_text');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, fires, floods, wards_text: wardsText }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText }).filter(([, record]) => record)),
     ...LIVE_SOURCES,
-  }), [buildings, terrain, fires, floods, wardsText]);
+  }), [buildings, terrain, contours, fires, floods, wardsText]);
 }

@@ -7,6 +7,7 @@ import './credits.css';
 const LAYERS = [
   ['buildings', 'Buildings'],
   ['terrain', 'Terrain'],
+  ['contours', 'Height lines'],
   ['fires', 'Fires and ward shapes'],
   ['floods', 'Flood extents'],
   ['wards_text', 'Ward text (block lists and street names)'],
@@ -36,7 +37,7 @@ export default function SourceCredits() {
   const credits = Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean);
   return (
     <div className="city-credits">
-      <p>
+      <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
         {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA and Glasgow City Council.
@@ -44,7 +45,7 @@ export default function SourceCredits() {
       </p>
       <details>
         <summary>All sources, licences and limits</summary>
-        <div className="city-credits-scroll" role="region" aria-label="Sources, licences and limits" tabIndex={0}>
+        <div className="city-credits-all">
           <ul>
             {LAYERS.map(([id, name, missing]) => {
               const source = sources[id];

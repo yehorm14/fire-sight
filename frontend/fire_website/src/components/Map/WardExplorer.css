@@ -10,13 +10,14 @@ body:has(.ward-map-explorer) {
 }
 
 .ward-map-explorer {
-  --explorer-surface: #fff;
-  --explorer-secondary: #f1f5f9;
-  --explorer-pressed: #dbe7f0;
-  --explorer-ink: #192435;
-  --explorer-border: #76869a;
-  --explorer-muted: #435369;
-  --explorer-focus: #075985;
+  --explorer-surface: #fdf6f2;
+  --explorer-secondary: #f3e9ee;
+  --explorer-pressed: #e6d8e8;
+  --explorer-ink: #2b1840;
+  --explorer-border: #85778c;
+  --explorer-muted: #56456a;
+  --explorer-focus: #2b1840;
+  --explorer-accent: #4a2c66;
   color: var(--explorer-ink);
   background: var(--explorer-surface);
   position: fixed;
@@ -33,13 +34,14 @@ body:has(.ward-map-explorer) {
 }
 
 .night-mode .ward-map-explorer {
-  --explorer-surface: #151e2b;
-  --explorer-secondary: #263448;
-  --explorer-pressed: #394c65;
-  --explorer-ink: #f1f5f9;
-  --explorer-border: #8094ad;
-  --explorer-muted: #cbd5e1;
-  --explorer-focus: #fef08a;
+  --explorer-surface: #1f122b;
+  --explorer-secondary: #2f2040;
+  --explorer-pressed: #523a6a;
+  --explorer-ink: #fff5ea;
+  --explorer-border: #8d7e97;
+  --explorer-muted: #d9ccde;
+  --explorer-focus: #fff;
+  --explorer-accent: #f7c14e;
 }
 
 .ward-map-explorer :focus-visible {
@@ -91,8 +93,8 @@ body:has(.ward-map-explorer) {
 .ward-map-explorer select,
 .ward-map-explorer input[type='search'] {
   min-block-size: 44px;
-  padding: 5px 9px;
-  border-radius: 6px;
+  padding: 5px 14px;
+  border-radius: 22px;
   border: 1px solid var(--explorer-border);
   color: inherit;
   background: var(--explorer-surface);
@@ -142,7 +144,7 @@ body:has(.ward-map-explorer) {
 .ward-search-results {
   background: var(--explorer-surface);
   border: 1px solid var(--explorer-border);
-  border-radius: 8px;
+  border-radius: 18px;
   box-shadow: 0 8px 22px #0003;
   inset: calc(100% + 4px) 0 auto;
   max-height: max(7.5rem, min(45dvh, 22rem));
@@ -203,9 +205,16 @@ body:has(.ward-map-explorer) {
 .explorer-status {
   background: var(--explorer-secondary);
   border: 1px solid var(--explorer-border);
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: 18px;
+  padding: 8px 14px;
   margin: 0;
+}
+
+.explorer-recovery .explorer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
 .explorer-recovery {
@@ -224,11 +233,11 @@ body:has(.ward-map-explorer) {
   flex-direction: column;
   width: var(--card-width);
   max-height: max(12rem, calc(100dvh - 19rem - var(--top)));
-  padding: 0 12px 10px;
+  padding: 4px 16px 14px;
   background: var(--explorer-surface);
   border: 1px solid var(--explorer-border);
-  border-radius: 12px;
-  box-shadow: 0 4px 16px #172c353b;
+  border-radius: 28px;
+  box-shadow: 0 4px 16px #2a1c1e3b;
   font-size: 1rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -276,7 +285,7 @@ body:has(.ward-map-explorer) {
 .explorer-tabs [aria-selected='true'] {
   background: var(--explorer-pressed);
   font-weight: 700;
-  border-bottom-width: 3px;
+  border-width: 2px;
 }
 
 .forecast-timeline {
@@ -294,7 +303,7 @@ body:has(.ward-map-explorer) {
   width: 100%;
   height: 32px;
   margin: 0;
-  accent-color: var(--explorer-focus);
+  accent-color: var(--explorer-accent);
   cursor: pointer;
 }
 
@@ -311,6 +320,7 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-panel-header h2 {
+  font-family: var(--font-brand);
   margin: 0;
   font-size: 1.4375rem;
   line-height: 1.2;
@@ -585,7 +595,7 @@ body:has(.ward-map-explorer) {
 .explorer-top .site-header {
   position: static;
   border: 1px solid var(--header-line);
-  border-radius: 9px;
+  border-radius: 24px;
 }
 
 .explorer-top .site-header-inner {
@@ -653,6 +663,7 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-map-tools button {
+  padding: 0;
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1;
@@ -665,10 +676,10 @@ body:has(.ward-map-explorer) {
   z-index: 2;
   width: var(--card-width);
   border: 1px solid var(--explorer-border);
-  border-radius: 9px;
+  border-radius: 24px;
   background: var(--explorer-surface);
   color: var(--explorer-ink);
-  box-shadow: 0 4px 12px #172c3533;
+  box-shadow: 0 4px 12px #2a1c1e33;
 }
 
 .legend-card-toggle,
@@ -677,7 +688,7 @@ body:has(.ward-map-explorer) {
 }
 
 .legend-card-content {
-  padding: 6px 8px;
+  padding: 10px 14px 12px;
 }
 
 .explorer-top .map-options-opener,
@@ -692,13 +703,13 @@ body:has(.ward-map-explorer) {
 .legend-card .data-source-buttons {
   --header-line: var(--explorer-border);
   --header-hover: var(--explorer-secondary);
-  --header-active: #244c39;
-  --header-active-text: #fff;
+  --header-active: #3a2350;
+  --header-active-text: #fff5ea;
 }
 
 .night-mode .legend-card .data-source-buttons {
-  --header-active: #cde6d5;
-  --header-active-text: #172c21;
+  --header-active: #f7c14e;
+  --header-active-text: #2b1840;
 }
 
 .legend-card .source-notice {
@@ -809,7 +820,7 @@ body:has(.ward-map-explorer) {
     height: calc(var(--sheet-height) + var(--bottom));
     max-height: 100dvh;
     padding: 0 var(--right) var(--bottom) var(--left);
-    border-radius: 12px 12px 0 0;
+    border-radius: 28px 12px 0 0;
   }
 
   .explorer-panel-header {
@@ -902,7 +913,7 @@ body:has(.ward-map-explorer) {
 
   .legend-card-summary {
     display: block;
-    margin: -5px 5px 3px;
+    margin: -5px 14px 8px;
     font-size: .75rem;
     line-height: 1.1;
     pointer-events: none;
@@ -951,9 +962,14 @@ body:has(.ward-map-explorer) {
     gap: 4px;
   }
 
-  .explorer-top .site-header .site-brand img {
-    width: 24px;
-    height: 24px;
+  .explorer-top .fire-sight-mark {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+
+  .explorer-top :is(button, input[type="search"]) {
+    padding-inline: 10px;
   }
 
   .explorer-top .site-night-toggle {
@@ -1012,8 +1028,9 @@ body:has(.ward-map-explorer) {
 
 .explorer-recovery .source-notice {
   margin: 0;
+  padding: 8px 14px;
   border: 1px solid var(--explorer-border);
-  border-radius: 8px;
+  border-radius: 18px;
 }
 
 @media (max-width: 560px) {
@@ -1100,6 +1117,18 @@ body:has(.ward-map-explorer) {
   .explorer-map-tools button:is(:focus-visible, :hover)::after {
     left: auto;
     right: calc(100% + 6px);
+  }
+}
+
+/* The eye alone, so that the map options keep their place beside it. The link is still named Fire Sight. */
+@media (max-width: 400px) {
+  .explorer-top .site-header .site-brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .explorer-top .site-header .site-brand span {
+    display: none;
   }
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ExplanationResult from '../ExplanationResult';
+import { keepFocus } from '../City3D/keepFocus';
 import './WardPanels.css';
 import { getRiskBand, getWardRiskBand, highDataZoneSummary } from '../../riskBands';
 import { EXPLANATION_TIMEOUT_MS, SERVER_WAKE_HINT, useApiResource } from '../../useApiResource';
@@ -33,12 +34,16 @@ export function WardZones({ wardId }) {
     'Could not load the ward’s DataZones.',
     { modelRequest: true },
   );
+  function retry(event) {
+    keepFocus(event.currentTarget, '.explorer-detail-group, .ward-evidence', 'h3, h4');
+    result.retry();
+  }
   if (result.status === 'loading') return <p role="status">{result.waking ? SERVER_WAKE_HINT : 'Loading DataZones…'}</p>;
   if (result.status === 'error') {
     return (
       <>
         <p role="alert">{result.error}</p>
-        <button type="button" className="top-area-ai-btn" onClick={result.retry}>Retry DataZones</button>
+        <button type="button" className="top-area-ai-btn" onClick={retry}>Retry DataZones</button>
       </>
     );
   }
@@ -47,7 +52,7 @@ export function WardZones({ wardId }) {
     return (
       <>
         <p role="alert">Could not read the ward’s DataZones.</p>
-        <button type="button" className="top-area-ai-btn" onClick={result.retry}>Retry DataZones</button>
+        <button type="button" className="top-area-ai-btn" onClick={retry}>Retry DataZones</button>
       </>
     );
   }
