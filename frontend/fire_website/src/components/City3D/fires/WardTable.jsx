@@ -9,7 +9,7 @@ export default function WardTable({ wards, year, wardId, onSelect }) {
   const status = year.forecast ? 'Forecast' : 'Observed';
   return (
     <details className="city-fires-table">
-      <summary>Table of all {wards.length} wards</summary>
+      <summary>All {wards.length} wards as a table</summary>
       <div className="city-fires-table-scroll">
         <table>
           <caption>Dwelling fires by ward, {yearLabel(year)} ({status.toLowerCase()}). Choose a ward to select it.</caption>

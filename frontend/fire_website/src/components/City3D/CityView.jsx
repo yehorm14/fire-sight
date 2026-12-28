@@ -329,12 +329,13 @@ export default function CityView() {
                 {usable && (
                   <>
                     <div className="city-overlay">
-                      <PlaceMenu places={PLACES} disabled={!hasMap} compact={compact} onFly={flyTo} />
+                      <PlaceMenu places={PLACES} disabled={!hasMap} onFly={flyTo} />
                     </div>
                     {!compact && <FiresLegend year={year} nightMode={nightMode} />}
-                    {/* On a phone the full credits are below the fold, so this one stays on the map. */}
+                    {/* The full credits are at the end of the side column, so the street map's own stay on the map. */}
                     <p className="city-map-credit">
                       © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
+                      {!compact && <>, © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a></>}
                     </p>
                   </>
                 )}
@@ -346,26 +347,26 @@ export default function CityView() {
               {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
               {/* After the key: a notice must not push the key off a small phone's first screen. */}
               {usable && compact && <div className="city-notes">{messages}</div>}
-              <div id="city-controls" ref={controls} tabIndex={-1} className="city-dock">
-                <FiresPanel fires={fires} nightMode={nightMode} onSelectWard={chooseWard} />
-              </div>
-              <aside ref={panels} className="city-panels" aria-label="Lists and layers">
+              <aside ref={panels} className="city-panels" aria-label="Dashboard">
                 {usable && !compact && <div className="city-notes">{messages}{cards}</div>}
-                {fires.ward && fires.year && (
-                  <section className="city-panel city-wards" aria-labelledby="city-wards-title">
-                    <h2 id="city-wards-title">Wards</h2>
-                    <WardTable wards={fires.wards} year={fires.year} wardId={fires.wardId} onSelect={chooseWard} />
-                  </section>
-                )}
+                <div id="city-controls" ref={controls} tabIndex={-1} className="city-controls">
+                  <FiresPanel fires={fires} nightMode={nightMode} onSelectWard={chooseWard} />
+                </div>
                 <FloodPanel flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />
                 <TrafficPanel traffic={traffic} />
-                <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} folded={compact} />
-                {usable && <MapHelp stacked={compact} />}
+                <section className="city-panel city-extras" aria-labelledby="city-extras-title">
+                  <h2 id="city-extras-title" className="city-visually-hidden">Lists, help and sources</h2>
+                  {fires.ward && fires.year && (
+                    <WardTable wards={fires.wards} year={fires.year} wardId={fires.wardId} onSelect={chooseWard} />
+                  )}
+                  <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
+                  {usable && <MapHelp stacked={compact} />}
+                  <SourceCredits />
+                </section>
               </aside>
             </>
           )}
-          <h2 className="city-visually-hidden">Sources and licences</h2>
-          <SourceCredits />
+          {dataFailed && <SourceCredits />}
         </main>
         <Announcer message={message} />
       </div>

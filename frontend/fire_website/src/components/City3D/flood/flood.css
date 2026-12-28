@@ -1,25 +1,20 @@
-.city-flood fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
+.city-field {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
 }
 
-.city-flood legend {
-  padding: 0 0 4px;
+.city-field + .city-field {
+  margin-top: 6px;
+}
+
+.city-field label {
   font-weight: 600;
 }
 
-.city-flood .city-toggle {
-  padding-block: 8px;
-  text-align: start;
-}
-
-.city-flood .city-toggle input {
-  flex: none;
+.city-field select {
+  width: 100%;
 }
 
 .city-flood-gap {

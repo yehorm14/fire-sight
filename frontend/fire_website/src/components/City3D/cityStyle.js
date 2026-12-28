@@ -8,18 +8,19 @@ const STYLE_TIMEOUT_MS = 10_000;
 const STYLE_MOST_BYTES = 2_000_000;
 
 const DAY = {
-  ground: '#eef1ea', park: '#cfdfc6', water: '#9db4b4', road: '#fff', casing: '#c6cfc4', rail: '#a7b0a6',
-  text: '#26352c', halo: '#fcfdf9', low: '#ece5d8', tall: '#c9b591', estimated: '#a8adb0',
-  picked: '#d9822b', flooded: '#a974b5', sky: '#c9d9e0', horizon: '#f0f2ec',
+  ground: '#f3f1f0', park: '#d5e3cd', water: '#8fb8cf', road: '#fff', casing: '#cdc6c5', rail: '#aaa3a3',
+  // Pale blocks, so that the ward colours between them carry the picture.
+  text: '#2a2022', halo: '#fff', low: '#fbfcff', tall: '#bcc2cf', estimated: '#a9a6ab',
+  picked: '#2a2022', flooded: '#4a8ce0', sky: '#cfdde6', horizon: '#f5f3f2',
   // Lit slopes only half as strong as shaded ones: full white washed the ward colours out.
-  shade: '#16261c', lit: 'rgba(255, 255, 255, 0.55)', contour: '#27402f',
+  shade: '#2a1c1e', lit: 'rgba(255, 255, 255, 0.55)', contour: '#4a3a3c',
 };
 const NIGHT = {
-  ground: '#17212b', park: '#1f3530', water: '#0d3444', road: '#46566a', casing: '#0f1720', rail: '#55657a',
+  ground: '#1b1a1f', park: '#22332b', water: '#123a52', road: '#55505a', casing: '#121115', rail: '#625c67',
   // Night blocks are lighter than every shaded ward, so that their outlines can be made out.
-  text: '#f2f6fc', halo: '#0c1017', low: '#a6b1bd', tall: '#d2c8ad', estimated: '#848e99',
-  picked: '#f3a04f', flooded: '#cf8fe6', sky: '#0d1520', horizon: '#263448',
-  shade: '#000000', lit: 'rgba(141, 163, 187, 0.55)', contour: '#dbe6f2',
+  text: '#f7f4f4', halo: '#0f0e11', low: '#cfccd2', tall: '#f3efec', estimated: '#a19ca6',
+  picked: '#ffd84d', flooded: '#9cc9ff', sky: '#0f0e13', horizon: '#2e2a33',
+  shade: '#000000', lit: 'rgba(170, 162, 175, 0.5)', contour: '#e9e2e3',
 };
 
 export const cityColors = (nightMode) => (nightMode ? NIGHT : DAY);
@@ -63,7 +64,7 @@ const absolute = (source) => ({ ...source, tiles: source.tiles.map((path) => win
 const DROPPED_SOURCE_LAYERS = new Set(['building', 'poi', 'boundary', 'aerodrome_label', 'landuse', 'aeroway']);
 const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label_(country|state|city)/;
 
-// Quiet street map: Fire Sight's greens and one road colour, so ward colours carry the data.
+// Quiet street map: neutral ground and one road colour, so ward colours carry the data.
 function basemapLayer(layer, colors) {
   // The style is a third party's. Only the background and layers of the street source are taken from it.
   if (typeof layer?.id !== 'string' || (layer.type !== 'background' && layer.source !== 'openmaptiles')) return null;
@@ -211,7 +212,7 @@ export function cityStyle(viewState, basemap) {
       ...CITY_LAYERS.map((module) => module.sources(state)),
     ),
     terrain: { source: 'terrain', exaggeration: 1 },
-    light: { anchor: 'map', position: [1.4, 215, 48], intensity: state.nightMode ? 0.28 : 0.42, color: state.nightMode ? '#cfe0f5' : '#fff8ec' },
+    light: { anchor: 'map', position: [1.4, 215, 48], intensity: state.nightMode ? 0.28 : 0.42, color: state.nightMode ? '#e6e2ee' : '#ffffff' },
     sky: {
       'sky-color': colors.sky, 'horizon-color': colors.horizon, 'fog-color': colors.horizon,
       'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75,

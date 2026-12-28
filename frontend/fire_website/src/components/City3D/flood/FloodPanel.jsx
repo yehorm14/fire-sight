@@ -5,15 +5,15 @@ import Limits from '../credits/Limits';
 import { SourcesContext } from '../credits/useSources';
 import FloodLists from './FloodLists';
 import Statements from './Statements';
-import { KEY_LIMITS } from './keyLimits';
+import { NOT_PROPERTIES } from './keyLimits';
 import './flood.css';
 
-function Choice({ name, checked, onChange, children }) {
+function Choice({ id, label, value, onChange, children }) {
   return (
-    <label className="city-button city-toggle">
-      <input type="radio" name={name} checked={checked} onChange={onChange} />
-      {children}
-    </label>
+    <div className="city-field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className="city-button" value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
+    </div>
   );
 }
 
@@ -29,25 +29,13 @@ function creditGap(scenarios) {
 // bracketed mark is ours, so that the gap does not read as a fault of this page.
 const asQuoted = (definition) => definition?.replace('in the defined on average', 'in the defined [sic] on average');
 
-function Scenario({ data, scenario, tilesFailed, onRetryTiles }) {
+function Scenario({ scenario, tilesFailed, onRetryTiles }) {
   const limits = useContext(SourcesContext).floods?.limits;
-  const issued = scenario.issue_dates?.join(', ');
-  const drawn = scenario.zooms?.['10']?.covered_percent;
   return (
     <>
-      <h3>{scenario.source_title}, {scenario.likelihood_label.toLowerCase()}</h3>
       <p>SEPA&apos;s definition: &ldquo;{asQuoted(scenario.definition)}&rdquo;</p>
-      <p className="city-muted">SEPA: &ldquo;{data.likelihood_note}&rdquo;</p>
-      <p>
-        Shaded purple: where SEPA&apos;s map shows this extent, for the present day. Extent only. A purple building is a
-        listed block that the extent touches.
-      </p>
-      {drawn < 99 && (
-        <p>
-          Zoomed out, the shapes are simplified and small patches left out: at zoom 10, a whole-city view, about
-          {' '}{Math.round(drawn)}% of the area on SEPA&apos;s map is shaded. Zoom in to see the full extent.
-        </p>
-      )}
+      {limits?.includes(NOT_PROPERTIES) && <p>SEPA: &ldquo;{NOT_PROPERTIES}&rdquo;</p>}
+      {!limits && <p role="status">SEPA&apos;s notes on the limits of these maps have not loaded.</p>}
       {tilesFailed && (
         <div role="status">
           <p>Some flood extent tiles could not load, so the map may show less than SEPA&apos;s map. The lists are not affected.</p>
@@ -63,19 +51,37 @@ function Scenario({ data, scenario, tilesFailed, onRetryTiles }) {
           </button>
         </div>
       )}
-      {limits ? (
-        <>
-          {KEY_LIMITS.filter((line) => limits.includes(line)).map((line) => <p key={line}>SEPA: &ldquo;{line}&rdquo;</p>)}
-          <Limits name="SEPA's flood maps" limits={limits} />
-        </>
-      ) : <p role="status">SEPA&apos;s notes on the limits of these maps have not loaded.</p>}
+    </>
+  );
+}
+
+/** What stands behind the layer, closed until asked for. */
+function About({ data, scenario }) {
+  const limits = useContext(SourcesContext).floods?.limits;
+  const issued = scenario.issue_dates?.join(', ');
+  const drawn = scenario.zooms?.['10']?.covered_percent;
+  return (
+    <details>
+      <summary>About this flood map</summary>
+      <p>
+        Shaded blue: where SEPA&apos;s map shows this extent, for the present day. Extent only. A blue building is a
+        listed block that the extent touches.
+      </p>
+      <p>SEPA: &ldquo;{data.likelihood_note}&rdquo;</p>
+      {drawn < 99 && (
+        <p>
+          Zoomed out, the shapes are simplified and small patches left out: at zoom 10, a whole-city view, about
+          {' '}{Math.round(drawn)}% of the area on SEPA&apos;s map is shaded. Zoom in to see the full extent.
+        </p>
+      )}
+      {limits && <Limits name="SEPA's flood maps" limits={limits} />}
       <p className="city-muted city-flood-credit">
         SEPA version {scenario.version}. {issued ? `Issue date: ${issued}.` : "SEPA's features for this layer carry no issue date."}
         {' '}Licence: <a href={data.licence_url} target="_blank" rel="noreferrer">Open Government Licence v3.0</a>.
       </p>
       <p className="city-muted city-flood-credit">{data.attribution}</p>
       <Statements statements={data.attribution_statements?.[scenario.source]} />
-    </>
+    </details>
   );
 }
 
@@ -84,7 +90,7 @@ export default function FloodPanel({ flood, wardText, mapErrors, onShow }) {
   const gap = creditGap(data?.scenarios ?? []);
   return (
     <section className="city-panel city-flood" aria-labelledby="city-flood-title">
-      <h2 id="city-flood-title">Flood scenarios</h2>
+      <h2 id="city-flood-title" className="city-visually-hidden">Flood map</h2>
       <LayerStatus
         status={flood.status}
         loading="Loading SEPA's flood information…"
@@ -93,45 +99,27 @@ export default function FloodPanel({ flood, wardText, mapErrors, onShow }) {
       >
         {data && (
           <>
-            <fieldset>
-              <legend>Source</legend>
-              <Choice name="flood-source" checked={!scenario} onChange={() => flood.selectSource(null)}>Off</Choice>
-              {flood.sources.map((item) => (
-                <Choice
-                  key={item.source}
-                  name="flood-source"
-                  checked={scenario?.source === item.source}
-                  onChange={() => flood.selectSource(item.source)}
-                >
-                  {item.source_title}
-                </Choice>
-              ))}
-            </fieldset>
-            <fieldset>
-              <legend>Likelihood</legend>
-              {flood.likelihoods.map((item) => (
-                <Choice
-                  key={item.likelihood}
-                  name="flood-likelihood"
-                  checked={likelihood === item.likelihood}
-                  onChange={() => flood.selectLikelihood(item.likelihood)}
-                >
-                  {item.likelihood_label}
-                </Choice>
-              ))}
-            </fieldset>
-            {gap && <p className="city-flood-gap">{gap}</p>}
-            {scenario ? (
+            <Choice id="city-flood-source" label="Flood map" value={scenario?.source ?? ''} onChange={(source) => flood.selectSource(source || null)}>
+              <option value="">Off</option>
+              {flood.sources.map((item) => <option key={item.source} value={item.source}>{item.source_title}</option>)}
+            </Choice>
+            {scenario && (
+              <Choice id="city-flood-likelihood" label="Likelihood" value={likelihood} onChange={flood.selectLikelihood}>
+                {flood.likelihoods.map((item) => <option key={item.likelihood} value={item.likelihood}>{item.likelihood_label}</option>)}
+              </Choice>
+            )}
+            {scenario && gap && <p className="city-flood-gap">{gap}</p>}
+            {scenario && (
               <>
                 <Scenario
-                  data={data}
                   scenario={scenario}
                   tilesFailed={mapErrors.has(flood.mapState.sourceId)}
                   onRetryTiles={flood.retryTiles}
                 />
                 <FloodLists scenario={scenario} wardText={wardText} onShow={onShow} />
+                <About data={data} scenario={scenario} />
               </>
-            ) : <p className="city-muted">Choose a source to see where SEPA&apos;s map shows flood extents.</p>}
+            )}
           </>
         )}
       </LayerStatus>

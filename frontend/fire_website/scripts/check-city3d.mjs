@@ -195,12 +195,8 @@ const releaseHeld = (page) => page.evaluate(() => {
   }
   return released;
 });
-/** Chooses a place: a button on a wide screen, in the Fly to menu on a small one. */
-const fly = async (page, place) => {
-  const menu = page.getByText('Fly to a place');
-  if (await menu.count()) await menu.click();
-  await page.getByRole('button', { name: place }).click();
-};
+/** Chooses a place. */
+const fly = (page, place) => page.getByRole('button', { name: place }).click();
 
 /** The focused element: where its ring is, and whether anything clips it or the page has been scrolled away from the header. */
 const focusRing = (page) => page.evaluate(() => {
@@ -375,7 +371,7 @@ try {
     }
     report(wards.features.length === 23 && wrong.length === 0, 'buildings are drawn in all 23 wards and the counts match the index', wrong.join('; '));
 
-    await fly(page, 'George Square');
+    await fly(page, 'City centre');
     await arrive(page);
     await settle(page);
     const uid = await pickBlock(page);
@@ -648,8 +644,8 @@ try {
   if (inPart(4)) for (const viewport of [{ width: 320, height: 256 }, { width: 320, height: 568 }]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/?view=3d', { viewport });
-    await page.getByText('Table of all 23 wards').click();
-    await page.getByText('Table of all 23 wards').focus();
+    await page.getByText('All 23 wards as a table').click();
+    await page.getByText('All 23 wards as a table').focus();
     const hidden = [];
     for (let row = 0; row < wards.features.length; row += 1) {
       await page.keyboard.press('Tab');
@@ -683,7 +679,7 @@ try {
       ? window.cityMap.queryRenderedFeatures({ layers: ['flood-extent'] }).length : 0));
     report(await drawn() > 0, 'a flood link draws the extent and marks the listed blocks');
     if (shots) await page.screenshot({ path: join(shots, 'check-flood.png') });
-    await page.getByRole('radio', { name: 'Off' }).check();
+    await page.getByRole('combobox', { name: 'Flood map' }).selectOption({ label: 'Off' });
     await settle(page);
     report(await drawn() === 0 && !(await blockState(page, listed[0])).flooded, 'switching floods off removes the extent and the marks');
     report(seen.bad.length === 0, 'no missing flood files', seen.bad.slice(0, 3).join(', '));
@@ -754,7 +750,7 @@ try {
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
       await page.goto(`${origin}/?view=3d&ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
       await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
-      await page.getByText('Purple blocks:').waitFor();
+      await page.getByText('Blue blocks:').waitFor();
       await settle(page);
       const { covered, keyBottom, keyOnMap } = await layout();
       if (covered) faults.push(`${flood} fires legend covered`);
@@ -782,14 +778,12 @@ try {
     const stage = () => page.evaluate(() => {
       const area = (box) => (box ? box.width * box.height : 0);
       const map = document.querySelector('.city-stage').getBoundingClientRect();
-      const covers = ['.city-places-menu', '.city-stage .city-fires-legend', '.maplibregl-ctrl-group', '.city-map-credit']
+      const covers = ['.city-places', '.city-stage .city-fires-legend', '.maplibregl-ctrl-group', '.city-map-credit']
         .map((selector) => document.querySelector(selector)?.getBoundingClientRect()).filter(Boolean);
-      return { covered: covers.reduce((total, box) => total + area(box), 0) / area(map), bottom: map.bottom,
-        menu: document.querySelector('.city-places-menu')?.open };
+      return { covered: covers.reduce((total, box) => total + area(box), 0) / area(map), bottom: map.bottom };
     });
     const before = await stage();
     if (before.covered > (width <= 320 ? 0.35 : 0.2)) faults.push(`controls cover ${(before.covered * 100).toFixed(0)}% of the map`);
-    if (before.menu !== false) faults.push('the places are not in a closed menu');
     if (!await pickBlock(page)) faults.push('no block picked');
     // At 400% zoom the window is shorter than the map: bring the legend into view to look at it.
     await page.evaluate(() => document.querySelector('.city-fires-legend').scrollIntoView({ block: 'center' }));
@@ -810,8 +804,6 @@ try {
     await page.waitForTimeout(300);
     const wide = await sideways(page);
     if (wide > 0) faults.push(`scrolls sideways by ${wide}px`);
-    // The open places menu would be under the pointer for the wheel check.
-    await page.evaluate(() => { document.querySelector('.city-places-menu').open = false; });
     // The wheel over the map scrolls the page: a finger on the map must not trap it either.
     const box = await page.locator('.city-map canvas').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -857,21 +849,19 @@ try {
     await context.close();
   }
   if (inPart(3)) {
-    // The small-screen menu moves the camera, closes, and says so.
+    // A place moves the camera on a small screen too, and says so.
     const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24', { viewport: PHONE });
     await settle(page);
     const start = await moved(page);
     await page.evaluate(recordAnnouncements);
-    await page.getByText('Fly to a place').click();
-    await page.getByRole('button', { name: 'The Clyde' }).click();
+    await fly(page, 'The Clyde');
     await page.waitForFunction(() => !window.cityMap.isMoving());
-    const closed = await page.locator('.city-places-menu').evaluate((menu) => !menu.open);
-    report(closed && await moved(page) !== start && await announced(page) === 'Moved the map to The Clyde.',
-      '390x844 a place in the menu moves the map, closes the menu and is announced');
+    report(await moved(page) !== start && await announced(page) === 'Moved the map to The Clyde.',
+      '390x844 a place moves the map and is announced');
     await context.close();
   }
 
-  // 16: layout faults found in the first pass. The year labels never overlap, an open ward table never
+  // 16: layout faults found in the first pass. The year note never runs into the Play button, an open ward table never
   // shrinks the map, and every stop of the keyboard shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
@@ -879,10 +869,10 @@ try {
     await settle(page);
     const faults = [];
     const labels = await page.evaluate(() => {
-      const [a, b] = [...document.querySelectorAll('.city-fires-year-labels > span')].map((span) => span.getBoundingClientRect());
+      const [a, b] = ['.city-fires-years-note', '.city-fires-play'].map((selector) => document.querySelector(selector).getBoundingClientRect());
       return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     });
-    if (labels) faults.push('the Observed and Forecast labels overlap');
+    if (labels) faults.push('the note on the years and the Play button overlap');
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
     const mapHeight = await heightOfMap();
     await page.evaluate(() => { document.querySelector('.city-fires-table').open = true; });
@@ -903,7 +893,7 @@ try {
     }
     const order = ['Skip the map', '3D map of Glasgow', 'Zoom in'].map((name) => names.indexOf(name));
     if (order.some((at) => at < 0) || !(order[0] < order[1] && order[1] < order[2])) faults.push(`unexpected order near the map: ${names.slice(0, 8).join(' | ')}`);
-    if (names.indexOf('Table of all 23 wards') < names.findIndex((name) => /^Financial year$/.test(name))) faults.push('the ward table comes before the year slider');
+    if (names.indexOf('All 23 wards as a table') < names.findIndex((name) => /^Financial year$/.test(name))) faults.push('the ward table comes before the year slider');
     report(faults.length === 0, `${size} year labels apart, the open ward table keeps the map height, ${names.length} keyboard stops show a whole ring`, [...new Set(faults)].slice(0, 4).join('; '));
     quiet.push(...seen.errors);
     await context.close();
@@ -958,7 +948,7 @@ try {
       const share = await changed(page, withRelief, without);
       report(state.layer === 'hillshade' && state.terrain.exaggeration === 1 && share > 0.01,
         `${night ? 'Night' : 'day'} the hills show as relief and the terrain stays at exaggeration 1`, `${(share * 100).toFixed(1)}% of pixels differ`);
-      // Its key is always on the page, so the height lines must be on the map too.
+      // The help and the credits name the height lines, so they must be on the map too.
       const lines = (visibility) => page.evaluate((value) => ['contours', 'contours-bold'].forEach((id) => window.cityMap.setLayoutProperty(id, 'visibility', value)), visibility);
       await settle(page);
       await lines('none');
@@ -976,6 +966,7 @@ try {
   // shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
   if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d');
+    await page.getByText('Tallest buildings in this ward').click();
     const wrong = [];
     for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
       const text = readData(`wards/${id}.json`);
@@ -1036,7 +1027,7 @@ try {
     const quietPage = await reduced.newPage();
     await quietPage.goto(origin + '/?view=3d');
     await quietPage.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
-    await quietPage.getByRole('button', { name: 'George Square' }).click();
+    await quietPage.getByRole('button', { name: 'City centre' }).click();
     const flying = await quietPage.evaluate(() => window.cityMap.isMoving());
     report(!flying && await quietPage.getByRole('button', { name: 'Next year' }).count() === 1, 'with reduced motion a place is a jump, not a flight, and Play becomes Next year');
     await reduced.close();
@@ -1157,7 +1148,7 @@ try {
     const link = '?view=3d&at=55.84685,-4.21638,14.00,45,0';
     const { page, context, seen } = await open(`/${link}`);
     const start = await moved(page);
-    await page.getByText('Table of all 23 wards').click();
+    await page.getByText('All 23 wards as a table').click();
     const choose = (name) => page.getByRole('button', { name, exact: true }).click();
     const back = async () => {
       await page.goBack();

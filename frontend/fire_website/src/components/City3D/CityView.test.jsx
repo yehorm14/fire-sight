@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
 import { wardTextFixture } from './testData';
@@ -383,13 +384,19 @@ it.each([
 
 it('states source, licence and date for the fire and building data', async () => {
   render(<CityView />);
+  await screen.findByRole('slider');
+  const entry = (name) => screen.getByText(name, { selector: '.city-credits li > strong' }).closest('li');
   // The fire record's date is when the counts were published, which says nothing about a forecast year.
-  const figure = (await screen.findByTestId('ward-figure')).closest('section');
-  await vi.waitFor(() => expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.'));
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '17' } });
-  expect(figure).toHaveTextContent('SFRS counts published: 2026-10-30.');
-  expect(figure).not.toHaveTextContent('Date:');
-  expect(screen.getAllByText(/Date: 2025-03-10/)).not.toHaveLength(0);
+  await vi.waitFor(() => expect(entry('Fires and ward shapes')).toHaveTextContent('SFRS counts published: 2026-10-30.'));
+  expect(entry('Fires and ward shapes')).not.toHaveTextContent('Date:');
+  expect(entry('Buildings')).toHaveTextContent('Date: 2025-03-10.');
+});
+
+it('colours the ward figure like the ward on the map', async () => {
+  render(<CityView />);
+  const figure = await screen.findByTestId('ward-figure');
+  const count = Number(figure.querySelector('strong').textContent);
+  expect(figure.style.getPropertyValue('--bar')).toBe(getForecastBand(count).color);
 });
 
 it('explains when the city data cannot load', async () => {
@@ -419,7 +426,7 @@ it('puts the picked block card in the side column on a wide screen and under the
   // Over a short map the card was squeezed until its heading and Close button were cut through.
   expect(wide.closest('.city-stage')).toBeNull();
   expect(wide.closest('aside').firstElementChild).toContainElement(wide);
-  expect(screen.getByText(/^Height lines 10 m apart/).closest('.city-stage')).not.toBeNull();
+  expect(document.querySelector('.city-fires-legend').closest('.city-stage')).not.toBeNull();
   expect(screen.getByRole('group', { name: 'Fly to' })).toBeInTheDocument();
   unmount();
   vi.clearAllMocks();
@@ -435,7 +442,7 @@ it('puts the picked block card in the side column on a wide screen and under the
   const legend = card.closest('.city-notes').previousElementSibling;
   expect(legend).toHaveClass('city-fires-legend');
   expect(legend.previousElementSibling).toHaveClass('city-stage');
-  expect(screen.getByText('Fly to a place').closest('.city-stage')).not.toBeNull();
+  expect(screen.getByRole('group', { name: 'Fly to' }).closest('.city-stage')).not.toBeNull();
 });
 
 it('puts a street map notice under the flood key on a narrow screen, so that the key is not pushed down', async () => {
@@ -497,17 +504,16 @@ it('skips the map to the ward and year controls', async () => {
 it('keeps the table of wards in the side column, so that opening it never shrinks the map', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
-  const heading = screen.getByRole('heading', { name: 'Wards' });
-  expect(heading.closest('aside')).not.toBeNull();
-  expect(heading.closest('.city-dock')).toBeNull();
-  expect(document.querySelector('.city-dock')).not.toContainElement(screen.getByText(/Table of all 23 wards/));
+  const table = screen.getByText('All 23 wards as a table').closest('details');
+  expect(table).not.toHaveAttribute('open');
+  expect(table.closest('aside')).not.toBeNull();
 });
 
 it('describes how to move the map without a mouse, and ties the description to the map', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
   expect(document.getElementById('city-map-help')).toHaveTextContent('Arrow keys move the map');
-  expect(screen.getByText('Keys, mouse and touch')).toBeInTheDocument();
+  expect(screen.getByText('How to use the map')).toBeInTheDocument();
   expect(screen.getByText(/^Touch: one finger moves the map/)).toBeInTheDocument();
   expect(screen.getByText(/^Mouse: drag to move, scroll to zoom/)).toBeInTheDocument();
 });
@@ -526,7 +532,7 @@ it('has one page heading and the panels below it', async () => {
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   const names = screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent);
   expect(names).toEqual(expect.arrayContaining([
-    'Dwelling fires by year', 'Wards', 'Traffic', 'Building blocks', 'Using the map', 'Sources and licences',
+    'Dwelling fires by year', 'Traffic', 'Lists, help and sources',
   ]));
 });
 

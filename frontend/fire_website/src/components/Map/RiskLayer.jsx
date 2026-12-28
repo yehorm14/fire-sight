@@ -32,7 +32,7 @@ export default function RiskLayer({
     const { band } = wardMeasure(feature.properties, forecastMode, lead);
     const concentrated = showConcentration && highDataZoneCount(feature.properties) > 0;
     const usesPattern = patterned || concentrated;
-    const stroke = nightMode ? '#f8fafc' : '#172334';
+    const stroke = nightMode ? '#faf8f8' : '#2a2022';
     const isBandMatch = highlightedBand === band.id;
     const dimFill = highlightedBand && !isBandMatch && !selected;
 
@@ -40,7 +40,7 @@ export default function RiskLayer({
       fillColor: usesPattern ? `url(#${patternId}${band.id}${concentrated ? '-concentration' : ''})` : wardFill(band, nightMode),
       weight: selected ? 4.5 : isBandMatch ? 3.2 : 1.4,
       opacity: 1,
-      color: selected ? (nightMode ? '#fff29d' : '#063852') : stroke,
+      color: selected ? (nightMode ? '#fff29d' : '#1f1a1b') : stroke,
       dashArray: band.dashed ? '5 4' : null,
       fillOpacity: (usesPattern ? 1 : wardFillOpacity) * (dimFill ? 0.38 : 1),
     };
@@ -133,7 +133,7 @@ export default function RiskLayer({
   const selectedUnavailable = selectedFeature && wardMeasure(selectedFeature.properties, forecastMode, lead).band.dashed;
   const selectionHalo = {
     className: 'ward-outline-halo',
-    color: nightMode ? '#0f172a' : '#fff',
+    color: nightMode ? '#1f1a1b' : '#fff',
     dashArray: selectedUnavailable ? '5 4' : null,
     fill: false,
     interactive: false,
