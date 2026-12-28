@@ -11,7 +11,7 @@
 ## Session log (newest first)
 
 ### 2026-12-28: Finishing the 3D view's design
-- **Done:** the hills can be read: height lines every 10 m from the committed terrain (`contours.py`), stronger shading, and a "Cathkin Braes" place. On phones the header is one line, the fires legend sits under the map instead of on it, the map is taller and the ten tallest blocks are in a closed list. On wide screens the header lines up with the page and the credits take one row. The zoom buttons follow Night mode. Pictures: [before](docs/city3d/finish-before.jpg), [after](docs/city3d/finish-after.jpg).
+- **Done:** the hills can be read: height lines every 10 m from the committed terrain (`contours.py`), stronger shading, and a "Cathkin Braes" place. On phones the header is one line, the fires legend sits under the map instead of on it, the map is taller and the ten tallest blocks are in a closed list. On wide screens the header lines up with the page and the credits take one row. The zoom buttons follow Night mode. Pictures: [before](docs/city3d/finish-before.jpg), [after](docs/city3d/finish-after.jpg), [with the street map](docs/city3d/finish-with-streets.jpg).
 - **Checks:** `check:city3d` expected "readings have" where the traffic panel has said "1 reading has" since the entry below; it now takes both.
 - **Known limits:** the height lines stop at the ward boundaries, and the ground was smoothed over about 21 m, so they are for reading the hills and not for measuring. They add 0.3 MB to the opening view (1.76 MB of city data before compression on a wide screen, limit 3 MB).
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.

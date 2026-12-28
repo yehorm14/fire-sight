@@ -11,7 +11,7 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: 24px;
-    padding-block: 3px;
+    padding-block: 6px; /* room for a focus ring */
   }
 
   .city-credits > p {
