@@ -23,7 +23,7 @@ vi.mock('./flood/FloodPanel', () => ({
 
 const DATA = 'public/data/city3d';
 const json = (body) => ({ ok: true, json: async () => body, headers: new Headers() });
-const city = { map: {}, fly: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
+const city = { map: {}, fly: vi.fn(), reveal: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
 const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
@@ -238,16 +238,16 @@ it('ignores a ward and year that do not exist', async () => {
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2025/26');
 });
 
-it('shows a picked block, follows its ward and says when a height is estimated', async () => {
+const look = { at: [-4.25, 55.86], area: 640, street: 'High Street', uses: { food: 2, shop: 1 }, streets: true };
+
+it('shows a picked block and follows its ward', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
   const { onPick } = await mapOptions();
-  const properties = { uid: 'NS56NE_1', height: 32.8, highest: 82.4, estimated: false };
-  act(() => onPick({ kind: 'block', properties, wardId: 'S13002975' }));
-  expect(screen.getByRole('heading', { name: '32.8 m average height' })).toBeInTheDocument();
+  const properties = { uid: 'NS56NE_1', height: 32.8, highest: 82.4 };
+  act(() => onPick({ kind: 'block', properties, look, wardId: 'S13002975' }));
+  expect(screen.getByRole('heading', { name: 'Building near High Street' })).toBeInTheDocument();
   expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
-  act(() => onPick({ kind: 'block', properties: { ...properties, estimated: true }, wardId: null }));
-  expect(screen.getByText(/Estimated: this building has no measured height/)).toBeInTheDocument();
 });
 
 it('flies to a listed block and marks it', async () => {
@@ -437,8 +437,8 @@ it('puts the picked block card beside the map on a wide screen and on the glass 
   const { unmount } = render(<CityView />);
   await screen.findByRole('slider');
   const wideMap = await mapOptions();
-  act(() => wideMap.onPick({ kind: 'block', properties: block, wardId: null }));
-  const wide = screen.getByRole('region', { name: '32.8 m average height' });
+  act(() => wideMap.onPick({ kind: 'block', properties: block, look, wardId: null }));
+  const wide = screen.getByRole('region', { name: 'Building near High Street' });
   // It answers a pick on the map, so it is in sight with the menu closed.
   expect(wide.closest('aside')).not.toBeNull();
   expect(menu()).not.toContainElement(wide);
@@ -450,8 +450,8 @@ it('puts the picked block card beside the map on a wide screen and on the glass 
   render(<CityView />);
   await screen.findByRole('slider');
   const { onPick } = await mapOptions();
-  act(() => onPick({ kind: 'block', properties: block, wardId: null }));
-  const card = screen.getByRole('region', { name: '32.8 m average height' });
+  act(() => onPick({ kind: 'block', properties: block, look, wardId: null }));
+  const card = screen.getByRole('region', { name: 'Building near High Street' });
   expect(card.closest('.city-drop')).not.toBeNull();
   expect(card).toBeVisible();
 });
@@ -524,9 +524,9 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
   fireEvent.click(screen.getByRole('button', { name: 'Glasgow' }));
   expect(announced()).toHaveTextContent('Showing all of Glasgow.');
 
-  act(() => onPick({ kind: 'block', properties: block, wardId: 'S13002975' }));
-  expect(announced()).toHaveTextContent('Selected a block, 32.8 m average height.');
-  expect(screen.getByRole('region', { name: '32.8 m average height' })).not.toHaveAttribute('aria-live');
+  act(() => onPick({ kind: 'block', properties: block, look, wardId: 'S13002975' }));
+  expect(announced()).toHaveTextContent('Selected: Building near High Street.');
+  expect(screen.getByRole('region', { name: 'Building near High Street' })).not.toHaveAttribute('aria-live');
 
   act(() => onPick({ kind: 'ward', properties: {}, wardId: 'S13002967' }));
   expect(announced()).toHaveTextContent('Selected ward Linn.');
@@ -688,7 +688,7 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   render(<CityView />);
   const { onRegion, onPick } = await mapOptions();
   act(() => onRegion(overLeeds));
-  await vi.waitFor(() => expect(mapped().uk?.drawn).toContain(LEEDS), { timeout: 5000 });
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
   const { rows: [[area, name, score, , low, high, buildings]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
   expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
