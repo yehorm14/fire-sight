@@ -66,6 +66,8 @@ const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label
 // In Glasgow the wards' names stand in their place.
 const CITY_LABEL = /label_city/;
 const TOWN_LABEL = /label_(city|town)/;
+// From high up the roads of a whole county would hide its small areas.
+const FAINT_FROM_AFAR = ['interpolate', ['linear'], ['zoom'], 7, 0.15, 10, 0.4, 13, 1];
 
 // Quiet street map: neutral ground and one road colour, so ward colours carry the data.
 function basemapLayer(layer, colors) {
@@ -190,7 +192,8 @@ export function cityStyle(viewState, basemap) {
   const isWater = (layer) => layer['source-layer'] === 'water' || layer['source-layer'] === 'waterway';
   const land = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] !== 'transportation' && !isWater(layer));
   const water = base.filter((layer) => layer.type !== 'symbol' && isWater(layer));
-  const streets = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] === 'transportation');
+  const streets = base.filter((layer) => layer.type !== 'symbol' && layer['source-layer'] === 'transportation')
+    .map((layer) => (state.elsewhere && layer.type === 'line' ? { ...layer, paint: { ...layer.paint, 'line-opacity': FAINT_FROM_AFAR } } : layer));
   const labels = base.filter((layer) => layer.type === 'symbol' && (state.elsewhere || !CITY_LABEL.test(layer.id)))
     .map((layer) => (state.elsewhere && TOWN_LABEL.test(layer.id) ? layer : { ...layer, minzoom: Math.max(layer.minzoom ?? 0, 13.5) }));
   // Street names lie on the ground, so buildings must cover them.
