@@ -7,6 +7,7 @@ import {
 import { parseAttribution } from './attribution';
 import VectorBasemap from './VectorBasemap';
 import MapNotice from './MapNotice';
+import { keepFocus } from '../City3D/keepFocus';
 import './Basemap.css';
 
 function keepMapInteractionOnControls(element) {
@@ -19,7 +20,8 @@ export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarg
   const [attempt, setAttempt] = useState(0);
   const failedTiles = useRef(new Set());
 
-  function retry() {
+  function retry(event) {
+    keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
     failedTiles.current.clear();
     setStatus('retrying');
     setAttempt((previous) => previous + 1);

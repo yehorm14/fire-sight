@@ -1,7 +1,9 @@
+import FireSightMark from './FireSightMark';
+
 function FireSightBrand({ href, onClick }) {
   const mark = (
     <>
-      <img src="/favicon.svg" width="28" height="28" alt="" />
+      <FireSightMark />
       <span>Fire Sight</span>
     </>
   );

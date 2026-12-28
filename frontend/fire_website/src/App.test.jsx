@@ -339,6 +339,10 @@ it('opens a cold ward link with its year, source, map layers and pin', async () 
   expect(link).toHaveValue(window.location.href);
   await user.click(link);
   expect(link.selectionEnd - link.selectionStart).toBe(link.value.length);
+  selectStop(1);
+  expect(new URL(window.location.href).searchParams.get('fy')).toBe('1');
+  expect(link).toHaveValue(window.location.href);
+  selectStop(2);
 
   await user.click(screen.getByRole('button', { name: 'Layers' }));
   expect(screen.getByRole('checkbox', { name: /Sample premises/ })).toBeChecked();
@@ -483,7 +487,10 @@ it.each([
   await waitFor(() => expect(new URLSearchParams(window.location.search).has('layers')).toBe(false));
 
   await user.click(screen.getByRole('button', { name: 'Layers' }));
-  selectStop(2, await screen.findByRole('slider', { name: periodName }));
+  const timeline = await screen.findByRole('slider', { name: periodName });
+  // The forecast stops arrive with the status, which can follow the wards.
+  await waitFor(() => expect(Number(timeline.max)).toBeGreaterThanOrEqual(2));
+  selectStop(2, timeline);
   expect(new URLSearchParams(window.location.search).get('layers')).toBe(annual ? 'forecast' : null);
   expect(screen.getByLabelText('Map preview')).toHaveAttribute('data-forecast', annual ? '2' : '');
 });
@@ -583,7 +590,7 @@ it('emphasizes the sample notice only when sample data are shown', async () => {
   const user = userEvent.setup();
   render(<App />);
   await user.click(screen.getByRole('button', { name: 'Explore the map' }));
-  const model = screen.getByText(/Fire Sight forecasts use SFRS observations/);
+  const model = await screen.findByText(/Fire Sight forecasts use SFRS observations/);
   expect(model).not.toHaveClass('source-notice-warning');
 
   await user.click(screen.getByRole('button', { name: 'Sample' }));
@@ -846,4 +853,65 @@ it('keys cached map data to the status release and reuses it while versions agre
   expect(wardCalls).toHaveLength(1);
   expect(wardCalls[0][0]).toBe('https://forecast.test/api/strategic/wards.geojson?source=model&version=v1');
   expect(wardCalls[0][1]).not.toHaveProperty('cache');
+});
+
+async function pressByKeyboard(button) {
+  button.focus();
+  await userEvent.setup().keyboard('{Enter}');
+}
+
+// The explorer's heading shows only when focused, and then behind this notice on a small screen.
+it.each([
+  ['overview heading', '/', 'heading', 'Glasgow fire forecasts'],
+  ['explorer’s Map options', '/?view=map', 'button', 'Map options'],
+])('keeps focus on the %s when the forecast status retry fails again', async (_view, address, role, name) => {
+  window.history.replaceState(null, '', address);
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) throw new Error('offline');
+    return ok({ features: [] });
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  const notice = /couldn’t reach the forecast service/i;
+
+  await pressByKeyboard(within(await screen.findByText(notice)).getByRole('button', { name: 'Retry' }));
+
+  expect(within(await screen.findByText(notice)).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/status'))).toHaveLength(2);
+  expect(screen.getByRole(role, { name })).toHaveFocus();
+});
+
+it('keeps focus on the ranking heading when the ward score retry fails again', async () => {
+  const fetch = vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) return ok({ model_loaded: true });
+    throw new Error('offline');
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+
+  await pressByKeyboard(await screen.findByRole('button', { name: 'Retry ward scores' }));
+
+  expect(await screen.findByRole('button', { name: 'Retry ward scores' })).toBeInTheDocument();
+  expect(fetch.mock.calls.filter(([url]) => url.includes('wards.geojson'))).toHaveLength(2);
+  expect(screen.getByRole('heading', { name: 'Top five wards' })).toHaveFocus();
+});
+
+it('still closes the ward panel with Escape after retrying its DataZones', async () => {
+  window.history.replaceState(null, '', '/?view=map&ward=0&panel=ward');
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url.endsWith('/api/status')) return ok({ model_loaded: true });
+    if (url.endsWith('/zones')) throw new Error('offline');
+    return ok({ features: [{ ...wardFeatures[0],
+      properties: { ...wardFeatures[0].properties, score_method: 'datazone_aggregate', zone_count: 3 } }] });
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: 'Show evidence' }));
+  await user.click(screen.getByRole('button', { name: 'Show DataZones (3)' }));
+
+  await pressByKeyboard(await screen.findByRole('button', { name: 'Retry DataZones' }));
+  expect(await screen.findByRole('button', { name: 'Retry DataZones' })).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+
+  expect(screen.queryByRole('button', { name: 'Close map options' })).not.toBeInTheDocument();
 });

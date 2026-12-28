@@ -8,7 +8,7 @@ import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { formatCamera } from './useCityLocation';
-import { STACKED } from './useMedia';
+import { COMPACT, PAGE_SCROLLS } from './useMedia';
 
 setWorkerUrl(workerUrl);
 
@@ -16,7 +16,7 @@ const CAMERA_WRITE_MS = 500;
 // A phone screen has two or three pixels per point. Drawing at 1.5 costs about half as many pixels as 2,
 // and at arm's length it looks much the same. A narrow or zoomed desktop window keeps 2.
 const PHONE_PIXEL_RATIO = 1.5;
-const PHONE = `${STACKED} and (pointer: coarse)`;
+const PHONE = `${COMPACT} and (pointer: coarse)`;
 const CONTEXT_LOST_MS = 5_000;
 // How long the street tiles may keep the map from being called ready.
 const STREETS_WAIT_MS = 10_000;
@@ -26,17 +26,18 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 
 /**
  * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets.
+ * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
  * `onPick` gets { kind: 'block' | 'detector' | 'ward', properties, wardId } or null.
  */
 export async function createCityMap({
-  container, state: initial, camera, signal, onPick, onCamera, onSourceError, onReady, onContextLost,
+  container, state: initial, camera, signal, room, onPick, onCamera, onSourceError, onReady, onContextLost,
 }) {
   signal.throwIfAborted();
   let state = initial;
   // The street style. It is another host's, so the map is made without it and takes it when it arrives.
   let basemap = null;
 
-  const stacked = window.matchMedia?.(STACKED);
+  const scrolls = window.matchMedia?.(PAGE_SCROLLS);
   // A camera given as bounds (a ward) is fitted once the map knows its size, before it draws anything.
   const still = camera.bounds ? null : camera;
   const map = new MapLibreMap({
@@ -51,11 +52,11 @@ export async function createCityMap({
     pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia?.(PHONE).matches ? PHONE_PIXEL_RATIO : 2),
     attributionControl: false,
     // One finger scrolls the page when the map is a block in it; two fingers move the map.
-    cooperativeGestures: stacked?.matches ?? false,
+    cooperativeGestures: scrolls?.matches ?? false,
     canvasContextAttributes: { antialias: true },
   });
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
-  stacked?.addEventListener('change', gestures);
+  scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
   // The keys are described once, in CityView, for everyone who reaches the map.
   map.getCanvas().setAttribute('aria-label', '3D map of Glasgow');
@@ -268,7 +269,7 @@ export async function createCityMap({
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return rest;
     const { zoomOut = 0, ...view } = rest;
-    const fitted = map.cameraForBounds(bounds, { padding: 24, bearing: view.bearing });
+    const fitted = map.cameraForBounds(bounds, { padding: room(), bearing: view.bearing });
     return { ...fitted, zoom: fitted.zoom - zoomOut, ...view };
   }
   if (!still) map.jumpTo(cameraOf(camera));
@@ -320,7 +321,7 @@ export async function createCityMap({
       clearTimeout(cameraTimer);
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
-      stacked?.removeEventListener('change', gestures);
+      scrolls?.removeEventListener('change', gestures);
       map.remove();
     },
   };

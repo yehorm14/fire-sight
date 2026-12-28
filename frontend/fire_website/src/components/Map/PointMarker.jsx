@@ -78,15 +78,25 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
       const side = explorer.querySelector('.explorer-side');
       const sideWidth = side && getComputedStyle(side).position === 'absolute'
         ? frame.right - side.getBoundingClientRect().left : 0;
-      // On a small screen the street map notice sits under the header, over the map: clear that too.
+      // On a small screen the notices sit under the header, over the map: clear them too.
       const feed = explorer.querySelector('.map-feed-notices');
       const clearTop = () => {
-        const notices = feed?.querySelector('.basemap-status') && feed.getBoundingClientRect();
+        // The same test as Map.css: the hidden announcements alone leave the area empty.
+        const notices = feed?.querySelector('.basemap-status, .event-feed-status, .explorer-recovery > :not(.sr-only)')
+          && feed.getBoundingClientRect();
         const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
         return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
       };
-      popup.options.autoPanPaddingTopLeft = [12, clearTop()];
-      popup.options.autoPanPaddingBottomRight = [sideWidth + 12, 12];
+      // On a short phone the map tools reach up to the popup's close button: pan clear of them too.
+      const tools = explorer.querySelector('.explorer-map-tools');
+      const clearRight = (top) => {
+        const box = tools?.getBoundingClientRect();
+        const reaches = box && box.left > frame.left + frame.width / 2 && box.top - frame.top < top + 24;
+        return Math.max(sideWidth + 12, reaches ? frame.right - box.left + 4 : 0);
+      };
+      const top = clearTop();
+      popup.options.autoPanPaddingTopLeft = [12, top];
+      popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
       popup.update();
       // The popup's height follows the notice, so pan again when the notice changes.
       if (feed) {
@@ -94,6 +104,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
           const top = clearTop();
           if (top === popup.options.autoPanPaddingTopLeft[1]) return;
           popup.options.autoPanPaddingTopLeft = [12, top];
+          popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
           popup.update();
         });
         observer.observe(feed);
@@ -105,7 +116,12 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
         const onMoveEnd = () => { ownPan = false; };
         const onFrameStart = () => { framing = true; };
         const onFrameEnd = () => { framing = false; };
-        const onMoveStart = () => { if (!ownPan && !framing) stopFollowingNotice.current(); };
+        const onMoveStart = () => {
+          if (ownPan || framing) return;
+          // react-leaflet updates an open popup on every re-render, so stop it panning too.
+          popup.options.autoPan = false;
+          stopFollowingNotice.current();
+        };
         map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
           .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
         stopFollowingNotice.current = () => {
@@ -124,6 +140,8 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
 
   function unsubscribe() {
     stopFollowingNotice.current?.();
+    // The next opening pans again.
+    if (popupRef.current) popupRef.current.options.autoPan = true;
     map.off('zoomend layeradd layerremove', updateNearby);
     popupRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);
     markerRef.current?.getElement()?.removeEventListener('keydown', closeWithKeyboard);

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
 import { wardFill } from '../Map/wardAppearance';
-import { BUILDINGS_SOURCE, cityColors, cityStyle, loadBasemap, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES } from './cityStyle';
+import { BUILDINGS_SOURCE, cityColors, cityStyle, CONTOURS_PATH, loadBasemap, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES } from './cityStyle';
 import { WHOLE_CITY } from './places';
 import { basemapFixture } from './testData';
 
@@ -114,13 +114,42 @@ describe.each([['with streets', basemapFixture], ['without streets', null]])('th
   it('fades out by street level, where it would only slow drawing', () => {
     const relief = cityStyle(state, basemap).layers.find(({ id }) => id === 'relief');
     expect(relief.maxzoom).toBe(15);
-    expect(relief.paint['hillshade-exaggeration']).toEqual(['interpolate', ['linear'], ['zoom'], 13.5, 0.6, 15, 0]);
+    expect(relief.paint['hillshade-exaggeration']).toEqual(['interpolate', ['linear'], ['zoom'], 13.5, 0.85, 15, 0]);
   });
 
   it('has its own colours in Night mode, so that shade shows on the dark ground', () => {
     const paint = (night) => cityStyle({ ...state, nightMode: night }, basemap).layers.find(({ id }) => id === 'relief').paint;
     expect(paint(true)['hillshade-shadow-color']).not.toBe(paint(false)['hillshade-shadow-color']);
     expect(paint(true)['hillshade-highlight-color']).not.toBe(paint(false)['hillshade-highlight-color']);
+  });
+});
+
+describe('the height lines', () => {
+  const file = read(CONTOURS_PATH.split('/').at(-1));
+
+  it('are drawn over the shading and under water, streets and buildings', () => {
+    const ids = cityStyle(state, basemapFixture).layers.map(({ id }) => id);
+    const order = ['ward-observed', 'relief', 'contours', 'contours-bold', 'water', 'road_minor', 'contour-heights', 'buildings'];
+    expect(ids.filter((id) => order.includes(id))).toEqual(order);
+  });
+
+  it('are in the file every 10 m, and no other height', () => {
+    const heights = file.features.map(({ properties }) => properties.height);
+    expect(heights).toEqual(heights.map((_, at) => heights[0] + at * 10));
+    expect(heights[0] % 10).toBe(0);
+  });
+
+  it('split into thin and bold by the same rule, so that each height is in one layer, as the key says', () => {
+    const { layers, sources } = cityStyle(state, basemapFixture);
+    expect(sources.contours).toEqual({ type: 'geojson', data: window.location.origin + CONTOURS_PATH });
+    const filter = (id) => layers.find((layer) => layer.id === id).filter;
+    expect(filter('contours-bold')).toEqual(['==', ['%', ['get', 'height'], 50], 0]);
+    expect(filter('contours')).toEqual(['!', filter('contours-bold')]);
+    expect(filter('contour-heights')).toEqual(filter('contours-bold'));
+  });
+
+  it('carry no height without the street style, which supplies the letters', () => {
+    expect(cityStyle(state, null).layers.some(({ id }) => id === 'contour-heights')).toBe(false);
   });
 });
 

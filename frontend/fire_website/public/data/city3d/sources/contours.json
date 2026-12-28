@@ -1,0 +1,39 @@
+{
+  "id": "contours",
+  "title": "Height lines every 10 m, drawn from the LiDAR for Scotland Phase 5 terrain",
+  "publisher": "Scottish Government (Scottish Remote Sensing Portal). Captured by Fugro for Scottish Power Energy Networks, 2020 to 2021.",
+  "licence": "Open Government Licence v3.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Crown copyright Scottish Government and Fugro (2021).",
+  "source_url": "https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm",
+  "source_date": "2021-09-17",
+  "retrieved_on": "2026-12-22",
+  "inputs": [
+    {
+      "name": "terrain tiles built by terrain.py",
+      "url": "/data/city3d/terrain.json",
+      "sha256": "f68a4df5a89d072b7951a177a58a19442f5190ca0801b0abde41d24ca032bac7"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 310035,
+    "sha256": "ca04379d1dede75e7e3f99f1b61104f50e380a12e9f3fcccdfacc72191fa580d"
+  },
+  "counts": {
+    "heights": 20,
+    "lowest_m": 0,
+    "highest_m": 190,
+    "lines": 413,
+    "points": 15533,
+    "difference_from_terrain_m": {
+      "median": 0.45,
+      "p99": 3.68
+    }
+  },
+  "limits": [
+    "Lines join ground of the same height, every 10 m above Ordnance Datum Newlyn, inside the 23 wards only.",
+    "The ground was smoothed over about 21 m first and lines under about 320 m long were left out, so small mounds, cuttings and embankments may not show. The lines are for reading the shape of the hills, not for measuring.",
+    "Half of the points on the lines are within 0.5 m of the terrain's own height there, and 99 in 100 within 3.7 m."
+  ]
+}

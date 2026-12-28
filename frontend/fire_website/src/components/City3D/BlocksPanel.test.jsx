@@ -18,6 +18,14 @@ it('gives the count from the index and lists the tallest blocks', () => {
   expect(onShow).toHaveBeenCalledWith(expect.objectContaining({ uid: 'NS56NE_1', lon: -4.2578 }));
 });
 
+it('keeps the count and the list closed until asked for', () => {
+  render(<BlocksPanel ward={ward} index={index} wardText={{ status: 'ready', data: wardTextFixture }} onShow={() => {}} />);
+  const details = screen.getByText('Tallest buildings in this ward').closest('details');
+  expect(details).not.toHaveAttribute('open');
+  expect(details).toContainElement(screen.getByTestId('block-count'));
+  expect(details).toContainElement(screen.getByText(/nearest named street: Hope Street/));
+});
+
 it('keeps the count and says so when the ward list cannot load', () => {
   const retry = vi.fn();
   render(<BlocksPanel ward={ward} index={index} wardText={{ status: 'error', retry }} onShow={null} />);
@@ -46,6 +54,6 @@ it("says beside the count that newer estates are missing, with the source's date
       <BlocksPanel ward={ward} index={index} wardText={{ status: 'loading' }} onShow={null} />
     </SourcesContext.Provider>,
   );
-  expect(screen.getByTestId('block-count').closest('section'))
+  expect(screen.getByTestId('block-count').closest('details'))
     .toHaveTextContent('Some newer estates are missing from the source: it was built from a laser scan flown in 2020 to 2021 and published on 2025-03-10.');
 });
