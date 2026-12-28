@@ -1,4 +1,4 @@
-area,name,homes_score,homes_expected,homes_low,homes_high,commercial_score,commercial_expected,commercial_low,commercial_high
+area,name,homes_score,homes_expected,homes_low,homes_high,buildings_score,buildings_expected,buildings_low,buildings_high
 E01000001,City of London 001A,56,0.7046,0,2,97,1.011,0,3
 E01000002,City of London 001B,57,0.7146,0,2,99,1.8283,0,5
 E01000003,City of London 001C,80,1.097,0,3,67,0.1792,0,1

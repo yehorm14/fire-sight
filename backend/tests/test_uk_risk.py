@@ -1,7 +1,6 @@
 """The UK risk model: its rules on small made-up data, and the committed release."""
 
 import csv
-import gzip
 import hashlib
 import json
 import sys
@@ -17,7 +16,7 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import england, fetch, model, release  # noqa: E402
+from uk_risk import borrowed, england, fetch, model, release, scotland  # noqa: E402
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
 TOTAL_BYTES, FILE_BYTES = 40_000_000, 3_000_000
@@ -70,11 +69,11 @@ def england_data(rng, areas=300):
     d |= {"house_types": rng.random((areas, 4)), "census": rng.random((areas, 14))}
     d |= {f"premises_{y}": rng.random((areas, 10)) for y in range(2018, 2027)}
     d |= {f"jobs_{y}": rng.random((areas, 12)) for y in range(2018, 2025)}
-    d |= {k: rng.poisson(1.5, (areas, 9)).astype(float) for k in ("homes", "commercial")}
+    d |= {k: rng.poisson(1.5, (areas, 9)).astype(float) for k in ("homes", "buildings")}
     return d | {"incidents": rng.poisson(2, (areas, 9, 23))}
 
 
-@pytest.mark.parametrize("kind", ["homes", "commercial"])
+@pytest.mark.parametrize("kind", ["homes", "buildings"])
 def test_a_forecast_never_reads_the_year_it_predicts(kind):
     from uk_risk.checks import scrambled
     d = england_data(np.random.default_rng(4))
@@ -133,36 +132,64 @@ def test_committed_release_matches_its_manifest(released):
     found = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in folder.rglob("*") if p.is_file() and p.name != "manifest.json"}
     assert found == manifest["files"]
-    for name in ("jobs.csv.gz", "census_homes.csv.gz", "lsoa_2011_to_2021.csv.gz"):
-        assert manifest["sources"][name] == hashlib.sha256((fetch.SNAPSHOTS / name).read_bytes()).hexdigest()
-    for name, (_, pin) in fetch.FILES.items():
-        assert manifest["sources"][name] == pin
+    assert manifest["sources"] == release.sources()
     sizes = [p.stat().st_size for p in OUT.rglob("*") if p.is_file()]
     assert sum(sizes) < TOTAL_BYTES and max(sizes) < FILE_BYTES
 
 
-def test_council_files_hold_every_area_once_with_a_shape(released):
+@pytest.mark.parametrize("nation, areas", [("england", 33755), ("scotland", 6972), ("wales", 1917),
+                                           ("northern_ireland", 850)])
+def test_council_files_hold_every_area_once_with_a_shape(released, nation, areas):
     folder, manifest = released
-    with (folder / "england/areas.csv").open(newline="") as handle:
+    with (folder / nation / "areas.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.reader(handle))
     columns, everything = rows[0], {row[0]: row for row in rows[1:]}
-    assert len(everything) == len(rows) - 1 == manifest["nations"]["england"]["areas"] == 33755
-    seen = {}
-    for council in json.loads((folder / "england/councils.json").read_text()):
-        part = json.loads((folder / f"england/{council['code']}.json").read_text())
-        shapes = json.loads((OUT / f"{release.SHAPES}/england/{council['code']}.json").read_text())["features"]
+    assert columns == list(release.COLUMNS)
+    assert len(everything) == len(rows) - 1 == manifest["nations"][nation]["areas"] == areas
+    seen, councils = {}, json.loads((folder / nation / "councils.json").read_text(encoding="utf-8"))
+    for council in councils:
+        part = json.loads((folder / nation / f"{council['code']}.json").read_text(encoding="utf-8"))
+        shapes = json.loads((OUT / release.SHAPES / nation / f"{council['code']}.json").read_text())["features"]
         assert part["columns"] == columns
         assert [row[0] for row in part["rows"]] == [shape["id"] for shape in shapes]
         assert len(part["rows"]) == council["areas"]
+        west, south, east, north = council["box"]
+        assert -9 < west < east < 2 and 49 < south < north < 61
         seen |= {row[0]: [str(v) for v in row] for row in part["rows"]}
     assert seen == everything
-    for row in everything.values():
-        for i in (2, 6):
+    for kind in england.KINDS:
+        i = columns.index(f"{kind}_score")
+        for row in everything.values():
             score, expected, low, high = (float(v) for v in row[i:i + 4])
             assert 0 <= score <= 100 and expected > 0 and low <= high
+        total = sum(council[f"{kind}_expected"] for council in councils)
+        assert total == pytest.approx(manifest["nations"][nation]["expected"][kind], rel=.001)
+
+
+def test_scotland_never_reads_the_two_years_not_yet_known():
+    rng = np.random.default_rng(6)
+    d = {"council": np.arange(300) // 30, "km2": rng.gamma(2, 1, 300), "census": rng.random((300, 14)),
+         "deprivation": rng.random((300, 8)), "people": rng.uniform(300, 900, 300),
+         "households": rng.uniform(100, 400, 300), "homes": rng.poisson(1.5, (300, 16)).astype(float),
+         **{f"jobs_{y}": rng.random((300, 12)) for y in range(2018, 2025)}}
+    later = {**d, "homes": d["homes"].copy()}
+    later["homes"][:, 14:] = 99
+    assert (scotland.forecast(d, "homes", 15) == scotland.forecast(later, "homes", 15)).all()
+    later["homes"][:, 13] += np.arange(300) % 7
+    assert (scotland.forecast(d, "homes", 15) != scotland.forecast(later, "homes", 15)).any()
+
+
+def test_borrowed_curves_follow_size_and_stop_at_the_edge_of_what_they_saw():
+    rng = np.random.default_rng(7)
+    X, size = rng.normal(size=(2000, 1)), rng.uniform(100, 500, 2000)
+    fires = rng.poisson(size / 300 * np.exp(.5 * X[:, 0]))
+    there = np.array([[0.], [0.], [50.], [90.]])
+    p = borrowed.lend(X, fires, size, there, np.array([100., 200., 300., 300.]))
+    assert p[1] == pytest.approx(2 * p[0])
+    assert p[2] == p[3] < 6
 
 
 def test_snapshots_open():
-    for path in fetch.SNAPSHOTS.glob("*.csv.gz"):
-        with gzip.open(path, "rt") as handle:
+    for path in fetch.SNAPSHOTS.glob("*.csv*"):
+        with fetch.open_snapshot(path.name) as handle:
             assert len(next(csv.reader(handle))) > 1

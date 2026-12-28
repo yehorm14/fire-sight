@@ -1,1 +1,1 @@
-{"columns":["area","name","homes_score","homes_expected","homes_low","homes_high","commercial_score","commercial_expected","commercial_low","commercial_high"],"rows":[["E01019077","Isles of Scilly 001A",78,1.0502,0,3,95,0.78,0,3]]}
+{"columns":["area","name","homes_score","homes_expected","homes_low","homes_high","buildings_score","buildings_expected","buildings_low","buildings_high"],"rows":[["E01019077","Isles of Scilly 001A",78,1.0502,0,3,95,0.78,0,3]]}
