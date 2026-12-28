@@ -8,6 +8,8 @@ const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());
 const ukBuildingAt = vi.hoisted(() => vi.fn(() => null));
 vi.mock('./pickRay', () => ({ blockPicker: (_, [id]) => (id === 'uk-buildings' ? ukBuildingAt : blockAt), mercator: vi.fn() }));
+const moving = vi.hoisted(() => ({ sync: vi.fn(), remove: vi.fn() }));
+vi.mock('./moving/movingLayer', () => ({ addMoving: () => moving }));
 vi.mock('./building/look', () => ({ lookAt: () => 'look' }));
 const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
@@ -594,4 +596,13 @@ it('tells the page where it is now and then on the way, once it is away from Gla
   vi.advanceTimersByTime(400);
   map.emit('move');
   expect(onRegion).toHaveBeenCalledTimes(3);
+});
+
+it('gives the moving layer every state, and takes it away with the map', async () => {
+  const { city } = await start();
+  expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ flooded: ['a'] }));
+  city.update({ flooded: ['a'], moving: { hour: 8 } });
+  expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ moving: { hour: 8 } }));
+  city.remove();
+  expect(moving.remove).toHaveBeenCalled();
 });
