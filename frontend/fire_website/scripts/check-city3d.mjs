@@ -1163,6 +1163,9 @@ try {
         map.setSky({ 'sky-color': '#fff', 'horizon-color': '#fff', 'fog-color': '#fff' });
         map.jumpTo(camera);
       }, [{ center: [lon, lat], zoom, pitch, bearing }, squares]);
+      // The card of the view before lies over the map, and would be in the picture.
+      const old = page.locator('.city-pick').getByRole('button', { name: 'Close' });
+      if (await old.count()) await old.click();
       await settle(page);
       const box = await page.locator('.city-map canvas').boundingBox();
       const points = [0.1, 0.35, 0.6, 0.85].flatMap((row) => [0.13, 0.31, 0.49, 0.67, 0.85].map((column) => [Math.round(box.width * column), Math.round(box.height * row)]));
