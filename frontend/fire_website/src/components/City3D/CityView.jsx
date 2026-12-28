@@ -76,7 +76,7 @@ export default function CityView() {
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const uk = useUk({ region: shownRegion, entry, update });
+  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready' });
   const { inGlasgow } = shownRegion;
   const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);

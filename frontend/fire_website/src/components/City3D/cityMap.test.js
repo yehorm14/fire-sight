@@ -91,9 +91,10 @@ vi.mock('maplibre-gl', () => ({
 }));
 vi.mock('../../config', () => config);
 vi.mock('./cityStyle', () => ({
+  TERRAIN_SOURCE: { bounds: [-4.5, 55.7, -4, 56] },
   BUILDING_LAYERS: ['buildings', 'buildings-wide'],
   WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
-  cityStyle: (state, basemap) => ({ ...state, ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
+  cityStyle: ({ hills, ...state }, basemap) => ({ ...state, ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
   flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', 'uk-area': 'area', 'uk-council': 'council' },
@@ -356,7 +357,7 @@ it('makes the map without waiting for the street style, and adds the streets whe
   map.emit('style.load');
   style.resolve({ name: 'liberty' });
   await flush();
-  expect(map.sheet).toEqual({ flooded: ['a'], streets: 'liberty' });
+  expect(map.sheet).toEqual({ flooded: ['a'], terrain: true, streets: 'liberty' });
   expect(map.states.get('a')).toEqual({ flooded: true });
   expect(onSourceError).not.toHaveBeenCalled();
 });
@@ -377,7 +378,7 @@ it('costs only the streets when the street style cannot be fetched', async () =>
   await flush();
   expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
   city.update({ flooded: ['c'] });
-  expect(map.sheet).toEqual({ flooded: ['c'] });
+  expect(map.sheet).toEqual({ flooded: ['c'], terrain: true });
 });
 
 it.each([['before', true], ['after', false]])('drops a street style MapLibre refuses, arriving %s the map is ready', async (_, early) => {
@@ -388,7 +389,7 @@ it.each([['before', true], ['after', false]])('drops a street style MapLibre ref
   if (early) map.emit('style.load');
   expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
   city.update({ flooded: ['c'] });
-  expect(map.sheet).toEqual({ flooded: ['c'] });
+  expect(map.sheet).toEqual({ flooded: ['c'], terrain: true });
   expect(map.states.get('c')).toEqual({ flooded: true });
 });
 
@@ -401,7 +402,7 @@ it.each([['before', true], ['after', false]])('rebuilds without the streets when
   expect(onSourceError.mock.calls).toEqual([['openmaptiles']]);
   city.update({ flooded: ['c'] });
   map.finishRebuild();
-  expect(map.sheet).toEqual({ flooded: ['c'] });
+  expect(map.sheet).toEqual({ flooded: ['c'], terrain: true });
   expect(map.states.get('c')).toEqual({ flooded: true });
 });
 
@@ -501,7 +502,7 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
   const area = { layer: { id: 'uk-area' }, properties: { council: 'E08000035', area: 'E01011264' } };
   const council = { layer: { id: 'uk-council' }, properties: { council: 'E08000035' } };
   blockAt.mockClear();
-  city.update({ flooded: [], elsewhere: true });
+  city.update({ flooded: [], elsewhere: true, uk: { shown: true } });
   map.hits = [area, council];
   map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: area.properties, wardId: null });
@@ -542,4 +543,29 @@ it('goes a little closer than a council needs when its areas would only just be 
   };
   expect([7.5, 8.8, 9.05, 11].map(zoomOf)).toEqual([7.5, 9.05, 9.05, 11]);
   expect(map.flyTo.mock.lastCall[0]).not.toHaveProperty('reach');
+});
+
+it('has terrain only near, where the map leans back, and only where there are hills to show', async () => {
+  const { map } = await start();
+  const go = (zoom, centre = { lng: -4.25, lat: 55.86 }) => {
+    Object.assign(map, { zoom, centre });
+    map.emit('move');
+    return map.sheet.terrain ?? false;
+  };
+  expect(map.sheet.terrain).toBe(true);
+  // It takes a little more to go than to come, so that it does not flicker.
+  expect([11.8, 11.6, 11.8, 12].map((zoom) => go(zoom))).toEqual([true, false, false, true]);
+  expect(go(16, { lng: -3.19, lat: 55.95 })).toBe(false);
+});
+
+it('tells the page where it is now and then on the way, once it is away from Glasgow', async () => {
+  const { map, onRegion } = await start();
+  map.zoom = 8;
+  map.emit('move');
+  expect(onRegion).toHaveBeenCalledTimes(2);
+  map.emit('move');
+  expect(onRegion).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(400);
+  map.emit('move');
+  expect(onRegion).toHaveBeenCalledTimes(3);
 });

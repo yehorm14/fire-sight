@@ -688,7 +688,7 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   render(<CityView />);
   const { onRegion, onPick } = await mapOptions();
   act(() => onRegion(overLeeds));
-  await vi.waitFor(() => expect(mapped().uk?.drawn).toContain(LEEDS), { timeout: 5000 });
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
   const { rows: [[area, name, score, , low, high, buildings]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
   expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);

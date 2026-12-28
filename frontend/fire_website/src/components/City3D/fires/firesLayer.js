@@ -1,4 +1,5 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
+import { fadeTo, over } from '../fade';
 import { wardFill } from './wardAppearance';
 
 const colors = (nightMode) => (nightMode
@@ -69,7 +70,7 @@ export function wardLabelPoints(wards) {
 }
 
 // Lighter near the ground, most of all at night, so that the blocks stand out from every ward colour.
-const wardOpacity = (far, near) => ['interpolate', ['linear'], ['zoom'], 13, far, 16, near];
+const wardOpacity = (far, near) => over(13, far, 16, near);
 
 export const firesLayer = {
   id: 'fires',
@@ -77,12 +78,14 @@ export const firesLayer = {
     wards: { type: 'geojson', data: wards },
     'ward-labels': { type: 'geojson', data: wardLabelPoints(wards) },
   }),
-  layers: ({ year, wardId, nightMode, hasStreets, uk }) => {
-    if (uk) return {};
+  layers: ({ year, wardId, nightMode, hasStreets, uk, hills }) => {
+    // Away from Glasgow the wards stay in the style unseen, so that they fade out, and back in.
+    const here = !uk?.shown;
     const color = colors(nightMode);
     // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
     // bare until they were.
-    const fill = (shown, opacity) => ({ 'fill-opacity': shown ? opacity : 0, 'fill-opacity-transition': { duration: 0 } });
+    const fill = (shown, opacity) => fadeTo('fill', here && shown && opacity, hills);
+    const line = (opacity) => fadeTo('line', here && opacity, hills);
     return {
       ground: [
         {
@@ -95,18 +98,18 @@ export const firesLayer = {
         },
       ],
       overStreets: [
-        { id: 'ward-line', type: 'line', source: 'wards', paint: { 'line-color': color.line, 'line-width': 1.2, 'line-opacity': 0.7 } },
+        { id: 'ward-line', type: 'line', source: 'wards', paint: { 'line-color': color.line, 'line-width': 1.2, ...line(0.7) } },
         // A light edge either side by day, dark at night, so that the line also shows against the darkest reds.
         {
           id: 'ward-selected-edge', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
-          layout: { 'line-join': 'round' }, paint: { 'line-color': color.halo, 'line-width': 8 },
+          layout: { 'line-join': 'round' }, paint: { 'line-color': color.halo, 'line-width': 8, ...line(1) },
         },
         {
           id: 'ward-selected', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
-          layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4 },
+          layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4, ...line(1) },
         },
       ],
-      labels: hasStreets ? [{
+      labels: hasStreets && here ? [{
         id: 'ward-names', type: 'symbol', source: 'ward-labels', maxzoom: 13.5,
         layout: { 'text-field': wardLabelExpression(year), 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-max-width': 8 },
         paint: { 'text-color': color.text, 'text-halo-color': color.halo, 'text-halo-width': 1.6 },
