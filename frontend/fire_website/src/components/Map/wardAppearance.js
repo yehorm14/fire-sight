@@ -30,10 +30,10 @@ export const patternPaths = {
 
 export function wardFill(band, nightMode) {
   const nightColors = {
-    zero: '#cedceb',
-    fewer: '#89c4e3',
-    middle: '#4393d1',
-    more: '#384b99',
+    zero: '#ffe3cf',
+    fewer: '#ff9d73',
+    middle: '#d93c28',
+    more: '#8f1530',
   };
   return nightMode ? band.nightColor ?? nightColors[band.id] ?? band.color : band.color;
 }

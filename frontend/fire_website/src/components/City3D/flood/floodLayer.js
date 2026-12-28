@@ -1,6 +1,6 @@
-// Purple, because the ward colours are blues.
-export const extentColor = (nightMode) => (nightMode ? '#e58bf2' : '#8e2c9e');
-export const EXTENT_OPACITY = 0.55;
+// Blue, which stays apart from the red ward colours in every common kind of colour blindness.
+export const extentColor = (nightMode) => (nightMode ? '#5aa9ff' : '#1864c7');
+export const EXTENT_OPACITY = 0.75;
 
 /**
  * SEPA's flood extent over the streets. `state.flood` is useFlood's mapState or null. Only the

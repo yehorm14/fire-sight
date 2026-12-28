@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCityMap } from './cityMap';
 import { loadBasemap } from './cityStyle';
+import { PAGE_SCROLLS } from './useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());
@@ -92,16 +93,20 @@ vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
   flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector' },
 }] }));
 
-const media = { matches: false, touch: true, listeners: new Set() };
+const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
 beforeEach(() => {
   vi.useFakeTimers();
   media.matches = false;
   media.touch = true;
+  media.scrolls = false;
   media.listeners.clear();
   config.MAP_BASEMAP_ENABLED = false;
   vi.mocked(loadBasemap).mockReset();
   vi.stubGlobal('matchMedia', (query) => ({
-    get matches() { return media.matches && (media.touch || !query.includes('pointer: coarse')); },
+    get matches() {
+      if (query === PAGE_SCROLLS) return media.scrolls;
+      return media.matches && (media.touch || !query.includes('pointer: coarse'));
+    },
     addEventListener: (_, listener) => media.listeners.add(listener),
     removeEventListener: (_, listener) => media.listeners.delete(listener),
   }));
@@ -111,8 +116,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const room = () => ({ top: 72, right: 24, bottom: 156, left: 280 });
+
 async function start() {
-  const callbacks = { onPick: vi.fn(), onCamera: vi.fn(), onContextLost: vi.fn(), onReady: vi.fn() };
+  const callbacks = { room, onPick: vi.fn(), onCamera: vi.fn(), onContextLost: vi.fn(), onReady: vi.fn() };
   const city = await createCityMap({
     container: null, state: { flooded: ['a'] }, camera: {}, signal: new AbortController().signal, ...callbacks,
   });
@@ -176,11 +183,18 @@ it('gives up on a context that does not come back', async () => {
   expect(onContextLost).toHaveBeenCalledTimes(1);
 });
 
-it('lets one finger scroll the page when the map is a block in a one-column page', async () => {
+it('leaves one finger to the page only where the page scrolls', async () => {
+  media.matches = true;
+  media.scrolls = true;
+  const { map } = await start();
+  expect(map.options.cooperativeGestures).toBe(true);
+});
+
+it('gives one finger to the map on a phone, where it fills the screen', async () => {
   media.matches = true;
   vi.stubGlobal('devicePixelRatio', 3);
   const { map } = await start();
-  expect(map.options.cooperativeGestures).toBe(true);
+  expect(map.options.cooperativeGestures).toBe(false);
   // A phone draws at 1.5, not at its own 3 or at the cap of 2 that a laptop screen gets.
   expect(map.options.pixelRatio).toBe(1.5);
 });
@@ -256,12 +270,12 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   const bounds = [[-4.3, 55.8], [-4.2, 55.9]];
   const view = { bounds, pitch: 45, bearing: 0, zoomOut: 0.2 };
   const city = await createCityMap({
-    container: null, state: {}, camera: view, signal: new AbortController().signal,
+    container: null, state: {}, camera: view, signal: new AbortController().signal, room,
   });
   expect(made.map.options.center).toBeUndefined();
   const framed = { center: [-4.25, 55.85], zoom: 12.8, pitch: 45, bearing: 0 };
   expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
-  expect(made.map.cameraForBounds).toHaveBeenCalledWith(bounds, { padding: 24, bearing: 0 });
+  expect(made.map.cameraForBounds).toHaveBeenCalledWith(bounds, { padding: room(), bearing: 0 });
   city.fly(view);
   expect(made.map.flyTo).toHaveBeenCalledWith(expect.objectContaining(framed));
   vi.stubGlobal('matchMedia', () => ({ matches: true }));

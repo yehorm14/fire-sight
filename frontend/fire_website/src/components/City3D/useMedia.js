@@ -12,5 +12,7 @@ export function useMedia(query) {
   );
 }
 
-/** The one-column layout, where the page scrolls and the map is a block in it. */
-export const STACKED = '(max-width: 960px)';
+/** A small screen, where the open menu covers the map. */
+export const COMPACT = '(max-width: 960px)';
+/** A window zoomed to about 400%, too low for glass over the map: the page scrolls and the map is a block in it. */
+export const PAGE_SCROLLS = '(max-width: 559px) and (max-height: 479px)';

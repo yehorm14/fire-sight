@@ -455,7 +455,7 @@ def selected_projection(prediction, lead):
 
 def projection_text(prediction, lead):
     if lead == 0:
-        return "Capacity planning uses the baseline risk score."
+        return "Based on the baseline risk score; no forecast period is selected."
     step = selected_projection(prediction, lead)
     if step is None:
         return "Ward projection unavailable."

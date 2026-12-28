@@ -1,16 +1,16 @@
 .overview {
-  --overview-text: #1f2822;
-  --overview-muted: #4d5a50;
-  --overview-line: #d3dacd;
-  --overview-accent: #244c39;
-  --overview-action: #244c39;
-  --overview-action-hover: #163a29;
-  --overview-focus: #075985;
-  --overview-surface: #f8f9f4;
+  --overview-text: #2b1840;
+  --overview-muted: #56456a;
+  --overview-line: #dfd2da;
+  --overview-accent: #4a2c66;
+  --overview-action: #ffce4a;
+  --overview-action-hover: #ffdd80;
+  --overview-focus: #2b1840;
+  --overview-surface: #fdf6f2;
   --overview-control: #fff;
-  --overview-map: #e8eee3;
-  --overview-boundary: #3e5147;
-  --overview-unavailable: #c6cfc6;
+  --overview-map: #f1e8ec;
+  --overview-boundary: #4a3a55;
+  --overview-unavailable: #cfc9c9;
   --overview-warning: #fff2d5;
   --overview-warning-text: #633b04;
   --overview-warning-border: #9f6622;
@@ -23,18 +23,18 @@
 
 .overview.night-mode {
   color-scheme: dark;
-  --overview-text: #f1f5f9;
-  --overview-muted: #cbd5e1;
-  --overview-line: #526277;
-  --overview-accent: #b3e2c4;
-  --overview-action: #295543;
-  --overview-action-hover: #35634e;
-  --overview-focus: #fef08a;
-  --overview-surface: #151e2b;
-  --overview-control: #202c3a;
-  --overview-map: #202d38;
-  --overview-boundary: #cbd5e1;
-  --overview-unavailable: #435363;
+  --overview-text: #fff5ea;
+  --overview-muted: #d9ccde;
+  --overview-line: #4f3f5e;
+  --overview-accent: #f7c14e;
+  --overview-action: #f7c14e;
+  --overview-action-hover: #ffd984;
+  --overview-focus: #fff;
+  --overview-surface: #1a0f25;
+  --overview-control: #2a1b39;
+  --overview-map: #251734;
+  --overview-boundary: #d9ccde;
+  --overview-unavailable: #4c484f;
   --overview-warning: #382817;
   --overview-warning-text: #ffe2ac;
   --overview-warning-border: #d8a25a;
@@ -50,6 +50,10 @@
 .overview button,
 .overview select {
   font: inherit;
+}
+
+.overview :is(h1, h2, .overview-primary, .overview-map-heading strong) {
+  font-family: var(--font-brand);
 }
 
 .overview :is(a, button, select, summary):focus-visible {
@@ -113,7 +117,7 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--overview-boundary);
-  border-radius: 8px;
+  border-radius: 22px;
   background: var(--overview-control);
   color: var(--overview-text);
 }
@@ -131,9 +135,9 @@
   gap: 20px;
   padding: 12px 18px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 25px;
   background: var(--overview-action);
-  color: white;
+  color: #2b1840;
   font-weight: 700;
   cursor: pointer;
 }
