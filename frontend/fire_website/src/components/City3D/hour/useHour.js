@@ -41,7 +41,7 @@ export function useHour({ entry, update, hidden = false }) {
       update({ hour: String(next) });
     },
     selectDay: (next) => update({ day: next }),
-    // With reduced motion nothing advances by itself: the button steps one hour instead.
+    /** With reduced motion nothing advances by itself: the button steps one hour instead. */
     togglePlay: () => {
       if (reducedMotion) update({ hour: String((hour + 1) % 24) });
       else setPlaying(!playing);
