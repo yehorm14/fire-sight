@@ -13,7 +13,7 @@
 ### 2026-12-28: Moving traffic and people
 - **Asked for:** the owner asked for moving traffic, as a smooth flow or as cars that look like cars, and for the movement of people, from Google Maps where possible and from open data.
 - **Done:** two switches in the menu, both off at first. From high up a smooth flow of streaks, from close by 3D cars, vans, lorries, buses and walking people, with headlights in Night mode, for each hour of a weekday or a day of the weekend. Built from government counts, the census and the travel survey ([guide](docs/CITY3D.md#moving-traffic-and-people)). The council's live readings are now a choice under "Moving traffic" (`traffic=live`).
-- **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers have not been checked against counts. Google's terms rule out its data on this map.
+- **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and against the city's street cameras the walkers are too few on shopping streets and at the weekend, and too many at 08:00. Google's terms rule out its data on this map.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
