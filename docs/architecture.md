@@ -94,7 +94,8 @@ flowchart LR
 | API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
 | Frontend | API base | `VITE_BACKEND_URL` |
 | OpenFreeMap | Streets and names (OpenStreetMap data) | `VITE_MAP_BASEMAP=boundaries` leaves them out |
-| Glasgow City Council traffic API | Optional live traffic | none (hard-coded, attributed) |
+| Glasgow City Council traffic API | Optional live traffic, and the [log of readings](TRAFFIC_LOG.md) | none (hard-coded, attributed) |
+| GitHub Actions | Runs the log of readings four times an hour | none (the token of the run) |
 
 ## Running and deploying
 Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn main:app --app-dir backend --reload --port 8000`; in `frontend/fire_website`, `npm ci` and `npm run dev`. Deploy: Render builds from `render.yaml`; Vercel builds `frontend/fire_website`; then set `CORS_ORIGINS` and run `python scripts/smoke_check.py --api ... --frontend ...`. See `docs/DEPLOY.md`.

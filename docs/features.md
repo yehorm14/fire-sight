@@ -72,6 +72,15 @@
 - Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
 - Diagram: none, because it is one request to the council that is tried twice
 
+### Log the city's traffic
+
+- Open: https://github.com/yehorm14/fire-sight/actions/workflows/traffic-recorder.yml
+- Do: open the newest run, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
+- Expect: a line such as "1000 readings saved", and one file per day whose name says how many quarter-hours it holds
+- Also try: `python3 data-pipeline/traffic_log/record.py try`, which asks the council once and saves nothing
+- Code: `data-pipeline/traffic_log/record.py#save`
+- Diagram: none, because it is one request whose answer is added to one file
+
 ### Know if the service is healthy
 
 - Open: http://127.0.0.1:8000/api/ready
