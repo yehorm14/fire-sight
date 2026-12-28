@@ -4,8 +4,8 @@ import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
+import NightToggle from '../glass/NightToggle';
 import TrafficPanel from './traffic/TrafficPanel';
-import './CityMenu.css';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
@@ -17,10 +17,7 @@ export default function CityMenu({
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
       <div className="city-group">
         <FloodChoices flood={flood} />
-        <label className="city-toggle">
-          <input type="checkbox" checked={nightMode} onChange={(event) => onNightModeChange(event.target.checked)} />
-          Night mode
-        </label>
+        <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         <TrafficPanel traffic={traffic} />
       </div>
       {flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}

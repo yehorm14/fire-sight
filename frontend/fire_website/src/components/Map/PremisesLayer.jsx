@@ -94,7 +94,7 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
           <button
             type="button"
             onClick={(event) => {
-              keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
+              keepFocus(event.currentTarget, '.ward-map-explorer', '.city-menu-button');
               result.retry();
             }}
           >
@@ -116,7 +116,7 @@ const PremisesLayer = ({ focus = 'city-centre', onStatus, wardNames, onSelectWar
               badge={p.inspection_priority ?? 'Priority'}
               wardAction={wardName && onSelectWard ? {
                 name: wardName,
-                onChoose: (opener) => onSelectWard(p.ward_id, opener),
+                onChoose: () => onSelectWard(p.ward_id),
               } : undefined}
             >
               <div className="event-popup-grid">

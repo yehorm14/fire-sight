@@ -2,15 +2,22 @@
 
 ## Current state
 - **As of:** 2026-12-28
-- **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **3D view:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee), in the glass design since 2026-12-28 (PR #216, merge 13b72d0); see the log entries of those days. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 498 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 491 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
 
+### 2026-12-28: The same glass on all three pages
+- **Asked for:** the owner approved "glass drops" and its release, then asked for the overview and the ward map in the same design, a smaller lower strip and smaller pieces (above all on phones), and chose the "Frosted" glass out of four levels.
+- **Done:** the pieces of the 3D view moved to `src/components/glass/` and all three views use them. **Overview:** the wards stand as a raised model of the city, taller and darker with their number; a drop with the two ways in and the key, a strip with the years, and the top five wards. **Ward map:** the map fills the window; the drop holds the ward, its number, the key and any notice; the strip holds the baseline and the forecast years; the menu holds the ward's details, layers, ranking, Night mode and the data source. Gone: the header, the search box (the drop's ward list takes its place), the side panel with three heights, the legend card and the "Loading street map" notice. A ward pressed on the map no longer opens a panel. Pictures: [before](docs/city3d/glass-other-pages.jpg), [after](docs/city3d/glass-everywhere.jpg) (the ward map without its streets, which are blocked where the pictures were taken; the 3D view with real roads added).
+- **Known limits:** as below, the glass bends the map only in Chromium. A notice that arrives while a popup is open can cover its foot.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-28: Glass over the map
+- **Released:** #216, 2026-12-28 (merge 13b72d0), without the entry above.
 - **Asked for:** the owner found the dashboard column still cluttered and its header the wrong colour, tried nine layouts, and chose "glass drops".
 - **Done:** the map fills the window. A glass drop holds the ward, its number and the key; a low glass strip holds the years with a lens to drag; everything else is behind one Menu button. New eye logo. The overview and the ward map take the same plum, pale and yellow colours. On phones one finger now moves the map, and a chosen ward is framed clear of the glass. Failed flood tiles are named on the map even with the menu closed. The colours of the map's data are unchanged. Pictures: [before](docs/city3d/red-with-roads.jpg), [after](docs/city3d/glass-with-roads.jpg) (real roads, added for the pictures because the street service is blocked where they were taken), [overview and ward map](docs/city3d/glass-other-pages.jpg).
 - **Known limits:** the glass bends what is behind it only in Chrome, Edge and other Chromium browsers; Safari and Firefox blur it. The credit that Ordnance Survey asks for, for the street names in the lists, is now in the menu with those lists.
