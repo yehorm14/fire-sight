@@ -18,6 +18,7 @@ DATASETS = {
     "people_flow": (("people.json",), 1_010_000),
     "arrivals": (("arrivals.json",), 860_000),
     "hours": (("hours.json",), 5_000),
+    "residents": (("residents.json",), 300_000),
 }
 # SEPA's hosted attribution PDFs: part of the floods record, with their own budget beside the tiles'.
 DOCUMENTS_PREFIX, DOCUMENTS_BYTES = "floods/statements/", 300_000
