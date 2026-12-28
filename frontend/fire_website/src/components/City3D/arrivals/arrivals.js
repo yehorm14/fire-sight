@@ -116,6 +116,15 @@ export function nearestStretch({ stretches }, place) {
   return found;
 }
 
+/** nearestStretch that remembers its answers, as a card asks for the same place at every drawing. */
+export function stretchFinder(data) {
+  const known = new WeakMap();
+  return (place) => {
+    if (!known.has(place)) known.set(place, nearestStretch(data, place));
+    return known.get(place);
+  };
+}
+
 /**
  * Who comes to a stretch at an hour: { now, after, changes }, the first two an { first, second } of
  * { station, low, usual, high }. `changes` holds the seconds by which each is later after the changes, 0 if hardly any.

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { hold } from '../uk/mapData';
-import { LIMITS, driveWithin, nearestStretch, reachShapes, readArrivals, shareWithin, shiftOf, whoComes } from './arrivals';
+import { LIMITS, driveWithin, reachShapes, readArrivals, shareWithin, shiftOf, stretchFinder, whoComes } from './arrivals';
 
 const FAILED = 'The arrival times could not load.';
 
@@ -21,14 +21,7 @@ export function useArrivals({ entry, update, moment, wanted }) {
   const mapState = useMemo(() => shapes && {
     shapes: hold('reach', shapes), limits: LIMITS.map((minutes) => driveWithin(data.model, order, { hour, day }, minutes)),
   }, [shapes, data, order, hour, day]);
-  /** A card asks for the same place at every drawing. */
-  const nearest = useMemo(() => {
-    const known = new WeakMap();
-    return (place) => {
-      if (!known.has(place)) known.set(place, nearestStretch(data, place));
-      return known.get(place);
-    };
-  }, [data]);
+  const nearest = useMemo(() => stretchFinder(data), [data]);
   const choose = (next) => update({ reach: `${next.plan ?? plan}-${next.order ?? order}` });
   return {
     on, plan, order, moment, data, shares, mapState,
