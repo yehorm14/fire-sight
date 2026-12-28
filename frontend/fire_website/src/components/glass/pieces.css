@@ -1,9 +1,14 @@
+/* A score of 100. */
+.city-view .city-figure strong[data-wide] {
+  font-size: 3.25rem;
+}
+
 .city-view .city-small {
   margin: 0;
   color: var(--city-muted);
-  font-size: .875rem;
+  font-size: .8125rem;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 16px;
 }
 
 /* The tall drop: ward, number beside the colours, and what the number counts. */
@@ -11,15 +16,15 @@
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 38px - 72px);
-  padding: 30px 24px 28px;
-  border-radius: 64px 64px 64px 28px;
+  padding: 18px 18px 18px;
+  border-radius: 46px 46px 46px 22px;
 }
 
 .city-view .city-facts {
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4rem;
-  gap: 0 12px;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  gap: 0 8px;
 }
 
 .city-view .city-ward-name {
@@ -27,14 +32,14 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  min-height: 48px;
-  padding: 0 20px 0 8px;
+  min-height: 44px;
+  padding: 0 18px 0 5px;
   border-radius: 10px;
 }
 
 .city-view .city-ward-name p {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: 1.125rem;
   font-weight: 650;
   line-height: 1.12;
   letter-spacing: -.01em;
@@ -59,20 +64,30 @@
 .city-view .city-figure strong {
   grid-column: 1;
   align-self: center;
-  padding-left: 6px;
-  font-size: 6.625rem;
+  padding-left: 4px;
+  font-size: 4.75rem;
   font-weight: 700;
-  line-height: 112px;
+  line-height: 80px;
   letter-spacing: -.045em;
 }
 
 .city-view .city-figure > span {
   grid-column: 1 / -1;
   grid-row: 3;
-  padding-left: 8px;
+  padding-left: 5px;
+  font-size: .875rem;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 17px;
   white-space: nowrap;
+}
+
+.city-view .city-figure > .city-figure-hint {
+  grid-area: 2 / 1;
+  align-self: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: normal;
 }
 
 .city-view .city-figure b {
@@ -82,7 +97,7 @@
 /* The key: the numbers stand on the colours, highest on top. */
 .city-view .city-legend {
   grid-area: 2 / 2;
-  padding: 10px 0 8px;
+  padding: 5px 0 6px;
 }
 
 .city-view .city-legend p {
@@ -101,27 +116,27 @@
   position: relative;
   display: grid;
   place-content: center;
-  height: 26px;
-  border-radius: 5px;
+  height: 20px;
+  border-radius: 4px;
   background: var(--step);
   box-shadow: inset 0 0 0 1px rgb(43 24 64 / .45);
   color: #2b1840;
-  font-size: .9375rem;
+  font-size: .8125rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
 
-.city-view .city-legend :is(.city-step-middle, .city-step-more) {
+.city-view .city-legend .city-step-dark {
   color: #fff;
 }
 
 .city-view .city-legend li:first-child {
-  border-radius: 13px 13px 5px 5px;
+  border-radius: 10px 10px 4px 4px;
 }
 
 .city-view .city-legend li:last-child {
-  border-radius: 5px 5px 13px 13px;
+  border-radius: 4px 4px 10px 10px;
 }
 
 /* Striped as on the map, with a clear patch for the number. */
@@ -145,9 +160,9 @@
 .city-view .city-years {
   position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  column-gap: 26px;
-  padding: 18px 38px 14px 22px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 22px;
+  padding: 13px 30px 10px 16px;
 }
 
 .city-view .city-years[hidden] {
@@ -157,7 +172,7 @@
 .city-view .city-years > .city-years-glass {
   position: absolute;
   inset: 0;
-  border-radius: 54px;
+  border-radius: 43px;
 }
 
 .city-view .city-play {
@@ -166,8 +181,8 @@
   align-self: center;
   display: grid;
   place-content: center;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -181,8 +196,8 @@
 }
 
 .city-view .city-play svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
 }
 
 .city-view .city-track {
@@ -196,7 +211,7 @@
 .city-view .city-bars {
   display: grid;
   grid-template-columns: repeat(var(--years), minmax(0, 1fr));
-  height: 54px;
+  height: 38px;
 }
 
 .city-view .city-bar {
@@ -248,11 +263,11 @@
 
 .city-view .city-lens {
   position: absolute;
-  left: -37px;
-  top: -50px;
-  bottom: -14px;
-  width: 74px;
-  border-radius: 32px;
+  left: -30px;
+  top: -36px;
+  bottom: -9px;
+  width: 60px;
+  border-radius: 26px;
   box-shadow: var(--glass-depth), 0 1px 3px rgb(43 16 58 / .3), 0 3px 9px rgb(43 16 58 / .2);
   scale: calc(1 + var(--pull)) calc(1 - var(--pull) * .35);
   cursor: grab;
@@ -265,8 +280,8 @@
 
 /* Clear, but for the year in its head. */
 .city-view .city-lens::before {
-  inset: 9px 7px auto;
-  height: 24px;
+  inset: 6px 5px auto;
+  height: 20px;
   border-radius: 12px;
   background: rgb(var(--glass-tint) / .72);
   filter: blur(4px);
@@ -274,10 +289,10 @@
 
 .city-view .city-lens > span {
   position: absolute;
-  inset: 11px 0 auto;
-  font-size: .9375rem;
+  inset: 7px 0 auto;
+  font-size: .8125rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 18px;
   text-align: center;
 }
 
@@ -307,9 +322,9 @@
 .city-view .city-lens-bars .city-bars {
   position: absolute;
   left: 50%;
-  bottom: 17px;
+  bottom: 11px;
   width: 160cqw;
-  height: 64px;
+  height: 46px;
   translate: calc((var(--at) + .5) / var(--years) * -100%) 0;
 }
 
@@ -324,7 +339,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 9px;
   white-space: nowrap;
   container-type: inline-size;
 }
@@ -355,80 +370,178 @@
   }
 }
 
+/* The baseline and the forecast years, with a lens in the colour of what is chosen. */
+.city-view .city-periods {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  padding: 6px;
+}
+
+.city-view .city-periods[hidden] {
+  display: none;
+}
+
+.city-view .city-periods > .city-years-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+}
+
+.city-view .city-lens-pill {
+  left: calc(-50% / var(--years));
+  top: 0;
+  bottom: 0;
+  width: calc(100% / var(--years));
+  border-radius: 22px;
+  background: var(--city-sun);
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / .7), 0 1px 4px rgb(43 16 58 / .35);
+}
+
+.city-view .city-lens-pill::before {
+  display: none;
+}
+
+.city-view .city-stops {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  align-items: center;
+  height: 44px;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.city-view .city-stops span {
+  padding: 0 8px;
+}
+
+.city-view .city-stop-on {
+  color: var(--city-on-sun);
+  font-weight: 700;
+}
+
 .city-view .city-wait {
   margin: 12px 0;
 }
 
-.city-view .city-pieces-wide .city-drop {
-  padding-block: 26px 24px;
-  border-radius: 48px 48px 48px 28px;
+.city-view .city-pieces-low .city-drop {
+  padding: 14px 16px 14px;
+  border-radius: 34px 34px 34px 20px;
 }
 
-.city-view .city-pieces-wide .city-facts {
-  grid-template-columns: 5.25rem minmax(0, 1fr);
+.city-view .city-pieces-low .city-facts {
+  grid-template-columns: 3.5rem minmax(0, 1fr);
   grid-template-rows: auto auto auto;
 }
 
-.city-view .city-pieces-wide .city-ward-name {
+.city-view .city-pieces-low .city-ward-name {
   grid-area: 1 / 2;
-  min-height: 44px;
   padding-left: 0;
 }
 
-.city-view .city-pieces-wide .city-ward-name p {
-  font-size: 1.1875rem;
+.city-view .city-pieces-low .city-ward-name p {
+  font-size: 1rem;
 }
 
-.city-view .city-pieces-wide .city-figure strong {
+.city-view .city-pieces-low .city-figure strong {
   grid-area: 1 / 1 / 3 / 2;
-  padding-left: 6px;
-  font-size: 4.5rem;
-  line-height: 80px;
+  padding-left: 2px;
+  font-size: 2.75rem;
+  line-height: 48px;
 }
 
-.city-view .city-pieces-wide .city-figure > span {
+.city-view .city-pieces-low .city-figure > span {
   grid-area: 2 / 2;
   padding-left: 0;
-  font-size: .9375rem;
-  line-height: 18px;
+  font-size: .8125rem;
+  line-height: 16px;
 }
 
-.city-view .city-pieces-wide .city-legend {
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend {
   grid-area: 3 / 1 / 4 / 3;
   display: grid;
-  grid-template-columns: 4.75rem minmax(0, 1fr);
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 8px;
   align-items: center;
-  padding: 14px 4px 0 8px;
+  padding: 9px 0 0 2px;
 }
 
-.city-view .city-pieces-wide .city-legend p {
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend li {
+  height: 18px;
+  font-size: .75rem;
+}
+
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend p {
   grid-area: 1 / 1;
+  white-space: nowrap;
   text-align: start;
 }
 
-.city-view .city-pieces-wide .city-legend ul {
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend ul {
   grid-area: 1 / 2;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
 }
 
 /* Lying down, the key runs from low to high. */
-.city-view .city-pieces-wide .city-legend .city-step-zero {
-  order: 1;
-  border-radius: 13px 5px 5px 13px;
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend li {
+  order: calc(0 - var(--at));
 }
 
-.city-view .city-pieces-wide .city-legend .city-step-fewer {
-  order: 2;
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend li:first-child {
+  border-radius: 4px 10px 10px 4px;
 }
 
-.city-view .city-pieces-wide .city-legend .city-step-middle {
-  order: 3;
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend li:last-child {
+  border-radius: 10px 4px 4px 10px;
 }
 
-.city-view .city-pieces-wide .city-legend .city-step-more {
-  order: 4;
-  border-radius: 5px 13px 13px 5px;
+/* Five steps need the whole width. */
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend[data-steps="5"] ul {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.city-view :is(.city-pieces-low, .city-key-low) .city-legend[data-steps="5"] p {
+  display: none;
+}
+
+/* No ward chosen, so no number to stand beside: one line each. */
+.city-view .city-pieces-low .city-drop:has(.city-figure-hint) {
+  min-width: 15.75rem;
+}
+
+.city-view .city-pieces-low .city-facts:has(.city-figure-hint) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.city-view .city-pieces-low .city-facts:has(.city-figure-hint) > .city-ward-name {
+  grid-area: 1 / 1;
+}
+
+.city-view .city-pieces-low .city-figure > .city-figure-hint {
+  grid-area: 2 / 1;
+  font-size: .9375rem;
+}
+
+.city-view .city-pieces-low .city-figure > .city-figure-hint + span {
+  grid-area: 3 / 1;
+}
+
+.city-view .city-pieces-low .city-figure-hint + span br {
+  display: none;
+}
+
+.city-view .city-pieces-low .city-facts:has(.city-figure-hint) > .city-legend {
+  grid-area: 4 / 1;
+}
+
+.city-view .city-key-low .city-legend {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .city-view .city-wards {

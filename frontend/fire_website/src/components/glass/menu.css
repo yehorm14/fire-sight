@@ -3,7 +3,7 @@
   position: absolute;
   z-index: 2;
   top: var(--gap);
-  right: calc(var(--gap) + 8.5rem);
+  right: calc(var(--gap) + 8rem);
   width: 23.5rem;
   display: flex;
   flex-direction: column;
@@ -43,7 +43,6 @@
 .city-view .city-menu-open .city-menu-button {
   top: calc(var(--gap) + 8px);
   right: calc(var(--gap) + 10px);
-  height: 44px;
   border-color: transparent;
   background: var(--city-surface);
   -webkit-backdrop-filter: none;
@@ -51,7 +50,7 @@
   box-shadow: inset 0 0 0 1px var(--city-line);
 }
 
-.city-view .city-menu-open .maplibregl-ctrl-top-right {
+.city-view .city-menu-open :is(.maplibregl-ctrl-top-right, .city-tools) {
   top: var(--gap);
   right: calc(23.5rem + var(--gap) + 10px);
 }
@@ -227,6 +226,11 @@
 
 .city-view .city-credits {
   margin-top: 14px;
+}
+
+/* 24px to press, with the lines where they were. */
+.city-credits a {
+  padding-block: 4px;
 }
 
 .city-help ul {

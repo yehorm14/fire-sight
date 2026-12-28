@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { openRoom } from '../glass/mapRoom';
 
 const NEARBY_PIXELS = 36;
 
@@ -15,7 +16,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   const markerRef = useRef(null);
   const popupRef = useRef(null);
   const firstLayout = useRef(false);
-  const stopFollowingNotice = useRef(null);
+  const stopWatchingMoves = useRef(null);
   const [nearby, setNearby] = useState([]);
 
   const updateNearby = useCallback(() => {
@@ -63,73 +64,42 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   }, []);
 
   // Removing a marker drops its popupclose handler before the popup closes.
-  useEffect(() => () => stopFollowingNotice.current?.(), []);
+  useEffect(() => () => stopWatchingMoves.current?.(), []);
 
   // Subscribe only while this marker's popup is open.
   function subscribe() {
     const popup = popupRef.current;
-    const container = map.getContainer();
-    const explorer = container.closest('.ward-map-explorer');
-    const header = explorer?.querySelector('.explorer-top');
-    if (popup && header) {
-      // The page's controls float over the map, so pan the popup clear of them.
+    if (popup) {
+      // The page's glass floats over the map, so the popup is panned clear of it.
+      const container = map.getContainer();
+      const { top, right, bottom, left } = openRoom(container);
       const frame = container.getBoundingClientRect();
-      // The side column takes room only where the stylesheet places it over the map.
-      const side = explorer.querySelector('.explorer-side');
-      const sideWidth = side && getComputedStyle(side).position === 'absolute'
-        ? frame.right - side.getBoundingClientRect().left : 0;
-      // On a small screen the notices sit under the header, over the map: clear them too.
-      const feed = explorer.querySelector('.map-feed-notices');
-      const clearTop = () => {
-        // The same test as Map.css: the hidden announcements alone leave the area empty.
-        const notices = feed?.querySelector('.basemap-status, .event-feed-status, .explorer-recovery > :not(.sr-only)')
-          && feed.getBoundingClientRect();
-        const noticeEnd = notices && notices.top < frame.top + frame.height / 2 ? notices.bottom : 0;
-        return Math.max(header.getBoundingClientRect().bottom, noticeEnd) - frame.top + 8;
-      };
-      // On a short phone the map tools reach up to the popup's close button: pan clear of them too.
-      const tools = explorer.querySelector('.explorer-map-tools');
-      const clearRight = (top) => {
-        const box = tools?.getBoundingClientRect();
-        const reaches = box && box.left > frame.left + frame.width / 2 && box.top - frame.top < top + 24;
-        return Math.max(sideWidth + 12, reaches ? frame.right - box.left + 4 : 0);
-      };
-      const top = clearTop();
-      popup.options.autoPanPaddingTopLeft = [12, top];
-      popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
+      const tools = container.closest('.city-main')?.querySelector('.city-tools')?.getBoundingClientRect();
+      // Beside the map tools too, where they stand lower than the popup's close button.
+      const beside = tools && tools.bottom - frame.top > top + 24 ? frame.right - tools.left + 4 : 0;
+      popup.options.autoPanPaddingTopLeft = [left, top];
+      popup.options.autoPanPaddingBottomRight = [Math.max(right, beside), bottom];
       popup.update();
-      // The popup's height follows the notice, so pan again when the notice changes.
-      if (feed) {
-        const observer = new ResizeObserver(() => {
-          const top = clearTop();
-          if (top === popup.options.autoPanPaddingTopLeft[1]) return;
-          popup.options.autoPanPaddingTopLeft = [12, top];
-          popup.options.autoPanPaddingBottomRight = [clearRight(top), 12];
-          popup.update();
-        });
-        observer.observe(feed);
-        // Once the person moves the map, leave it where they put it. The popup announces its own
-        // pans, and RiskLayer its framing of newly arrived wards.
-        let ownPan = false;
-        let framing = false;
-        const onAutoPan = () => { ownPan = true; };
-        const onMoveEnd = () => { ownPan = false; };
-        const onFrameStart = () => { framing = true; };
-        const onFrameEnd = () => { framing = false; };
-        const onMoveStart = () => {
-          if (ownPan || framing) return;
-          // react-leaflet updates an open popup on every re-render, so stop it panning too.
-          popup.options.autoPan = false;
-          stopFollowingNotice.current();
-        };
-        map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
-          .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
-        stopFollowingNotice.current = () => {
-          observer.disconnect();
-          map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart)
-            .off('autoframestart', onFrameStart).off('autoframeend', onFrameEnd);
-        };
-      }
+      // Once the person moves the map, leave it where they put it. The popup announces its own
+      // pans, and RiskLayer its framing of newly arrived wards.
+      let ownPan = false;
+      let framing = false;
+      const onAutoPan = () => { ownPan = true; };
+      const onMoveEnd = () => { ownPan = false; };
+      const onFrameStart = () => { framing = true; };
+      const onFrameEnd = () => { framing = false; };
+      const onMoveStart = () => {
+        if (ownPan || framing) return;
+        // react-leaflet updates an open popup on every re-render, so stop it panning too.
+        popup.options.autoPan = false;
+        stopWatchingMoves.current();
+      };
+      map.on('autopanstart', onAutoPan).on('moveend', onMoveEnd).on('movestart', onMoveStart)
+        .on('autoframestart', onFrameStart).on('autoframeend', onFrameEnd);
+      stopWatchingMoves.current = () => {
+        map.off('autopanstart', onAutoPan).off('moveend', onMoveEnd).off('movestart', onMoveStart)
+          .off('autoframestart', onFrameStart).off('autoframeend', onFrameEnd);
+      };
     }
     firstLayout.current = updateNearby() > 0;
     map.on('zoomend layeradd layerremove', updateNearby);
@@ -139,7 +109,7 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
   }
 
   function unsubscribe() {
-    stopFollowingNotice.current?.();
+    stopWatchingMoves.current?.();
     // The next opening pans again.
     if (popupRef.current) popupRef.current.options.autoPan = true;
     map.off('zoomend layeradd layerremove', updateNearby);
@@ -176,7 +146,8 @@ export default function PointMarker({ position, icon, label, name, badge, wardAc
     const marker = markerRef.current;
     const opener = marker?.getElement();
     marker?.closePopup();
-    wardAction.onChoose(opener);
+    opener?.focus({ preventScroll: true });
+    wardAction.onChoose();
   }
 
   return (

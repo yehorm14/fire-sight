@@ -30,7 +30,7 @@ vi.mock('react-leaflet', async () => {
   };
 });
 
-import Basemap, { MapCredits } from './Basemap';
+import Basemap, { BoundaryCredits, StreetCredits } from './Basemap';
 
 describe('basemap and credits', () => {
   beforeEach(() => {
@@ -53,7 +53,7 @@ describe('basemap and credits', () => {
   });
 
   it('keeps both linked credits visible during a tile failure and recovers on retry', async () => {
-    render(<><Basemap /><MapCredits showBoundaryCredits /></>);
+    render(<><Basemap /><StreetCredits /><BoundaryCredits /></>);
     expect(tileFixture.layer.getTileUrl({ x: 1, y: 2 })).toBe('/fixtures/tiles/12/1/2.png');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
@@ -87,15 +87,15 @@ describe('basemap and credits', () => {
 
   it('uses the configured provider credit without duplicating built-in attribution', () => {
     config.MAP_TILE_ATTRIBUTION = '<a href="https://provider.example/credit">Tile provider</a>';
-    render(<MapCredits />);
+    render(<StreetCredits />);
     expect(screen.getByRole('link', { name: 'Tile provider' })).toBeVisible();
     expect(screen.queryByRole('link', { name: '© OpenStreetMap contributors' })).not.toBeInTheDocument();
   });
 
   it('renders configured attribution as text and safe links, never as HTML', () => {
     config.MAP_TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" onclick="alert(1)">OpenStreetMap</a> contributors <img src=x onerror="alert(1)"><script>alert(1)</script> <a href="javascript:alert(1)">bad</a>';
-    const { container } = render(<MapCredits />);
-    const credits = container.querySelector('.map-credits');
+    const { container } = render(<StreetCredits />);
+    const credits = container.querySelector('.city-map-credit');
 
     const link = screen.getByRole('link', { name: 'OpenStreetMap' });
     expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
@@ -109,7 +109,7 @@ describe('basemap and credits', () => {
   it('uses only boundary credits when tiles are disabled', () => {
     config.MAP_BASEMAP_ENABLED = false;
     config.MAP_TILE_URL = null;
-    render(<><Basemap /><MapCredits showBoundaryCredits /></>);
+    render(<><Basemap /><StreetCredits /><BoundaryCredits /></>);
     expect(screen.queryByTestId('local-tile-fixture')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '© OpenStreetMap contributors' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Office for National Statistics' })).toBeVisible();
@@ -126,13 +126,13 @@ describe('basemap and credits', () => {
   });
 });
 
-it('keeps focus on Map options when the street map retry fails again', async () => {
+it('keeps focus on the Menu button when the street map retry fails again', async () => {
   config.MAP_BASEMAP_ENABLED = true;
   config.MAP_TILE_URL = '/fixtures/tiles/{z}/{x}/{y}.png';
   const fail = () => act(() => { tileFixture.eventHandlers.tileerror({ tile: document.createElement('img') }); });
   render(
     <div className="ward-map-explorer">
-      <button type="button" className="map-options-opener">Map options</button>
+      <button type="button" className="city-menu-button">Menu</button>
       <Basemap />
     </div>,
   );
@@ -143,5 +143,5 @@ it('keeps focus on Map options when the street map retry fails again', async () 
   fail();
 
   expect(screen.getByRole('button', { name: 'Retry street map' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
 });
