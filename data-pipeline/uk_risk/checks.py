@@ -1,6 +1,6 @@
 """Checks the model must pass before a release is built.
 
-    python -m uk_risk.checks [part ...]     parts: leak strict simulate null learn scotland borrowed release
+    python -m uk_risk.checks [part ...]     parts: leak strict simulate null learn scotland borrowed release loop
                                             london_past london_leak london_made_up london_release
 
 run_checks.sh runs each part in its own sealed container. Exit code 1 if any check fails.
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import nbinom, spearmanr
 
-from . import borrowed as B, england as E, london as L, scotland as S
+from . import borrowed as B, england as E, learn as K, london as L, scotland as S
 from .fetch import RAW, open_snapshot
 from .model import CurvedPoisson, blend, explained, predict, steadiness, tenths, top_share
 
@@ -232,6 +232,41 @@ def release(d):
                   off <= 1e-3 and np.isfinite(q).all() and q.min() > 0, f"largest difference {off:.5f} fires")
 
 
+def loop(d):
+    """The learning loop: does the file check work on real files, and does the gate let in only better models?"""
+    rng, alarms, files, caught, tried = np.random.default_rng(3), 0, 0, dict.fromkeys(("missing", "counted twice", "mixed up"), 0), 0
+    for data, group, years in ((d, "service", range(4, len(E.YEARS))),
+                               (E.load(INPUTS / "scotland.npz"), "council_name", range(5, len(S.YEARS)))):
+        for kind in E.KINDS:
+            for t in years:
+                past, new = data[kind][:, :t], data[kind][:, t]
+                alarms, files = alarms + bool(K.check_file(new, past, data[group])), files + 1
+                large = [g for g in np.unique(data[group]) if new[data[group] == g].sum() >= 150]
+                mine, tried = data[group] == rng.choice(large), tried + 1
+                for fault, values in (("missing", 0), ("counted twice", 2 * new[mine]), ("mixed up", rng.permutation(new[mine]))):
+                    broken = new.copy()
+                    broken[mine] = values
+                    caught[fault] += bool(set(K.check_file(broken, past, data[group])) - set(K.check_file(new, past, data[group])))
+    check("the loop: real files pass the file check, but for a few a person has to look at", alarms <= files / 5,
+          f"{alarms} of {files} real files stopped")
+    check("the loop: broken files are stopped", min(caught.values()) >= .85 * tried, f"of {tried} each: {caught}")
+
+    truth = E.forecast(d, "buildings", LAST + 1) + .001
+    tries, let_in = 150, {}
+    for name, noise in (("worse", .43), ("equal", .40), ("better", .33)):
+        n = 0
+        for _ in range(tries):
+            shared = rng.normal(size=len(truth))
+            live = truth * np.exp(.40 * shared)
+            rival = truth * np.exp(noise * (.9 * shared + np.sqrt(.19) * rng.normal(size=len(truth))))
+            results = [K.compare(rng.poisson(truth).astype(float), live, rival, d["council"]) for _ in range(K.WINS)]
+            n += all(r["better"] for r in results) and K.clear_enough(results)
+        let_in[name] = n
+    check("the loop: a rival that is no better almost never gets in, a clearly better one does",
+          let_in["worse"] == 0 and let_in["equal"] <= .03 * tries and let_in["better"] >= .8 * tries,
+          f"let in, of {tries} each: {let_in}")
+
+
 def london():
     d = E.load(INPUTS / "london.npz")
     return d, L.lasting(d)
@@ -331,7 +366,7 @@ def london_release(_):
           again["3"] + again["2"] > .4, f"{again['3'] + again['2']:.3f}")
 
 
-PARTS = {f.__name__: f for f in (leak, strict, simulate, null, learn, scotland, borrowed, release,
+PARTS = {f.__name__: f for f in (leak, strict, simulate, null, learn, scotland, borrowed, release, loop,
                                  london_past, london_leak, london_made_up, london_release)}
 
 
