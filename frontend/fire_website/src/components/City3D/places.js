@@ -1,13 +1,13 @@
 // The footprint bounds in buildings-index.json, so the whole city fits any screen.
 export const WHOLE_CITY = { bounds: [[-4.39242, 55.78127], [-4.07171, 55.92964]], pitch: 0, bearing: 0 };
 
-// Shetland to Scilly.
+/** Shetland to Scilly. */
 export const WHOLE_UK = { bounds: [[-8.2, 49.9], [1.8, 60.9]], pitch: 0, bearing: 0 };
 
 // The map opens on all of Glasgow, flat, and leans back as the reader zooms in (tilt.js).
 export const OPENING_CAMERA = WHOLE_CITY;
 
-// Four ways back to something known. The ward menu shows any of the 23 wards.
+/** Four ways back to something known. The ward menu shows any of the 23 wards. */
 export const PLACES = [
   { name: 'UK', camera: WHOLE_UK },
   { name: 'Glasgow', camera: WHOLE_CITY },
@@ -15,7 +15,7 @@ export const PLACES = [
   { name: 'The Clyde', camera: { center: [-4.2585, 55.8562], zoom: 15.9, pitch: 68, bearing: -62 } },
 ];
 
-// Away from Glasgow its city centre is not the nearest one.
+/** Away from Glasgow its city centre is not the nearest one. */
 export const PLACES_ELSEWHERE = PLACES.slice(0, 2);
 
 /** A ward framed whole, north up. The map tilts by itself for its zoom, and shows less at its near corners: zoomOut. */

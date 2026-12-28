@@ -26,8 +26,11 @@ const CONTEXT_LOST_MS = 5_000;
 const STREETS_WAIT_MS = 10_000;
 // No footprint reaches further than this past the tile that holds it (backend/tests checks every one).
 const MAX_OVERHANG_M = 200;
-// The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
-// outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
+const UK_AND_EUROPE = [[-75, 25], [65, 75]];
+/**
+ * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
+ * outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
+ */
 const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -58,8 +61,7 @@ export async function createCityMap({
     maxZoom: 19,
     maxPitch: MAX_TILT,
     transformCameraUpdate: tilt.move,
-    // The UK small in the middle, with Europe around it. Further away there is nothing to find.
-    maxBounds: [[-75, 25], [65, 75]],
+    maxBounds: UK_AND_EUROPE,
     pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia?.(PHONE).matches ? PHONE_PIXEL_RATIO : 2),
     attributionControl: false,
     // One finger scrolls the page when the map is a block in it; two fingers move the map.

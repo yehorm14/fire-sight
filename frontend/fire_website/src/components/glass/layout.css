@@ -432,7 +432,7 @@
   cursor: default;
 }
 
-/* The places: one pill, in as many parts as there are. */
+/** The places: one pill, in as many parts as there are. */
 .city-view .city-places {
   display: grid;
   grid-auto-flow: column;

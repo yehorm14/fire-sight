@@ -5,9 +5,9 @@ import {
   AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
 } from './ukRisk';
 
-// A tilted map can see further than it can show anything.
+/** A tilted map can see further than it can show anything. */
 const MOST_COUNCILS = 60;
-// So that councils that arrive together are drawn together.
+/** So that councils that arrive together are drawn together. */
 const GATHER_MS = 250;
 const NONE = [];
 
@@ -48,7 +48,7 @@ export function useUk({ region, entry, update }) {
   const pickedCouncil = data?.councils.get(picked.council) ?? null;
   const shown = pickedCouncil && boxesMeet(pickedCouncil.box, view) ? pickedCouncil.code : null;
   const middle = useMiddle(active && !shown ? data : null, centre);
-  // At sea, the council last described stays.
+  /** At sea, the council last described stays. */
   const [last, setLast] = useState(null);
   const code = shown ?? middle ?? last;
   if (code !== last) setLast(code);
@@ -57,7 +57,7 @@ export function useUk({ region, entry, update }) {
     () => (data && active && near ? councilsInView(data.councils, { box: view, centre }, MOST_COUNCILS) : NONE),
     [data, active, near, view, centre],
   );
-  // The list of a council's areas can be open from high up, and a link to an area needs its outline.
+  /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
   const [listed, setListed] = useState(false);
   const extra = [listed && active ? code : null, picked.area ? pickedCouncil?.code : null].filter((id) => id && !inView.includes(id));
   const files = useUkAreas(data, [...inView, ...extra]);
@@ -68,8 +68,7 @@ export function useUk({ region, entry, update }) {
   ));
   const areaShapes = useMemo(() => (drawn ? {
     type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => files.areas.get(id) ?? NONE),
-  // The areas of a council never change once read, so only the list of councils matters.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
   } : null), [drawn]);
   const councilsUrl = active && data ? hold('councils', data.shapes) : null;
   const areasUrl = areaShapes && hold('areas', areaShapes);

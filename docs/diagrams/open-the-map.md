@@ -24,6 +24,10 @@ sequenceDiagram
       Map->>Map: draw streets and names
     end
   end
+  Visitor->>Map: zoom out of Glasgow
+  Map->>Page: where it is
+  Page->>Files: councils, then the areas in view
+  Page->>Map: risk in place of the wards
   Visitor->>Page: choose a ward or a year
   Page->>Page: write it in the address
   Page->>Map: new state, and fly to the ward
