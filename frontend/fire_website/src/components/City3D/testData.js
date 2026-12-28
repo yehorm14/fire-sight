@@ -110,6 +110,10 @@ export const basemapFixture = {
     { id: 'water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water' },
     { id: 'road_minor', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation' },
     { id: 'highway_name', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', layout: { 'text-field': ['get', 'name'] } },
+    {
+      id: 'water_name_point_label', type: 'symbol', source: 'openmaptiles', 'source-layer': 'water_name',
+      filter: ['match', ['geometry-type'], ['MultiPoint', 'Point'], true, false], layout: { 'text-field': ['get', 'name'] },
+    },
     { id: 'label_village', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', layout: { 'text-field': ['get', 'name'] } },
   ],
 };
