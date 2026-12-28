@@ -1,0 +1,1210 @@
+/* Gabarito, copyright 2023 The Gabarito Project Authors, SIL OFL 1.1: see gabarito-LICENSE.txt. */
+@font-face {
+  font-family: "Gabarito";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./gabarito.woff2") format("woff2");
+}
+
+/* CityView.css loads after this file, so rules that override it start with both root classes. */
+.design-dial.city-view {
+  /* Every surface is the same smoked plum glass, over the day map and the night one. */
+  color-scheme: dark;
+  --gb-tint: 47 27 66;
+  --gb-clear: .8;
+  --gb-shine: .95;
+  --gb-solid: #3a2350;
+  --gb-lit: rgb(255 245 234 / .13);
+  --gb-lit-more: rgb(255 245 234 / .22);
+  --gb-dense: .9;
+  --gb-slot: .78;
+  --gb-sun: #ffce4a;
+  --gb-on-sun: #2b1840;
+  --gb-bar: #c9b8cd;
+  --city-surface: var(--gb-solid);
+  --city-ink: #fff5ea;
+  --city-muted: #e6d9e4;
+  --city-line: rgb(255 245 234 / .24);
+  --city-hover: var(--gb-lit-more);
+  --city-accent: var(--gb-sun);
+  --city-focus: #fff;
+  background: #3a2350;
+  color: var(--city-ink);
+  font-family: "Gabarito", "Source Sans 3", sans-serif;
+}
+
+.design-dial.city-view.night-mode {
+  --gb-tint: 27 15 40;
+  --gb-clear: .82;
+  --gb-shine: .6;
+  --gb-solid: #22142f;
+  --gb-sun: #f7c14e;
+  --gb-bar: #a998b2;
+  --city-ink: #f8ecdf;
+  --city-muted: #cdbfce;
+  --city-line: rgb(255 245 234 / .18);
+  background: #1a0f25;
+}
+
+/* Thick glass: its rim is left bare, so that the map shows bent in it, and the tint starts inside the rim. */
+.design-dial :is(.gb-brand a, .gb-toggle, .gb-side, .gb-notes, .city-skip),
+.design-dial.city-view .maplibregl-ctrl-group {
+  position: relative;
+  border: 5px solid transparent;
+  background: rgb(var(--gb-tint) / var(--gb-clear)) padding-box;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 10px 28px rgb(24 8 36 / .3);
+  color: var(--city-ink);
+}
+
+/* The bright edge, strongest at the top left and bottom right. */
+.design-dial :is(.gb-brand a, .gb-toggle, .gb-side, .gb-notes)::before,
+.design-dial.city-view .maplibregl-ctrl-group::before,
+.design-dial .dl-bead::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff, rgb(255 255 255 / .3) 38%, rgb(255 255 255 / .22) 62%, rgb(255 255 255 / .9));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--gb-shine);
+  pointer-events: none;
+}
+
+.design-dial .city-map-credit {
+  background: rgb(var(--gb-tint) / .84);
+  color: var(--city-ink);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .design-dial.city-view.city-view {
+    --gb-clear: 1;
+    --gb-slot: 1;
+    --gb-dense: 1;
+  }
+
+  .design-dial.city-view :is(.dl-glass, .dl-bead) {
+    background: var(--gb-solid);
+  }
+
+  .design-dial.city-view.city-view :is(.gb-brand a, .gb-toggle, .gb-side, .gb-notes, .maplibregl-ctrl-group) {
+    background-clip: border-box;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .design-dial.city-view.city-view {
+    --gb-clear: 1;
+    --gb-slot: 1;
+    --gb-dense: 1;
+  }
+
+  .design-dial.city-view :is(.dl-glass, .dl-bead) {
+    background: var(--gb-solid);
+  }
+
+  .design-dial.city-view.city-view :is(.gb-brand a, .gb-toggle, .gb-side, .gb-notes, .maplibregl-ctrl-group) {
+    background-clip: border-box;
+  }
+}
+
+.design-dial .gb-main {
+  --gap: 16px;
+  --side: 20px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.design-dial .gb-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Dark inside light, so that the ring shows on every ward colour. */
+.design-dial .gb-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b1840;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
+.design-dial.city-view .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+/* The lens in the lower left corner, and beside its foot what else is on the map now. */
+.design-dial .gb-dock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 12px;
+  padding: var(--gap);
+  pointer-events: none;
+}
+
+.design-dial .gb-dock > * {
+  pointer-events: auto;
+}
+
+/* The two corners. */
+.design-dial .gb-brand {
+  z-index: 1;
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+}
+
+.design-dial :is(.gb-brand a, .gb-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-dial .gb-brand a {
+  padding: 0 16px 0 9px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.design-dial .gb-mark {
+  fill: var(--gb-sun);
+}
+
+.design-dial .gb-mark circle {
+  fill: var(--city-ink);
+}
+
+.design-dial .gb-main > .gb-toggle {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  padding: 0 15px 0 11px;
+}
+
+.design-dial .gb-toggle:hover {
+  background-color: var(--gb-solid);
+}
+
+.design-dial.city-view .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 58px);
+  right: var(--gap);
+}
+
+.design-dial.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.design-dial.city-view .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.design-dial.city-view .maplibregl-ctrl-group button {
+  width: 44px;
+  border: 0;
+  border-radius: 22px;
+}
+
+/* The icons are pictures drawn in dark grey. */
+.design-dial.city-view .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+
+.design-dial.city-view .city-map-credit {
+  right: var(--gap);
+  bottom: 6px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: .8125rem;
+  line-height: 22px;
+}
+
+.design-dial.city-view .city-skip:focus {
+  top: var(--gap);
+  left: calc(50% - 4rem);
+  border-radius: 24px;
+}
+
+/* The lens. */
+.design-dial .dl-controls {
+  flex: none;
+  outline: none;
+}
+
+.design-dial .dl-dial {
+  position: relative;
+  font-variant-numeric: lining-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.design-dial :is(.dl-shadow, .dl-glass, .dl-face) {
+  position: absolute;
+  inset: 0;
+}
+
+.design-dial .dl-shadow svg {
+  display: block;
+  overflow: visible;
+  fill: rgb(24 8 36 / .5);
+  filter: blur(14px);
+  translate: 0 10px;
+}
+
+/* Where the map is not bent, a light blur stands in. */
+.design-dial .dl-glass {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.design-dial .dl-dense {
+  fill: rgb(var(--gb-tint) / var(--gb-dense));
+}
+
+.design-dial .dl-track {
+  fill: none;
+  stroke: rgb(var(--gb-tint) / var(--gb-slot));
+}
+
+.design-dial .dl-lit {
+  fill: rgb(255 245 234 / .17);
+}
+
+.design-dial .dl-inner-shade {
+  fill: none;
+  stroke: rgb(24 8 36 / .34);
+  stroke-width: 6;
+}
+
+.design-dial .dl-edge {
+  fill: none;
+  stroke: url("#dl-light");
+  stroke-width: 3.5;
+  opacity: var(--gb-shine);
+}
+
+.design-dial .dl-bar {
+  fill: var(--gb-bar);
+  stroke: var(--gb-bar);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.design-dial #dl-stripes rect {
+  fill: var(--gb-bar);
+}
+
+.design-dial #dl-stripes-on rect {
+  fill: var(--gb-sun);
+}
+
+.design-dial .dl-year-forecast .dl-bar {
+  fill: url("#dl-stripes");
+  stroke-width: 1.5;
+}
+
+.design-dial .dl-year-on .dl-bar {
+  fill: var(--gb-sun);
+  stroke: var(--gb-sun);
+}
+
+.design-dial .dl-year-on.dl-year-forecast .dl-bar {
+  fill: url("#dl-stripes-on");
+}
+
+/* The whole ring takes the finger or mouse. */
+.design-dial .dl-ring {
+  position: absolute;
+  top: 0;
+  left: calc(var(--middle) - var(--radius));
+  width: calc(2 * var(--radius));
+  height: calc(2 * var(--radius));
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.design-dial .dl-ring[data-held] {
+  cursor: grabbing;
+}
+
+/* The keyboard and screen readers have a plain slider, unseen: the bead and the yellow bar show where it is. */
+.design-dial .dl-ring input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.design-dial .dl-ring[data-by-keys]:has(input:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #2b1840, 0 0 0 8px #2b1840;
+}
+
+/* A drop of glass that rides the rim and swells in the hand. */
+.design-dial .dl-bead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  box-shadow: 0 2px 7px rgb(24 8 36 / .55), inset 0 0 6px rgb(24 8 36 / .35);
+  transition: translate .16s ease-out, scale .16s ease-out;
+}
+
+.design-dial .dl-bead::before {
+  inset: 0;
+  padding: 3px;
+}
+
+.design-dial .dl-ring[data-held] .dl-bead {
+  scale: 1.35;
+}
+
+.design-dial .dl-pupil {
+  position: absolute;
+  top: calc(var(--radius) - var(--pupil));
+  left: calc(var(--middle) - var(--pupil));
+  width: calc(2 * var(--pupil));
+  height: calc(2 * var(--pupil));
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--city-muted);
+  font-size: 15px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.design-dial .dl-pupil strong {
+  color: var(--city-ink);
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 62px;
+  letter-spacing: -.03em;
+}
+
+.design-dial .dl-pupil b {
+  color: var(--gb-sun);
+  font-weight: 600;
+}
+
+.design-dial .dl-pupil .dl-when {
+  color: var(--city-ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+/* In the ring's gap: play, between the first year and the last. */
+.design-dial .dl-foot {
+  position: absolute;
+  left: var(--middle);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  translate: -50%;
+  color: var(--city-ink);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* Up a little, along the curve, so that both years keep to the dark track. */
+.design-dial .dl-foot span {
+  translate: 0 -8px;
+}
+
+.design-dial .dl-play {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gb-sun);
+  color: var(--gb-on-sun);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.design-dial .dl-play:hover {
+  background: var(--city-ink);
+}
+
+.design-dial .dl-plate {
+  position: absolute;
+  left: var(--middle);
+  translate: -50%;
+  padding: 6px 18px 12px;
+}
+
+.design-dial .gb-ward {
+  position: relative;
+}
+
+.design-dial .gb-ward select {
+  width: 100%;
+  height: 46px;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* Every menu of choices: its own arrow. */
+.design-dial select {
+  appearance: none;
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-dial select option {
+  background: var(--gb-solid);
+  color: var(--city-ink);
+}
+
+.design-dial :is(.gb-ward, .gb-row-choice)::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 16px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--gb-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+/* The key: the numbers stand on the colours. */
+.design-dial .gb-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-dial .gb-key p {
+  flex: none;
+  width: min-content;
+  margin: 0;
+  color: var(--city-muted);
+  font-size: 13px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.design-dial .gb-key ul {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-dial .gb-key li {
+  display: grid;
+  place-content: center;
+  border-radius: 5px;
+  background: var(--step);
+  /* The darkest step is close to the glass. */
+  box-shadow: inset 0 0 0 1px rgb(255 245 234 / .5);
+  color: #2b1840;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.design-dial .gb-key :is(.gb-step-middle, .gb-step-more) {
+  color: #fff;
+}
+
+.design-dial .gb-key li:first-child {
+  border-radius: 13px 5px 5px 13px;
+}
+
+.design-dial .gb-key li:last-child {
+  border-radius: 5px 13px 13px 5px;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.design-dial .gb-key .gb-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.design-dial .gb-key .gb-striped > span:first-child {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+.design-dial .gb-key .gb-key-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* What else is on the map now. */
+.design-dial .gb-notes {
+  flex: 0 1 auto;
+  max-width: 23rem;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 22px;
+  font-size: .9375rem;
+}
+
+/* A notice that the page hides or drops leaves no empty line behind. */
+.design-dial .gb-notes:not(:has(> :not([style*="none"]))) {
+  display: none;
+}
+
+.design-dial .gb-notes > p {
+  margin: 0;
+}
+
+.design-dial .gb-notes .city-flood-key {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  font-size: .9375rem;
+}
+
+.design-dial .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
+  gap: 8px;
+}
+
+.design-dial .city-flood-key strong {
+  font-weight: 600;
+}
+
+.design-dial.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+.design-dial .city-flood-swatch {
+  flex: none;
+  margin: 3px 0 0;
+  border-color: #fff;
+}
+
+.design-dial .gb-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-dial .gb-traffic-key span {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+.design-dial .gb-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.design-dial .gb-notice .city-button {
+  flex: none;
+}
+
+/* The menu, and above it the block or detector picked on the map: a sheet of the same glass at the right. */
+.design-dial .gb-main > .gb-side {
+  z-index: 2;
+  position: absolute;
+  top: var(--gap);
+  right: calc(var(--gap) + 8.5rem);
+  width: 23.5rem;
+  display: flex;
+  flex-direction: column;
+  /* The credit line stays in view under it. */
+  max-height: calc(100% - var(--gap) - 32px);
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+/* Under the heading, which holds the Close button and stays. */
+.design-dial .gb-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.design-dial .gb-side:not(:has(.city-pick)):has(.gb-menu[hidden]) {
+  display: none;
+}
+
+/* Open, the sheet takes the corner: its button lies in its heading and the zoom buttons step aside. */
+.design-dial .gb-open > .gb-side {
+  --gb-clear: .88;
+  right: var(--gap);
+  animation: gb-in .24s cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes gb-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+.design-dial .gb-open > .gb-toggle {
+  top: calc(var(--gap) + 10px);
+  right: calc(var(--gap) + 12px);
+  height: 44px;
+  background: var(--gb-solid) border-box;
+  box-shadow: none;
+}
+
+.design-dial.city-view .gb-open .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: calc(23.5rem + var(--gap) + 10px);
+}
+
+.design-dial .gb-menu-title {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--side);
+  line-height: 60px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.design-dial.city-view .city-pick {
+  max-width: none;
+  padding: 12px 14px 6px var(--side);
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.design-dial .city-pick .city-button {
+  flex: none;
+}
+
+.design-dial .gb-menu {
+  padding: 0 var(--side) 18px;
+}
+
+.design-dial.city-view .gb-open .gb-side .city-pick {
+  margin: 0 var(--side) 14px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--city-line);
+  border-radius: 0;
+}
+
+.design-dial .gb-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.design-dial :is(h2, h3) {
+  font-weight: 600;
+}
+
+.design-dial.city-view .city-button {
+  border: 0;
+  border-radius: 22px;
+  background: var(--gb-lit);
+  color: inherit;
+}
+
+.design-dial.city-view .city-button:hover:not(:disabled) {
+  background: var(--gb-lit-more);
+}
+
+/* The three places: one pill in three parts. */
+.design-dial.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+}
+
+.design-dial.city-view .city-places .city-button {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.design-dial.city-view .city-places .city-button:first-of-type {
+  border-radius: 22px 6px 6px 22px;
+}
+
+.design-dial.city-view .city-places .city-button:last-of-type {
+  border-radius: 6px 22px 22px 6px;
+}
+
+.design-dial .gb-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+/* The first follows the three places with no line between. */
+.design-dial .city-places + .gb-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.design-dial .gb-row-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.design-dial .gb-row-choice::after {
+  right: 16px;
+  top: 19px;
+}
+
+.design-dial .gb-row-choice select {
+  min-width: 0;
+  max-width: 14.5rem;
+  height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--gb-lit);
+  font-weight: 600;
+}
+
+.design-dial .gb-row-choice select:hover {
+  background: var(--gb-lit-more);
+}
+
+.design-dial .gb-row-choice label {
+  flex: none;
+}
+
+.design-dial .city-toggle,
+.design-dial .gb-row-choice label,
+.design-dial .gb-link,
+.design-dial .gb-menu summary {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* "In the selected ward": the lines under it name the ward. */
+.design-dial .gb-detail h3 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.design-dial.city-view .city-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.design-dial.city-view .city-toggle:hover {
+  background: none;
+}
+
+.design-dial.city-view .city-toggle input {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--gb-bar);
+  cursor: pointer;
+}
+
+.design-dial .city-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--city-ink);
+  transition: translate .15s;
+}
+
+.design-dial.city-view .city-toggle input:checked {
+  background: var(--gb-sun);
+  box-shadow: none;
+}
+
+.design-dial .city-toggle input:checked::after {
+  translate: 20px 0;
+  background: var(--gb-on-sun);
+}
+
+.design-dial .city-traffic,
+.design-dial .gb-detail,
+.design-dial .gb-menu details {
+  font-size: .9375rem;
+}
+
+.design-dial .gb-menu .city-muted,
+.design-dial .city-credits {
+  font-size: .875rem;
+}
+
+.design-dial .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.design-dial .gb-menu summary,
+.design-dial .gb-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.design-dial .gb-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-dial .gb-menu summary::after,
+.design-dial .gb-link::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: solid var(--gb-sun);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.design-dial .gb-menu details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.design-dial .gb-link::after {
+  rotate: -45deg;
+}
+
+.design-dial :is(.gb-menu summary, .gb-link, .gb-wards button):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.design-dial .gb-menu a {
+  color: inherit;
+}
+
+.design-dial .gb-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.design-dial .gb-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.design-dial .gb-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.design-dial .gb-wards td {
+  font-weight: 600;
+  text-align: end;
+}
+
+.design-dial .gb-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.design-dial .gb-wards [aria-current] {
+  color: var(--gb-sun);
+  font-weight: 600;
+}
+
+.design-dial .gb-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1.5px var(--city-muted);
+}
+
+.design-dial .gb-dot.gb-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+.design-dial .city-credits {
+  margin-top: 14px;
+}
+
+.design-dial.city-view .city-fallback {
+  inset: 80px 0 0 24rem;
+  max-width: 44rem;
+}
+
+.design-dial .gb-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.design-dial .gb-failed .gb-brand {
+  position: static;
+  width: fit-content;
+}
+
+.design-dial .gb-failed a {
+  color: inherit;
+}
+
+.design-dial .gb-failed [role="alert"] {
+  margin: 24px 0;
+  font-size: 1.125rem;
+}
+
+.design-dial .gb-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.design-dial :is(.dl-face, .dl-play, .gb-key li, .gb-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* Clear of the credit line. */
+@media (min-width: 601px) and (max-width: 1180px) {
+  .design-dial .gb-notes {
+    margin-bottom: 24px;
+  }
+}
+
+/* A small screen: the same, and the page is as tall as the window, so nothing slides over the map's buttons. */
+@media (max-width: 960px) {
+  .design-dial .gb-main {
+    --gap: 12px;
+    flex: none;
+    height: 100svh;
+    min-height: 32.5rem;
+  }
+
+  /* As tall as the screen ever gets, so that a folding address bar never redraws it. */
+  .design-dial .gb-map {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+  }
+
+  .design-dial .gb-notes {
+    max-height: calc(100% - 4rem);
+    overflow: auto;
+  }
+
+  .design-dial.city-view .gb-notes .city-pick {
+    padding: 0;
+  }
+
+  .design-dial .gb-main > .gb-side {
+    position: fixed;
+    inset: var(--gap);
+    width: auto;
+    max-height: none;
+    animation-name: gb-rise;
+  }
+
+  @keyframes gb-rise {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  .design-dial .gb-open > .gb-toggle {
+    position: fixed;
+  }
+
+  .design-dial.city-view .gb-open .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + 58px);
+    right: var(--gap);
+  }
+
+  /* No map to float over: the words, then the lens. */
+  .design-dial .gb-no-map {
+    height: auto;
+  }
+
+  .design-dial .gb-no-map .gb-map {
+    position: static;
+    height: auto;
+  }
+
+  .design-dial .gb-no-map .city-map {
+    display: none;
+  }
+
+  .design-dial.city-view .gb-no-map .city-fallback {
+    position: static;
+    padding: 80px 20px 0;
+  }
+
+  .design-dial .gb-no-map .gb-dock {
+    position: static;
+    padding-top: 24px;
+  }
+
+  html:has(.design-dial .gb-open) {
+    overflow: hidden;
+  }
+}
+
+/* A phone: the lens at the lower centre, the rest above it. */
+@media (max-width: 600px) {
+  .design-dial .gb-dock {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+
+  .design-dial .gb-notes {
+    max-width: 100%;
+    /* Under the logo and the map's buttons. */
+    max-height: calc(100% - 40rem);
+    padding: 4px 11px;
+    font-size: .875rem;
+    line-height: 1.25;
+  }
+
+  .design-dial .gb-notes .city-flood-key {
+    gap: 3px;
+    font-size: .875rem;
+  }
+
+  .design-dial.city-view .city-map-credit {
+    position: static;
+    width: fit-content;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 760px) {
+  /* Beside the map's buttons, not under them. */
+  .design-dial .gb-notes {
+    align-self: flex-start;
+    max-width: calc(100% - 62px);
+    max-height: calc(100% - 28.25rem);
+  }
+
+  /* The words run under their swatch, which saves two lines. */
+  .design-dial .city-flood-key p:has(> .city-flood-swatch) {
+    display: block;
+  }
+
+  .design-dial .city-flood-swatch {
+    margin: 0 6px 0 0;
+    vertical-align: -2px;
+  }
+}
+
+@media (max-width: 359px), (max-width: 600px) and (max-height: 760px) {
+  .design-dial.city-view .gb-notes .city-pick h2 {
+    font-size: 1.0625rem;
+  }
+
+  .design-dial .gb-notes .city-flood-key {
+    gap: 2px;
+    font-size: .8125rem;
+  }
+
+  .design-dial.city-view .gb-notes .city-flood-key .city-muted {
+    font-size: .75rem;
+  }
+
+  .design-dial .gb-ward select {
+    font-size: 18px;
+  }
+
+  .design-dial .dl-pupil {
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  .design-dial .dl-pupil strong {
+    font-size: 60px;
+    line-height: 52px;
+  }
+}
