@@ -14,6 +14,11 @@ follow rules/Learn.tla one to one, and a test compares the two.
 ledger.json is the memory: which model is live, the hash of every frozen
 forecast, and the result of every period. A forecast whose hash is not in the
 ledger is never marked.
+
+First come the steps: each takes the state of one track and returns the next
+one. Then the evidence, and then where the real fires come from: each of those
+returns fires per place, earlier years and groups. A rival needs WINS periods in
+a row, and over them a gain of more than CLEAR standard errors between councils.
 """
 
 import argparse
@@ -31,8 +36,8 @@ from .model import top_share
 
 log = logging.getLogger(__name__)
 LEDGER = Path(__file__).resolve().parent / "ledger.json"
-WINS = 3         # periods in a row
-CLEAR = 2.       # the gain over those periods, in standard errors between councils
+WINS = 3
+CLEAR = 2.
 
 
 class Refused(Exception):
@@ -48,8 +53,6 @@ def start(period, live, rival=None):
     return {"period": period, "phase": "forecast", "live": live, "previous": live, "rival": rival, "wins": 0,
             "frozen": {}, "file": None, "approved": [live], "learned_from": [], "results": []}
 
-
-# The steps. Each takes the state of one track and returns the next one.
 
 def freeze(state, hashes):
     """Write down the hashes of this period's forecasts, before any of its fires are known."""
@@ -104,13 +107,12 @@ def next_period(state, period, rival=None):
     return {**state, "period": period, "phase": "forecast", "frozen": {}, "file": None, "rival": rival}
 
 
-# The evidence.
-
 def check_file(new, past, groups):
     """Reasons not to trust a file of new fires: a list, empty if it looks right.
 
     new: fires per area. past: areas by earlier years. groups: fire service or council of each area.
-    Catches a service that is missing, counted twice, or whose areas are mixed up.
+    Catches a service that is missing, counted twice, or whose areas are mixed up. The last is found by how closely one year follows the
+    years before it, against how closely it did so in the service's own record.
     """
     if new.shape != past.shape[:1] or not np.isfinite(new).all() or (new < 0).any() or (new != np.round(new)).any():
         return ["not one whole number of fires for each area"]
@@ -121,7 +123,6 @@ def check_file(new, past, groups):
              for i in np.flatnonzero(jump > np.maximum(.4, 4 / np.sqrt(usual + 1)))]
     for i in np.flatnonzero(usual >= 100):
         mine, record = g == i, past[g == i].astype(float)
-        # In its own record, how closely does one year follow the years before it?
         before = [_alike(record[:, j], record[:, :j].sum(1)) for j in range(max(1, past.shape[1] - 3), past.shape[1])]
         now, error = _alike(new[mine], record.sum(1)), 1 / np.sqrt(mine.sum())
         if now < min(before) / 2 and np.mean(before) - now > 4 * error:
@@ -154,8 +155,6 @@ def clear_enough(results):
     return bool(total.sum() > CLEAR * np.sqrt(((total - total.mean()) ** 2).sum()))
 
 
-# Where the real fires come from. Each returns fires per place, earlier years and groups.
-
 def england(kind):
     def fires(period, _):
         d = E.load()
@@ -173,14 +172,16 @@ def scotland(kind):
 
 
 def london(period, known_until):
-    """Only fires after the day the forecast was written down count."""
+    """Only fires after the day the forecast was written down count.
+
+    Earlier years give the same months, so that the file check compares like with like.
+    """
     d = E.load(L.INPUTS)
     year = int(period[:4])
     clean = np.datetime64(known_until or f"{year}-03-31", "D").astype(int)
     if str(d["incidents_until"]) < f"{year + 1}-03-31":
         raise Refused(f"London's file ends on {d['incidents_until']}, before the period does")
     counts = L.count(d, d["fire"] & (d["incident_year"] == year) & (d["incident_day"] > clean))
-    # The same months of earlier years, so that the file check compares like with like.
     offset = clean - np.datetime64(f"{year}-04-01", "D").astype(int)
     past = [L.count(d, d["fire"] & (d["incident_year"] == y)
                     & (d["incident_day"] > np.datetime64(f"{y}-04-01", "D").astype(int) + offset)) for y in range(year - 6, year)]

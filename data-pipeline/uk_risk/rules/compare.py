@@ -4,6 +4,9 @@
 
 The code is walked by brute force: from every state, every function is called
 with every possible answer, and a refusal means that there is no such step.
+
+STEPS_SHA256 is the hash of all steps in Learn.tla, as found by TLC with
+learn-good.cfg. The unit test compares the code with it.
 """
 
 import hashlib
@@ -14,7 +17,6 @@ from pathlib import Path
 from .. import learn
 
 PERIODS = 7
-# Hash of all steps in Learn.tla as found by TLC with learn-good.cfg. The unit test compares the code with it.
 STEPS_SHA256 = "00560a4544cbf6ce31cde7884a57cf5cc76eec5a7614fccf04129cd754b66e67"
 
 

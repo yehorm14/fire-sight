@@ -45,13 +45,13 @@ def test_a_better_rival_goes_live_after_three_periods_and_the_owners_yes(track):
     run, forecasts, _ = track
     for won in range(1, 4):
         assert run("freeze", forecasts)[0] == 0
-        assert run("freeze", forecasts)[0] == 1  # only once
+        assert run("freeze", forecasts)[0] == 1, "only once"
         code, state = run("score", forecasts)
         assert (code, state["wins"], state["live"]) == (0, won, "old")
         if won < 3:
             assert run("switch", "--owner-says", "yes")[0] == 1
             assert run("next")[1]["period"] == f"{2026 + won}/{27 + won}"
-    assert run("switch")[0] == 1  # nobody asked the owner
+    assert run("switch")[0] == 1, "nobody asked the owner"
     code, state = run("switch", "--owner-says", "yes")
     assert (code, state["live"], state["previous"], state["rival"]) == (0, "new", "old", None)
     assert run("undo")[1]["live"] == "old"
