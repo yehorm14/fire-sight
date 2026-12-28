@@ -1114,6 +1114,16 @@ try {
     const area = await number.textContent();
     report(/% of its areas/.test(council) && /^\d+ out of 100 in England$/.test(area), `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area}`);
     if (shots) await page.screenshot({ path: join(shots, `check-uk-area-${size}.png`) });
+    const commercial = page.getByRole('button', { name: 'Commercial buildings' });
+    await commercial.click();
+    await page.waitForTimeout(500);
+    const [chosen, ink] = await commercial.evaluate((button) => {
+      const pressed = getComputedStyle(button).backgroundColor;
+      button.style.background = 'var(--city-ink)';
+      button.style.transition = 'none';
+      return [pressed, getComputedStyle(button).backgroundColor];
+    });
+    report(chosen === ink, `${size} the chosen score stays readable while the pointer rests on it`, `its glass is ${chosen}, chosen buttons have ${ink}`);
     await fly(page, 'UK');
     await arrive(page);
     await drawn('uk-council');
