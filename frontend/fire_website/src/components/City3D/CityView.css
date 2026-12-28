@@ -335,7 +335,8 @@
 
 /* Everything that can wait until asked for: one row each, closed. */
 .city-panels .city-extras {
-  padding-block: 4px;
+  /* Room under the last row for its whole focus ring. */
+  padding-block: 4px 12px;
   border-bottom: 0;
 }
 
