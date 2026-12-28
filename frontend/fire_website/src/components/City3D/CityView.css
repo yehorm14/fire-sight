@@ -30,6 +30,11 @@
   scroll-margin: 8px;
 }
 
+/* The view runs to both edges of the window, so its header does too. */
+.city-view .site-header-inner {
+  width: calc(100% - 32px);
+}
+
 .city-header-link {
   min-height: 44px;
   padding-inline: 8px;
@@ -133,9 +138,30 @@
   color: inherit;
 }
 
+/* The map's own buttons in the page's colours: MapLibre draws them white, in Night mode too. */
+.city-view .maplibregl-ctrl-group {
+  border: 1px solid var(--city-line);
+  border-radius: 6px;
+  background: var(--city-surface);
+  box-shadow: none;
+}
+
 .city-view .maplibregl-ctrl-group button {
   width: 44px;
   height: 44px;
+}
+
+.city-view .maplibregl-ctrl-group button + button {
+  border-top-color: var(--city-line);
+}
+
+.city-view .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--city-hover);
+}
+
+/* The icons are pictures drawn in dark grey. */
+.city-view.night-mode .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.4);
 }
 
 /* Inside the edge: the group and the map clip anything drawn outside them. */
@@ -346,7 +372,8 @@
   padding-left: 1.2rem;
 }
 
-.city-help summary {
+.city-help summary,
+.city-blocks-list summary {
   min-height: 44px;
   align-content: center;
   font-weight: 600;
@@ -432,8 +459,39 @@
 }
 
 @media (max-width: 720px) {
+  /* One line, or two where larger text needs it. The flame is the way back to the overview, and its
+     name is still read out. */
+  .city-view .site-header-inner {
+    width: calc(100% - 16px);
+    padding-block: 3px;
+    gap: 0 6px;
+  }
+
+  .city-view :is(.site-header-brand, .site-header-controls) {
+    flex-wrap: nowrap;
+    width: auto;
+    gap: 0;
+  }
+
+  .city-view .site-brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .city-view .site-header h1 {
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+
+  .city-view :is(.site-night-toggle, .city-header-link) {
+    white-space: nowrap;
+  }
+
   .city-stage {
-    height: 48dvh;
+    height: 52dvh;
   }
 
   .city-overlay {
@@ -464,15 +522,9 @@
     margin-top: 0;
   }
 
-  .city-fires-legend {
-    left: 8px;
-    bottom: 26px;
-    padding: 5px 9px;
+  .city-fires-legend-below {
+    padding: 6px 14px;
     font-size: .875rem;
-  }
-
-  .city-fires-legend ul {
-    column-gap: 9px;
   }
 
   .city-flood-key {
@@ -525,6 +577,29 @@
   .city-stage {
     height: 15.5rem;
     min-height: 15.5rem;
+  }
+}
+
+/* The narrower phones, and a window zoomed to 400%. */
+@media (max-width: 389px) {
+  .city-view :is(.site-night-toggle, .city-header-link) {
+    padding-inline: 4px;
+    font-size: .9375rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .city-view .site-header-inner {
+    column-gap: 2px;
+  }
+
+  .city-view .site-header h1 {
+    font-size: .9375rem;
+  }
+
+  .city-view :is(.site-night-toggle, .city-header-link) {
+    padding-inline: 2px;
+    font-size: .875rem;
   }
 }
 

@@ -9,6 +9,8 @@ export const PLACES = [
   { name: 'Hope Street', camera: { center: [-4.2578, 55.8622], zoom: 16.4, pitch: 66, bearing: 8 } },
   { name: 'Merchant City', camera: { center: [-4.2455, 55.8583], zoom: 16.4, pitch: 60, bearing: 40 } },
   { name: 'The Clyde', camera: { center: [-4.2585, 55.8562], zoom: 15.9, pitch: 68, bearing: -62 } },
+  // The highest ground in the city, seen from the north over Castlemilk.
+  { name: 'Cathkin Braes', camera: { center: [-4.2245, 55.8035], zoom: 13.4, pitch: 66, bearing: 186 } },
   { name: 'Whole city', camera: WHOLE_CITY },
 ];
 

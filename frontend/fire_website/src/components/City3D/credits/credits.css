@@ -4,8 +4,27 @@
   color: var(--city-muted);
 }
 
+/* The credits and the link to all of them share a line where there is room, to leave it to the map. */
+@media (min-width: 961px) {
+  .city-credits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 24px;
+    padding-block: 3px;
+  }
+
+  .city-credits > p {
+    flex: 1 1 40rem;
+  }
+
+  .city-credits > details[open] {
+    flex-basis: 100%;
+  }
+}
+
 .city-credits p {
-  margin: 4px 0 0;
+  margin: 4px 0;
 }
 
 .city-credits a,
@@ -38,6 +57,7 @@
 
 .city-credits-line {
   margin: 6px 0 0;
+  font-size: .875rem;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }

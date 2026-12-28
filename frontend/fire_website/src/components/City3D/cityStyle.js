@@ -11,14 +11,15 @@ const DAY = {
   ground: '#eef1ea', park: '#cfdfc6', water: '#9db4b4', road: '#fff', casing: '#c6cfc4', rail: '#a7b0a6',
   text: '#26352c', halo: '#fcfdf9', low: '#ece5d8', tall: '#c9b591', estimated: '#a8adb0',
   picked: '#d9822b', flooded: '#a974b5', sky: '#c9d9e0', horizon: '#f0f2ec',
-  shade: '#34453a', lit: '#ffffff',
+  // Lit slopes only half as strong as shaded ones: full white washed the ward colours out.
+  shade: '#16261c', lit: 'rgba(255, 255, 255, 0.55)', contour: '#27402f',
 };
 const NIGHT = {
   ground: '#17212b', park: '#1f3530', water: '#0d3444', road: '#46566a', casing: '#0f1720', rail: '#55657a',
   // Night blocks are lighter than every shaded ward, so that their outlines can be made out.
   text: '#f2f6fc', halo: '#0c1017', low: '#a6b1bd', tall: '#d2c8ad', estimated: '#848e99',
   picked: '#f3a04f', flooded: '#cf8fe6', sky: '#0d1520', horizon: '#263448',
-  shade: '#02060b', lit: '#8da3bb',
+  shade: '#000000', lit: 'rgba(141, 163, 187, 0.55)', contour: '#dbe6f2',
 };
 
 export const cityColors = (nightMode) => (nightMode ? NIGHT : DAY);
@@ -52,6 +53,9 @@ export const WIDE_BUILDINGS_SOURCES = {
 };
 // Each building source has one layer of the same name.
 export const BUILDING_LAYERS = ['buildings', ...Object.keys(WIDE_BUILDINGS_SOURCES)];
+
+// Height lines every 10 m inside the wards, from contours.py. One small file, so it needs no tiles.
+export const CONTOURS_PATH = '/data/city3d/contours.geojson';
 
 // Tiles are fetched in MapLibre's worker, so their addresses are made absolute.
 const absolute = (source) => ({ ...source, tiles: source.tiles.map((path) => window.location.origin + path) });
@@ -122,16 +126,39 @@ export async function loadBasemap(signal) {
 // one hill fills the screen and shading it only slows drawing, most of all without a graphics card.
 const RELIEF_FADE_ZOOM = 13.5;
 const RELIEF_END_ZOOM = 15;
-const hillshadeLayer = (colors, nightMode) => ({
+const hillshadeLayer = (colors) => ({
   id: 'relief', type: 'hillshade', source: 'terrain', maxzoom: RELIEF_END_ZOOM,
   paint: {
-    'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], RELIEF_FADE_ZOOM, nightMode ? 0.7 : 0.6, RELIEF_END_ZOOM, 0],
+    'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], RELIEF_FADE_ZOOM, 0.85, RELIEF_END_ZOOM, 0],
     'hillshade-illumination-anchor': 'map',
     'hillshade-illumination-direction': 315,
     'hillshade-shadow-color': colors.shade,
     'hillshade-highlight-color': colors.lit,
     'hillshade-accent-color': colors.shade,
   },
+});
+
+// The shading alone says which way the ground slopes, not how high it is, and it is gone at street level.
+// Every fifth line is bold and carries its height. Zoomed out the thin ones would merge, so they fade in.
+const isBold = ['==', ['%', ['get', 'height'], 50], 0];
+const contourLayers = (colors) => [
+  {
+    id: 'contours', type: 'line', source: 'contours', minzoom: 11.5, filter: ['!', isBold],
+    paint: { 'line-color': colors.contour, 'line-width': 0.8, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 12.5, 0.4] },
+  },
+  {
+    id: 'contours-bold', type: 'line', source: 'contours', filter: isBold,
+    paint: { 'line-color': colors.contour, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.8], 'line-opacity': 0.6 },
+  },
+];
+// The letters come from the street style, so there are none without it.
+const contourLabelLayer = (colors) => ({
+  id: 'contour-heights', type: 'symbol', source: 'contours', minzoom: 11.5, filter: isBold,
+  layout: {
+    'symbol-placement': 'line', 'symbol-spacing': 350, 'text-field': ['concat', ['to-string', ['get', 'height']], ' m'],
+    'text-font': ['Noto Sans Regular'], 'text-size': 12,
+  },
+  paint: { 'text-color': colors.text, 'text-halo-color': colors.halo, 'text-halo-width': 1.4 },
 });
 
 const buildingsLayer = (colors, id) => ({
@@ -177,6 +204,7 @@ export function cityStyle(viewState, basemap) {
       {
         ...(basemap ? { openmaptiles: basemap.sources.openmaptiles } : {}),
         terrain: absolute(TERRAIN_SOURCE),
+        contours: { type: 'geojson', data: window.location.origin + CONTOURS_PATH },
         buildings: absolute(BUILDINGS_SOURCE),
         ...Object.fromEntries(Object.entries(WIDE_BUILDINGS_SOURCES).map(([id, source]) => [id, absolute(source)])),
       },
@@ -192,10 +220,12 @@ export function cityStyle(viewState, basemap) {
       ...land,
       ...slot('ground'),
       // Over the ward colours, under water, streets and buildings: shade, not data.
-      hillshadeLayer(colors, state.nightMode),
+      hillshadeLayer(colors),
+      ...contourLayers(colors),
       ...water,
       ...streets,
       ...slot('overStreets'),
+      ...(state.hasStreets ? [contourLabelLayer(colors)] : []),
       ...labels.filter(isStreetName),
       ...BUILDING_LAYERS.map((id) => buildingsLayer(colors, id)),
       ...slot('above'),

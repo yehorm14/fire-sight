@@ -153,6 +153,34 @@
   font-size: .9375rem;
 }
 
+/* Under the map on a small screen. The height lines' key joins the last line of swatches where it fits. */
+.city-fires-legend-below {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 6px 22px;
+  border-top: 1px solid var(--city-line);
+  line-height: 1.3;
+}
+
+.city-fires-legend-below ul {
+  margin: 0;
+  column-gap: 10px;
+}
+
+.city-contour-key {
+  margin: 4px 0 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+}
+
+.city-fires-legend-below .city-contour-key {
+  margin: 0;
+  font-size: .8125rem;
+}
+
 .city-fires-legend ul {
   margin: 4px 0 0;
   padding: 0;
