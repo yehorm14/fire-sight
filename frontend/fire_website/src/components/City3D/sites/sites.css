@@ -1,0 +1,35 @@
+.city-view .city-nearest {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.city-nearest li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.city-nearest button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+
+.city-nearest button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.city-nearest span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}

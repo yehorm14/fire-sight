@@ -5,13 +5,13 @@ import {
   AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
 } from './ukRisk';
 
-// A tilted map can see further than it can show anything.
+/** A tilted map can see further than it can show anything. */
 const MOST_COUNCILS = 60;
-// So that councils that arrive together are drawn together.
+/** So that councils that arrive together are drawn together. */
 const GATHER_MS = 250;
-// The colour of a council stays under its areas until they have come in.
+/** The colour of a council stays under its areas until they have come in. */
 const COVERED_MS = 700;
-// From the whole of Glasgow the next step is often outwards, so what is around it is made ready: no more than this.
+/** From the whole of Glasgow the next step is often outwards, so what is around it is made ready: no more than this. */
 const READY_COUNCILS = 6;
 const READY_ZOOM = 12;
 const NONE = [];
@@ -55,7 +55,7 @@ export function useUk({ region, entry, update, mapReady = false }) {
   const pickedCouncil = data?.councils.get(picked.council) ?? null;
   const shown = pickedCouncil && boxesMeet(pickedCouncil.box, view) ? pickedCouncil.code : null;
   const middle = useMiddle(active && !shown ? data : null, centre);
-  // At sea, the council last described stays.
+  /** At sea, the council last described stays. */
   const [last, setLast] = useState(null);
   const code = shown ?? middle ?? last;
   if (code !== last) setLast(code);
@@ -64,7 +64,7 @@ export function useUk({ region, entry, update, mapReady = false }) {
     () => (data && (ready || (active && zoom >= AREAS_FROM)) ? councilsInView(data.councils, { box: view, centre }, ready ? READY_COUNCILS : MOST_COUNCILS) : NONE),
     [data, active, ready, zoom, view, centre],
   );
-  // The list of a council's areas can be open from high up, and a link to an area needs its outline.
+  /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
   const [listed, setListed] = useState(false);
   const extra = [listed && active ? code : null, picked.area ? pickedCouncil?.code : null].filter((id) => id && !inView.includes(id));
   const files = useUkAreas(data, [...inView, ...extra]);
@@ -75,8 +75,7 @@ export function useUk({ region, entry, update, mapReady = false }) {
   ));
   const areaShapes = useMemo(() => (drawn ? {
     type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => files.areas.get(id) ?? NONE),
-  // The areas of a council never change once read, so only the list of councils matters.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
   } : null), [drawn]);
   const bare = useGathered(drawn, COVERED_MS);
   const councilsUrl = data ? hold('councils', data.shapes) : null;

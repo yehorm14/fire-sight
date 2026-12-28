@@ -1,6 +1,8 @@
-// While the map zooms, MapLibre keeps the ground it has draped on the terrain as a picture, stretched, and draws it
-// again once the map rests: streets and outlines grow blurred and then snap back. A graphics card has time to draw
-// it afresh for every frame. One that has not gets MapLibre's own way for a while, since late frames look worse.
+/**
+ * While the map zooms, MapLibre keeps the ground it has draped on the terrain as a picture, stretched, and draws it
+ * again once the map rests: streets and outlines grow blurred and then snap back. A graphics card has time to draw
+ * it afresh for every frame. One that has not gets MapLibre's own way for a while, since late frames look worse.
+ */
 const LATE_MS = 24;
 const REST_MS = 1_500;
 
@@ -26,10 +28,10 @@ export function groundPace() {
   };
 }
 
+/** `releaseAllRTT` is not in MapLibre's documented interface: scripts/check-city3d.mjs checks that it is still there. */
 export function keepGroundFresh(map) {
   const pace = groundPace();
   map.on('zoom', () => {
-    // Not part of MapLibre's documented interface: scripts/check-city3d.mjs checks that it is still there.
     if (map.terrain && pace.fresh(performance.now())) map.terrain.tileManager.releaseAllRTT?.();
   });
   map.on('zoomend', pace.end);

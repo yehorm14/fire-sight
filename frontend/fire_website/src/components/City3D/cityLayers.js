@@ -1,5 +1,6 @@
 import { firesLayer } from './fires/firesLayer';
 import { floodLayer } from './flood/floodLayer';
+import { sitesLayer } from './sites/sitesLayer';
 import { trafficLayer } from './traffic/trafficLayer';
 import { ukLayer } from './uk/ukLayer';
 
@@ -11,11 +12,12 @@ import { ukLayer } from './uk/ukLayer';
  *   flaggedBlocks?(state)   uids the core marks as 'flooded'
  *   missingImage?(id)       ImageData for a style image this module names, or null
  *   imageIds?               style images the core adds before any tile asks for them
- *   pickable                style layer id -> 'ward' | 'detector' | 'area' | 'council'
- * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, uk, elsewhere, hills }.
+ *   pickable                style layer id -> 'ward' | 'detector' | 'site' | 'area' | 'council'
+ * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, sites, uk, elsewhere, hills }.
  * `elsewhere` is true while the map is not about Glasgow. `uk` is null until its data has loaded, and `uk.shown`
  * says whether it shows in place of the wards. `hills` is true while the ground is draped on the terrain.
+ * `sites` is the address of the signs for fire stations and key sites, or null.
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.
  */
-export const CITY_LAYERS = [ukLayer, firesLayer, floodLayer, trafficLayer];
+export const CITY_LAYERS = [ukLayer, firesLayer, floodLayer, trafficLayer, sitesLayer];

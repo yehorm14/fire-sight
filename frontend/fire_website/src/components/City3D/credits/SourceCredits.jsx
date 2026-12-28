@@ -12,6 +12,7 @@ const LAYERS = [
   ['uk_risk', 'Risk across the UK'],
   ['floods', 'Flood extents'],
   ['wards_text', 'Ward text (block lists and street names)'],
+  ['sites', 'Fire stations and key sites'],
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
   ['openfreemap', 'Street tile service'],

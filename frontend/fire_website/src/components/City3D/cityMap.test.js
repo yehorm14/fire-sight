@@ -78,7 +78,7 @@ vi.mock('maplibre-gl', () => ({
     unanswered = new Set();
     isSourceLoaded(id) { return !this.unanswered.has(id); }
     hits = [];
-    queryRenderedFeatures() { return this.hits; }
+    queryRenderedFeatures(point, { layers }) { return this.hits.filter(({ layer }) => layers.includes(layer.id)); }
     centre = { lng: -4.25, lat: 55.86 };
     zoom = 16;
     getCenter() { return this.centre; }
@@ -98,7 +98,7 @@ vi.mock('./cityStyle', () => ({
   cityStyle: ({ hills, ...state }, basemap) => ({ ...state, ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', 'uk-area': 'area', 'uk-council': 'council' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -226,30 +226,40 @@ it('picks a detector over a block, a block over its ward, and else the ward', as
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, wardId: 'v' });
   expect(map.states.get('NS56NE_1')).toEqual({ picked: true });
   map.hits = [detector, ward];
-  map.emit('click', {});
+  map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'detector', properties: detector.properties, wardId: 'w' });
   expect(map.states.get('NS56NE_1')).toEqual({ picked: false });
   blockAt.mockReturnValue(null);
   map.hits = [ward];
-  map.emit('click', {});
+  map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'ward', properties: ward.properties, wardId: 'w' });
   map.hits = [];
-  map.emit('click', {});
+  map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith(null);
+});
+
+it('picks a sign over the block it stands on, and near enough for a finger', async () => {
+  const { map, onPick } = await start();
+  const sign = { layer: { id: 'signs' }, properties: { kind: 'fire', name: 'Calton Fire Station' }, geometry: { coordinates: [-4.22, 55.85] } };
+  blockAt.mockReturnValue({ properties: { uid: 'NS56NE_1', ward_id: 'v' } });
+  const query = vi.spyOn(map, 'queryRenderedFeatures').mockImplementation((point, { layers }) => (Array.isArray(point[0]) && layers.includes('signs') ? [sign] : []));
+  map.emit('click', { point: { x: 100, y: 50 } });
+  expect(query).toHaveBeenCalledWith([[92, 42], [108, 58]], expect.anything());
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'site', properties: { ...sign.properties, at: [-4.22, 55.85] }, wardId: null });
 });
 
 it('shows a hand over a block, but looks for none while the map moves', async () => {
   const { map } = await start();
   blockAt.mockReturnValue({});
-  map.emit('mousemove', {});
+  map.emit('mousemove', { point: {} });
   expect(map.canvas.style.cursor).toBe('pointer');
   blockAt.mockClear();
   map.moving = true;
-  map.emit('mousemove', {});
+  map.emit('mousemove', { point: {} });
   expect(blockAt).not.toHaveBeenCalled();
   map.moving = false;
   blockAt.mockReturnValue(null);
-  map.emit('mousemove', {});
+  map.emit('mousemove', { point: {} });
   expect(map.canvas.style.cursor).toBe('');
 });
 
@@ -515,7 +525,7 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
 
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
   const { map, onRegion } = await start();
-  // The whole city fits at zoom 13 here.
+  /** The whole city fits at zoom 13 here. */
   const told = () => onRegion.mock.lastCall[0].inGlasgow;
   const go = (zoom, centre = { lng: -4.25, lat: 55.86 }) => {
     Object.assign(map, { zoom, centre });
@@ -526,7 +536,6 @@ it('is about Glasgow until it is well out or its middle is elsewhere, and says s
   expect(go(12.4)).toBe(true);
   expect(onRegion).toHaveBeenCalledTimes(1);
   expect(go(12.2)).toBe(false);
-  // It takes a little more to come back in, so that it does not flicker.
   expect(go(12.4)).toBe(false);
   expect(go(12.7)).toBe(true);
   expect(go(16, { lng: -3.19, lat: 55.95 })).toBe(false);
@@ -554,7 +563,6 @@ it('has terrain only near, where the map leans back, and only where there are hi
     return map.sheet.terrain ?? false;
   };
   expect(map.sheet.terrain).toBe(true);
-  // It takes a little more to go than to come, so that it does not flicker.
   expect([11.8, 11.6, 11.8, 12].map((zoom) => go(zoom))).toEqual([true, false, false, true]);
   expect(go(16, { lng: -3.19, lat: 55.95 })).toBe(false);
 });

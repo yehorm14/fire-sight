@@ -79,7 +79,7 @@ export const firesLayer = {
     'ward-labels': { type: 'geojson', data: wardLabelPoints(wards) },
   }),
   layers: ({ year, wardId, nightMode, hasStreets, uk, hills }) => {
-    // Away from Glasgow the wards stay in the style unseen, so that they fade out, and back in.
+    /** Away from Glasgow the wards stay in the style unseen, so that they fade out, and back in. */
     const here = !uk?.shown;
     const color = colors(nightMode);
     // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
