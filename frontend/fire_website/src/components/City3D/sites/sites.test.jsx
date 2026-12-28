@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import SiteCard from './SiteCard';
 import { NearestStations } from './SitesPanel';
-import { distanceLabel, metresBetween, nearestSites } from './sites';
+import { metresBetween } from '../shape';
+import { distanceLabel, nearestSites } from './sites';
 import { sitesLayer } from './sitesLayer';
 
 const site = (kind, name, lon, lat, more) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { kind, name, ...more } });

@@ -134,6 +134,8 @@ const setNight = async (page, on) => {
   await menu(page, false);
 };
 /** Clicks around the middle of the map, where no glass lies over it, until a block is picked, and returns its uid. */
+/** The block that a card's last lines name. */
+const uidOf = (text) => text.match(/One outline \((\S+)\)/)[1];
 async function pickBlock(page) {
   const box = await page.locator('.city-map canvas').boundingBox();
   for (const [dx, dy] of [[0.5, 0.6], [0.45, 0.55], [0.55, 0.65], [0.5, 0.75], [0.35, 0.6], [0.65, 0.5], [0.7, 0.45], [0.5, 0.35], [0.6, 0.3], [0.4, 0.3], [0.6, 0.22]]) {
@@ -141,7 +143,7 @@ async function pickBlock(page) {
     if (!await page.evaluate((at) => document.elementFromPoint(...at)?.tagName === 'CANVAS', [x, y])) continue;
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
-    if (await card.count()) return (await card.textContent()).match(/Footprint (\S+)\./)[1];
+    if (await card.count()) return uidOf(await card.textContent());
   }
   return null;
 }
@@ -505,7 +507,7 @@ try {
     ['traffic', /api\.glasgow\.gov\.uk/, 'Live traffic could not load.'],
     ['the flood map', /\/data\/city3d\/floods\.json/, 'The flood map could not load.'],
   ]) {
-    const { page, context } = await open(layer === 'traffic' ? '/?traffic=1' : CENTRE, { block, ready: false });
+    const { page, context } = await open(layer === 'traffic' ? '/?traffic=live' : CENTRE, { block, ready: false });
     const shown = await page.getByText(notice).waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await slider(page).fill('0');
     report(shown && (await figure(page)).includes('2009/10'), `with ${layer} blocked the slider works and a notice names it`);
@@ -627,10 +629,10 @@ try {
         const spot = await canvas.boundingBox();
         await view.page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
         const card = view.page.locator('.city-pick');
-        const uid = await card.count() ? (await card.textContent()).match(/Footprint (\S+)\./)[1] : null;
+        const uid = await card.count() ? uidOf(await card.textContent()) : null;
         await settle(view.page);
         const drawn = await changed(view.page, plain, await canvas.screenshot()) > 0;
-        if (uid) await card.getByRole('button').click();
+        if (uid) await card.getByRole('button', { name: 'Close' }).click();
         return uid === 'NS66NW_8442' && drawn;
       };
       const results = [await picks()];
@@ -851,7 +853,7 @@ try {
       if (await moved(page) === start) faults.push('one finger does not move the map');
       if (await page.evaluate(() => window.scrollY)) faults.push('one finger on the map scrolled the page');
     }
-    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
+    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=live&at=55.8606,-4.2600,15,50,-24`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await page.getByText('Blue blocks:').waitFor();
     await menu(page);
@@ -928,7 +930,7 @@ try {
   // shrinks the map, and every stop of the keyboard, with the menu closed and open, shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
-    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=live', { viewport: { width, height } });
     await settle(page);
     const faults = [];
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
@@ -1015,14 +1017,14 @@ try {
     await fly(page, 'Glasgow');
     await arrive(page);
     await page.waitForSelector('[data-testid="ward-figure"]');
-    report(await page.evaluate(() => !window.cityMap.getLayer('uk-area') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
+    report(await page.evaluate(() => !window.cityMap.getPaintProperty('uk-area', 'fill-opacity') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
     quiet.push(...seen.errors);
     await context.close();
   }
 
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?traffic=1');
+    const { page, context, seen } = await open('/?traffic=live');
     await menu(page);
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');
@@ -1058,7 +1060,7 @@ try {
   // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, and the height lines, in
   // light and Night mode.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?at=55.8600,-4.1900,11.4,55,10');
+    const { page, context, seen } = await open('/?at=55.8600,-4.1900,12.2,55,10');
     for (const night of [false, true]) {
       await setNight(page, night);
       await settle(page);
@@ -1071,7 +1073,7 @@ try {
       const without = await page.locator('.city-map canvas').screenshot();
       await page.evaluate(() => window.cityMap.setLayoutProperty('relief', 'visibility', 'visible'));
       const share = await changed(page, withRelief, without);
-      report(state.layer === 'hillshade' && state.terrain.exaggeration === 1 && share > 0.01,
+      report(state.layer === 'hillshade' && state.terrain?.exaggeration === 1 && share > 0.01,
         `${night ? 'Night' : 'day'} the hills show as relief and the terrain stays at exaggeration 1`, `${(share * 100).toFixed(1)}% of pixels differ`);
       // The help and the credits name the height lines, so they must be on the map too.
       const lines = (visibility) => page.evaluate((value) => ['contours', 'contours-bold'].forEach((id) => window.cityMap.setLayoutProperty(id, 'visibility', value)), visibility);
@@ -1229,7 +1231,7 @@ try {
         await page.mouse.click(px, py);
         await page.waitForTimeout(50);
         const card = page.locator('.city-pick');
-        const uid = await card.count() ? (await card.textContent()).match(/Footprint (\S+)\./)[1] : null;
+        const uid = await card.count() ? uidOf(await card.textContent()) : null;
         if (!uid && mixed(colours[i][0])) continue;
         const wants = uid ? [uid, twins[uid]].filter(Boolean).map(paints) : [[255, 255, 255]];
         count.clicks += 1;

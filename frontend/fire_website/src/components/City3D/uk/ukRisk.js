@@ -1,5 +1,6 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
+import { boxOf, inRing, polygonsOf } from '../shape';
 
 /** The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map. */
 export const NATIONS = [
@@ -84,17 +85,6 @@ export const formatPlace = (council, area) => (area ? `${council}.${area}` : cou
 export const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 export const inBox = ([x, y], box) => boxesMeet([x, y, x, y], box);
 
-const polygonsOf = ({ type, coordinates }) => (type === 'Polygon' ? [coordinates] : coordinates);
-
-function inRing([x, y], ring) {
-  let inside = false;
-  for (let i = 1; i < ring.length; i += 1) {
-    const [[x1, y1], [x2, y2]] = [ring[i - 1], ring[i]];
-    if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)) inside = !inside;
-  }
-  return inside;
-}
-
 /** The council under a point, or null at sea and abroad. */
 export function councilAt(point, shapes, councils) {
   const hit = shapes.features.find(({ properties, geometry }) => inBox(point, councils.get(properties.council).box)
@@ -109,11 +99,7 @@ export function councilsInView(councils, { box, centre }, most) {
     .sort((a, b) => distance(centre, a.box) - distance(centre, b.box)).slice(0, most).map(({ code }) => code);
 }
 
-export function areaBox({ geometry }) {
-  const points = polygonsOf(geometry).flat(2);
-  const [lons, lats] = [0, 1].map((axis) => points.map((point) => point[axis]));
-  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
-}
+export const areaBox = ({ geometry }) => boxOf(geometry);
 
 /** On a small screen a council can be framed just too far out for its areas, so the camera then goes the rest of the way. */
 export const viewOf = ([west, south, east, north]) => ({
