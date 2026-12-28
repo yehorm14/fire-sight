@@ -771,7 +771,7 @@ try {
   }
 
 
-  // 15: phone layout. The block card, the places and the legend leave most of the map free, nothing
+  // 15: phone layout. The places leave most of the map free, and the block card and the legend all of it, nothing
   // scrolls sideways at 200% and 400% zoom or on a phone, and a wheel over the map scrolls the page as
   // far as the credits. 721 to 960 px (tablets, sideways phones, desktop zoom) is one column too.
   if (inPart(3)) for (const [width, height, touch] of [[390, 844, true], [360, 740], [720, 450], [320, 256], [721, 900], [768, 1024, true], [844, 390, true], [960, 600]]) {
@@ -782,13 +782,13 @@ try {
     const stage = () => page.evaluate(() => {
       const area = (box) => (box ? box.width * box.height : 0);
       const map = document.querySelector('.city-stage').getBoundingClientRect();
-      const covers = ['.city-places-menu', '.city-fires-legend', '.maplibregl-ctrl-group', '.city-map-credit']
+      const covers = ['.city-places-menu', '.city-stage .city-fires-legend', '.maplibregl-ctrl-group', '.city-map-credit']
         .map((selector) => document.querySelector(selector)?.getBoundingClientRect()).filter(Boolean);
       return { covered: covers.reduce((total, box) => total + area(box), 0) / area(map), bottom: map.bottom,
         menu: document.querySelector('.city-places-menu')?.open };
     });
     const before = await stage();
-    if (before.covered > (width <= 320 ? 0.4 : 0.3)) faults.push(`controls and legend cover ${(before.covered * 100).toFixed(0)}% of the map`);
+    if (before.covered > (width <= 320 ? 0.35 : 0.2)) faults.push(`controls cover ${(before.covered * 100).toFixed(0)}% of the map`);
     if (before.menu !== false) faults.push('the places are not in a closed menu');
     if (!await pickBlock(page)) faults.push('no block picked');
     // At 400% zoom the window is shorter than the map: bring the legend into view to look at it.
@@ -917,7 +917,7 @@ try {
     const named = await page.evaluate(() => document.activeElement.textContent);
     await page.waitForTimeout(500);
     await page.waitForFunction(() => document.activeElement.textContent === 'Load new readings').catch(() => {});
-    const after = await page.evaluate(() => [document.activeElement.textContent, document.body.textContent.includes('council readings have a usable value')]);
+    const after = await page.evaluate(() => [document.activeElement.textContent, /council reading(s have| has) a usable value/.test(document.body.textContent)]);
     report(/new readings/.test(named) && after[0] === 'Load new readings' && after[1], 'Load new readings keeps focus while loading and afterwards, and the readings stay', `${named} / ${after.join(', ')}`);
     quiet.push(...seen.errors);
     await context.close();
@@ -940,7 +940,8 @@ try {
     await context.close();
   }
 
-  // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, in light and Night mode.
+  // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, and the height lines, in
+  // light and Night mode.
   if (inPart(4)) {
     const { page, context, seen } = await open('/?view=3d&at=55.8600,-4.1900,11.4,55,10');
     for (const night of [false, true]) {
@@ -957,6 +958,15 @@ try {
       const share = await changed(page, withRelief, without);
       report(state.layer === 'hillshade' && state.terrain.exaggeration === 1 && share > 0.01,
         `${night ? 'Night' : 'day'} the hills show as relief and the terrain stays at exaggeration 1`, `${(share * 100).toFixed(1)}% of pixels differ`);
+      // Its key is always on the page, so the height lines must be on the map too.
+      const lines = (visibility) => page.evaluate((value) => ['contours', 'contours-bold'].forEach((id) => window.cityMap.setLayoutProperty(id, 'visibility', value)), visibility);
+      await settle(page);
+      await lines('none');
+      await settle(page);
+      await page.waitForTimeout(800);
+      const lineShare = await changed(page, withRelief, await page.locator('.city-map canvas').screenshot());
+      await lines('visible');
+      report(lineShare > 0.005, `${night ? 'Night' : 'day'} the height lines are drawn`, `${(lineShare * 100).toFixed(1)}% of pixels differ`);
     }
     quiet.push(...seen.errors);
     await context.close();
@@ -997,7 +1007,7 @@ try {
       links: [...item.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]),
     })));
     const credits = entries.map(({ text }) => text);
-    const layers = { Buildings: 'buildings', Terrain: 'terrain', 'Fires and ward shapes': 'fires', 'Flood extents': 'floods', 'Ward text': 'wards_text' };
+    const layers = { Buildings: 'buildings', Terrain: 'terrain', 'Height lines': 'contours', 'Fires and ward shapes': 'fires', 'Flood extents': 'floods', 'Ward text': 'wards_text' };
     const missing = Object.entries(layers).filter(([layer, id]) => {
       const entry = entries.find(({ text }) => text.startsWith(layer));
       if (!entry || /no source record/.test(entry.text)) return true;
