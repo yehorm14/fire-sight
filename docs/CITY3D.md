@@ -27,6 +27,7 @@ Two keys are optional. `licences` (`[{"for", "name", "url", "credit"}]`, `credit
 | Fires | `fires.py` | `wards.geojson` | 0.2 MB |
 | Ward text | `wards_text.py` | `wards/{ward_id}.json` | 3 MB |
 | Fire stations and key sites | `sites.py` | `sites.geojson`, for the whole UK, asked for once the map is ready | 0.4 MB |
+| People living in a block | `residents.py` | `residents.json` (`{uid: [low, high]}`), asked for when a Glasgow building is pressed | 0.3 MB |
 
 Total budget 30 MB, no single file over 1 MB, and at most 3 MB downloaded before the first view is usable.
 
@@ -47,6 +48,13 @@ Rules the builder follows, each found by drawing the tiles in MapLibre 6.22 (`np
 - Clip edges: MapLibre draws no wall for an axis-parallel edge that lies outside its tile. After rounding to the tile grid the builder moves one end of such an edge by one unit (only the z12 tiles have any: 75 vertices).
 - Rings: MapLibre drops a whole ring that lies wholly beyond one side of its tile, so a courtyard or a second part outside the tile vanishes. A footprint crossing tile edges goes into the tile it reaches least far past among those that draw every ring; the build stops if there is none. No footprint is cut.
 - Ids: `(grid square number * 4 + quarter) * 100000 + n` from `U_ID` such as `NS56NE_5115`.
+
+### People living in a block
+The 2022 census counts people by postcode, about 40 at a time, and no open data counts them by building. `residents.py` shares each postcode's count over its blocks. A model learns how many people a block holds from its shape, its height and what OpenStreetMap says stands there. It only ever sees the totals of output areas (about 120 people), and each fifth of the city is worked out by a model that has not seen it.
+- Tested by sharing the count of a zone (about 4,500 people) over its output areas and comparing: half of them come out within 13 percent, against 37 percent when ground area alone decides. From output areas down to postcodes, half are within 23 percent.
+- What is published is the range that held 80 percent of the true counts of postcodes of that size. In parts of the city that the range was not learned from it held 82 percent. It has never been compared with a count for one building.
+- 8,851 of the 61,470 blocks have a range. The others have none, and the page says so and never "0": a block needs 5 homes and 10 people or more, so that nobody can be picked out, and 60 to 800 cubic metres for each person. Blocks in the 120 output areas where 20 or more people live in halls, care homes, hostels or prisons have none either, because postcode counts leave those people out.
+- It is about who lives there, never about who is in, and it must not be used to decide if everyone is out. There is no daytime figure for a building.
 
 ### Terrain
 From the Scottish public sector LiDAR phase 5 DTM (0.5 m, EPSG:27700, OGL v3). Cover all 23 wards plus at least 1.5 km. Outside coverage, blend to the nearest valid height so there is no cliff, and record it. `terrain.json` is TileJSON for a `raster-dem` source.
@@ -107,6 +115,7 @@ Run from the repository root, in this order. Each step reads pinned inputs and g
 4. `uv run data-pipeline/city3d/floods.py` (needs SEPA's two attribution PDFs from the guidance documents, already extracted to `~/Library/Caches/firesight-3d-src/sepa-coastal-guidance/` or `--guidance-cache DIR`; see Floods)
 5. `uv run data-pipeline/city3d/fires.py`
 6. `uv run data-pipeline/city3d/wards_text.py` (last: it uses the footprints of step 1, the SEPA layers and setting of step 4 and the OS Open Roads zip, which must already be in its cache folder)
+7. `residents.py`, for the people living in a block, as the top of the script says (after every run of step 1: it uses the footprints)
 
 Then `python -m pytest -q backend/tests/test_city3d_*.py` checks every source record's output hash and every size budget.
 

@@ -23,9 +23,10 @@ export function useSources() {
   const floods = useRecord('floods');
   const wardsText = useRecord('wards_text');
   const sites = useRecord('sites');
+  const residents = useRecord('residents');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, residents }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
     ...LIVE_SOURCES,
-  }), [buildings, terrain, contours, fires, floods, wardsText, sites]);
+  }), [buildings, terrain, contours, fires, floods, wardsText, sites, residents]);
 }
