@@ -64,7 +64,7 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 ```bash
 bash data-pipeline/uk_risk/run_checks.sh
 ```
-Eight containers without a network, about three minutes. They check that:
+Twelve containers without a network, about seven minutes, four of them for London's buildings. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
@@ -101,6 +101,29 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
 
+## Single buildings in London
+London is the only place whose fires are published to the metre, so only there can a single building get a level ([ADR-010](decisions/ADR-010-london-building-risk.md)). A small neural network, trained on the last five years, gives each of 1.6 million buildings a chance of a fire. Homes are left out.
+
+| Level | Buildings | Had a fire in a year, 2023/24 to 2025/26 | Share of all fires |
+|---|---|---|---|
+| 3, highest | 1,585 | about 1 in 13 | 13 to 14% |
+| 2, high | 14,274 | about 1 in 45 | 30 to 31% |
+| 1, raised | 63,436 | about 1 in 174 | 32 to 37% |
+| not listed | 1,506,616 | about 1 in 6,900 | 18 to 23% |
+
+Of the 705 fires from April to 30 October 2026, which came after everything the model learned from, 47% were in the top two levels.
+
+```bash
+cd data-pipeline
+python -m uk_risk.london                                        # needs england.npz; about four minutes
+python -m uk_risk.release_london 2026-27.1 --date 2026-12-28    # about two minutes
+bash uk_risk/run_checks.sh london_past london_leak london_made_up london_release
+```
+
+Both sources replace their files (London monthly, Overture after about two months), so keep `raw/uk_risk/london*.npz` with each release: their hashes are in the manifest.
+
+Files are under `frontend/fire_website/public/data/uk-risk-buildings/`: `current.json`, `<release>/manifest.json` (what a level means, test results, credit, licence), `<release>/london/councils.json` and `<release>/london/<borough>.json`, GeoJSON outlines whose only property is `level`.
+
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
 
@@ -111,4 +134,5 @@ Under the Open Government Licence v3 unless a line says otherwise; the page must
 - Northern Ireland: super data zone outlines and census, NISRA
 - Deprivation on one scale for England and Wales: mySociety, [composite UK index](https://pages.mysociety.org/composite_uk_imd/), CC BY 4.0
 - Food hygiene ratings, Food Standards Agency
+- London's buildings: London Fire Brigade, [incident records](https://data.london.gov.uk/dataset/london-fire-brigade-incident-records-em8xy/); outlines and businesses from [Overture Maps](https://overturemaps.org/), December 2026, © OpenStreetMap contributors (Open Database License)
 - Office for National Statistics: outlines, census and jobs (see `data-pipeline/uk_risk/snapshots/README.md`). Contains OS data © Crown copyright and database right 2026

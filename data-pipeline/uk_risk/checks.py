@@ -1,6 +1,7 @@
 """Checks the model must pass before a release is built.
 
     python -m uk_risk.checks [part ...]     parts: leak strict simulate null learn scotland borrowed release
+                                            london_past london_leak london_made_up london_release
 
 run_checks.sh runs each part in its own sealed container. Exit code 1 if any check fails.
 """
@@ -15,12 +16,13 @@ import numpy as np
 import pandas as pd
 from scipy.stats import nbinom, spearmanr
 
-from . import borrowed as B, england as E, scotland as S
+from . import borrowed as B, england as E, london as L, scotland as S
 from .fetch import RAW, open_snapshot
 from .model import CurvedPoisson, blend, explained, predict, steadiness, tenths, top_share
 
 INPUTS = Path(os.environ.get("UK_RISK_INPUTS", RAW))
 RELEASE = Path(os.environ.get("UK_RISK_RELEASE", Path(__file__).resolve().parents[2] / "frontend/fire_website/public/data/uk-risk"))
+BUILDINGS = Path(os.environ.get("UK_RISK_BUILDINGS", RELEASE.parent / "uk-risk-buildings"))
 FLATS, DEPRIVATION = 20, slice(2, 9)  # columns of england.inputs for homes
 LAST = len(E.YEARS) - 1
 results = []
@@ -230,7 +232,107 @@ def release(d):
                   off <= 1e-3 and np.isfinite(q).all() and q.min() > 0, f"largest difference {off:.5f} fires")
 
 
-PARTS = {f.__name__: f for f in (leak, strict, simulate, null, learn, scotland, borrowed, release)}
+def london():
+    d = E.load(INPUTS / "london.npz")
+    return d, L.lasting(d)
+
+
+def held(chance, y, share):
+    """Share of the fires in the given share of buildings with the highest chance."""
+    return y[np.argsort(-chance, kind="stable")[:int(len(y) * share)]].sum() / y.sum()
+
+
+def london_past(_):
+    """Three years, each predicted from earlier ones, against two simpler ways to rank buildings."""
+    d, fixed = london()
+    business = np.bincount(d["place_building"], minlength=len(d["area"])) > 0
+    space = np.where(business, d["footprint"] * d["height"], 0)
+    share = space / np.maximum(np.bincount(d["area"], space)[d["area"]], 1)
+    burned, buildings, said, rows = np.zeros(4), np.zeros(4), np.zeros(4), []
+    for year in (2023, 2024, 2025):
+        p, y = L.forecast(d, year, fixed), L.fires(d, year)
+        by_area = d[f"rate_{year}"] * (share + 1e-9)
+        record = L.count(d, d["fire"] & (d["incident_year"] < year)) + by_area / by_area.max() / 2
+        rows.append([held(q, y, .01) for q in (p, by_area, record)])
+        level = L.levels(p)
+        burned += np.bincount(level[y > 0], minlength=4)
+        buildings += np.bincount(level, minlength=4)
+        said += np.bincount(level, p, minlength=4)
+    ours, by_area, record = np.array(rows).T
+    check("London: the riskiest 1% of buildings holds more fires than the area score shared by floor space, every year",
+          (ours > by_area + .05).all(), f"{short(ours)} against {short(by_area)}")
+    check("London: and more than a list of buildings by past fires, every year", (ours > record + .03).all(),
+          f"{short(ours)} against {short(record)}")
+    ratio = said[1:] / burned[1:]
+    check("London: at each level, as many buildings burn as forecast, within a third", (np.abs(ratio - 1) < 1 / 3).all(),
+          f"forecast over real {short(ratio)}; one in {short(buildings[1:] / burned[1:])} has a fire in a year")
+
+
+def london_leak(_):
+    d, fixed = london()
+    year, rng, honest = 2025, np.random.default_rng(0), L.forecast(d, 2025, fixed)
+    later = d["incident_year"] >= year
+    fake = {**d, "incident_building": d["incident_building"].copy(), "fire": d["fire"] | later}
+    fake["incident_building"][later] = rng.integers(0, len(fixed), later.sum())
+    fake[f"rate_{year + 1}"] = rng.random(len(fixed))
+    check("London: scrambling the predicted year and everything after it changes nothing",
+          (honest == L.forecast(fake, year, fixed)).all(), f"{later.sum()} incidents scrambled")
+    y = L.fires(d, year)
+    peek = {**d, "incident_year": np.where(d["incident_year"] == year, year - 1, d["incident_year"])}
+    caught = held(L.forecast(peek, year, fixed), y, .01)
+    check("London: the same test catches a model that peeks", caught > held(honest, y, .01) + .1,
+          f"top 1% holds {caught:.3f}, honest {held(honest, y, .01):.3f}")
+
+
+def london_made_up(_):
+    """Fires drawn from chances we choose: does it find them, and find nothing where there is nothing?"""
+    d, fixed = london()
+    rng, year, size = np.random.default_rng(2), 2025, len(fixed)
+    real, years = d["fire"], np.arange(2009, year + 1)
+    others = {k: d[k][~real] for k in ("incident_building", "incident_year", "incident_kind", "fire")}
+
+    def world(chance):
+        drawn = [rng.choice(size, 1200, p=chance / chance.sum()) for _ in years]
+        new = {"incident_building": np.concatenate(drawn), "incident_year": np.repeat(years, 1200),
+               "incident_kind": np.zeros(1200 * len(years), np.int8), "fire": np.ones(1200 * len(years), bool)}
+        return {**d, **{k: np.concatenate([others[k], new[k]]) for k in others}}
+    pubs = np.isin(np.arange(size), d["place_building"][np.char.startswith(d["place_kind"], "bar")])
+    chance = d["footprint"].clip(20, 5000) * np.where(pubs, 30., 1.)
+    made = world(chance)
+    p, y = L.forecast(made, year, fixed), L.fires(made, year)
+    ours, best = held(p, y, .01), held(chance, y, .01)
+    check("London, made-up fires that follow size and bars: finds nearly all that can be found", ours > .85 * best,
+          f"top 1% holds {ours:.3f}, knowing the true chances {best:.3f}")
+    made = world(np.ones(size))
+    p, y = L.forecast(made, year, fixed), L.fires(made, year)
+    check("London, made-up fires that follow nothing: the top 1% of buildings holds about 1%", held(p, y, .01) < .03,
+          f"{held(p, y, .01):.3f}")
+
+
+def london_release(_):
+    d, fixed = london()
+    folder = BUILDINGS / json.loads((BUILDINGS / "current.json").read_text())["release"]
+    manifest = json.loads((folder / "manifest.json").read_text())
+    p = L.forecast(d, L.TARGET, fixed)
+    level, listed = L.levels(p), {}
+    for path in (folder / "london").glob("E09*.json"):
+        listed |= {f["id"]: f["properties"]["level"] for f in json.loads(path.read_text())["features"]}
+    rebuilt = dict(zip(d["id"][level > 0].tolist(), level[level > 0].tolist()))
+    same = sum(listed.get(k) == v for k, v in rebuilt.items()) / len(listed)
+    # Another processor rounds differently, which can swap neighbours at the edge of a level.
+    check("London: the release is rebuilt from scratch", len(listed) == len(rebuilt) and same > .999,
+          f"{same:.2%} of {len(listed)} buildings at the same level")
+    y = L.fires(d, L.TARGET)
+    found = {k: v for k, v in manifest["this_year_so_far"]["share_of_fires_by_level"].items()}
+    again = {str(k): float(y[level == k].sum() / y.sum()) for k in L.LEVELS}
+    check("London: the score on this year's fires so far is the one in the manifest",
+          all(abs(found[k] - again[k]) < .003 for k in found), f"{found}, {int(y.sum())} fires")
+    check("London: this year's fires, which the model never saw, fall in the top 1% as in the tested years",
+          again["3"] + again["2"] > .4, f"{again['3'] + again['2']:.3f}")
+
+
+PARTS = {f.__name__: f for f in (leak, strict, simulate, null, learn, scotland, borrowed, release,
+                                 london_past, london_leak, london_made_up, london_release)}
 
 
 def main(parts) -> int:
