@@ -69,7 +69,7 @@ The version 2 inputs used for the checked-in CSV had these SHA-256 hashes:
 
 The change preserves all 746 zone IDs, 746 deprivation deciles and all other source components. Three zones have a suppressed CIF value. In total, 738 scores use five components and eight use three or four. Ward forecast values are byte-for-byte identical to the baseline.
 
-Compared with [the version 1 artifact](https://github.com/yehorm14/fire-sight/blob/f33336b2e4c0b0ca6d853d973dd838941ffbb6ad/data-pipeline/output/glasgowzones.csv), 601 of 746 scores and 717 ranks changed. Changes range from −9 to +12 points. Ranks use the same competition ranking for ties. At the cutoff of rank 10 or better, seven zones remain, four leave and three enter.
+Compared with [the version 1 artifact](https://github.com/yehorm14/fire-sight/blob/4a40a8292a9b95c14b212eaf0be8123f2c766d0c/data-pipeline/output/glasgowzones.csv), 601 of 746 scores and 717 ranks changed. Changes range from −9 to +12 points. Ranks use the same competition ranking for ties. At the cutoff of rank 10 or better, seven zones remain, four leave and three enter.
 
 | Example zone | Score before → after | Rank before → after |
 | --- | --- | --- |

@@ -1,9 +1,9 @@
 # Architecture
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-28_
 
 ## Overview
-Fire Sight helps Glasgow fire-safety planners see where dwelling-fire risk concentrates. An offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and Leaflet frontend shows a city overview and a full-bleed ward map explorer.
+Fire Sight helps Glasgow fire-safety planners see where dwelling-fire risk concentrates. An offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and MapLibre frontend shows one map of the city, flat from high up and 3D closer in.
 
 ```mermaid
 flowchart LR
@@ -19,14 +19,13 @@ flowchart LR
     LOAD --> API
   end
   subgraph Vercel["Vercel (static)"]
-    FE["frontend/fire_website\nReact 19 + Vite + Leaflet\nURL query-param state"]
+    FE["frontend/fire_website\nReact 19 + Vite + MapLibre\nURL query-param state"]
   end
   OUT -->|git commit + deploy| LOAD
   BD["backend/data\nglasgow_wards.geojson\ncity_centre_premises.json"] --> LOAD
   FE -->|"GET /api/* (CORS_ORIGINS)"| API
   API -.->|"opt-in, bounded\nEXPLAIN_LIVE_ENABLED=1"| OAI["OpenAI chat completions"]
-  FE -.->|"VITE_EVENTS_API_URL\n(optional)"| EV["External event feed"]
-  FE --> TILES["OpenFreeMap / OSM tiles"]
+  FE --> TILES["OpenFreeMap streets"]
   CI["GitHub Actions CI\npip-audit, data contract,\npytest, npm lint/test/build"] -. checks .-> OUT
 ```
 
@@ -38,7 +37,7 @@ flowchart LR
 | Pipeline | pandas, numpy, openpyxl, requests | 3.1.2, 2.5.5, 3.1.5, 2.34.2 | `data-pipeline/requirements.txt`; geopandas optional, undeclared |
 | Tests (Python) | pytest, httpx | 9.2.0, 0.29.0 | Root `requirements.txt` |
 | Frontend | React, Vite | 19.3, 8.4 | Node 22.x |
-| Maps | Leaflet, react-leaflet, maplibre-gl | 1.9.4, 5.0.0, 6.22.0 (exact) | Vector basemap lazy loaded |
+| Map | maplibre-gl | 6.22.0 (exact) | Lazy loaded, after the check for WebGL2 |
 | Tests (frontend) | Vitest, Testing Library, jsdom | 5.1.2, 16.3, 31 | |
 | CI | GitHub Actions | | `.github/workflows/ci.yml`, SHA-pinned actions, Dependabot |
 | Hosting | Render (API), Vercel (frontend) | | Free tiers |
@@ -52,21 +51,18 @@ flowchart LR
 | `backend/ward_aggregation.py` | DataZone to ward aggregation, high-score concentration | stdlib csv | `test_ward_aggregation.py` |
 | `backend/response_headers.py` | Security and cache headers, plain-text 500 | | `test_response_headers.py` |
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
-| `frontend/fire_website/src/App.jsx` | Status load, source choice, overview vs explorer, Night mode | useApiResource, useAppLocation | `App.test.jsx` |
-| `src/components/Dashboard/` | Overview (the wards as a raised model, `wardShapes.js`), top five wards, ward evidence | `glass/` | co-located tests |
-| `src/components/glass/` | What the three views share: the glass and its colours, layout and breakpoints, the drop, the period strip, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
-| `src/components/City3D/` | 3D city view at `/?view=3d` (ADR-007, lazy loaded): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/` | maplibre | co-located tests, `npm run check:city3d` |
-| `src/components/Map/` | Ward explorer, layers (risk, premises, events), basemaps, legend, menu tabs | Leaflet, maplibre | co-located tests |
+| `frontend/fire_website/src/components/City3D/` | The page (ADR-008): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/`. `tilt.js` leans the map back with the zoom; `ward/` holds "Why this ward" (the only part that asks the API) and the model of the wards for browsers without WebGL2 | maplibre | co-located tests, `npm run check:city3d` |
+| `src/components/glass/` | The glass and its colours, layout and breakpoints, the drop, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
 ## Data flow
 1. **Release:** a developer runs `download_datasets.py`, then `run_model.py` (DataZone scores and ward forecasts), then `python backend/data_contract.py --write-manifest`, and commits the outputs. CI re-validates them on Linux and Windows.
 2. **Startup:** at module import, `loaders.load_startup_data()` loads ward geometry, premises, DataZones and the ward lookup into module globals in `main.py` (tests rebind them with monkeypatch). The FastAPI lifespan then loads the ward forecast release, fingerprints the model sources and stores readiness problems on `app.state`. Neither step raises: faults become readiness problems. `/api/ready` returns 503 when any check fails; `/api/health` stays 200.
-3. **Viewing a ward:** the frontend calls `/api/status`, chooses Model or Sample, loads `/api/strategic/wards.geojson?source=...`, and on selection loads `/api/strategic/wards/{id}/zones`. The selected ward, year and measure are written to the URL.
+3. **Viewing a ward:** the map draws the released counts and forecasts from its own files, without the API. Opening "Why this ward" loads `/api/strategic/wards.geojson?source=model`, and its DataZones `/api/strategic/wards/{id}/zones`. The ward, year and camera are written to the URL.
 4. **Explaining a ward:** `/api/explain?mode=ward&id=...&lead=...` returns template text, or live OpenAI text when enabled and within limits, with `source` and version fields.
 
-## 3D city view
-A second, lazily loaded map at `/?view=3d` ([ADR-007](decisions/ADR-007-maplibre-3d-view-beside-leaflet.md)). It does not use the API: `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)), and the Leaflet map stays the default and the fallback.
+## The map
+One MapLibre map ([ADR-008](decisions/ADR-008-one-maplibre-map.md)). `data-pipeline/city3d/` builds static files from pinned public inputs into `frontend/fire_website/public/data/city3d/` ([data contract](CITY3D.md)).
 
 ```mermaid
 flowchart LR
@@ -95,9 +91,9 @@ flowchart LR
 | Render proxy | Client IP for rate limits | `FORWARDED_ALLOW_IPS` (`render.yaml`: loopback); hop positions and Cloudflare ranges in `backend/main.py` |
 | Browser origin | CORS allow-list | `CORS_ORIGINS` |
 | API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
-| Frontend | API base and optional event feed | `VITE_BACKEND_URL`, `VITE_EVENTS_API_URL` |
-| OpenFreeMap, OSM | Basemap tiles and styles | none (hard-coded, attributed) |
-| Glasgow City Council traffic API | Optional live traffic in the 3D view | none (hard-coded, attributed) |
+| Frontend | API base | `VITE_BACKEND_URL` |
+| OpenFreeMap | Streets and names (OpenStreetMap data) | `VITE_MAP_BASEMAP=boundaries` leaves them out |
+| Glasgow City Council traffic API | Optional live traffic | none (hard-coded, attributed) |
 
 ## Running and deploying
 Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn main:app --app-dir backend --reload --port 8000`; in `frontend/fire_website`, `npm ci` and `npm run dev`. Deploy: Render builds from `render.yaml`; Vercel builds `frontend/fire_website`; then set `CORS_ORIGINS` and run `python scripts/smoke_check.py --api ... --frontend ...`. See `docs/DEPLOY.md`.
@@ -105,6 +101,7 @@ Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn
 ## Known limits
 - Render free tier cold start (about 1 minute); one worker; in-process rate limits reset on restart and multiply with workers.
 - Per-client explain limits depend on `X-Forwarded-For` on Render ending with client, Cloudflare edge and 10.x hop; other requests share one bucket. Re-check if the "may be shared" warning appears.
-- `backend/main.py` (about 1,600 lines), `App.jsx`, `WardExplorer.jsx` and the large CSS files are hard to change safely.
+- `backend/main.py` (about 1,600 lines) and the large CSS files are hard to change safely.
 - The forecast model is a simple per-ward trend on about 17 annual points; intervals are withheld; the pooled candidate is not promoted.
-- The vector basemap chunk is about 1.08 MB.
+- The MapLibre chunk is about 1.09 MB and its worker 0.52 MB, before compression.
+- Sample mode, the premises and the map modes of the API have no page that shows them since 2026-12-28.

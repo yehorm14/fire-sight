@@ -105,7 +105,7 @@
 }
 
 /* Dark inside light, so that the ring shows on every ward colour. */
-.city-view .city-stage:has(:is(canvas, .leaflet-container):focus-visible)::after {
+.city-view .city-stage:has(canvas:focus-visible)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -115,7 +115,7 @@
   pointer-events: none;
 }
 
-.city-view :is(.maplibregl-canvas, .leaflet-container):focus-visible {
+.city-view .maplibregl-canvas:focus-visible {
   outline: none;
   box-shadow: none;
 }
@@ -180,24 +180,9 @@
   background-color: var(--city-surface);
 }
 
-.city-view :is(.maplibregl-ctrl-top-right, .city-tools) {
+.city-view .maplibregl-ctrl-top-right {
   top: calc(var(--gap) + 52px);
   right: var(--gap);
-}
-
-/* The flat map's own zoom buttons, as MapLibre draws them. */
-.city-view .city-tools {
-  position: absolute;
-  z-index: 1;
-}
-
-.city-tools button {
-  display: grid;
-  place-content: center;
-  padding: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 }
 
 .city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
@@ -243,23 +228,23 @@
   text-align: center;
 }
 
-.city-stage :is(.maplibregl-ctrl-group, .city-tools) {
+.city-stage .maplibregl-ctrl-group {
   overflow: hidden;
   border-radius: 22px;
 }
 
-.city-stage :is(.maplibregl-ctrl-group, .city-tools) button {
+.city-stage .maplibregl-ctrl-group button {
   width: 44px;
   height: 40px;
   border: 0;
 }
 
-.city-stage :is(.maplibregl-ctrl-group, .city-tools) button:not(:disabled):hover {
+.city-stage .maplibregl-ctrl-group button:not(:disabled):hover {
   background-color: var(--city-hover);
 }
 
 /* Inside the edge: the group clips anything drawn outside it. */
-.city-stage :is(.maplibregl-ctrl-group, .city-tools) button:focus-visible {
+.city-stage .maplibregl-ctrl-group button:focus-visible {
   outline-offset: -3px;
 }
 
@@ -358,13 +343,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-}
-
-/* What the ward map has to say spreads the drop. The words come from inside the map, so the page cannot count them. */
-@media (min-width: 700px) {
-  .city-view .ward-map-explorer .city-pieces:has(.city-notes > *) {
-    grid-template-columns: 20rem minmax(0, 28rem);
-  }
 }
 
 .city-view .city-notes button:not(.city-button) {
@@ -592,7 +570,7 @@
 
 /* A small screen: the map stays behind, and the pieces float over its foot. */
 @media (max-width: 960px) {
-  /* App.css holds the page at one screen above 720px, for the Leaflet view. */
+  /* App.css holds the page at one screen above 720px. */
   html:has(.city-view),
   body:has(.city-view) {
     width: 100%;
@@ -644,7 +622,7 @@
   }
 
   /* The menu covers the screen: only the map shows through it. */
-  .city-view .city-menu-open :is(.city-pieces, .city-brand, .city-map-credit, .maplibregl-ctrl-top-right, .city-tools) {
+  .city-view .city-menu-open :is(.city-pieces, .city-brand, .city-map-credit, .maplibregl-ctrl-top-right) {
     visibility: hidden;
   }
 
@@ -715,16 +693,16 @@
     flex: none;
   }
 
-  .city-view :is(.maplibregl-ctrl-top-right, .city-tools) {
+  .city-view .maplibregl-ctrl-top-right {
     top: var(--gap);
     right: calc(var(--gap) + 52px);
   }
 
-  .city-stage :is(.maplibregl-ctrl-group, .city-tools) {
+  .city-stage .maplibregl-ctrl-group {
     display: flex;
   }
 
-  .city-stage :is(.maplibregl-ctrl-group, .city-tools) button {
+  .city-stage .maplibregl-ctrl-group button {
     height: 44px;
   }
 
@@ -752,7 +730,7 @@
     height: 28px;
   }
 
-  .city-view .city-rail .city-lens:not(.city-lens-pill) {
+  .city-view .city-rail .city-lens {
     left: -27px;
     top: -32px;
     bottom: -6px;
@@ -774,7 +752,7 @@
   }
 
   /* The drop spreads to hold more words, in one step. */
-  .city-view :is(.city-pieces-wide, .ward-map-explorer .city-pieces:has(.city-notes > *)) .city-drop {
+  .city-view .city-pieces-wide .city-drop {
     width: auto;
   }
 
@@ -837,7 +815,7 @@
 
 /* A low window: the zoom buttons lie in a row, clear of the lens at the last years. */
 @media (min-width: 560px) and (max-height: 479px) {
-  .city-stage :is(.maplibregl-ctrl-group, .city-tools) {
+  .city-stage .maplibregl-ctrl-group {
     display: flex;
   }
 }

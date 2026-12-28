@@ -7,7 +7,7 @@ function isDark(color) {
 /** What the map's colours mean, highest on top. `steps` run from high to low, and `chosen` is the ward's own step. */
 export default function ColourKey({ steps, chosen, striped = false, label, caption }) {
   return (
-    <div className="city-legend" data-steps={steps.length}>
+    <div className="city-legend">
       <ul aria-label={label}>
         {steps.map(({ id, label: name, color }, at) => (
           <li

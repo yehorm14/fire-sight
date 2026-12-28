@@ -2,13 +2,21 @@
 
 ## Current state
 - **As of:** 2026-12-28
-- **3D view:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee), in the glass design since 2026-12-28 (PR #216, merge 13b72d0); see the log entries of those days. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 491 frontend tests pass, ruff and ESLint clean.
-- **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 311 frontend tests pass, ruff and ESLint clean.
+- **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-28: One map
+- **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
+- **Done:** the site opens on the map, flat over all of Glasgow. From zoom 12 to 14.5 it leans back into 3D with the zoom, and zooming out lays it flat again, also after the reader tilted it by hand (`tilt.js`). The overview, the Leaflet ward map and three packages are gone. "Why this ward" in the menu holds what the ward map alone had: the baseline score, what it is made of, the ward's DataZones and the explanation. The raised model of the wards now stands in for the map in browsers without WebGL2. Old links open their ward. The opening view needs 0.98 MB of city data on a wide screen (was 1.76 MB) and 0.68 MB on a phone. Pictures: [before](docs/city3d/glass-everywhere.jpg), [after](docs/city3d/one-map-after.jpg) (only roads near the centre are drawn in, because the street service is blocked where the pictures were taken).
+- **Chosen without the owner:** the overview went too, so that the site opens straight on the map. It can come back.
+- **Gone from the page:** colouring by baseline score, sample data, the sample premises and events, comparing years, pinning a ward and texture patterns. Their API routes stay ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)).
+- **Checks:** the `explorer-controls` job went with the pages it tested. `check:city3d` has new checks for the tilt and for old links.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: The same glass on all three pages
 - **Asked for:** the owner approved "glass drops" and its release, then asked for the overview and the ward map in the same design, a smaller lower strip and smaller pieces (above all on phones), and chose the "Frosted" glass out of four levels.
@@ -17,7 +25,7 @@
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: Glass over the map
-- **Released:** #216, 2026-12-28 (merge 13b72d0), without the entry above.
+- **Released:** #216, 2026-12-28 (merge 80b2b37), without the entry above.
 - **Asked for:** the owner found the dashboard column still cluttered and its header the wrong colour, tried nine layouts, and chose "glass drops".
 - **Done:** the map fills the window. A glass drop holds the ward, its number and the key; a low glass strip holds the years with a lens to drag; everything else is behind one Menu button. New eye logo. The overview and the ward map take the same plum, pale and yellow colours. On phones one finger now moves the map, and a chosen ward is framed clear of the glass. Failed flood tiles are named on the map even with the menu closed. The colours of the map's data are unchanged. Pictures: [before](docs/city3d/red-with-roads.jpg), [after](docs/city3d/glass-with-roads.jpg) (real roads, added for the pictures because the street service is blocked where they were taken), [overview and ward map](docs/city3d/glass-other-pages.jpg).
 - **Known limits:** the glass bends what is behind it only in Chrome, Edge and other Chromium browsers; Safari and Firefox blur it. The credit that Ordnance Survey asks for, for the street names in the lists, is now in the menu with those lists.
@@ -53,7 +61,7 @@
 - **Next:** ideas for the owner in #196 to #199.
 
 ### 2026-12-25: 3D view released
-- **Done:** PR #189 merged `dev` into `main` (80c40ee). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
+- **Done:** PR #189 merged `dev` into `main` (14098e9). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Blocked:** the limits branch waits for one line in `backend/.env.example` from the owner.
 - **Next:** the manual tests above, then measure memory and frame rate on a phone.

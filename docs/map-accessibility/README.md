@@ -1,5 +1,7 @@
 # Glasgow street map and ward contrast
 
+The ward map these notes describe was removed with [ADR-008](../decisions/ADR-008-one-maplibre-map.md). They are kept as the record of how its colours and patterns were checked.
+
 The production preview was checked in Chromium at 1440 × 920 and at a 390 × 844 touch viewport using live OpenFreeMap tiles and the local Glasgow model release. Switching day and night at city extent and with Anderston/City/Yorkhill selected retained the map geometry and zoom, forecast year, forecast colouring, patterns, premises, open evidence and keyboard focus on the theme control. The live map showed 23 wards. In the dark street view, River Clyde, Clydeside Expressway, Govan Road and ward boundaries were visible. A premises marker opened its labelled details above the fills.
 
 | View | Light | Dark |

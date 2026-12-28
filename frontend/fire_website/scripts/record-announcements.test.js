@@ -11,7 +11,7 @@ const View = forwardRef(function View(_, ref) {
   return createElement(Announcer, { message });
 });
 
-describe('the record of announcements for the 3D view check', () => {
+describe('the record of announcements for the map check', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();

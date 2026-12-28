@@ -13,9 +13,9 @@ import urllib.request
 from urllib.parse import urlencode
 
 TIMEOUT = 60  # free-tier hosts can take a while to wake
-WARDS_3D = "/data/city3d/wards.geojson"
+MAP_WARDS = "/data/city3d/wards.geojson"
 # A building tile of the city centre (George Square's surroundings), which has blocks in it.
-BUILDING_TILE_3D = "/data/city3d/buildings/14/7998/5112.pbf"
+MAP_BUILDING_TILE = "/data/city3d/buildings/14/7998/5112.pbf"
 
 
 def fetch(url, headers=None, method="GET"):
@@ -195,27 +195,20 @@ def main(argv=None):
         check_frontend_shell("/")
 
         if ward_ids["model"]:
-            model_periods = info.get("ward_projection_periods")
-            lead = next(
-                (period["lead"] for period in model_periods
-                 if isinstance(period, dict) and type(period.get("lead")) is int and period["lead"] > 0),
-                0,
-            ) if isinstance(model_periods, list) else 0
-            query = urlencode({"view": "map", "ward": min(ward_ids["model"]), "fy": lead, "source": "model"})
-            check_frontend_shell(f"/?{query}", " at a cold ward link")
-        check_frontend_shell("/?view=3d", " at the 3D view")
-        status, headers, body = fetch(frontend + WARDS_3D)
+            query = urlencode({"ward": min(ward_ids["model"])})
+            check_frontend_shell(f"/?{query}", " at a ward link")
+        status, headers, body = fetch(frontend + MAP_WARDS)
         features = safe_json(body).get("features") if status == 200 else None
         count = len(features) if isinstance(features, list) else 0
-        check("3D view ward file has 23 wards", count == 23, f"HTTP {status}, {count} wards")
-        status, headers, body = fetch(frontend + BUILDING_TILE_3D)
+        check("Map ward file has 23 wards", count == 23, f"HTTP {status}, {count} wards")
+        status, headers, body = fetch(frontend + MAP_BUILDING_TILE)
         check(
-            "3D view building tile is served as data",
+            "Map building tile is served as data",
             status == 200 and bool(body) and not is_html(headers, body),
             f"HTTP {status}, {len(body)} bytes",
         )
         # Information only: whether the host compresses these file types is its own setting.
-        for path in (WARDS_3D, BUILDING_TILE_3D):
+        for path in (MAP_WARDS, MAP_BUILDING_TILE):
             status, headers, _ = fetch(frontend + path, {"Accept-Encoding": "br, gzip"})
             encoding = lower_keys(headers).get("content-encoding") or "none"
             print(f"INFO  {path} compression: {encoding if status == 200 else f'unknown, HTTP {status}'}")

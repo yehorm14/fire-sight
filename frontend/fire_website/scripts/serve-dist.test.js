@@ -7,11 +7,11 @@ import { createDistServer, headersFor, resolveAsset } from './serve-dist.mjs';
 import packageJson from '../package.json' with { type: 'json' };
 
 const config = createVercelConfig(
-  { VITE_BACKEND_URL: 'http://localhost:18692', VITE_EVENTS_DEMO: 'true' },
+  { VITE_BACKEND_URL: 'http://localhost:18692' },
   { allowLoopbackHttp: true },
 );
 
-describe('serving dist/ for the controls check', () => {
+describe('serving dist/ for the browser checks', () => {
   const root = mkdtempSync(join(tmpdir(), 'dist-'));
   let server;
   let base;
@@ -25,7 +25,7 @@ describe('serving dist/ for the controls check', () => {
   afterAll(() => new Promise((done) => server.close(done)));
 
   it('sends the Vercel security headers, including the CSP for the local API', async () => {
-    const response = await fetch(`${base}/?view=map`);
+    const response = await fetch(`${base}/?ward=S13002975`);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-security-policy')).toContain('connect-src \'self\' http://localhost:18692');
     expect(response.headers.get('x-frame-options')).toBe('DENY');
@@ -60,7 +60,7 @@ describe('serving dist/ for the controls check', () => {
   });
 });
 
-it('pins Playwright and exposes the check as an npm script', () => {
+it('pins Playwright and exposes the map check as an npm script', () => {
   expect(packageJson.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
-  expect(packageJson.scripts['check:controls']).toBe('node scripts/check-controls.mjs');
+  expect(packageJson.scripts['check:city3d']).toBe('node scripts/check-city3d.mjs');
 });
