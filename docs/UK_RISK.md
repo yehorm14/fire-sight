@@ -64,7 +64,7 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 ```bash
 bash data-pipeline/uk_risk/run_checks.sh          # or name the parts to run
 ```
-They need the five `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Twelve containers without a network, about seven minutes, four of them for London's buildings. They check that:
+They need the five `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Twelve containers without a network, about seven minutes, four of them for London's buildings, which need about 3 GB of memory each. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
@@ -124,7 +124,7 @@ python -m uk_risk.release_london 2026-27.1 --date 2026-12-28    # about two minu
 bash uk_risk/run_checks.sh london_past london_leak london_made_up london_release
 ```
 
-Both sources replace their files (London monthly, Overture after about two months), so keep `raw/uk_risk/london*.npz` with each release: their hashes are in the manifest.
+Both sources replace their files (London monthly, Overture after about two months), so keep `raw/uk_risk/london*.npz` with each release: their hashes are in the manifest. The release was made with the model code of commit `c1b6bc3`. Since then only comments have changed.
 
 Files are under `frontend/fire_website/public/data/uk-risk-buildings/`: `current.json`, `<release>/manifest.json` (what a level means, test results, credit, licence), `<release>/london/councils.json` and `<release>/london/<borough>.json`, GeoJSON outlines with `level` and, where the map knows it, `height` in metres.
 

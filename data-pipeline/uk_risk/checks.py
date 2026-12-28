@@ -310,6 +310,7 @@ def london_made_up(_):
 
 
 def london_release(_):
+    """Another processor rounds differently, which can swap neighbours at the edge of a level: .999 allows for that."""
     d, fixed = london()
     folder = BUILDINGS / json.loads((BUILDINGS / "current.json").read_text())["release"]
     manifest = json.loads((folder / "manifest.json").read_text())
@@ -319,7 +320,6 @@ def london_release(_):
         listed |= {f["id"]: f["properties"]["level"] for f in json.loads(path.read_text())["features"]}
     rebuilt = dict(zip(d["id"][level > 0].tolist(), level[level > 0].tolist()))
     same = sum(listed.get(k) == v for k, v in rebuilt.items()) / len(listed)
-    # Another processor rounds differently, which can swap neighbours at the edge of a level.
     check("London: the release is rebuilt from scratch", len(listed) == len(rebuilt) and same > .999,
           f"{same:.2%} of {len(listed)} buildings at the same level")
     y = L.fires(d, L.TARGET)

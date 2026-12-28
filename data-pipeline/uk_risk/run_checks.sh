@@ -11,8 +11,7 @@ for name in england scotland wales northern_ireland london; do
 done
 failed=0
 
-# All parts given run at once.
-run() {
+run_at_once() {
   local part code
   local -A running
   for part in "$@"; do
@@ -31,9 +30,9 @@ run() {
 }
 
 if [ $# -gt 0 ]; then
-  run "$@"
+  run_at_once "$@"
 else
-  run leak simulate learn strict release null scotland borrowed
-  run london_past london_leak london_made_up london_release  # each needs about 3 GB of memory
+  run_at_once leak simulate learn strict release null scotland borrowed
+  run_at_once london_past london_leak london_made_up london_release
 fi
 exit $failed
