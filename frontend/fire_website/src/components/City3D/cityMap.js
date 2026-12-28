@@ -10,6 +10,7 @@ import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
 import { WHOLE_CITY } from './places';
+import { turnWithTrackpad } from './turn';
 import { PROTOCOL, answer } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
@@ -361,6 +362,7 @@ export async function createCityMap({
   raiseHills();
   map.on('move', raiseHills);
   keepGroundFresh(map);
+  turnWithTrackpad(map);
 
   let lostTimer;
   map.on('webglcontextlost', () => {
