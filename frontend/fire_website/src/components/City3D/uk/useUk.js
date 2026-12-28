@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { holds } from '../shape';
 import { hold } from './mapData';
 import { useUkAreas, useUkIndex } from './useUkFiles';
 import {
@@ -40,9 +41,10 @@ const useMapState = ({ shown, measure, councils, areas, bare, council, area }) =
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
  * { zoom, box, centre, inGlasgow }. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
  * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
+ * `place` is where a building was picked, [lon, lat], or null: `at` then tells about the area around it.
  * What is described is the picked council or area, or without one in view the council in the middle of the map.
  */
-export function useUk({ region, entry, update, mapReady = false }) {
+export function useUk({ region, entry, update, mapReady = false, place = null }) {
   const { zoom, box: view, centre, inGlasgow } = region;
   const active = !inGlasgow || entry.areas === '1';
   const near = zoom >= AREAS_ZOOM;
@@ -66,7 +68,8 @@ export function useUk({ region, entry, update, mapReady = false }) {
   );
   /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
   const [listed, setListed] = useState(false);
-  const extra = [listed && active ? code : null, picked.area ? pickedCouncil?.code : null].filter((id) => id && !inView.includes(id));
+  const around = useMiddle(place && data, place);
+  const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
   const files = useUkAreas(data, [...inView, ...extra]);
 
   const drawn = useGathered(useMemo(
@@ -87,6 +90,12 @@ export function useUk({ region, entry, update, mapReady = false }) {
   const pickedArea = near && code === picked.council ? find(picked.area) : null;
   const areaId = pickedArea?.properties.area ?? null;
 
+  const at = useMemo(() => {
+    const found = place && files.areas.get(around)?.find(({ geometry }) => holds(geometry, place));
+    const about = data?.councils.get(around);
+    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year } : null;
+  }, [place, around, data, files.areas]);
+
   const mapState = useMapState({ shown: active, measure, councils: councilsUrl, areas: areasUrl, bare, council: code, area: areaId });
 
   return {
@@ -103,6 +112,8 @@ export function useUk({ region, entry, update, mapReady = false }) {
     /** The properties of the picked area, or null. */
     area: pickedArea?.properties ?? null,
     areas: areas?.map(({ properties }) => properties) ?? null,
+    /** { area, council, nation, year } around the picked building, or null. */
+    at,
     areasFailed: files.failed,
     retryAreas: files.retry,
     mapState,
@@ -111,12 +122,12 @@ export function useUk({ region, entry, update, mapReady = false }) {
     showInGlasgow: (on) => update({ areas: on ? '1' : null }),
     /** Picking what is already picked changes nothing. */
     pick: (councilId, area = null) => {
-      const place = formatPlace(councilId, area);
-      if (place !== entry.place) update({ place }, { push: true });
+      const chosen = formatPlace(councilId, area);
+      if (chosen !== entry.place) update({ place: chosen }, { push: true });
     },
     /** The camera for a place, or null while its outline is not known. */
-    viewOf: (place) => {
-      const { council: id, area } = parsePlace(place);
+    viewOf: (chosen) => {
+      const { council: id, area } = parsePlace(chosen);
       if (area) {
         const shape = files.areas.get(id)?.find(({ properties }) => properties.area === area);
         return shape ? viewOf(areaBox(shape)) : null;

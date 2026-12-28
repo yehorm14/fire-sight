@@ -5,6 +5,7 @@ import { MAP_BASEMAP_ENABLED } from '../../config';
 import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import Announcer from './Announcer';
+import { buildingTitle } from './building/facts';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useFires } from './fires/useFires';
@@ -29,6 +30,8 @@ const NOTICES = {
 };
 const DATA_FAILED = 'The city data could not load.';
 const SITE_ZOOM = 15.5;
+/** Between a picked building and the card that covers the lower part of a small screen. */
+const PICK_ROOM_PX = 60;
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -38,7 +41,7 @@ const NO_MAP = ['unsupported', 'failed'];
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
   if (!hit) return 'Nothing selected.';
-  if (hit.kind === 'block') return `Selected a block, ${hit.properties.height} m average height.`;
+  if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
   if (hit.kind === 'site') return `Selected ${hit.properties.name}.`;
   if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
@@ -79,7 +82,7 @@ export default function CityView() {
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready' });
+  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', place: pick?.look?.at ?? null });
   const { inGlasgow } = shownRegion;
   const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
@@ -145,7 +148,11 @@ export default function CityView() {
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
-  }, [pick]);
+    if (compact && pick?.look) {
+      const [map, drop] = [container.current, controls.current.querySelector('.city-drop')].map((element) => element.getBoundingClientRect().top);
+      city.current?.reveal(pick.look.at, drop - map - PICK_ROOM_PX);
+    }
+  }, [pick, compact]);
 
   useEffect(() => {
     latestState.current = mapState;

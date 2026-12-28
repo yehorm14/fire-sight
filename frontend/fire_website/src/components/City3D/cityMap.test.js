@@ -6,7 +6,9 @@ import { PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());
-vi.mock('./pickRay', () => ({ blockPicker: () => blockAt, mercator: vi.fn() }));
+const ukBuildingAt = vi.hoisted(() => vi.fn(() => null));
+vi.mock('./pickRay', () => ({ blockPicker: (_, [id]) => (id === 'uk-buildings' ? ukBuildingAt : blockAt), mercator: vi.fn() }));
+vi.mock('./building/look', () => ({ lookAt: () => 'look' }));
 const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
 // and setStyle fires style.load before it returns whenever the diff changes something.
@@ -95,7 +97,7 @@ vi.mock('./cityStyle', () => ({
   TERRAIN_SOURCE: { bounds: [-4.5, 55.7, -4, 56] },
   BUILDING_LAYERS: ['buildings', 'buildings-wide'],
   WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
-  cityStyle: ({ hills, ...state }, basemap) => ({ ...state, ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
+  cityStyle: ({ hills, building, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
   flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', 'uk-area': 'area', 'uk-council': 'council' },
@@ -223,7 +225,7 @@ it('picks a detector over a block, a block over its ward, and else the ward', as
   map.hits = [ward];
   map.emit('click', { point: 'p', lngLat: 'g' });
   expect(blockAt).toHaveBeenLastCalledWith('p', 'g');
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, wardId: 'v' });
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, look: 'look', wardId: 'v' });
   expect(map.states.get('NS56NE_1')).toEqual({ picked: true });
   map.hits = [detector, ward];
   map.emit('click', { point: {} });
@@ -521,6 +523,21 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
   map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: council.properties, wardId: null });
   expect(blockAt).not.toHaveBeenCalled();
+});
+
+it('picks a building of the street map away from Glasgow, marks it, and says so where its height is not mapped', async () => {
+  const { city, map, onPick } = await start();
+  city.update({ flooded: [], elsewhere: true, uk: { shown: true } });
+  const part = { type: 'Polygon', coordinates: [] };
+  ukBuildingAt.mockReturnValueOnce({ properties: { render_height: 33, render_min_height: 3 }, part });
+  map.emit('click', { point: {} });
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: { height: 33 }, look: 'look', wardId: null });
+  expect(map.sheet.building).toEqual({ part, height: 33, base: 3 });
+  ukBuildingAt.mockReturnValueOnce({ properties: { render_height: 5 }, part });
+  map.emit('click', { point: {} });
+  expect(onPick.mock.lastCall[0].properties).toEqual({ height: null });
+  city.setPicked(null);
+  expect(map.sheet.building).toBeUndefined();
 });
 
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
