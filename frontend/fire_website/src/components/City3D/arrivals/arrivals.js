@@ -94,8 +94,8 @@ export function shareWithin({ features }, model, order, moment) {
   });
 }
 
-function metresTo(place, line) {
-  const flat = line.map(flatAround(place).to);
+/** Metres from (0, 0) to a line in metres. */
+function metresTo(flat) {
   return Math.min(...flat.slice(1).map(([bx, by], i) => {
     const [ax, ay] = flat[i];
     const [dx, dy] = [bx - ax, by - ay];
@@ -104,11 +104,13 @@ function metresTo(place, line) {
   }));
 }
 
-/** The stretch nearest to a [lon, lat], or null outside the city. */
+/** The stretch nearest to a [lon, lat], or null outside the city. No line comes nearer than its start less its length. */
 export function nearestStretch({ stretches }, place) {
+  const { to } = flatAround(place);
   let [best, found] = [STREET_M, null];
   for (const stretch of stretches) {
-    const metres = metresTo(place, stretch.line);
+    if (Math.hypot(...to(stretch.line[0])) - stretch.metres * 1.01 > best) continue;
+    const metres = metresTo(stretch.line.map(to));
     if (metres < best) [best, found] = [metres, stretch];
   }
   return found;

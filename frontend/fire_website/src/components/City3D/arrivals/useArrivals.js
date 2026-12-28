@@ -21,6 +21,14 @@ export function useArrivals({ entry, update, moment, wanted }) {
   const mapState = useMemo(() => shapes && {
     shapes: hold('reach', shapes), limits: LIMITS.map((minutes) => driveWithin(data.model, order, { hour, day }, minutes)),
   }, [shapes, data, order, hour, day]);
+  /** A card asks for the same place at every drawing. */
+  const nearest = useMemo(() => {
+    const known = new WeakMap();
+    return (place) => {
+      if (!known.has(place)) known.set(place, nearestStretch(data, place));
+      return known.get(place);
+    };
+  }, [data]);
   const choose = (next) => update({ reach: `${next.plan ?? plan}-${next.order ?? order}` });
   return {
     on, plan, order, moment, data, shares, mapState,
@@ -31,7 +39,7 @@ export function useArrivals({ entry, update, moment, wanted }) {
     chooseOrder: (id) => choose({ order: id }),
     /** { stretch, now, after, changes } for a [lon, lat], or null outside the city and until the file has loaded. */
     at: (place) => {
-      const stretch = data && place && nearestStretch(data, place);
+      const stretch = data && place && nearest(place);
       return stretch ? { stretch, ...whoComes(data, stretch, moment) } : null;
     },
   };
