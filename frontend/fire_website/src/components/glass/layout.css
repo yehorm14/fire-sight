@@ -417,7 +417,7 @@
   cursor: pointer;
 }
 
-.city-view .city-button:hover:not(:disabled) {
+.city-view .city-button:hover:not(:disabled, [aria-selected="true"], [aria-pressed="true"]) {
   background: var(--city-hover);
 }
 
