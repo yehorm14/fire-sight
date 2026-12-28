@@ -9,7 +9,7 @@
 | Wales | 1,917 LSOAs (2021) | England's fires | Tested on English fire services it had not seen; yearly totals of home fires agree with the real ones |
 | Northern Ireland | 850 super data zones (2021) | England's fires | As Wales for homes. Commercial buildings are the weakest numbers here: the only business data is food premises |
 
-Wales and Northern Ireland publish no fires by small area, so a mistake inside a council there would not be noticed. The page must say so (`rests_on` in the manifest).
+Wales and Northern Ireland publish no fires by small area, so a mistake inside a council there would not be noticed. The page says so (`rests_on` in the manifest).
 
 ## What the numbers mean
 - **Expected:** fires a year in that area. 0.8 home fires means about four in five years.
@@ -84,6 +84,7 @@ python -m uk_risk.england                                # inputs for each natio
 python -m uk_risk.scotland
 python -m uk_risk.borrowed                               # Wales and Northern Ireland
 python -m uk_risk.release 2026-27.1 --date 2026-12-28    # writes the files, refuses to change an old release
+python -m uk_risk.council_outlines                       # only when the area outlines have changed
 bash uk_risk/run_checks.sh                               # all must pass before the files are committed
 ```
 
@@ -98,6 +99,7 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `<release>/<nation>/<council>.json` | `columns` and `rows` for the council's areas |
 | `<release>/<nation>/areas.csv` | Every area. This is the forecast that is marked when the year's fires are published |
 | `shapes-1/<nation>/<council>.json` | Outlines (GeoJSON, `id` is the area code), in the same order as the rows |
+| `shapes-1/councils.json` | One simplified outline per council (`id` is its code), for the map from high up |
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
 
