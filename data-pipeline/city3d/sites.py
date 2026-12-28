@@ -85,8 +85,8 @@ FUELS = {
 }
 
 
-def extract(folder: Path) -> str:
-    """Read the rows that could be a sign from the public bucket into one file, and return its hash."""
+def extract(folder: Path) -> None:
+    """Read the rows that could be a sign from the public bucket into one file."""
     import pyarrow.compute as pc
     import pyarrow.dataset as ds
     import pyarrow.fs as fs
@@ -120,11 +120,10 @@ def extract(folder: Path) -> str:
     text = "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "sites.jsonl").write_text(text, encoding="utf-8")
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
-def postcodes(folder: Path) -> str:
-    """Ask the ONS where each postcode of England's list is, write that down, and return the hash of the file."""
+def ask_where_postcodes_are(folder: Path) -> None:
+    """Ask the ONS where each postcode of England's list is, and write that down."""
     wanted = sorted({postcode(row["STATION_POSTCODE"]) for row in english_rows(locate("england", folder))} - {None})
     found = {}
     for start in range(0, len(wanted), 200):
@@ -135,7 +134,6 @@ def postcodes(folder: Path) -> str:
         found.update({row["PCDS"]: [round(row["LONG"], 6), round(row["LAT"], 6)] for row in rows if int(row["GRIDIND"]) < HAS_NO_PLACE})
     text = json.dumps(dict(sorted(found.items())), indent=0) + "\n"
     (folder / INPUTS["postcodes"]["name"]).write_text(text, encoding="utf-8")
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def fetch(folder: Path) -> None:
@@ -144,8 +142,10 @@ def fetch(folder: Path) -> None:
     for source in ("england", "scotland"):
         with urllib.request.urlopen(INPUTS[source]["url"], timeout=60) as response:
             (folder / INPUTS[source]["name"]).write_bytes(response.read())
-    logger.info("SHA-256 of the postcodes: %s", postcodes(folder))
-    logger.info("SHA-256 of the extract: %s", extract(folder))
+    ask_where_postcodes_are(folder)
+    extract(folder)
+    for item in INPUTS.values():
+        logger.info("%s: SHA-256 %s", item["name"], hashlib.sha256((folder / item["name"]).read_bytes()).hexdigest())
 
 
 def locate(source: str, folder: Path) -> Path:
