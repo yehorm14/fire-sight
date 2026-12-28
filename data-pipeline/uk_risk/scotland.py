@@ -26,8 +26,8 @@ YEARS = [f"{y}/{(y + 1) % 100:02d}" for y in range(FIRST_YEAR, 2025)]
 KINDS = {"homes": "home fires", "buildings": "fires in other buildings, sheds and garages included"}
 TARGET = 2026 - FIRST_YEAR
 OTHER_NAMES = {"Na h-Eileanan an Iar": "Na h-Eileanan Siar"}
-AHEAD_YEARS = 2
-MEMORY_YEARS = 9
+AHEAD = 2
+MEMORY = 9
 
 
 def census_shares(codes):
@@ -67,13 +67,13 @@ def build() -> dict[str, np.ndarray]:
     return d
 
 
-def forecast(d, kind, t, ahead=AHEAD_YEARS):
+def forecast(d, kind, t, ahead=AHEAD):
     """Expected fires in year t, from fires up to year t - ahead."""
     known = t - ahead + 1
     jobs = d[f"jobs_{max(2018, FIRST_YEAR + t - 2)}"]
     X = np.column_stack([np.log(d["people"]), np.log(d["people"] / np.maximum(d["km2"], 1e-3)), d["deprivation"], jobs,
                          d["census"], np.log(d["households"])])
-    return predict(X, d[kind][:, max(0, known - MEMORY_YEARS):known], [d["council"]])[0]
+    return predict(X, d[kind][:, max(0, known - MEMORY):known], [d["council"]])[0]
 
 
 def outlines(d) -> dict:
