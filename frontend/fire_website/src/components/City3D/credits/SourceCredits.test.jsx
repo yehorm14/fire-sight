@@ -6,7 +6,7 @@ import SourceCredits from './SourceCredits';
 import { SourcesContext } from './useSources';
 
 const record = (id) => JSON.parse(readFileSync(`public/data/city3d/sources/${id}.json`, 'utf8'));
-const committed = Object.fromEntries(['buildings', 'terrain', 'fires', 'floods', 'wards_text'].map((id) => [id, record(id)]));
+const committed = Object.fromEntries(['buildings', 'terrain', 'contours', 'fires', 'floods', 'wards_text'].map((id) => [id, record(id)]));
 // The flood sources the build drew, from the scenarios in floods.json, so a build without coastal still passes.
 const index = JSON.parse(readFileSync('public/data/city3d/floods.json', 'utf8'));
 const drawn = [...new Set(index.scenarios.map(({ source }) => source))];
@@ -16,11 +16,11 @@ const entry = (name) => screen.getByText(name, { selector: 'strong' }).closest('
 
 it('gives source, licence, date and limits for every layer with a record', () => {
   show({ ...committed, ...LIVE_SOURCES });
-  for (const name of ['Buildings', 'Terrain', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
+  for (const name of ['Buildings', 'Terrain', 'Height lines', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
     expect(entry(name)).toHaveTextContent(/Licence: .+\. Date: /);
   }
   expect(entry('Fires and ward shapes')).toHaveTextContent(/Licence: .+\. SFRS counts published: 2026-10-30\./);
-  for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['fires', 'Fires and ward shapes']]) {
+  for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['contours', 'Height lines'], ['fires', 'Fires and ward shapes']]) {
     expect(within(entry(name)).getByText(committed[id].limits[0])).toBeInTheDocument();
   }
   expect(entry('Live traffic')).toHaveTextContent('The feed states no unit');
