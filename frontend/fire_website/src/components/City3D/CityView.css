@@ -1,30 +1,74 @@
-/* Tokens, page grid, every breakpoint and the shared classes. Feature styles live in their folders. */
+/* Tokens, what lies on the map, the shared classes and every breakpoint. Feature styles live in their folders. */
 .city-view {
-  --city-surface: #fff;
-  --city-ink: #1f1a1b;
-  --city-muted: #5c5254;
-  --city-line: #cfc6c8;
-  --city-hover: #f7eaea;
-  --city-accent: #a3182a;
-  --city-focus: #0b57c2;
+  /* Clear glass: a pale tint under the text only, dark ink by day and pale ink at night. */
+  color-scheme: light;
+  --glass-tint: 255 250 247;
+  --glass-clear: .54;
+  --city-surface: #fdf6f2;
+  --city-lit: rgb(62 33 84 / .1);
+  --city-hover: rgb(62 33 84 / .18);
+  /* The bright edge, strongest where the light comes in and where it leaves. */
+  --glass-rim: linear-gradient(135deg, #fff 0 12%, rgb(255 255 255 / .35) 38% 62%, rgb(255 255 255 / .95) 90%);
+  --glass-depth: inset 0 0 16px rgb(255 255 255 / .35), inset -4px -8px 18px rgb(62 33 84 / .2);
+  --glass-fall: 0 1px 3px rgb(43 16 58 / .3), 0 14px 34px rgb(43 16 58 / .3);
+  --city-sun: #ffce4a;
+  --city-on-sun: #2b1840;
+  --city-sign: #2b1840;
+  --city-bar: #5b4169;
+  --city-ink: #2b1840;
+  --city-muted: #352049;
+  --city-line: rgb(62 33 84 / .26);
+  --city-accent: #2b1840;
+  --city-focus: #2b1840;
+  /* Around each focus ring, so that it shows on dark roofs as well as on glass. */
+  --city-halo: #fff;
+  background: #f1e8ec;
+  color: var(--city-ink);
+  font-family: var(--font-brand);
   height: 100dvh;
   overflow: hidden;
 }
 
 .city-view.night-mode {
   color-scheme: dark;
-  --city-surface: #1c1b20;
-  --city-ink: #f7f4f4;
-  --city-muted: #d3cccd;
-  --city-line: #5b545c;
-  --city-hover: #3a2a30;
-  --city-accent: #ff9d73;
-  --city-focus: #ffd84d;
+  --glass-tint: 24 13 36;
+  --glass-clear: .62;
+  --city-surface: #22142f;
+  --city-lit: rgb(255 245 234 / .13);
+  --city-hover: rgb(255 245 234 / .22);
+  --glass-rim: linear-gradient(135deg, rgb(255 250 255 / .85) 0 12%, rgb(255 250 255 / .16) 38% 62%, rgb(255 250 255 / .6) 90%);
+  --glass-depth: inset 0 0 16px rgb(255 250 255 / .1), inset -4px -8px 18px rgb(10 3 18 / .4);
+  --glass-fall: 0 1px 3px rgb(0 0 0 / .5), 0 14px 34px rgb(0 0 0 / .45);
+  --city-sign: #f7c14e;
+  --city-sun: #f7c14e;
+  --city-bar: #cfc0d6;
+  --city-ink: #fff5ea;
+  --city-muted: #ede1ea;
+  --city-line: rgb(255 245 234 / .24);
+  --city-accent: var(--city-sun);
+  --city-focus: #fff;
+  --city-halo: #2b1840;
+  background: #1a0f25;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .city-view,
+  .city-view.night-mode {
+    --glass-clear: .92;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .city-view,
+  .city-view.night-mode {
+    --glass-clear: 1;
+  }
 }
 
 .city-view :focus-visible {
   outline: 3px solid var(--city-focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--city-halo);
 }
 
 /* Scrolling to a focused control leaves room for its ring. */
@@ -32,69 +76,126 @@
   scroll-margin: 8px;
 }
 
-/* The view runs to both edges of the window, so its header does too. */
-.city-view .site-header-inner {
-  width: calc(100% - 32px);
+.city-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
 }
 
-.city-header-link {
-  min-height: 44px;
-  padding-inline: 8px;
-  display: inline-flex;
-  align-items: center;
-  color: inherit;
-  font-weight: 600;
-  text-underline-offset: .2em;
+.city-view .city-muted {
+  color: var(--city-muted);
+  font-size: .9375rem;
 }
 
-.city-main {
+.city-view .city-main {
+  --gap: 16px;
+  --side: 22px;
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 23rem;
-  grid-template-rows: minmax(16rem, 1fr) auto;
-  grid-template-areas:
-    "stage panels"
-    "key panels";
-  overflow: auto;
-  background: var(--city-surface);
-  color: var(--city-ink);
+  font-size: 1rem;
+  line-height: 1.35;
 }
 
-.city-stage {
-  grid-area: stage;
-  position: relative;
-  min-height: 0;
-}
-
-/* Two classes, because MapLibre's own CSS sets position on the map element. */
-.city-map-area .city-map {
+.city-view .city-stage {
   position: absolute;
   inset: 0;
 }
 
-.city-main > .city-flood-key {
-  grid-area: key;
+/* Dark inside light, so that the ring shows on every ward colour. */
+.city-view .city-stage:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #2b1840;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
 }
 
-.city-panels {
-  grid-area: panels;
-  min-height: 0;
-  /* Holds the hidden button labels, which would otherwise lengthen the page under the view. */
-  position: relative;
-  /* The panels scroll inside the map and key rows and never make them taller. */
-  contain: size;
-  overflow: auto;
-  border-left: 1px solid var(--city-line);
-}
-
-.city-controls:focus {
+.city-view .maplibregl-canvas:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
-.city-failure {
-  grid-column: 1 / -1;
-  padding: 22px;
+/* The two corners. */
+.city-view .city-brand {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+}
+
+.city-view :is(.city-brand a, .city-menu-button) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.city-view .city-brand a {
+  padding: 0 18px 0 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.city-view .city-menu-button {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  padding: 0 18px 0 14px;
+}
+
+.city-view .city-menu-button:hover {
+  background-color: var(--city-surface);
+}
+
+.city-view .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 58px);
+  right: var(--gap);
+}
+
+.city-view .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+/* The two pieces stand on one line at the lower left, with the map between and around them. */
+.city-view .city-pieces {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: 20px;
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 43rem);
+  align-items: end;
+  gap: 14px;
+  outline: none;
+  pointer-events: none;
+}
+
+.city-view .city-pieces:focus-visible {
+  box-shadow: none;
+}
+
+.city-view .city-pieces > * {
+  pointer-events: auto;
+}
+
+/* On the map: its own buttons, the credit line and the link past it. Two classes, because MapLibre's own CSS
+   sets position on the map element. */
+.city-stage .city-map {
+  position: absolute;
+  inset: 0;
 }
 
 .city-map-loading {
@@ -107,259 +208,266 @@
   text-align: center;
 }
 
-.city-notice-retry {
-  display: block;
-  margin-top: 8px;
+.city-stage .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 24px;
 }
 
-.city-map-credit {
+.city-stage .maplibregl-ctrl-group button {
+  width: 48px;
+  height: 44px;
+  border: 0;
+}
+
+.city-stage .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--city-hover);
+}
+
+/* Inside the edge: the group clips anything drawn outside it. */
+.city-stage .maplibregl-ctrl-group button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The icons are pictures drawn in dark grey. */
+.city-view.night-mode .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+
+.city-view .city-stage .city-map-credit,
+.city-view .city-main > .city-map-credit {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: var(--gap);
+  bottom: 6px;
   margin: 0;
-  padding: 1px 6px;
-  background: var(--city-surface);
+  padding: 0 9px;
+  border-radius: 11px;
+  box-shadow: none;
   font-size: .8125rem;
+  line-height: 22px;
 }
 
 .city-map-credit a {
   color: inherit;
 }
 
-/* The map's own buttons in the page's colours: MapLibre draws them white, in Night mode too. */
-.city-view .maplibregl-ctrl-group {
-  border: 1px solid var(--city-line);
-  border-radius: 6px;
-  background: var(--city-surface);
-  box-shadow: none;
-}
-
-.city-view .maplibregl-ctrl-group button {
-  width: 44px;
-  height: 44px;
-}
-
-.city-view .maplibregl-ctrl-group button + button {
-  border-top-color: var(--city-line);
-}
-
-.city-view .maplibregl-ctrl-group button:not(:disabled):hover {
-  background-color: var(--city-hover);
-}
-
-/* The icons are pictures drawn in dark grey. */
-.city-view.night-mode .maplibregl-ctrl-group .maplibregl-ctrl-icon {
-  filter: invert(1) brightness(1.4);
-}
-
-/* Inside the edge: the group and the map clip anything drawn outside them. */
-.city-view .maplibregl-ctrl-group button:focus-visible,
-.city-view .maplibregl-canvas:focus-visible {
-  outline-offset: -3px;
-}
-
-.city-overlay {
-  position: absolute;
-  top: 10px;
-  left: 14px;
-  right: 72px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  pointer-events: none;
-}
-
-.city-overlay > * {
-  pointer-events: auto;
-}
-
-/* Wraps, so that nothing is clipped and no focus ring is cut off at the edge of a scrolling row. */
-.city-places {
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  gap: 6px;
-}
-
-.city-skip {
+.city-view .city-skip {
   position: absolute;
   z-index: 3;
-  top: 8px;
-  left: 14px;
+  top: var(--gap);
+  left: calc(50% - 4rem);
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid var(--city-line);
-  border-radius: 6px;
-  background: var(--city-surface);
-  color: var(--city-ink);
+  border-radius: 24px;
   font-weight: 600;
 }
 
-.city-skip:not(:focus) {
-  position: absolute;
+.city-view .city-skip:not(:focus) {
   width: 1px;
   height: 1px;
+  min-height: 0;
   overflow: hidden;
   clip-path: inset(50%);
   padding: 0;
-  border: 0;
   white-space: nowrap;
 }
 
-.city-notes {
-  display: grid;
-  gap: 8px;
-  padding: 8px 14px;
+/* With a flood map or a pick to explain, the drop spreads, and its figures lie down in two rows. */
+.city-view .city-pieces-wide {
+  grid-template-columns: 23.5rem minmax(0, 43rem);
 }
 
-.city-notes:empty {
+/* On a wide window the pieces stand beside the credit line, on a narrower one above it. */
+@media (max-width: 1279px) {
+  .city-view .city-pieces {
+    bottom: 38px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .city-view .city-pieces-wide {
+    grid-template-columns: 23.5rem minmax(0, min(43rem, 100vw - 23.5rem - 340px));
+  }
+}
+
+.city-view .city-notes {
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0 8px 12px;
+  padding: 0 0 12px;
+  overflow: auto;
+  border-bottom: 1px solid var(--city-line);
+  font-size: .9375rem;
+  font-weight: 500;
+}
+
+/* A notice that the page hides or drops leaves no empty line behind. */
+.city-view .city-notes:not(:has(> :not([style*="none"]))) {
   display: none;
 }
 
-.city-notes > .city-card {
-  max-width: none;
+.city-view .city-notes > p {
+  margin: 0;
 }
 
-.city-button {
+.city-view .city-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.city-view .city-notice span {
+  flex: 1 1 9rem;
+}
+
+.city-view .city-traffic-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.city-view .city-traffic-key span {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #2a2022;
+  border-radius: 50%;
+  /* As trafficLayer.js draws it. */
+  background: #ffd23f;
+}
+
+/* Every menu of choices: its own arrow. */
+.city-view select {
+  appearance: none;
+  color: var(--city-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.city-view select option {
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.city-view :is(.city-ward-name, .city-choice)::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: calc(50% - 7px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--city-sign);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.city-view .city-button {
   min-height: 44px;
   min-width: 44px;
   padding: 5px 12px;
-  border: 1px solid var(--city-line);
-  border-radius: 6px;
-  background: var(--city-surface);
+  border: 0;
+  border-radius: 22px;
+  background: var(--city-lit);
   color: inherit;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
-.city-button:hover:not(:disabled) {
+.city-view .city-button:hover:not(:disabled) {
   background: var(--city-hover);
 }
 
-.city-button:disabled,
-.city-button[aria-disabled="true"] {
+.city-view .city-button:is(:disabled, [aria-disabled="true"]) {
   color: var(--city-muted);
   border-style: dashed;
   cursor: default;
 }
 
-.city-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+/* The three places: one pill in three parts. */
+.city-view .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
 }
 
-.city-toggle input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-  accent-color: var(--city-accent);
-}
-
-.city-card {
-  margin: 0;
-  max-width: 21rem;
-  padding: 10px 14px;
-  border: 1px solid var(--city-line);
+.city-view .city-places .city-button {
+  padding-inline: 6px;
   border-radius: 6px;
-  background: var(--city-surface);
-  color: var(--city-ink);
-  line-height: 1.4;
-}
-
-.city-panel h2 {
-  margin: 0 0 6px;
-  font-size: 1.125rem;
-}
-
-.city-panels .city-panel {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--city-line);
-  line-height: 1.4;
-}
-
-/* The two optional layers read as one group. */
-.city-panels .city-flood {
-  border-bottom: 0;
-}
-
-.city-panels .city-traffic {
-  padding-top: 0;
-}
-
-.city-panels .city-panel :is(p, h3) {
-  margin: 8px 0 0;
-}
-
-.city-panels .city-panel h3 {
   font-size: 1rem;
 }
 
-.city-panels .city-panel ol {
-  margin: 6px 0 0;
-  padding-left: 1.4rem;
+.city-view .city-places .city-button:first-of-type {
+  border-radius: 22px 6px 6px 22px;
 }
 
-.city-panels .city-panel li {
-  margin-bottom: 8px;
-  /* A source's limits can quote a long web address, which would otherwise widen the page. */
-  overflow-wrap: anywhere;
+.city-view .city-places .city-button:last-of-type {
+  border-radius: 6px 22px 22px 6px;
 }
 
-.city-panels .city-panel li span {
-  display: block;
-}
-
-.city-pick-head {
+.city-view .city-toggle {
   display: flex;
+  flex-direction: row-reverse;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.city-pick h2 {
-  margin: 0;
-  padding-top: 8px;
-  font-size: 1.25rem;
-}
-
-.city-pick p {
-  margin: 4px 0 8px;
-}
-
-.city-help ul {
-  margin: 6px 0 0;
-  padding-left: 1.2rem;
-}
-
-/* Everything that can wait until asked for: one row each, closed. */
-.city-panels .city-extras {
-  /* Room under the last row for its whole focus ring. */
-  padding-block: 4px 12px;
-  border-bottom: 0;
-}
-
-.city-extras > details {
-  border-bottom: 1px solid var(--city-line);
-}
-
-.city-extras > details[open] {
-  padding-bottom: 12px;
-}
-
-.city-extras > details > summary,
-.city-extras .city-credits > details > summary {
-  min-height: 44px;
-  align-content: center;
-  font-weight: 600;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  min-height: 48px;
+  padding: 0;
+  background: none;
   cursor: pointer;
 }
 
-.city-fallback {
+.city-view .city-toggle:hover {
+  background: none;
+}
+
+.city-view .city-toggle input {
+  position: relative;
+  margin: 0;
+  flex: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--city-bar);
+  cursor: pointer;
+}
+
+.city-view .city-toggle input::after {
+  content: "";
   position: absolute;
-  inset: 0;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--city-ink);
+  transition: translate .15s;
+}
+
+.city-view .city-toggle input:checked {
+  background: var(--city-sun);
+  box-shadow: none;
+}
+
+.city-view .city-toggle input:checked::after {
+  translate: 20px 0;
+  background: var(--city-on-sun);
+}
+
+/* Where the map would be, when there is none. */
+.city-view .city-fallback {
+  position: absolute;
+  inset: 80px 0 9.5rem;
   overflow: auto;
+  max-width: 44rem;
+  margin: 0 auto;
   padding: 22px;
   line-height: 1.4;
 }
@@ -377,22 +485,39 @@
   font-weight: 600;
 }
 
-.city-muted {
-  color: var(--city-muted);
-  font-size: .9375rem;
+.city-view .city-failed {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 24px;
 }
 
-.city-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.city-view .city-failed .city-brand {
+  position: static;
+  width: fit-content;
 }
 
-/* Narrower screens: one column, with the map on top. The page scrolls, not an inner box, so that a
-   phone's address bar can fold away and a finger on the map is the only thing that moves the map. */
+.city-view .city-failed a {
+  color: inherit;
+}
+
+.city-view .city-failed [role="alert"] {
+  margin: 24px 0;
+  font-size: 1.125rem;
+}
+
+.city-view .city-failed [role="alert"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 16px;
+  font-weight: 600;
+}
+
+.city-view :is(.city-bar > span, .city-legend li, .city-dot, .city-toggle input, .city-flood-swatch) {
+  forced-color-adjust: none;
+}
+
+/* A small screen: the map stays behind, and the pieces float over its foot. */
 @media (max-width: 960px) {
   /* App.css holds the page at one screen above 720px, for the Leaflet view. */
   html:has(.city-view),
@@ -404,152 +529,298 @@
 
   .city-view {
     width: 100%;
-    height: auto;
     min-height: 100dvh;
-    overflow: visible;
   }
 
-  .city-main {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    min-height: auto;
-    overflow: visible;
+  /* As tall as the screen ever gets, so that a folding address bar never redraws it. */
+  .city-view .city-stage {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
   }
 
-  .city-main > * {
-    flex: none;
+  .city-view .city-map-credit {
+    z-index: 1;
   }
 
-  .city-stage {
-    height: 55dvh;
-    min-height: 18rem;
+  /* The rail that carries the lens reaches past the edge. */
+  .city-view .city-main {
+    overflow-x: clip;
   }
 
-  .city-panels {
-    contain: none;
-    overflow: visible;
-    border-left: 0;
-    border-top: 1px solid var(--city-line);
-  }
-}
-
-@media (max-width: 720px) {
-  /* One line, or two where larger text needs it. The flame is the way back to the overview, and its
-     name is still read out. */
-  .city-view .site-header-inner {
-    width: calc(100% - 16px);
-    padding-block: 3px;
-    gap: 0 6px;
-  }
-
-  .city-view :is(.site-header-brand, .site-header-controls) {
-    flex-wrap: nowrap;
+  .city-view .city-main .city-panels {
+    position: fixed;
+    inset: var(--gap);
     width: auto;
-    gap: 0;
+    max-height: none;
+    animation-name: city-menu-rise;
   }
 
-  .city-view .site-brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  @keyframes city-menu-rise {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
   }
 
-  .city-view .site-header h1 {
-    font-size: 1.125rem;
-    white-space: nowrap;
+  /* The menu covers the screen: only the map shows through it. */
+  .city-view .city-menu-open :is(.city-pieces, .city-brand, .city-map-credit, .maplibregl-ctrl-top-right) {
+    visibility: hidden;
   }
 
-  .city-view :is(.site-night-toggle, .city-header-link) {
-    white-space: nowrap;
+  /* No map to float over: the words, then the pieces. */
+  .city-view:has(.city-no-map) {
+    height: auto;
+    overflow: visible;
   }
 
-  .city-stage {
-    height: 52dvh;
+  .city-view .city-no-map .city-stage {
+    position: static;
+    height: auto;
   }
 
-  .city-overlay {
-    top: 8px;
-    left: 8px;
-    right: 62px;
+  .city-view .city-no-map .city-map {
+    display: none;
   }
 
-  .city-skip {
-    left: 8px;
+  .city-view .city-no-map .city-fallback {
+    position: static;
+    padding: 80px 20px 60px;
   }
 
-  .city-notes {
-    padding-inline: 14px;
+  .city-view .city-no-map .city-pieces {
+    position: relative;
+    inset: auto;
+    margin: 0 var(--gap) var(--gap);
+  }
+}
+
+/* A phone: the drop stands over the end of the low piece, and the map keeps the room beside it. */
+@media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
+  .city-view .city-main {
+    --gap: 12px;
+    /* Where the zoom buttons end. The drop stops short of them. */
+    --city-top: 212px;
   }
 
-  /* Retry beside the words, so that the notice under the flood key stays short. */
-  .city-notes > .city-card:has(> .city-notice-retry) {
+  .city-view .city-pieces {
+    grid-template-columns: minmax(0, 1fr);
+    /* The head of the lens stands in the gap. */
+    gap: 40px;
+  }
+
+  .city-view .city-drop {
+    width: 12rem;
+    max-height: calc(100dvh - 38px - 95px - 40px - 72px);
+    padding: 16px 16px 18px;
+    border-radius: 44px 44px 44px 22px;
+  }
+
+  .city-view .city-facts {
+    grid-template-columns: minmax(0, 1fr) 3.5rem;
+    gap: 0 8px;
+  }
+
+  .city-view .city-ward-name {
+    padding-left: 4px;
+  }
+
+  .city-view .city-ward-name p {
+    font-size: 1.1875rem;
+  }
+
+  .city-view .city-figure strong {
+    padding-left: 4px;
+    font-size: 5rem;
+    line-height: 88px;
+  }
+
+  .city-view .city-figure > span {
+    padding-left: 4px;
+    font-size: .9375rem;
+    line-height: 18px;
+  }
+
+  .city-view .city-legend li {
+    height: 22px;
+    font-size: .875rem;
+  }
+
+  .city-view .city-years {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 14px 26px 10px 14px;
+  }
+
+  .city-view .city-years > .city-years-glass {
+    border-radius: 45px;
+  }
+
+  .city-view .city-play {
+    width: 48px;
+    height: 48px;
+  }
+
+  .city-view .city-bars {
+    height: 40px;
+  }
+
+  .city-view .city-rail .city-lens {
+    left: -34px;
+    top: -46px;
+    bottom: -12px;
+    width: 68px;
+    border-radius: 30px;
+  }
+
+  .city-view .city-lens-bars .city-bars {
+    bottom: 15px;
+    height: 48px;
+  }
+
+  .city-view .city-axis {
+    margin-top: 13px;
+  }
+
+  /* The drop says "forecast" just above, so the line keeps to what is new. */
+  .city-view .city-axis[data-forecast] :is(span:first-child, span span span) {
+    display: none;
+  }
+
+  .city-view .city-axis[data-forecast] {
+    justify-content: flex-end;
+  }
+
+  .city-view .city-axis[data-forecast] span span::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* The drop spreads to hold more words, in one step. */
+  .city-view .city-pieces-wide .city-drop {
+    width: auto;
+    max-height: calc(100dvh - 38px - 95px - 40px - var(--city-top));
+    padding: 20px 14px 18px;
+    border-radius: 38px 38px 38px 22px;
+  }
+
+  .city-view .city-pieces-wide .city-notes .city-flood-key {
+    font-size: .875rem;
+  }
+
+  .city-view .city-notes .city-pick {
+    padding: 0;
+  }
+}
+
+/* A short phone: the zoom buttons lie in a row, above the drop at its tallest. */
+@media (max-width: 559px) and (max-height: 760px) {
+  .city-view .city-main {
+    --city-top: 114px;
+  }
+
+  .city-stage .maplibregl-ctrl-group {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    font-size: .875rem;
   }
 
-  .city-notice-retry {
-    flex: none;
-    margin-top: 0;
-  }
-
-  .city-fires-legend-below {
-    padding: 6px 14px;
-    font-size: .875rem;
-  }
-
-  .city-flood-key {
-    padding-inline: 14px;
-  }
-
-  .city-places {
-    gap: 4px;
-  }
-
-  .city-places .city-button {
-    padding-inline: 8px;
-    font-size: .875rem;
-  }
-
-  .city-panels .city-panel {
-    padding-inline: 14px;
+  .city-view .maplibregl-ctrl-top-right {
+    top: calc(var(--gap) + 52px);
   }
 }
 
-/* A short, narrow phone: the map gives up height so that the flood key stays on the first screen with fonts
-   that are drawn wider and wrap once or twice more. Not for a zoomed desktop window, shorter still. */
-@media (max-width: 359px) and (min-height: 500px) and (max-height: 620px) {
-  .city-stage {
-    height: 15.5rem;
-    min-height: 15.5rem;
+/* A phone on its side: a lower drop, with the logo above it. */
+@media (min-width: 560px) and (max-height: 430px) {
+  .city-view .city-drop {
+    padding-block: 14px 16px;
+    border-radius: 48px 48px 48px 26px;
+  }
+
+  .city-view .city-figure strong {
+    font-size: 5rem;
+    line-height: 80px;
+  }
+
+  .city-view .city-legend li {
+    height: 22px;
+  }
+
+  /* No room above the figures: a notice lies beside them. */
+  .city-view .city-pieces:not(.city-pieces-wide) .city-notes {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 0;
+    width: 17rem;
+    margin: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 22px;
+    background: rgb(var(--glass-tint) / .85);
   }
 }
 
-/* The narrower phones, and a window zoomed to 400%. */
-@media (max-width: 389px) {
-  .city-view :is(.site-night-toggle, .city-header-link) {
-    padding-inline: 4px;
-    font-size: .9375rem;
+/* A window zoomed to 400%: too low for the pieces, so the page scrolls them over the map. */
+@media (max-width: 559px) and (max-height: 479px) {
+  .city-view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .city-view .city-pieces {
+    position: relative;
+    inset: auto;
+    padding: 120px var(--gap) 38px;
+  }
+
+  .city-view .city-pieces .city-drop {
+    max-height: none;
   }
 }
 
+/* The narrowest phones: the line under the years takes the whole width. */
 @media (max-width: 359px) {
-  .city-view .site-header-inner {
-    column-gap: 2px;
+  .city-view .city-years {
+    column-gap: 14px;
+    padding: 12px 20px 10px 12px;
   }
 
-  .city-view .site-header h1 {
-    font-size: .9375rem;
+  .city-view .city-play {
+    grid-row: 1;
   }
 
-  .city-view :is(.site-night-toggle, .city-header-link) {
-    padding-inline: 2px;
-    font-size: .875rem;
+  .city-view .city-axis {
+    grid-column: 1 / -1;
+    margin: 9px 4px 0 10px;
+  }
+
+  .city-view .city-axis:not([data-forecast]) {
+    padding-left: 52px;
+  }
+
+  .city-view .city-pieces.city-pieces-wide .city-drop {
+    padding: 14px 10px 12px;
+  }
+
+  .city-view .city-pieces-wide .city-notes {
+    gap: 3px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .city-view .city-pieces-wide .city-notes .city-flood-key {
+    gap: 2px;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+
+  .city-view .city-pieces-wide .city-flood-key .city-muted {
+    font-size: .75rem;
+  }
+
+  .city-view .city-pieces-wide .city-ward-name p {
+    font-size: 1.0625rem;
+  }
+
+  .city-view .city-pieces-wide .city-legend {
+    padding-top: 8px;
   }
 }
 

@@ -1,25 +1,34 @@
-.city-field {
+/* What the flood map shows, among the drop's notes. */
+.city-view .city-flood-key {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr);
-  align-items: center;
+  gap: 5px;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.city-view .city-flood-key p {
+  margin: 0;
+}
+
+.city-view .city-flood-key p:has(> .city-flood-swatch) {
+  display: flex;
   gap: 8px;
 }
 
-.city-field + .city-field {
-  margin-top: 6px;
+.city-view .city-flood-key .city-muted {
+  font-size: .8125rem;
 }
 
-.city-field label {
-  font-weight: 600;
+.city-flood-key a {
+  color: inherit;
 }
 
-.city-field select {
-  width: 100%;
-}
-
-.city-flood-gap {
-  border-left: 4px solid var(--city-ink);
-  padding-left: 8px;
+.city-flood-swatch {
+  flex: none;
+  width: 18px;
+  height: 14px;
+  margin-top: 3px;
+  border: 1px solid var(--city-ink);
 }
 
 .city-flood-credit {
@@ -27,30 +36,9 @@
   overflow-wrap: anywhere;
 }
 
-.city-flood a,
-.city-flood-key a {
-  color: inherit;
-}
-
 .city-flood-document a {
   display: inline-block;
   padding-block: 12px;
-}
-
-.city-flood details {
-  margin-top: 8px;
-}
-
-.city-flood summary {
-  min-height: 44px;
-  align-content: center;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.city-flood details ul {
-  margin: 6px 0 0;
-  padding-left: 1.2rem;
 }
 
 .city-flood-scroll {
@@ -62,38 +50,4 @@
   border: 1px solid var(--city-line);
   border-radius: 6px;
   padding: 4px 8px;
-}
-
-.city-flood-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 20px;
-  padding: 8px 22px;
-  border-top: 1px solid var(--city-line);
-  font-size: .875rem;
-  line-height: 1.4;
-}
-
-.city-flood-key p {
-  margin: 0;
-}
-
-/* Small print, so that the key and SEPA's line still fit under the map on a 320 px phone. */
-.city-flood-key p.city-flood-required {
-  font-size: .75rem;
-}
-
-@media (max-width: 360px) {
-  .city-flood-key {
-    padding-block: 4px;
-  }
-}
-
-.city-flood-swatch {
-  display: inline-block;
-  width: 18px;
-  height: 14px;
-  margin-right: 6px;
-  vertical-align: -2px;
-  border: 1px solid var(--city-muted);
 }
