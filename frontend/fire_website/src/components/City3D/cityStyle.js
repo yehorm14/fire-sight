@@ -1,6 +1,7 @@
 import { startTimeLimit } from '../../startTimeLimit';
 import { readJsonWithin } from '../../useApiResource';
 import { CITY_LAYERS } from './cityLayers';
+import { over, rising } from './fade';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const STYLE_TIMEOUT_MS = 10_000;
@@ -36,6 +37,7 @@ export const TERRAIN_SOURCE = {
   maxzoom: 12,
   bounds: [-4.4824, 55.72715, -4.043, 55.97375],
 };
+export const TERRAIN = { source: 'terrain', exaggeration: 1 };
 
 // Zooms and bounds from public/data/city3d/buildings-index.json (a test compares them).
 export const BUILDINGS_SOURCE = {
@@ -67,7 +69,7 @@ const DROPPED_LAYERS = /shield|one_way|natural_earth|hatching|area_pattern|label
 const CITY_LABEL = /label_city/;
 const TOWN_LABEL = /label_(city|town)/;
 /** From high up the roads of a whole county would hide its small areas. */
-const FAINT_FROM_AFAR = ['interpolate', ['linear'], ['zoom'], 7, 0.15, 10, 0.4, 13, 1];
+const FAINT_FROM_AFAR = over(7, 0.15, 10, 0.4, 13, 1);
 
 // Quiet street map: neutral ground and one road colour, so ward colours carry the data.
 function basemapLayer(layer, colors) {
@@ -174,7 +176,7 @@ const buildingsLayer = (colors, id) => ({
   minzoom: 13,
   ...(id in WIDE_BUILDINGS_SOURCES ? { filter: ['step', ['zoom'], false, 13, ['get', 'large'], 14, true] } : {}),
   paint: {
-    'fill-extrusion-height': ['get', 'height'],
+    'fill-extrusion-height': rising(13, 0, 14, ['get', 'height']),
     'fill-extrusion-color': ['case',
       ['boolean', ['feature-state', 'picked'], false], colors.picked,
       ['boolean', ['feature-state', 'flooded'], false], colors.flooded,
@@ -183,7 +185,7 @@ const buildingsLayer = (colors, id) => ({
   },
 });
 
-/** The whole style from the view state and the OpenFreeMap style (null without streets). */
+/** The whole style from the view state (cityLayers.js) and the OpenFreeMap style (null without streets). */
 export function cityStyle(viewState, basemap) {
   const state = { ...viewState, hasStreets: Boolean(basemap) };
   const colors = cityColors(state.nightMode);
@@ -217,7 +219,7 @@ export function cityStyle(viewState, basemap) {
       },
       ...CITY_LAYERS.map((module) => module.sources(state)),
     ),
-    terrain: { source: 'terrain', exaggeration: 1 },
+    ...(state.hills ? { terrain: TERRAIN } : {}),
     light: { anchor: 'map', position: [1.4, 215, 48], intensity: state.nightMode ? 0.28 : 0.42, color: state.nightMode ? '#e6e2ee' : '#ffffff' },
     sky: {
       'sky-color': colors.sky, 'horizon-color': colors.horizon, 'fog-color': colors.horizon,
