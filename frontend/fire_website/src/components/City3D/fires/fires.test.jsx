@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../../forecastBands';
-import { wardBands, wardFill } from '../../Map/wardAppearance';
+import { wardFill } from './wardAppearance';
 import { useCityLocation } from '../useCityLocation';
 import WardFigure from './WardFigure';
 import WardTable from './WardTable';
@@ -94,8 +94,7 @@ it('colours every count as the Leaflet map does, by day and by night', () => {
     for (let count = 0; count <= 60; count += 1) {
       let color = first;
       for (let i = 0; i < steps.length; i += 2) if (count >= steps[i]) color = steps[i + 1];
-      const band = wardBands(true).find(({ id }) => id === getForecastBand(count).id);
-      expect(color).toBe(wardFill(band, night));
+      expect(color).toBe(wardFill(getForecastBand(count), night));
     }
   }
 });

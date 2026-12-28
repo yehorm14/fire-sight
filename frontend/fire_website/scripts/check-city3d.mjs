@@ -1,5 +1,5 @@
 // `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..4]`: serve dist/ with the Vercel header
-// policy and check the 3D view in headless Chromium (software WebGL). OpenFreeMap and the council
+// policy and check the map in headless Chromium (software WebGL). OpenFreeMap and the council
 // traffic feed are stubbed, so the run is repeatable and needs no network.
 // --part runs one of four groups of checks, of about equal length, so that CI can run them side by
 // side. Without it, all of them run.
@@ -29,7 +29,8 @@ const PHONE = { width: 390, height: 844 };
 const BUDGET = 3_000_000;
 const INVESTIGATE = 1_600_000;
 const MAP_CHUNKS = /\/assets\/(cityMap|maplibre-gl)/;
-const VIEW_CHUNKS = /\/assets\/(CityView|cityMap)/;
+// The map opens flat on the whole city. Checks that need blocks around them start over the centre instead.
+const CENTRE = '/?at=55.8606,-4.2508,15,60,-24';
 // How long to wait for something that must happen. A CI runner draws with no graphics card, and one frame of
 // a wide view with terrain can take longer than Playwright's usual 30 s, which clicks and screenshots wait on.
 const SLOW_MS = 120_000;
@@ -344,27 +345,29 @@ try {
   // 1, 2, 4: download budget, no missing files, no CSP or page errors.
   if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
-    const { page, context, seen } = await open('/?view=3d', { viewport });
+    const { page, context, seen } = await open('/', { viewport });
     const bytes = (await Promise.all(seen.bytes)).reduce((total, length) => total + length, 0);
     report(bytes < BUDGET, `${size} data until ready is under ${BUDGET} bytes`, `${bytes} bytes${bytes > INVESTIGATE ? ' (over 1.6 MB, investigate)' : ''}`);
-    await fly(page, 'Whole city');
+    await fly(page, 'City centre');
     await arrive(page);
     await settle(page);
-    await page.goto(`${origin}/?view=3d&at=55.8606,-4.2508,11.2,50,0`);
+    await page.goto(`${origin}/?at=55.8606,-4.2508,11.2,50,0`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
-    report(seen.bad.length === 0, `${size} no missing city files at the opening, whole city and zoom 11.2 cameras`, seen.bad.slice(0, 3).join(', '));
+    report(seen.bad.length === 0, `${size} no missing city files at the opening, city centre and zoom 11.2 cameras`, seen.bad.slice(0, 3).join(', '));
     quiet.push(...seen.errors);
     await context.close();
   }
 
   // 3: no WebGL2.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?view=3d&ward=S13002975', { noWebGL: true, ready: false });
-    await page.getByRole('heading', { name: '3D is not available in this browser' }).waitFor();
+    const { page, context, seen } = await open('/?ward=S13002975', { noWebGL: true, ready: false });
+    await page.getByRole('heading', { name: 'The full map is not available in this browser' }).waitFor();
     await slider(page).fill('0');
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002967');
     report((await figure(page)).includes('2009/10'), 'without WebGL2 the ward select and slider work');
-    report(await page.getByRole('link', { name: /ward map$/ }).last().getAttribute('href') === '/?view=map&ward=S13002967', 'the fallback links to the current ward');
+    await page.locator('.city-fallback').getByRole('button', { name: /^Calton:/ }).press('Enter');
+    report(await page.getByLabel('Ward', { exact: true }).inputValue() === 'S13002975' && new URL(page.url()).searchParams.get('ward') === 'S13002975',
+      'without WebGL2 a ward can be chosen on the model of the wards');
     const heavy = seen.requests.filter((url) => MAP_CHUNKS.test(url) || /\.(pbf|png)$/.test(new URL(url).pathname) && url.includes('/data/'));
     report(heavy.length === 0, 'without WebGL2 no MapLibre chunk or tile is requested', heavy.slice(0, 3).join(', '));
     quiet.push(...seen.errors);
@@ -373,7 +376,7 @@ try {
 
   // 5, 6, 7: every ward, a picked block through changes, forecast stripes.
   if (inPart(2)) {
-    const { page, context, seen } = await open('/?view=3d');
+    const { page, context, seen } = await open(CENTRE);
     const wrong = [];
     for (const { properties: { ward_id: id }, geometry } of wards.features) {
       await page.getByLabel('Ward', { exact: true }).selectOption(id);
@@ -429,7 +432,7 @@ try {
 
   // 7b: a block whose own tile is out of view is still drawn, on its own ground, when its overhanging end is on screen.
   if (inPart(1)) for (const [viewport, zooms] of [[DESKTOP, [13, 14, 15, 16, 17, 18]], [PHONE, [16, 17, 18]]]) {
-    const { page, context, seen } = await open('/?view=3d&at=55.87659,-4.22122,17,0,90', { viewport });
+    const { page, context, seen } = await open('/?at=55.87659,-4.22122,17,0,90', { viewport });
     const gone = [];
     for (const [uid, center] of [['NS66NW_8442', [-4.22122, 55.87659]], ['NS56NE_4747', [-4.31206, 55.8745]], ['NS56NE_4801', [-4.28776, 55.87455]]]) {
       const mark = (picked) => page.evaluate(([id, value]) => window.cityMap.setFeatureState({ source: 'buildings-wide', sourceLayer: 'buildings', id }, { picked: value }), [uid, picked]);
@@ -463,7 +466,7 @@ try {
   // 8: a short WebGL context loss leaves the ground, the picked block and the controls as they were.
   if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
-    const { page, context, seen } = await open('/?view=3d', { viewport });
+    const { page, context, seen } = await open(CENTRE, { viewport });
     await settle(page);
     const uid = await pickBlock(page);
     // Zoomed out, the picture is nearly all draped ground, which is what a bad restore corrupts.
@@ -498,13 +501,13 @@ try {
   if (inPart(4)) for (const [layer, block, notice] of [
     ['streets', /tiles\.openfreemap\.org/, 'Streets and names could not load.'],
     ['terrain', /\/data\/city3d\/terrain\//, 'Terrain could not load'],
-    ['buildings', /\/data\/city3d\/buildings\//, 'Some 3D buildings could not load.'],
+    ['buildings', /\/data\/city3d\/buildings\//, 'Some buildings could not load.'],
     // The wide tiles are sources of their own, and each must be named when it alone fails.
-    ...[11, 12].map((z) => [`z${z} buildings`, new RegExp(`/data/city3d/buildings/${z}/`), 'Some 3D buildings could not load.']),
+    ...[11, 12].map((z) => [`z${z} buildings`, new RegExp(`/data/city3d/buildings/${z}/`), 'Some buildings could not load.']),
     ['traffic', /api\.glasgow\.gov\.uk/, 'Live traffic could not load.'],
     ['the flood map', /\/data\/city3d\/floods\.json/, 'The flood map could not load.'],
   ]) {
-    const { page, context } = await open(layer === 'traffic' ? '/?view=3d&traffic=1' : '/?view=3d', { block, ready: false });
+    const { page, context } = await open(layer === 'traffic' ? '/?traffic=1' : CENTRE, { block, ready: false });
     const shown = await page.getByText(notice).waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await slider(page).fill('0');
     report(shown && (await figure(page)).includes('2009/10'), `with ${layer} blocked the slider works and a notice names it`);
@@ -539,7 +542,7 @@ try {
       // never be ready, however quick the machine.
       const unanswered = what === 'left unanswered';
       const before = Date.now();
-      const { page, context, seen } = await open('/?view=3d', { style, ready: false, init: unanswered ? holdStyleLimit : undefined });
+      const { page, context, seen } = await open(CENTRE, { style, ready: false, init: unanswered ? holdStyleLimit : undefined });
       const ready = await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 }).then(() => true, () => false);
       const waited = Date.now() - before;
       // None held would mean that the app's limit no longer has 2 s steps, and that this case proves nothing.
@@ -568,7 +571,7 @@ try {
       ['the street tile index answering 404', indexed, /\/planet$/, 404],
       ['the street tiles answering', json(STREETS)],
     ]) {
-      const { page, context } = await open('/?view=3d', { style: (route) => route.fulfill({ status: 503, headers }) });
+      const { page, context } = await open(CENTRE, { style: (route) => route.fulfill({ status: 503, headers }) });
       const retry = page.getByRole('button', { name: 'Retry streets' });
       await retry.waitFor({ timeout: 60_000 });
       await context.unroute(/\/styles\//);
@@ -594,7 +597,7 @@ try {
       await context.close();
     }
     // A layer on a source of the style's own is left out, and the streets are kept.
-    const { page, context } = await open('/?view=3d', { style: withLayer({ id: 'extra', type: 'line', source: 'other' }) });
+    const { page, context } = await open(CENTRE, { style: withLayer({ id: 'extra', type: 'line', source: 'other' }) });
     await settle(page);
     const kept = await drawn(page);
     report(kept.streets && kept.blocks > 0 && !(await page.getByText('Streets and names could not load.').count()),
@@ -603,7 +606,7 @@ try {
 
     // Street tiles, or their index, that never answer: the view is ready all the same and says what it shows.
     for (const [what, body, silent] of [['street tiles that never answer', STREETS, /\/stub\//], ['a street tile index that never answers', { ...STREETS, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } } }, /\/planet$/]]) {
-      const waiting = await open('/?view=3d&ward=S13002975', { style: json(body), ready: false });
+      const waiting = await open('/?ward=S13002975', { style: json(body), ready: false });
       await waiting.context.route(silent, () => {});
       // The message clears after a few seconds, so it is recorded from before the view is ready.
       await waiting.page.waitForSelector('[role="status"][aria-atomic="true"]', { state: 'attached' });
@@ -618,7 +621,7 @@ try {
     // The streets coming, going and coming back, and a lost context, leave a block that overhangs its tile
     // drawn and picked where its own tile is out of view.
     for (const [what, style] of [['arriving', json(STREETS)], ['missing', (route) => route.fulfill({ status: 404, headers })], ['refused', cases.at(-1)[1]]]) {
-      const view = await open('/?view=3d&at=55.87659,-4.22122,17,0,90', { style });
+      const view = await open('/?at=55.87659,-4.22122,17,0,90', { style });
       const canvas = view.page.locator('.city-map canvas');
       const picks = async () => {
         await settle(view.page);
@@ -650,7 +653,7 @@ try {
 
   // 9b: with streets, terrain and buildings all failing, every notice can be read in full, scrolling the notes at most.
   if (inPart(4)) for (const [width, height] of [[1366, 650], [1280, 720], [961, 600]]) {
-    const { page, context } = await open('/?view=3d&flood=river-medium', { viewport: { width, height }, block: /tiles\.openfreemap\.org|\/data\/city3d\/(terrain|buildings)\//, ready: false });
+    const { page, context } = await open(`${CENTRE}&flood=river-medium`, { viewport: { width, height }, block: /tiles\.openfreemap\.org|\/data\/city3d\/(terrain|buildings)\//, ready: false });
     const notices = page.locator('.city-notes > .city-notice');
     await page.waitForFunction(() => document.querySelectorAll('.city-notes > .city-notice').length === 3, undefined, { timeout: 60_000 }).catch(() => {});
     const heights = await notices.evaluateAll((items) => items.map((item) => {
@@ -668,7 +671,7 @@ try {
   // whole row, not hidden under the header or cut off at the side.
   if (inPart(4)) for (const viewport of [{ width: 320, height: 256 }, { width: 320, height: 568 }]) {
     const size = `${viewport.width}x${viewport.height}`;
-    const { page, context, seen } = await open('/?view=3d', { viewport });
+    const { page, context, seen } = await open(CENTRE, { viewport });
     await menu(page);
     await page.getByText('All 23 wards').click();
     await page.getByText('All 23 wards').focus();
@@ -698,7 +701,7 @@ try {
   if (inPart(4)) {
     const ward = 'S13002976';
     const listed = readData(`wards/${ward}.json`).floods['river-medium'].blocks;
-    const { page, context, seen } = await open(`/?view=3d&ward=${ward}&flood=river-medium&at=55.8575,-4.2650,14.5,0,0`);
+    const { page, context, seen } = await open(`/?ward=${ward}&flood=river-medium&at=55.8575,-4.2650,14.5,0,0`);
     await page.waitForFunction((id) => window.cityMap.getFeatureState({ source: 'buildings', sourceLayer: 'buildings', id }).flooded, listed[0]);
     await settle(page);
     const drawn = () => page.evaluate(() => (window.cityMap.getLayer('flood-extent')
@@ -718,7 +721,7 @@ try {
   // open repaints the draped ground: the map looks as a fresh load in that mode does.
   if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
-    const { page, context, seen } = await open('/?view=3d&ward=S13002971&flood=coastal-low&at=55.8640,-4.3200,13.5,0,0', { viewport });
+    const { page, context, seen } = await open('/?ward=S13002971&flood=coastal-low&at=55.8640,-4.3200,13.5,0,0', { viewport });
     const key = page.getByRole('group', { name: 'Flood map key' });
     const box = await key.boundingBox();
     const legend = await page.locator('.city-legend').boundingBox();
@@ -749,7 +752,7 @@ try {
   // is in sight, and an opened block card is whole and leaves the ward, its number and the colours clear.
   if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [844, 390], [375, 667], [360, 640], [350, 550], [320, 568]]) {
     const faults = [];
-    const { page, context, seen } = await open('/?view=3d&ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
     const layout = () => page.evaluate(() => {
       const element = (selector) => document.querySelector(selector);
       const box = (selector) => element(selector)?.getBoundingClientRect();
@@ -783,7 +786,7 @@ try {
     if (!await pickBlock(page)) faults.push('no block picked with floods off');
     check('a card', await layout());
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
-      await page.goto(`${origin}/?view=3d&ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
+      await page.goto(`${origin}/?ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
       await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
       await page.getByText('Blue blocks:').waitFor();
       await settle(page);
@@ -805,7 +808,7 @@ try {
   if (inPart(3)) for (const [width, height, touch] of [[390, 844, true], [360, 740], [720, 450], [320, 256, true], [721, 900], [768, 1024, true], [844, 390, true], [960, 600]]) {
     const size = `${width}x${height}`;
     const scrolls = width < 560 && height < 480;
-    const { page, context, seen } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height }, hasTouch: Boolean(touch) });
+    const { page, context, seen } = await open('/?at=55.8606,-4.2600,15,50,-24', { viewport: { width, height }, hasTouch: Boolean(touch) });
     await settle(page);
     const faults = [];
     const glass = await page.evaluate(() => {
@@ -850,7 +853,7 @@ try {
       if (await moved(page) === start) faults.push('one finger does not move the map');
       if (await page.evaluate(() => window.scrollY)) faults.push('one finger on the map scrolled the page');
     }
-    await page.goto(`${origin}/?view=3d&ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
+    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await page.getByText('Blue blocks:').waitFor();
     await menu(page);
@@ -880,7 +883,7 @@ try {
   }
   if (inPart(3)) {
     // The wide layout keeps the wheel for the map.
-    const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24');
+    const { page, context } = await open('/?at=55.8606,-4.2600,15,50,-24');
     await settle(page);
     const box = await page.locator('.city-map canvas').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -892,7 +895,7 @@ try {
   }
   if (inPart(3)) {
     // A place moves the camera on a small screen too, says so, and uncovers the map.
-    const { page, context } = await open('/?view=3d&at=55.8606,-4.2600,15,50,-24', { viewport: PHONE });
+    const { page, context } = await open('/?at=55.8606,-4.2600,15,50,-24', { viewport: PHONE });
     await settle(page);
     const start = await moved(page);
     await page.evaluate(recordAnnouncements);
@@ -906,7 +909,7 @@ try {
   }
   // 15b: a ward that is chosen is framed clear of the glass.
   if (inPart(3)) for (const viewport of [DESKTOP, PHONE, { width: 844, height: 390 }]) {
-    const { page, context } = await open('/?view=3d', { viewport });
+    const { page, context } = await open(CENTRE, { viewport });
     const covered = [];
     for (const id of ['S13002975', 'S13002967', 'S13002971']) {
       await page.getByLabel('Ward', { exact: true }).selectOption(id);
@@ -927,7 +930,7 @@ try {
   // shrinks the map, and every stop of the keyboard, with the menu closed and open, shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
-    const { page, context, seen } = await open('/?view=3d&ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
     await settle(page);
     const faults = [];
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
@@ -953,7 +956,7 @@ try {
       return names;
     };
     const closed = await walk('closed');
-    const order = ['Skip the map', '3D map of Glasgow', 'Zoom in', 'Ward', 'Financial year', 'Menu'].map((name) => closed.indexOf(name));
+    const order = ['Skip the map', 'Map of Glasgow', 'Zoom in', 'Ward', 'Financial year', 'Menu'].map((name) => closed.indexOf(name));
     if (order.some((at, i) => at < 0 || (i && at < order[i - 1]))) faults.push(`unexpected order with the menu closed: ${closed.join(' | ')}`);
     if (closed.includes('All 23 wards')) faults.push('the closed menu can be reached');
     await menu(page);
@@ -961,7 +964,7 @@ try {
     await button.focus();
     const opened = await walk('open');
     if (!['City centre', 'Night mode', 'All 23 wards'].every((name) => opened.includes(name))) faults.push(`the open menu lacks a stop: ${opened.slice(0, 12).join(' | ')}`);
-    if (width <= 960 && opened.includes('3D map of Glasgow')) faults.push('the map can be reached behind the open menu');
+    if (width <= 960 && opened.includes('Map of Glasgow')) faults.push('the map can be reached behind the open menu');
     await button.focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Escape');
@@ -987,7 +990,7 @@ try {
 
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?view=3d&traffic=1');
+    const { page, context, seen } = await open('/?traffic=1');
     await menu(page);
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');
@@ -1003,7 +1006,7 @@ try {
   // 18: failed flood tiles say so, offer Retry, and the notice goes once the tiles load.
   if (inPart(4)) {
     const tiles = /\/data\/city3d\/floods\/.*\.pbf$/;
-    const { page, context, seen } = await open('/?view=3d&ward=S13002976&flood=river-medium&at=55.8575,-4.2650,14.5,0,0', { block: tiles });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&at=55.8575,-4.2650,14.5,0,0', { block: tiles });
     // Said on the map too, with the menu closed.
     const told = await page.getByText('Some flood areas could not load').waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await menu(page);
@@ -1023,7 +1026,7 @@ try {
   // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, and the height lines, in
   // light and Night mode.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?view=3d&at=55.8600,-4.1900,11.4,55,10');
+    const { page, context, seen } = await open('/?at=55.8600,-4.1900,11.4,55,10');
     for (const night of [false, true]) {
       await setNight(page, night);
       await settle(page);
@@ -1055,7 +1058,7 @@ try {
   // 20: ward text and credits. Every ward's list of tallest blocks matches its file, a block can be
   // shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?view=3d');
+    const { page, context, seen } = await open(CENTRE);
     await menu(page);
     await page.getByText('Tallest buildings in this ward').click();
     const wrong = [];
@@ -1116,7 +1119,7 @@ try {
     await reduced.addInitScript(() => { window.cityCheck = true; });
     await reduced.route(/^https:\/\/(tiles\.openfreemap\.org|api\.glasgow\.gov\.uk)\//, (route) => route.fulfill({ body: '', contentType: 'application/x-protobuf', headers: { 'access-control-allow-origin': '*' } }));
     const quietPage = await reduced.newPage();
-    await quietPage.goto(origin + '/?view=3d');
+    await quietPage.goto(origin + CENTRE);
     await quietPage.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await menu(quietPage);
     await quietPage.getByRole('button', { name: 'City centre' }).click();
@@ -1148,7 +1151,7 @@ try {
     // Ground seen through a gap thinner than a pixel is mixed with the blocks beside it: neither white nor a
     // colour that any block is painted. A block drawn there would have its own colour, and still fails.
     const mixed = (colour) => colour.some((value) => value < 253) && colour.some((value) => Math.abs(((value - 7.65) % 5) - 2.5) < 1.5);
-    const { page, context, seen } = await open('/?view=3d');
+    const { page, context, seen } = await open(CENTRE);
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
     for (const at of views) {
@@ -1207,7 +1210,7 @@ try {
 
   // 23: Back to the page as it opened shows the opening camera again, and leaves its link as it was.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?view=3d');
+    const { page, context, seen } = await open('/');
     const start = await moved(page);
     const away = [];
     for (let visit = 0; visit < 2; visit += 1) {
@@ -1219,13 +1222,13 @@ try {
       await arrive(page);
     }
     const { search } = new URL(page.url());
-    report(!away.includes(start) && await moved(page) === start && search === '?view=3d', 'Back to the page as it opened returns to the opening camera', search);
+    report(!away.includes(start) && await moved(page) === start && search === '', 'Back to the page as it opened returns to the opening camera', search);
     quiet.push(...seen.errors);
     await context.close();
   }
   if (inPart(4)) {
     // An entry with a camera and no ward shows that camera again, as its link does.
-    const { page, context, seen } = await open('/?view=3d&at=55.87000,-4.30000,14.00,45,10');
+    const { page, context, seen } = await open('/?at=55.87000,-4.30000,14.00,45,10');
     const start = await moved(page);
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002975');
     await arrive(page);
@@ -1233,14 +1236,14 @@ try {
     await page.goBack();
     await arrive(page);
     const { search } = new URL(page.url());
-    report(away !== start && await moved(page) === start && search === '?view=3d&at=55.87000,-4.30000,14.00,45,10', 'Back to an entry with a camera and no ward returns to that camera', search);
+    report(away !== start && await moved(page) === start && search === '?at=55.87000,-4.30000,14.00,45,10', 'Back to an entry with a camera and no ward returns to that camera', search);
     quiet.push(...seen.errors);
     await context.close();
   }
 
   if (inPart(4)) {
     // The default ward chosen in the table is an entry of its own, even if another is chosen during the flight to it.
-    const link = '?view=3d&at=55.84685,-4.21638,14.00,45,0';
+    const link = '?at=55.84685,-4.21638,14.00,45,0';
     const { page, context, seen } = await open(`/${link}`);
     const start = await moved(page);
     await menu(page);
@@ -1263,7 +1266,7 @@ try {
     if (named) await back();
     const first = named && await moved(page) === start && new URL(page.url()).search === link;
     // The same ward framed by its own link.
-    await page.goto(`${origin}/?view=3d&ward=S13002976`);
+    await page.goto(`${origin}/?ward=S13002976`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     const framed = await moved(page);
     report(shown === framed && chosen === 'S13002976' && said === 'Showing Anderston/City/Yorkhill on the map.' && first,
@@ -1272,12 +1275,46 @@ try {
     await context.close();
   }
 
-  // 14: the other views load nothing from the 3D view.
-  if (inPart(3)) for (const path of ['/', '/?view=map']) {
-    const { page, context, seen } = await open(path, { ready: false });
-    await page.waitForLoadState('networkidle');
-    const extra = seen.requests.filter((url) => url.includes('/data/city3d/') || VIEW_CHUNKS.test(url));
-    report(extra.length === 0, `${path} requests no 3D data or code`, extra.slice(0, 3).join(', '));
+  // 14: links from before there was one map still open the ward that they name.
+  if (inPart(3)) for (const link of ['/?view=map&ward=S13002975&fy=2&source=model&panel=ranking', '/?view=3d&ward=S13002975']) {
+    const { page, context, seen } = await open(link);
+    const opened = await page.getByLabel('Ward', { exact: true }).inputValue();
+    await page.getByLabel('Ward', { exact: true }).selectOption('S13002967');
+    await arrive(page);
+    const { searchParams } = new URL(page.url());
+    const left = ['view', 'fy', 'source', 'panel'].filter((name) => searchParams.has(name));
+    report(opened === 'S13002975' && searchParams.get('ward') === 'S13002967' && left.length === 0, `${link} opens its ward on the map`, `${opened}, left over: ${left.join(', ') || 'nothing'}`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  // 24: the map is flat from high up, leans back as the reader zooms in, and is flat again on the way out.
+  if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open('/', { viewport });
+    const camera = () => page.evaluate(() => [window.cityMap.getZoom(), window.cityMap.getPitch()]);
+    const start = await camera();
+    const box = await page.locator('.city-map canvas').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.45);
+    const path = [];
+    // The wheel turns until the zoom is reached, or has long stopped answering.
+    const wheel = async (delta, there) => {
+      for (let turn = 0; turn < 80 && !there((await camera())[0]); turn += 1) {
+        await page.mouse.wheel(0, delta);
+        await page.waitForTimeout(150);
+        path.push(await camera());
+      }
+      await arrive(page);
+      return camera();
+    };
+    const near = await wheel(-240, (zoom) => zoom > 15);
+    const inward = path.splice(0);
+    const far = await wheel(240, (zoom) => zoom < start[0] + 0.3);
+    const smooth = [inward, path].every((steps) => steps.every(([zoom, pitch], at) => !at || Math.abs(pitch - steps[at - 1][1]) <= 45 * Math.abs(zoom - steps[at - 1][0]) + 1));
+    const flat = [...inward, ...path].filter(([zoom]) => zoom < 12).every(([, pitch]) => pitch < 0.5);
+    report(start[1] === 0 && near[1] > 55 && far[1] < 0.5 && flat && smooth, `${size} the map is flat from high up, tilts with the zoom and is flat again further out`,
+      [start, near, far].map(([zoom, pitch]) => `${pitch.toFixed(0)} degrees at zoom ${zoom.toFixed(1)}`).join(', '));
+    quiet.push(...seen.errors);
     await context.close();
   }
 
@@ -1286,5 +1323,5 @@ try {
   await browser.close();
   server.close();
 }
-console.log(failures.length ? `${failures.length} check(s) failed` : '3D view check passed');
+console.log(failures.length ? `${failures.length} check(s) failed` : 'Map check passed');
 exit(failures.length ? 1 : 0);

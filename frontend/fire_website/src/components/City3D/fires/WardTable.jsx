@@ -1,5 +1,5 @@
 import { getForecastBand } from '../../../forecastBands';
-import { wardFill } from '../../Map/wardAppearance';
+import { wardFill } from './wardAppearance';
 import { yearLabel, yearProperty } from './firesLayer';
 
 /** Every ward's count for the chosen year, highest first: the ward menu already lists them by name. */

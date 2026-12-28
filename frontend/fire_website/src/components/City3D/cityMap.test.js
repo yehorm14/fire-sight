@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCityMap } from './cityMap';
 import { loadBasemap } from './cityStyle';
+import { TILT, tiltAt } from './tilt';
 import { PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
@@ -78,7 +79,8 @@ vi.mock('maplibre-gl', () => ({
     queryRenderedFeatures() { return this.hits; }
     getCenter() { return { lng: -4.25, lat: 55.86 }; }
     getZoom() { return 16; }
-    getPitch() { return 60; }
+    pitch = 60;
+    getPitch() { return this.pitch; }
     getBearing() { return 0; }
     remove() {}
   },
@@ -252,9 +254,10 @@ it('reports the camera once the map is still, not in the middle of the next flig
   vi.advanceTimersByTime(1000);
   expect(onCamera).not.toHaveBeenCalled();
   map.moving = false;
+  map.pitch = 50;
   map.emit('moveend');
   vi.advanceTimersByTime(1000);
-  expect(onCamera).toHaveBeenCalledWith('55.86000,-4.25000,16.00,60,0');
+  expect(onCamera).toHaveBeenCalledWith('55.86000,-4.25000,16.00,50,0');
 });
 
 it('reports a failed tile of any building source as the buildings', async () => {
@@ -268,12 +271,12 @@ it('reports a failed tile of any building source as the buildings', async () => 
 
 it('fits a ward given as bounds before drawing, and flies to it later', async () => {
   const bounds = [[-4.3, 55.8], [-4.2, 55.9]];
-  const view = { bounds, pitch: 45, bearing: 0, zoomOut: 0.2 };
+  const view = { bounds, bearing: 0, zoomOut: 0.2 };
   const city = await createCityMap({
     container: null, state: {}, camera: view, signal: new AbortController().signal, room,
   });
   expect(made.map.options.center).toBeUndefined();
-  const framed = { center: [-4.25, 55.85], zoom: 12.8, pitch: 45, bearing: 0 };
+  const framed = { center: [-4.25, 55.85], zoom: 12.8, pitch: tiltAt(12.8), bearing: 0 };
   expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
   expect(made.map.cameraForBounds).toHaveBeenCalledWith(bounds, { padding: room(), bearing: 0 });
   city.fly(view);
@@ -283,6 +286,17 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   city.fly(view);
   expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
   expect(made.map.flyTo).toHaveBeenCalledTimes(1);
+});
+
+it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {
+  const { map, city } = await start();
+  const { transformCameraUpdate } = map.options;
+  expect(transformCameraUpdate({ zoom: 9, pitch: 60 }).pitch).toBe(0);
+  expect(transformCameraUpdate({ zoom: 16, pitch: 60 }).pitch).toBe(TILT);
+  city.fly({ center: [-4.2, 55.8], zoom: 17, pitch: 20 });
+  expect(transformCameraUpdate({ zoom: 9, pitch: 60 })).toEqual({});
+  map.emit('moveend');
+  expect(transformCameraUpdate({ zoom: 9, pitch: 60 }).pitch).toBe(0);
 });
 
 it('keeps a narrow or zoomed desktop window at full sharpness', async () => {

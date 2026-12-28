@@ -1,5 +1,4 @@
-import { SERVER_WAKE_HINT } from '../useApiResource';
-import './ExplanationResult.css';
+import { SERVER_WAKE_HINT } from '../../../useApiResource';
 
 const SOURCE_LABELS = new Map([
   ['fallback', 'Built-in template'],
@@ -20,7 +19,7 @@ function textBlocks(text) {
   return blocks;
 }
 
-export default function ExplanationResult({ result, className, idleText }) {
+export default function ExplanationResult({ result, className }) {
   if (result.status === 'error') {
     return <div className={className}><p className="explanation-error" role="alert">{result.error}</p></div>;
   }
@@ -28,7 +27,7 @@ export default function ExplanationResult({ result, className, idleText }) {
     return <p className={className} role="status">{SERVER_WAKE_HINT}</p>;
   }
   if (result.status === 'idle' || result.status === 'loading') {
-    return idleText ? <p className={className}>{idleText}</p> : null;
+    return null;
   }
 
   const text = result.data?.text;

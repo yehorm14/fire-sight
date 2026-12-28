@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { wardFill } from './components/Map/wardAppearance';
+import { wardFill } from './components/City3D/fires/wardAppearance';
 import { FORECAST_BANDS, getForecastBand } from './forecastBands';
-import { projectionSummary } from './wardProjection';
 
 describe('ward forecast map', () => {
   it.each([
@@ -9,24 +8,6 @@ describe('ward forecast map', () => {
     [null, 'unavailable'], [undefined, 'unavailable'], ['0', 'unavailable'], [-1, 'unavailable'],
   ])('places %s in the %s band', (count, expected) => {
     expect(getForecastBand(count).id).toBe(expected);
-  });
-
-  it('uses the requested year and displays a zero-count estimate', () => {
-    const prediction = {
-      period_unit: 'financial_year',
-      projections: [
-        { lead: 1, financial_year: '2026/2027', forecast: 0 },
-        { lead: 2, financial_year: '2027/2028', forecast: null },
-        { lead: 3, financial_year: '2028/2029', forecast: 31 },
-      ],
-    };
-    expect(projectionSummary(prediction, 1)).toMatchObject({
-      period: 'FY 2026/2027', units: 'dwelling fires', step: { forecast: 0 },
-    });
-    expect(projectionSummary(prediction, 2)).toBeNull();
-    expect(projectionSummary(prediction, 3)).toMatchObject({
-      period: 'FY 2028/2029', units: 'dwelling fires', step: { forecast: 31 },
-    });
   });
 });
 

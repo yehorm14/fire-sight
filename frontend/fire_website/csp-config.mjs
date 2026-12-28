@@ -1,7 +1,5 @@
-import { tileSubdomains } from './src/mapTileSubdomains.mjs';
-
 const openFreeMap = 'https://tiles.openfreemap.org';
-// The 3D view's optional live traffic feed. Only the two paths under this one, and only for connections.
+// The map's optional live traffic feed. Only the two paths under this one, and only for connections.
 const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
@@ -34,30 +32,12 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
   const connections = new Set(["'self'"]);
   const images = new Set(["'self'", 'data:', 'blob:']);
 
-  function addOrigin(target, name, value) {
-    const origin = serviceOrigin(value, name, allowLoopbackHttp);
-    if (origin) target.add(origin);
-  }
-
-  addOrigin(connections, 'VITE_BACKEND_URL', values.VITE_BACKEND_URL?.trim());
-  if (values.VITE_EVENTS_DEMO !== 'true') {
-    addOrigin(connections, 'VITE_EVENTS_API_URL', values.VITE_EVENTS_API_URL?.trim());
-  }
-
-  const raster = values.VITE_MAP_TILE_URL?.trim();
-  const attribution = values.VITE_MAP_TILE_ATTRIBUTION?.trim();
-  if (values.VITE_MAP_BASEMAP !== 'boundaries' && Boolean(raster) === Boolean(attribution)) {
-    // A custom raster replaces Liberty in the light theme. Night still uses OpenFreeMap Dark.
+  const backend = serviceOrigin(values.VITE_BACKEND_URL?.trim(), 'VITE_BACKEND_URL', allowLoopbackHttp);
+  if (backend) connections.add(backend);
+  if (values.VITE_MAP_BASEMAP !== 'boundaries') {
     connections.add(openFreeMap);
     images.add(openFreeMap);
-    if (raster) {
-      const urls = raster.includes('{s}')
-        ? tileSubdomains(values.VITE_MAP_TILE_SUBDOMAINS).map((subdomain) => raster.replaceAll('{s}', subdomain))
-        : [raster];
-      for (const url of urls) addOrigin(images, 'VITE_MAP_TILE_URL', url);
-    }
   }
-
   connections.add(councilTraffic);
 
   const policy = [
@@ -90,7 +70,7 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
         { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
       ],
     }, {
-      // The 3D view's data files have no content hash in their names and refer to each other, so a
+      // The map's data files have no content hash in their names and refer to each other, so a
       // cached copy is checked with the server before each use: never old files beside new ones.
       source: '/data/city3d/(.*)',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
