@@ -1,15 +1,20 @@
 {
   "id": "people_flow",
   "title": "People walking in Glasgow on a typical day, for the moving figures",
-  "publisher": "National Records of Scotland; Department for Transport; OpenStreetMap contributors through Overture Maps",
+  "publisher": "National Records of Scotland; Department for Transport; OpenStreetMap contributors and others through Overture Maps; fitted to counts by the University of Glasgow's Urban Big Data Centre",
   "licence": "Open Database License 1.0",
   "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
-  "attribution": "Contains NRS data © Crown copyright and database right 2026, and Department for Transport data, licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
+  "attribution": "Contains NRS data © Crown copyright and database right 2026, and Department for Transport data, licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, shops from Overture Maps Foundation. Fitted to pedestrian counts by the Urban Big Data Centre, University of Glasgow, from Glasgow City Council's street cameras.",
   "licences": [
     {
       "for": "Census and travel survey",
       "name": "Open Government Licence v3.0",
       "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Shops and places to eat",
+      "name": "CDLA Permissive 2.0, Apache 2.0 and CC0",
+      "url": "https://docs.overturemaps.org/attribution/"
     },
     {
       "for": "Streets, and this file",
@@ -25,6 +30,11 @@
       "name": "segments.parquet",
       "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
       "sha256": "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d860eb0188c3a80053"
+    },
+    {
+      "name": "places.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=places/type=place/",
+      "sha256": "d9184abc2a04d5a896c7547b9bdf26e44f89d3beaf8c9eea8fd082d5c7da49a0"
     },
     {
       "name": "people_night_day_2022.csv",
@@ -54,24 +64,34 @@
   ],
   "outputs": {
     "files": 1,
-    "bytes": 968308,
-    "sha256": "146ca6cc97a226f8c0c053ed4c716680216e07c059942f66f7985d9ab748d713"
+    "bytes": 982683,
+    "sha256": "0cab8484a0a511f765739140b84801f62a16382a347e99ee3948e73113bb41e3"
   },
   "counts": {
-    "lines": 7399,
-    "km": 2449,
+    "lines": 5971,
+    "km": 2261,
     "areas_moved_to_the_nearest_street": 484,
-    "weekday_walkers": {
-      "03:00": 124,
-      "08:00": 20276,
-      "13:00": 9445,
-      "17:00": 13001
+    "shops": 14507,
+    "walkers": {
+      "weekday": {
+        "03:00": 419,
+        "08:00": 13047,
+        "13:00": 11938,
+        "17:00": 10789
+      },
+      "weekend": {
+        "03:00": 937,
+        "08:00": 3575,
+        "13:00": 13421,
+        "17:00": 8988
+      }
     }
   },
   "limits": [
-    "Simulated from the census and a travel survey. No figure on the map is a real person, and no phone, camera or Google data is used.",
-    "It has not been checked against counts of people on the street.",
-    "The census counts residents, workers and students. Shoppers, visitors and hotel guests are not in it, so the shopping streets are too quiet, above all at weekends.",
+    "Simulated from the census, a travel survey and the places of shops. No figure on the map is a real person, and no phone or Google data is used.",
+    "Shoppers were fitted to pedestrian counts from 70 street cameras in two weeks of November 2025. Only the fitted numbers are used, no picture and no count.",
+    "On cameras kept out of the fit the middle spot is about 2 times out. Most cameras watch busy streets, so quiet streets are the least certain.",
+    "Each shop and place to eat draws the same number of people, whatever its size. Offices, stations and stadiums have no visitors of their own.",
     "How far and when people walk is England's average for 2025, used for Glasgow.",
     "How an area's people spread over its streets is assumed: by length, with more on pedestrian streets.",
     "Trips to work, school or college that start before noon are taken as going there, later ones as going home, so night work does not show."
