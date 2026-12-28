@@ -4,6 +4,7 @@ import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
+import { MovingToggles } from './moving/MovingPanel';
 import NightToggle from '../glass/NightToggle';
 import { NearestStations, SitesToggle } from './sites/SitesPanel';
 import TrafficPanel from './traffic/TrafficPanel';
@@ -13,7 +14,7 @@ import WardEvidence from './ward/WardEvidence';
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
@@ -22,7 +23,8 @@ export default function CityMenu({
         {inGlasgow && <FloodChoices flood={flood} />}
         {usable && <SitesToggle sites={sites} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
-        {inGlasgow && <TrafficPanel traffic={traffic} />}
+        {inGlasgow && usable && <MovingToggles moving={moving} />}
+        {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
         {inGlasgow && usable && (
           <label className="city-toggle">
             <input type="checkbox" checked={uk.active} onChange={(event) => uk.showInGlasgow(event.target.checked)} />

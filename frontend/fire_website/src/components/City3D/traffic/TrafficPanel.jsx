@@ -93,7 +93,7 @@ export default function TrafficPanel({ traffic }) {
       <h2 id="city-traffic-title" className="city-visually-hidden">Traffic</h2>
       <label className="city-button city-toggle">
         <input type="checkbox" checked={traffic.on} onChange={(event) => traffic.setOn(event.target.checked)} />
-        Live traffic
+        Live council readings
       </label>
       {!traffic.on && <p className="city-muted">Turning it on asks Glasgow City Council&apos;s server for its readings.</p>}
       <LayerStatus
