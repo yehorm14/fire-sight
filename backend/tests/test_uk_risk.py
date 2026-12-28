@@ -215,7 +215,7 @@ def test_london_files_match_their_manifest_and_list_each_building_once(london_fi
     seen = {}
     for council in councils:
         for shape in json.loads((folder / f"london/{council['code']}.json").read_text())["features"]:
-            assert set(shape["properties"]) == {"level"}  # nothing that names a business or a person
+            assert {"level"} <= set(shape["properties"]) <= {"level", "height"}  # nothing that names a business or a person
             assert shape["geometry"]["type"] in ("Polygon", "MultiPolygon")
             assert shape["id"] not in seen
             seen[shape["id"]] = shape["properties"]["level"]

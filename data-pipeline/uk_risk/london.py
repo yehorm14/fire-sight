@@ -15,11 +15,13 @@ import logging
 import sys
 import warnings
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from multiprocessing import get_context
 
 import numpy as np
 import pandas as pd
 import shapely
 from scipy.spatial import cKDTree
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
@@ -87,8 +89,8 @@ def metres(lon, lat):
 
 
 def build(england):
-    # Workers first: a process copied while download threads run can hang.
-    with ProcessPoolExecutor(3) as readers:
+    # Fresh processes: one copied while other threads run can hang.
+    with ProcessPoolExecutor(3, mp_context=get_context("spawn")) as readers:
         incidents = pd.concat(readers.map(read_incidents, FILES), ignore_index=True)
     with ThreadPoolExecutor(2) as pool:
         buildings = pool.submit(overture, "theme=buildings/type=building/",
@@ -107,10 +109,11 @@ def build(england):
     buildings, outlines, middle = buildings.iloc[keep], outlines[keep], middle[keep]
     on_grid = shapely.transform(outlines, lambda c: metres(c[:, 0], c[:, 1]))
     xy = metres(shapely.get_x(middle), shapely.get_y(middle))
+    height = buildings.height.fillna(buildings.num_floors * 3)
     d = {"id": buildings.id.to_numpy(str), "area": inside[zone[first]].astype(np.int32),
          "x": xy[:, 0], "y": xy[:, 1], "lon": shapely.get_x(middle), "lat": shapely.get_y(middle),
          "footprint": shapely.area(on_grid), "edge": shapely.length(on_grid),
-         "height": buildings.height.fillna(buildings.num_floors * 3).fillna(6).clip(2, 150).to_numpy(float),
+         "height": height.fillna(6).clip(2, 150).to_numpy(float), "height_known": height.notna().to_numpy(),
          "subtype": buildings.subtype.fillna("").to_numpy(str), "class": buildings["class"].fillna("").to_numpy(str)}
     tree = shapely.STRtree(on_grid)
 
@@ -132,6 +135,7 @@ def build(england):
     incidents = incidents.iloc[row]
     day = incidents.DateOfCall.dt
     d["incident_year"] = (day.year - (day.month < 4)).to_numpy(np.int16)
+    d["incident_day"] = incidents.DateOfCall.to_numpy("datetime64[D]").astype(np.int32)  # days since 1970
     d["incident_kind"] = incidents.IncidentGroup.map(KINDS).fillna(2).to_numpy(np.int8)
     d["fire"] = ((incidents.PropertyCategory == "Non Residential")
                  & (incidents.StopCodeDescription == "Primary Fire")
@@ -180,8 +184,11 @@ def changing(d, year):
     return stack([*columns, np.log1p(count(d, before & d["fire"]))])
 
 
-def forecast(d, year, fixed=None):
-    """The chance that each building has at least one fire in the year, from what was known before it."""
+def forecast(d, year, fixed=None, trees=False):
+    """The chance that each building has at least one fire in the year, from what was known before it.
+
+    trees=True averages the networks with boosted trees: the rival that has to beat them (learn.py).
+    """
     fixed = lasting(d) if fixed is None else fixed
     size, rng = len(fixed), np.random.default_rng(year)
     X, burned = [], []
@@ -195,6 +202,9 @@ def forecast(d, year, fixed=None):
 
     def ready(rows):
         return np.clip(scale.transform(rows), -8, 8)
+    if trees:
+        wood = HistGradientBoostingClassifier(max_iter=200, learning_rate=.05, max_leaf_nodes=15, l2_regularization=5,
+                                              early_stopping=False, random_state=0).fit(X, burned)
     X = ready(X)
     networks = [MLPClassifier((96, 48), alpha=1., batch_size=1024, max_iter=8, random_state=seed)
                 for seed in range(SEEDS)]
@@ -205,8 +215,10 @@ def forecast(d, year, fixed=None):
     now, chance = changing(d, year), np.empty(size)
     for start in range(0, size, 100_000):
         part = slice(start, start + 100_000)
-        rows = ready(np.column_stack([fixed[part], now[part]]))
-        chance[part] = np.mean([network.predict_proba(rows)[:, 1] for network in networks], axis=0)
+        rows = np.column_stack([fixed[part], now[part]])
+        chance[part] = np.mean([network.predict_proba(ready(rows))[:, 1] for network in networks], axis=0)
+        if trees:
+            chance[part] = np.sqrt(chance[part] * wood.predict_proba(rows)[:, 1])
     # It saw every building with a fire but few of the others, so its odds are too high by that factor.
     return chance * SAMPLE / (chance * SAMPLE + 1 - chance)
 

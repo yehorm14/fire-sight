@@ -17,6 +17,7 @@ import logging
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -61,6 +62,11 @@ def outlines(rows):
     return np.where(shapely.is_valid(small) & ~shapely.is_empty(small), small, shapes)
 
 
+def properties(d, level, i) -> dict:
+    """The level, and the height in metres where it is known, to draw the building."""
+    return {"level": int(level[i]), **({"height": round(float(d["height"][i]), 1)} if d["height_known"][i] else {})}
+
+
 def write_london(folder: Path, d, england, p) -> dict:
     level = L.levels(p)
     borough = england["council"][d["area"]]
@@ -72,7 +78,7 @@ def write_london(folder: Path, d, england, p) -> dict:
         mine = rows[borough[rows] == code]
         mine = mine[np.argsort(-p[mine], kind="stable")]
         write_json(folder / f"{code}.json", {"type": "FeatureCollection", "features": [
-            {"type": "Feature", "id": str(d["id"][i]), "properties": {"level": int(level[i])},
+            {"type": "Feature", "id": str(d["id"][i]), "properties": properties(d, level, i),
              "geometry": shapes[str(d["id"][i])]} for i in mine]})
         councils.append({"code": str(code), "name": str(names[code]), "buildings": int((borough == code).sum()),
                          "box": [round(float(v), 4) for v in (d["lon"][mine].min(), d["lat"][mine].min(),
@@ -89,7 +95,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     configure_logging()
-    with ProcessPoolExecutor(2) as pool:
+    with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as pool:
         *past, p = pool.map(chance, (*TESTED, L.TARGET))
     d, england = E.load(L.INPUTS), E.load()
     chances = dict(zip(TESTED, past))
