@@ -23,6 +23,9 @@ function isWhole([west, south, east, north]) {
   return column(west) === column(east) && row(south) === row(north);
 }
 
+/** The lines of a street, and none of a junction, which is a point. */
+const linesOf = ({ type, coordinates }) => ({ LineString: [coordinates], MultiLineString: coordinates })[type] ?? [];
+
 /** Metres from a place to the nearest point of a line. */
 function metresToLine(place, line) {
   const flat = line.map(flatAround(place).to);
@@ -40,10 +43,10 @@ function metresToLine(place, line) {
 export function nearestStreet(streets, geometry) {
   const walls = polygonsOf(geometry).flatMap(([outer]) => outer);
   let [best, name] = [STREET_M, null];
-  for (const { properties, geometry: { type, coordinates } } of streets) {
+  for (const { properties, geometry: line } of streets) {
     if (!properties.name || NO_STREET.includes(properties.class)) continue;
-    for (const line of { LineString: [coordinates], MultiLineString: coordinates }[type] ?? []) {
-      const metres = Math.min(...walls.map((corner) => metresToLine(corner, line)));
+    for (const points of linesOf(line)) {
+      const metres = Math.min(...walls.map((corner) => metresToLine(corner, points)));
       if (metres < best) [best, name] = [metres, properties.name];
     }
   }
@@ -66,7 +69,9 @@ export function usesInside(places, geometry) {
 
 /** Streets that pass near: a street is long, so one of its corners can be far from the building. */
 const near = (at, metres) => ({ geometry }) => {
-  const box = boxOf({ type: 'MultiPolygon', coordinates: [[geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates.flat()]] });
+  const lines = linesOf(geometry);
+  if (!lines.length) return false;
+  const box = boxOf({ type: 'Polygon', coordinates: lines });
   const closest = [Math.min(box[2], Math.max(box[0], at[0])), Math.min(box[3], Math.max(box[1], at[1]))];
   return metresBetween(at, closest) < metres;
 };

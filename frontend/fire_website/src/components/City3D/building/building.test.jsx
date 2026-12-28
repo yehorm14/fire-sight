@@ -33,7 +33,8 @@ it('reads the street, what is inside and the size off the tiles of the map', () 
   const street = (name, north, kind = 'minor') => ({ properties: { name, class: kind }, geometry: { type: 'LineString', coordinates: [place(-500, north), place(500, north)] } });
   const shop = (name, kind, east, north) => ({ properties: { name, class: kind }, geometry: { type: 'Point', coordinates: place(east, north) } });
   const tiles = {
-    transportation_name: [street('Far Road', 60), street('High Street', -12), street('Railway', -2, 'rail')],
+    transportation_name: [street('Far Road', 60), street('High Street', -12), street('Railway', -2, 'rail'),
+      { properties: { name: 'Junction 19', class: 'motorway_junction' }, geometry: { type: 'Point', coordinates: place(20, 0) } }],
     poi: [shop('A', 'cafe', 5, 5), shop('A', 'cafe', 5, 5), shop('B', 'bar', 30, 10), shop('In the courtyard', 'shop', 15, 10), shop('Stop', 'bus', 5, 6)],
   };
   const map = { getSource: () => ({}), querySourceFeatures: (_, { sourceLayer }) => tiles[sourceLayer] };
