@@ -5,7 +5,7 @@
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 311 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 622 Python tests (in CI, which skips the three that need SEPA's PDFs) and 340 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
@@ -16,12 +16,22 @@
 - **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
 - **Not done yet:** drawing it on the map; the owner's yes to go live.
 
+### 2026-12-28: The UK on the map
+- **Asked for:** the owner asked for the whole UK, for a map that zooms out further, and for facts in the menu that matter to fire crews or to the curious.
+- **Done:** zooming out of Glasgow leads to the UK: councils from high up, 43,494 small areas from closer by, for home fires and for commercial buildings, each with its score, the fires expected in 2026/27 and what the numbers rest on ([guide](docs/CITY3D.md#the-view)). In Glasgow the same areas are a switch in the menu. "Tallest buildings" is now "High buildings": only blocks over 18 m, with the reason, and without the block counts and codes.
+- **Known limits:** outside Glasgow the ground is flat and buildings come from the street map. The UK view needs WebGL 2.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-28: UK risk model, part 1: every small area of the UK
 - **Asked for:** the owner approved building the fire risk model for the whole UK: as precise as the data allows, by building where possible and by area elsewhere, with everything checked first.
 - **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), learns from England's 247,075 home and 69,129 commercial building fires and from Scotland's own, and writes a forecast for 2026/27 for 43,494 areas in all four nations as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
 - **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%). Scotland: 30% and 44%, two years ahead (29% and 44%). Wales and Northern Ireland publish no fires by small area, so their model is learned in England; its totals of home fires are within 3% of the real ones.
 - **Weakest part:** commercial buildings in Northern Ireland, which rest on food premises only.
-- **Not done yet:** single buildings, the yearly learning loop, points per shop type, and the map does not draw it yet. Going live needs the owner's yes.
+- **Not done yet:** single buildings, the yearly learning loop, points per shop type. The owner approved going live, together with the map, on 2026-12-28.
+
+### 2026-12-28: dev-team 1.4.0
+- **Done:** moved from dev-team 0.3 to 1.4.0. New map, feature guide and runtime diagrams, which `devteam check` compares with the code.
+- **Next session:** rules for which part may import which are not set up yet.
 
 ### 2026-12-28: One map
 - **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.

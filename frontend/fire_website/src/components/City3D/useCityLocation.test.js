@@ -4,11 +4,14 @@ import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
+const NONE = { ward: null, year: null, flood: null, traffic: null, place: null, risk: null, areas: null, at: null };
+
 it('reads every param and drops values in the wrong format', () => {
   expect(readCityLocation('?ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
-    .toEqual({ ward: 'S13002975', year: '2027', flood: 'river-medium', traffic: '1', at: '55.86,-4.25,15,60,-24' });
-  expect(readCityLocation('?ward=../x&year=1999&flood=A%20B&traffic=yes&at=1,2,3'))
-    .toEqual({ ward: null, year: null, flood: null, traffic: null, at: null });
+    .toEqual({ ...NONE, ward: 'S13002975', year: '2027', flood: 'river-medium', traffic: '1', at: '55.86,-4.25,15,60,-24' });
+  expect(readCityLocation('?place=E08000035.E01011264&risk=buildings&areas=1'))
+    .toEqual({ ...NONE, place: 'E08000035.E01011264', risk: 'buildings', areas: '1' });
+  expect(readCityLocation('?ward=../x&year=1999&flood=A%20B&traffic=yes&at=1,2,3&place=Leeds&risk=homes&areas=yes')).toEqual(NONE);
 });
 
 it('round-trips the camera', () => {

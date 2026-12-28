@@ -1,0 +1,73 @@
+import LayerStatus from '../LayerStatus';
+import { wardFill } from '../fires/wardAppearance';
+import { AREA_BANDS, MEASURES, RISKIEST_LISTED, bandOf, countLabel, nationName } from './ukRisk';
+
+const DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/UK_RISK.md';
+const percent = (share) => `${Math.round(share * 100)}%`;
+
+function Riskiest({ uk, nightMode, onSelectArea }) {
+  const { council, area, areas, measure, manifest } = uk;
+  const score = (item) => item[`${measure}_score`];
+  const list = [...areas].sort((a, b) => score(b) - score(a) || b[`${measure}_expected`] - a[`${measure}_expected`]).slice(0, RISKIEST_LISTED);
+  return (
+    <table className="city-wards">
+      <caption>Score out of 100 for {manifest.forecast_year}. {council.areas > list.length && `The first ${list.length} of ${council.areas} areas.`}</caption>
+      <thead className="city-visually-hidden"><tr><th scope="col">Area</th><th scope="col">Score</th></tr></thead>
+      <tbody>
+        {list.map((item) => (
+          <tr key={item.area}>
+            <th scope="row">
+              <button type="button" aria-current={item.area === area?.area ? 'true' : undefined} onClick={() => onSelectArea(item)}>
+                <span className="city-dot" style={{ '--bar': wardFill(bandOf(AREA_BANDS, score(item)).band, nightMode) }} />
+                {item.name}
+              </button>
+            </th>
+            <td>{score(item)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The menu's part away from the wards: the council's riskiest areas, and how far the scores can be trusted. */
+export default function UkDetails({ uk, nightMode, onSelectArea }) {
+  const { council, nation, manifest } = uk;
+  if (!council || !nation) return null;
+  return (
+    <>
+      <details onToggle={(event) => uk.setListed(event.currentTarget.open)}>
+        <summary>Riskiest areas in {council.name}</summary>
+        <LayerStatus
+          status={uk.areas ? 'ready' : uk.areasFailed ? 'error' : 'loading'} error="The areas could not load."
+          onRetry={uk.retryAreas} loading="Loading the areas…"
+        >
+          {uk.areas && <Riskiest uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
+        </LayerStatus>
+      </details>
+      <details>
+        <summary>How far to trust the scores</summary>
+        <div className="uk-trust">
+          <p>
+            A model learns from past fires, deprivation, housing and business premises how many fires to expect in each small area in
+            {' '}{manifest.forecast_year}. The score is the area’s place among all areas of {nationName(council.nation)}. It says nothing about a
+            household or a single building, and nations are not compared.
+          </p>
+          <p>In {nationName(council.nation)} it learned from {nation.rests_on}.</p>
+          <ul>
+            {MEASURES.map(({ id, label }) => {
+              const test = nation.accuracy[id];
+              return (
+                <li key={id}>
+                  <b>{label}</b>, tested on {test.tested_on}: the tenth of areas ranked riskiest had {percent(test.share_of_fires_in_top_tenth_of_areas)} of
+                  {' '}the {countLabel(test.fires)} {test.what}. Past fires alone found {percent(test.same_for_past_fires_alone)}.
+                </li>
+              );
+            })}
+          </ul>
+          <p><a href={DOCS} target="_blank" rel="noopener noreferrer">Method, limits and sources on GitHub</a></p>
+        </div>
+      </details>
+    </>
+  );
+}

@@ -27,9 +27,7 @@ FIRST_YEAR = 2017
 YEARS = [f"{y}/{(y + 1) % 100:02d}" for y in range(FIRST_YEAR, 2026)]
 KINDS = {"homes": "home fires", "buildings": "commercial building fires"}
 OTHER = "Primary fire - other buildings - "
-# Kept out of "buildings": outbuildings, institutions and places where people live.
 NOT_COMMERCIAL = ("Shed", "Prison", "Young Off", "Agricult", "Residential", "Student", "Hostel", "Sheltered", "Hospital")
-# Every other kind of incident with over 5,000 records, used to correct the home score.
 INCIDENTS = (
     "Chimney fire", "Fire false alarm - due to apparatus", "Fire false alarm - good intent",
     "Fire false alarm - malicious", "Non-Fire - Assist other agencies", "Non-Fire - Effecting entry / exit",
@@ -50,7 +48,7 @@ HOME_SHARES = ("one_person", "one_person_66_plus", "lone_parent_dependent_childr
                "private_rent", "overcrowded", "no_central_heating", "electric_heating_only", "solid_fuel_or_wood_only")
 HOUSE_TYPES = ("flat_mais_total", "house_terraced_total", "house_semi_total", "house_detached_total")
 PREMISES = ("all", "retail", "offices", "industry", "other")
-FIRST_HOME_YEAR = 3  # earliest forecast the home score's correction learns from; jobs start in 2018, two years behind
+FIRST_HOME_YEAR = 3
 
 
 def numbers(column) -> np.ndarray:

@@ -10,6 +10,8 @@ import Brand from '../glass/Brand';
 import { useLiquidGlass } from '../glass/liquidGlass';
 import { Icon } from '../glass/icons';
 import DetectorCard from './traffic/DetectorCard';
+import RiskStrip from './uk/RiskStrip';
+import UkFigure from './uk/UkFigure';
 
 const MENU = 'city-menu';
 
@@ -20,7 +22,8 @@ const MENU = 'city-menu';
 export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
-  onClosePick, fires, onSelectWard, flood, traffic, wardText, index, mapErrors, onShow, announcer,
+  onClosePick, fires, onSelectWard, flood, traffic, wardText, mapErrors, onShow, announcer,
+  uk, inGlasgow, onSelectCouncil, onSelectArea,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -42,7 +45,7 @@ export default function CityLayout({
     </>
   );
   const brand = (
-    <Brand inert={covering}><h1 className="city-visually-hidden">Glasgow dwelling fires</h1></Brand>
+    <Brand inert={covering}><h1 className="city-visually-hidden">Dwelling fires in Glasgow, and the risk of fire across the UK</h1></Brand>
   );
   const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
 
@@ -72,7 +75,7 @@ export default function CityLayout({
   const noted = pick?.kind === 'block' || detector || notices.length > 0 || !basemapEnabled
     || traffic.data || [traffic.status, flood.status].includes('error');
   const wide = flood.scenario || (compact && noted);
-  const pieces = ['city-pieces', wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -88,21 +91,28 @@ export default function CityLayout({
         {brand}
         {compact && credit}
         <section
-          id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering} aria-label="Dwelling fires by year"
+          id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}
+          aria-label={uk.active ? 'Risk of fire by area' : 'Dwelling fires by year'}
           className={pieces}
         >
           <div ref={drop} className="city-glass city-drop">
             {/* Above the figures, so that the drop grows upwards and they stay where they are. */}
             <div className="city-notes">
               {compact && cards}
-              {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
-              {usable && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
+              {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
+              {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
               {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
                 <p role="status">Some flood areas could not load, so the map may show less than SEPA&apos;s. Try again from the menu.</p>
               )}
               {!open && flood.status === 'error' && <p role="status">The flood map could not load. Try again from the menu.</p>}
+              {uk.active && [uk.status, uk.areasFailed && 'error'].includes('error') && (
+                <p className="city-notice" role="status">
+                  <span>{uk.status === 'error' ? uk.error : 'Some areas could not load.'}</span>
+                  <button type="button" className="city-button" aria-label="Retry risk scores" onClick={uk.status === 'error' ? uk.retry : uk.retryAreas}>Retry</button>
+                </p>
+              )}
               {!basemapEnabled && <p role="status">Streets and names are switched off for this deployment.</p>}
               {notices.map(([id, text]) => (
                 <p key={id} className="city-notice" role="status">
@@ -113,9 +123,10 @@ export default function CityLayout({
                 </p>
               ))}
             </div>
-            <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />
+            {uk.active ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
+              : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
           </div>
-          <YearStrip fires={fires} />
+          {uk.active ? <RiskStrip uk={uk} /> : <YearStrip fires={fires} />}
         </section>
         <button
           ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
@@ -138,7 +149,7 @@ export default function CityLayout({
               open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
               flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
-              index={index}
+              uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
             />
           </div>
         </aside>

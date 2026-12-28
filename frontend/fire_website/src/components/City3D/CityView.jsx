@@ -11,8 +11,10 @@ import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
 import { yearLabel } from './fires/firesLayer';
-import { OPENING_CAMERA, PLACES, wardView } from './places';
+import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
 import { useTraffic } from './traffic/useTraffic';
+import { formatPlace } from './uk/ukRisk';
+import { firstRegion, useUk } from './uk/useUk';
 import { useAnnouncer } from './useAnnouncer';
 import { parseCamera, useCityLocation } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
@@ -26,12 +28,17 @@ const NOTICES = {
 };
 const DATA_FAILED = 'The city data could not load.';
 const EXTERNAL = { external: true };
+const GLASGOW = WHOLE_CITY.bounds.flat();
+/** Where the page is about without a map. */
+const HOME = firstRegion({ camera: null, glasgow: GLASGOW });
+const NO_MAP = ['unsupported', 'failed'];
 
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
   if (!hit) return 'Nothing selected.';
   if (hit.kind === 'block') return `Selected a block, ${hit.properties.height} m average height.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
+  if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
   const ward = state?.wards.features.find(({ properties }) => properties.ward_id === hit.wardId);
   return ward ? `Selected ward ${ward.properties.ward_name}.` : '';
 }
@@ -56,17 +63,22 @@ export default function CityView() {
   // Set below, once the wards are known.
   const onRestore = useRef(null);
   const { entry, update } = useCityLocation((restored, left) => onRestore.current?.(restored, left));
-  const [opening] = useState(() => ({ camera: parseCamera(entry.at), wardId: entry.at ? null : entry.ward }));
+  const [opening] = useState(() => ({ 
+    camera: parseCamera(entry.at), wardId: entry.at || entry.place ? null : entry.ward, place: entry.at ? null : entry.place,
+  }));
+  const [region, setRegion] = useState(() => firstRegion({ camera: opening.camera, glasgow: GLASGOW }));
+  const shownRegion = NO_MAP.includes(mapStatus) ? HOME : region;
   // What was asked for before the map was made, { camera, text }: shown and said once there is one.
   const waiting = useRef(null);
   // Set once the reader has moved the map elsewhere, when saying that it shows the link's ward would be wrong.
   const movedOn = useRef(false);
   const wardsFile = useApiResource('/data/city3d/wards.geojson', DATA_FAILED, EXTERNAL);
-  const index = useApiResource('/data/city3d/buildings-index.json', DATA_FAILED, EXTERNAL);
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const baseFires = useFires({ wards, entry, update });
+  const uk = useUk({ region: shownRegion, entry, update });
+  const { inGlasgow } = shownRegion;
+  const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
 
   function show(camera, text) {
@@ -111,12 +123,16 @@ export default function CityView() {
   if (pick?.kind === 'detector' && !detector) setPick(null);
 
   const { year, wardId, pickWard } = fires;
+  const floodState = inGlasgow ? flood.mapState : null;
+  const trafficState = inGlasgow ? traffic.mapState : null;
   const mapState = useMemo(
-    () => (wards && year ? { nightMode, wards, year, wardId, flood: flood.mapState, traffic: traffic.mapState } : null),
-    [nightMode, wards, year, wardId, flood.mapState, traffic.mapState],
+    () => (wards && year
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
+  const latestPickPlace = useRef(uk.pick);
   const latestAnnounce = useRef(announce);
   const hasData = mapState !== null;
 
@@ -128,12 +144,14 @@ export default function CityView() {
   useEffect(() => {
     latestState.current = mapState;
     latestPickWard.current = pickWard;
+    latestPickPlace.current = uk.pick;
     latestAnnounce.current = announce;
     onRestore.current = (restored, left) => {
-      if (restored.ward) {
+      if (restored.place !== left.place) show(parseCamera(restored.at) ?? OPENING_CAMERA, 'Showing that view again.');
+      else if (restored.ward) {
         if (restored.ward !== left.ward) showWard(restored.ward);
       } else if (restored.at) show(parseCamera(restored.at), 'Showing that view again.');
-      else show(OPENING_CAMERA, 'Showing the whole city.');
+      else show(OPENING_CAMERA, 'Showing all of Glasgow.');
     };
   });
   useEffect(() => {
@@ -166,9 +184,10 @@ export default function CityView() {
       state: initial,
       camera: linked ? wardView(linked) : opening.camera ?? OPENING_CAMERA,
       signal: controller.signal,
-      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years'].map((name) => controls.current.querySelector(name))]
+      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip'].map((name) => controls.current.querySelector(name))]
         .map((element) => element.getBoundingClientRect())),
       onCamera,
+      onRegion: setRegion,
       onReady: () => {
         setMapStatus('ready');
         // Once, for a link that opens on its ward.
@@ -180,7 +199,8 @@ export default function CityView() {
         fail('lost');
       },
       onPick: (hit) => {
-        setPick(hit && hit.kind !== 'ward' ? hit : null);
+        setPick(hit && ['block', 'detector'].includes(hit.kind) ? hit : null);
+        if (hit?.properties.council) latestPickPlace.current(hit.properties.council, hit.properties.area);
         if (hit?.wardId) latestPickWard.current(hit.wardId);
         latestAnnounce.current(describePick(hit, latestState.current));
       },
@@ -236,6 +256,25 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
+  /** For a link that names a place and no camera, once the place is known. */
+  const linkedView = opening.place && hasMap ? uk.viewOf(opening.place) : null;
+  const linkShown = useRef(false);
+  useEffect(() => {
+    if (!linkedView || linkShown.current) return;
+    linkShown.current = true;
+    if (!movedOn.current) city.current?.fly(linkedView);
+  }, [linkedView]);
+
+  function chooseCouncil(code) {
+    uk.pick(code);
+    show(uk.viewOf(code), `Showing ${uk.councils.get(code).name} on the map.`);
+  }
+
+  function chooseArea({ area, name }) {
+    uk.pick(uk.council.code, area);
+    show(uk.viewOf(formatPlace(uk.council.code, area)), `Showing ${name} on the map.`);
+  }
+
   function chooseWard(id) {
     fires.selectWard(id);
     showWard(id);
@@ -244,7 +283,7 @@ export default function CityView() {
   function flyTo({ name, camera }) {
     movedOn.current = true;
     city.current?.fly(camera);
-    announce(name === 'Whole city' ? 'Showing the whole city.' : `Moved the map to ${name}.`);
+    announce({ Glasgow: 'Showing all of Glasgow.', UK: 'Showing the whole UK.' }[name] ?? `Moved the map to ${name}.`);
   }
 
   async function retryStreets() {
@@ -285,7 +324,7 @@ export default function CityView() {
         skipMap={skipMap}
         controlsRef={controls}
         panelsRef={panels}
-        places={PLACES}
+        places={inGlasgow ? PLACES : PLACES_ELSEWHERE}
         onFly={flyTo}
         notices={notices}
         onRetryStreets={retryStreets}
@@ -298,8 +337,11 @@ export default function CityView() {
         flood={flood}
         traffic={traffic}
         wardText={wardText}
-        index={index}
         mapErrors={mapErrors}
+        uk={uk}
+        inGlasgow={inGlasgow}
+        onSelectCouncil={chooseCouncil}
+        onSelectArea={chooseArea}
         onShow={onShow}
         announcer={<Announcer message={message} />}
       />

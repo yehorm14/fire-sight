@@ -35,7 +35,6 @@ SNAPSHOTS = HERE / "snapshots"
 GOV_UK = "https://assets.publishing.service.gov.uk/media/"
 ONS = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
 
-# name: (address, SHA-256)
 FILES = {
     "fires_2017_2023.ods": (
         GOV_UK + "6a5e77e94763c49e9be69412/Low_level_geography_dataset_201718_to_202223.ods",
@@ -64,10 +63,10 @@ FILES = {
         "515dc2c756a4dfd9b2b26132831d4c3f7016fc22e3f8e101de7a80ba1bf6e1d8"),
 }
 BOUNDARIES = "lsoa21.json"
-BOUNDARIES_SHA256 = "9507a81eb5f32853e5f7f01654b6c2a17a3147a18293ff49370f646329aff093"  # of the file written here
+BOUNDARIES_SHA256 = "9507a81eb5f32853e5f7f01654b6c2a17a3147a18293ff49370f646329aff093"
 BOUNDARIES_URL = ONS + "LSOA_2021_EW_BSC_V4_RUC/FeatureServer/0/query"
 SIMD = "simd2020.json"
-SIMD_SHA256 = "e49ae46e23c376f5854449a2c16dbc216abaf675432b506ca28f170a8de84a10"  # of the file written here
+SIMD_SHA256 = "e49ae46e23c376f5854449a2c16dbc216abaf675432b506ca28f170a8de84a10"
 SIMD_URL = "https://maps.gov.scot/server/rest/services/ScotGov/PeopleSociety/MapServer/7/query"
 SIMD_FIELDS = ("sape2017", "incrate", "emprate", "hlthcif", "edurank", "gaccrank", "crimerate", "houseocrat", "housencrat")
 FIRE_FILES = ("fires_2017_2023.ods", "fires_2023_2026.ods")
