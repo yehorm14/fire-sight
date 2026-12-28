@@ -1,6 +1,6 @@
 # ADR-008: One MapLibre map, flat from high up and 3D closer in
 
-- **Status:** proposed (the owner asked for it on 2026-12-28; accepted when the owner approves the release)
+- **Status:** accepted (the owner asked for it and approved its release on 2026-12-28)
 - **Date:** 2026-12-28
 - **Advisor review:** pending
 - **Relation:** supersedes ADR-007 and the map part of ADR-003
