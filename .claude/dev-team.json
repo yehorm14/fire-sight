@@ -1,0 +1,32 @@
+{
+  "base_branch": "dev",
+  "release_branch": "main",
+  "land": "pr",
+  "setup": "uv venv --quiet --allow-existing --python 3.13 .venv && uv pip install --quiet --python .venv/bin/python -r requirements.txt numpy==2.5.5 pyogrio==0.11.1 pyproj==3.7.2 shapely==2.1.2 && cd frontend/fire_website && npm ci --silent --ignore-scripts",
+  "checks": [
+    { "name": "python lint", "run": ".venv/bin/ruff check" },
+    { "name": "data contract", "run": ".venv/bin/python backend/data_contract.py" },
+    { "name": "frontend lint", "run": "cd frontend/fire_website && npm run lint" },
+    { "name": "frontend tests", "run": "cd frontend/fire_website && npm test" },
+    { "name": "build", "run": "cd frontend/fire_website && npm run build" },
+    { "name": "python tests", "run": ".venv/bin/python -m pytest -q" }
+  ],
+  "timeout_seconds": 900,
+  "source_dirs": [
+    "backend",
+    "data-pipeline",
+    "scripts",
+    "frontend/fire_website/src/components"
+  ],
+  "high_risk_paths": [
+    "backend/data_contract.py",
+    "backend/response_headers.py",
+    "backend/data/**",
+    "data-pipeline/output/**",
+    "data-pipeline/reference/**",
+    "frontend/fire_website/csp-config.mjs",
+    "frontend/fire_website/vercel.mjs",
+    "render.yaml"
+  ],
+  "comments": "few"
+}
