@@ -1,8 +1,8 @@
 import { useContext, useRef, useState } from 'react';
 import { SourcesContext } from '../credits/useSources';
-import { canBend, useLiquidGlass } from '../glass/liquidGlass';
-import { useGlide } from '../glass/useGlide';
-import { Icon } from '../icons';
+import { canBend, useLiquidGlass } from '../../glass/liquidGlass';
+import { useGlide } from '../../glass/useGlide';
+import { Icon } from '../../glass/icons';
 import { yearLabel } from './firesLayer';
 
 const short = (year) => yearLabel(year).replace('FY ', '');

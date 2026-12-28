@@ -157,7 +157,7 @@ const EventLayer = ({ months = 1, until, onStatus, showDemoNotice = true, notice
           <button
             type="button"
             onClick={(event) => {
-              keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
+              keepFocus(event.currentTarget, '.ward-map-explorer', '.city-menu-button');
               result.retry();
             }}
           >

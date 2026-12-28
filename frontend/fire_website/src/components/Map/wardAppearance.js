@@ -19,6 +19,11 @@ export function wardMeasure(ward, forecast, lead) {
   return { band: band ?? unavailable, value: band ? ward.risk_score : undefined };
 }
 
+export function describeValue(value, forecast) {
+  if (value == null) return forecast ? 'Estimate unavailable' : 'Score unavailable';
+  return forecast ? `${value} dwelling fires` : `${value} out of 100`;
+}
+
 export const patternSize = 14;
 export const patternPaths = {
   zero: 'M7 7h.1',
@@ -39,3 +44,9 @@ export function wardFill(band, nightMode) {
 }
 
 export const wardFillOpacity = 0.46;
+
+/** The colours of a key, highest first, without the one for wards that have no number. */
+export function keySteps(forecast, nightMode) {
+  return wardBands(forecast).filter(({ dashed }) => !dashed).reverse()
+    .map((band) => ({ id: band.id, label: band.label, color: wardFill(band, nightMode) }));
+}
