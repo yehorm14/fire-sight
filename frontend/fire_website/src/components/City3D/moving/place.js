@@ -1,4 +1,4 @@
-import { FIRST, SAMPLE, SECOND, SIDE, X, Y, Z } from './tracks';
+import { FIRST, SAMPLE, SECOND, SIDE, THIRD, X, Y, Z } from './tracks';
 
 export const LANE_M = 3.1;
 /** The first and last seconds of a line, over which a mover fades. */
@@ -13,7 +13,7 @@ export const smooth = (from, to, value) => {
   return share * share * (3 - 2 * share);
 };
 
-/** Where a track is after `t` seconds: writes x, y, z, how far left, and the two rates into `out`. */
+/** Where a track is after `t` seconds: writes x, y, z, how far left, and the three rates into `out`. */
 export function along({ samples, count, step }, t, out) {
   const place = Math.min(count - 1.001, Math.max(0, t / step));
   const index = Math.floor(place);
@@ -93,8 +93,8 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
   for (const track of tracks) {
     const { box, seconds, full, from, movers } = track;
     if (box[0] - MARGIN_M > right || box[2] + MARGIN_M < left || box[1] - MARGIN_M > top || box[3] + MARGIN_M < bottom) continue;
-    const [a, b] = rates(track.motorway);
-    const busiest = (track.first * a + track.second * b) / full;
+    const [a, b, c] = rates(track.motorway);
+    const busiest = (track.first * a + track.second * b + track.third * c) / full;
     for (let i = from; i < from + movers; i += 1) {
       if (rank[i] >= busiest || (flat && tint[i] >= share)) continue;
       const way = cars || side[i] > 0 ? 1 : -1;
@@ -105,7 +105,7 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
       const z = hills ? here[Z] : 0;
       const w = m[3] * x + m[7] * y + m[11] * z + middleW;
       if (w <= 0 || Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) > w * 1.08 || Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > w * 1.12) continue;
-      const spare = (here[FIRST] * a + here[SECOND] * b) / full - rank[i];
+      const spare = (here[FIRST] * a + here[SECOND] * b + here[THIRD] * c) / full - rank[i];
       const shown = Math.min(1, spare / 0.02, gone / FADE_S, (seconds - gone) / FADE_S);
       if (shown <= 0.02) continue;
       const size = (pixels * middleW) / w;

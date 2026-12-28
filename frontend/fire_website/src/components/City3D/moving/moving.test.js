@@ -14,8 +14,8 @@ const STREET = {
   lines: [{ m: 0, p: [0, 0, 20, 1200, 0, 0, 1200, 0, 0], r: [3, 36_000, 36, 150, 2, 0] }],
 };
 const PEOPLE = {
-  origin: STREET.origin, step: 0.5, km_h: 4.8, run: ['points', 'night_people_a_km', 'day_people_a_km', 'path'],
-  walking: flat(0.02), out: flat(0.5), lines: [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 0] }],
+  origin: STREET.origin, step: 0.5, km_h: 4.8, run: ['points', 'night_people_a_km', 'day_people_a_km', 'shops_a_km', 'path'],
+  walking: flat(0.02), out: flat(0.5), shoppers: flat(0), lines: [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 50, 0] }],
 };
 const WIDE = { matrix: new Float64Array([0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), centre: [600, 0], near: [-1000, -1000, 1000, 1000], hills: true, close: [0.75, 1.15], boost: { pixels: 2.7, most: 2.2 } };
 
@@ -32,9 +32,9 @@ describe('the timetable', () => {
   it('unpacks a line into metres and samples it once a second at its speed', () => {
     const [line] = unpack(STREET);
     expect(line.points).toEqual([[0, 0, 10], [600, 0, 10], [1200, 0, 10]]);
-    const samples = timetable(line, 1, () => ({ speed: 10, side: 1.5, first: 5, second: 0 }));
+    const samples = timetable(line, 1, () => ({ speed: 10, side: 1.5, first: 5, second: 0, third: 2 }));
     expect(samples.length / SAMPLE).toBe(120);
-    expect([...samples.slice(70 * SAMPLE, 71 * SAMPLE)]).toEqual([700, 0, 10, 1.5, 5, 0]);
+    expect([...samples.slice(70 * SAMPLE, 71 * SAMPLE)]).toEqual([700, 0, 10, 1.5, 5, 0, 2]);
   });
 
   it('refuses a file that is not in this form', () => {
@@ -94,6 +94,11 @@ describe('where they are', () => {
     expect(far.shapes).toEqual([]);
     for (const { points } of far.flows) expect(points.at(-3)).toBeGreaterThanOrEqual(points[0]);
     expect(picture(fleet).flows).toEqual([]);
+  });
+
+  it('has more walkers where the shops are, when shoppers come', () => {
+    const come = createFleet('people', { ...PEOPLE, shoppers: flat(1) });
+    expect(picture(come, { pixels: 0.5 }).inView).toBeGreaterThan(picture(createFleet('people', PEOPLE), { pixels: 0.5 }).inView);
   });
 
   it('has people walk both ways, on both sides', () => {
