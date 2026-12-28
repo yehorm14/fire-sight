@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Run every check in its own container: no network, read-only, no privileges.
-#   bash data-pipeline/uk_risk/run_checks.sh [part ...]
-# Needs the five .npz inputs in raw/uk_risk (see docs/UK_RISK.md). About seven minutes.
-# CA_FILE=<path> adds a certificate for pip, for machines behind a proxy.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 data="$(cd .. && pwd)/frontend/fire_website/public/data"
@@ -15,8 +11,7 @@ for name in england scotland wales northern_ireland london; do
 done
 failed=0
 
-# All parts given run at once.
-run() {
+run_at_once() {
   local part code
   local -A running
   for part in "$@"; do
@@ -35,9 +30,9 @@ run() {
 }
 
 if [ $# -gt 0 ]; then
-  run "$@"
+  run_at_once "$@"
 else
-  run leak simulate learn strict release null scotland borrowed loop
-  run london_past london_leak london_made_up london_release  # each needs about 3 GB of memory
+  run_at_once leak simulate learn strict release null scotland borrowed loop
+  run_at_once london_past london_leak london_made_up london_release
 fi
 exit $failed

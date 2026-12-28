@@ -1,0 +1,89 @@
+/** Away from the wards: the drop holds more words, and the low piece two choices instead of the years. */
+.city-view .uk-facts {
+  grid-template-columns: minmax(0, 1fr) 4rem;
+}
+
+.city-view .uk-facts .city-figure small {
+  font-size: .5em;
+  letter-spacing: 0;
+}
+
+.city-view .uk-facts .city-figure strong {
+  font-size: 3.75rem;
+}
+
+.city-view .uk-facts .city-figure > span {
+  white-space: normal;
+}
+
+.city-view .uk-words {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  padding: 10px 5px 0;
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.city-view .uk-words p {
+  margin: 0;
+}
+
+.city-view .city-pieces-uk {
+  grid-template-columns: 17rem minmax(0, 36rem);
+}
+
+.city-view .uk-strip {
+  position: relative;
+  justify-self: start;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+}
+
+.city-view .uk-strip-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+}
+
+.city-view .uk-strip .city-button {
+  position: relative;
+  padding: 5px 16px;
+  white-space: nowrap;
+}
+
+.city-view .uk-strip .city-button:not([aria-pressed="true"]):not(:hover) {
+  background: transparent;
+}
+
+.city-view .uk-trust a {
+  color: inherit;
+}
+
+.city-view .city-pieces-low .uk-facts {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+.city-view .city-pieces-low .uk-facts .city-figure strong {
+  font-size: 2.5rem;
+}
+
+.city-view .city-pieces-low .uk-facts .uk-words {
+  gap: 3px;
+  padding: 8px 2px 0;
+  font-size: .75rem;
+}
+
+@media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
+  .city-view .city-pieces-uk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .city-view .city-pieces-uk .city-drop {
+    width: auto;
+    max-width: 22rem;
+  }
+}

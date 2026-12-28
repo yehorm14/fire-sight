@@ -16,7 +16,8 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import borrowed, counts, england, fetch, london, model, points, release, release_london, scotland  # noqa: E402
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, london, model, points, release,  # noqa: E402
+                     release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
 TOTAL_BYTES, FILE_BYTES = 40_000_000, 3_000_000
@@ -215,7 +216,8 @@ def test_london_files_match_their_manifest_and_list_each_building_once(london_fi
     seen = {}
     for council in councils:
         for shape in json.loads((folder / f"london/{council['code']}.json").read_text())["features"]:
-            assert {"level"} <= set(shape["properties"]) <= {"level", "height"}  # nothing that names a business or a person
+            only_what_names_nobody = {"level", "height"}
+            assert {"level"} <= set(shape["properties"]) <= only_what_names_nobody
             assert shape["geometry"]["type"] in ("Polygon", "MultiPolygon")
             assert shape["id"] not in seen
             seen[shape["id"]] = shape["properties"]["level"]
@@ -276,3 +278,23 @@ def test_shop_counts_and_people_belong_to_known_areas(released):
             people = json.loads((OUT / counts.FOLDER / name).read_text(encoding="utf-8"))
             assert set(people) == areas and all(p >= 0 and h > 0 for p, h in people.values())
             assert abs(sum(p for p, _ in people.values()) - council["people"]) <= len(areas)
+
+
+def test_a_council_outline_closes_slits_and_drops_islets():
+    import shapely
+    left, right = shapely.box(0, 51, .1, 51.1), shapely.box(.1005, 51, .2, 51.1)
+    islet, island = shapely.box(.3, 51, .301, 51.001), shapely.box(.4, 51, .45, 51.05)
+    outline = council_outlines.outline([left, right, islet, island])
+    assert [part.bounds for part in sorted(shapely.get_parts(outline), key=lambda part: part.bounds)] == [
+        pytest.approx((0, 51, .2, 51.1), abs=.002), pytest.approx((.4, 51, .45, 51.05), abs=.002)]
+
+
+def test_committed_council_outlines_are_those_of_the_areas():
+    import shapely
+    shapes = OUT / "shapes-1"
+    committed = {f["id"]: f["geometry"] for f in json.loads((shapes / council_outlines.FILE).read_text())["features"]}
+    assert set(committed) == {path.stem for path in shapes.glob("*/*.json")}
+    enough_to_notice_changed_shapes = ("wales", "northern_ireland")
+    for made in council_outlines.council_outlines(shapes, enough_to_notice_changed_shapes)["features"]:
+        a, b = (shapely.make_valid(shapely.from_geojson(json.dumps(g))) for g in (made["geometry"], committed[made["id"]]))
+        assert a.symmetric_difference(b).area < .01 * a.area, made["id"]

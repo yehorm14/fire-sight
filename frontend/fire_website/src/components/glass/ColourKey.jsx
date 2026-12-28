@@ -5,7 +5,7 @@ function isDark(color) {
 }
 
 /** What the map's colours mean, highest on top. `steps` run from high to low, and `chosen` is the ward's own step. */
-export default function ColourKey({ steps, chosen, striped = false, label, caption }) {
+export default function ColourKey({ steps, chosen, chosenLabel = 'the chosen ward', striped = false, label, caption }) {
   return (
     <div className="city-legend">
       <ul aria-label={label}>
@@ -19,7 +19,7 @@ export default function ColourKey({ steps, chosen, striped = false, label, capti
               {name.replace(' or more', '')}
               {name.endsWith(' or more') && <><span aria-hidden="true">+</span><span className="city-visually-hidden"> or more</span></>}
             </span>
-            {chosen === id && <span className="city-visually-hidden"> (the chosen ward)</span>}
+            {chosen === id && <span className="city-visually-hidden"> ({chosenLabel})</span>}
           </li>
         ))}
       </ul>
