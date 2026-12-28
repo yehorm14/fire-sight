@@ -86,8 +86,8 @@ def check(path: Path, expected: str) -> None:
         raise SystemExit(f"{path.name} has SHA-256 {found}, expected {expected}. Read the new file, then update the pin.")
 
 
-def download(name: str) -> None:
-    url, expected = FILES[name]
+def download(name: str, files=FILES) -> None:
+    url, expected = files[name]
     path = RAW / name
     if not path.exists():
         log.info("downloading %s", name)
