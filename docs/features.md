@@ -22,10 +22,28 @@
 
 - Open: http://localhost:5173
 - Do: zoom in on the centre, press a building, then zoom out again
-- Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card shows the height of the block
+- Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card opens for the block
 - Also try: tilting by hand first, a browser without WebGL2 (a raised model of the wards)
 - Code: `frontend/fire_website/src/components/City3D/tilt.js#tiltFollower`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Learn about a building
+
+- Open: http://localhost:5173/?at=55.8475,-4.2560,16.3,50,0
+- Do: press a building, then zoom out, go to another town and press one there
+- Expect: its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; in Glasgow also a likely range of people
+- Also try: a building whose height nobody has mapped, a garage (no estimate), a phone (the building stays in sight above its card)
+- Code: `frontend/fire_website/src/components/City3D/building/BlockCard.jsx#BlockCard`, `frontend/fire_website/src/components/City3D/building/look.js#lookAt`
+- Diagram: none, because it only reads what the map already holds and two small files
+
+### Find the fire stations
+
+- Open: http://localhost:5173/?at=55.86,-4.25,12.5,0,0
+- Do: press a blue sign, then the name of the next nearest station
+- Expect: its engines and crew in Scotland, and the map moves to the next one
+- Also try: `signs=0`, a hospital, a power station
+- Code: `frontend/fire_website/src/components/City3D/sites/useSites.js#useSites`
+- Diagram: none, because it is one file and its signs
 
 ### See the risk across the UK
 

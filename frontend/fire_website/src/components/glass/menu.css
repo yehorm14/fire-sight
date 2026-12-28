@@ -27,6 +27,13 @@
   display: none;
 }
 
+/** Up to this width a card stands over the line of years, so it ends above it and scrolls. */
+@media (min-width: 961px) and (max-width: 1459px) {
+  .city-view .city-main .city-panels:has(.city-menu[hidden]) {
+    max-height: calc(100% - var(--gap) - 152px);
+  }
+}
+
 /* Open, the sheet takes the corner: its button lies in its heading and the zoom buttons step aside. */
 .city-view .city-main.city-menu-open .city-panels {
   right: var(--gap);
