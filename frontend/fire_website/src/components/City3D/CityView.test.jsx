@@ -805,4 +805,17 @@ describe('moving traffic and people', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }));
   });
+
+  it('asks again by itself when the traffic cannot be reached', async () => {
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (/traffic\.json/.test(url) && (asked += 1) === 1) throw new TypeError('Failed to fetch');
+      return answer(url);
+    }));
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    await mapOptions();
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }), { timeout: 4000 });
+    expect(asked).toBe(2);
+  });
 });
