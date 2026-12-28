@@ -16,6 +16,7 @@ DATASETS = {
     "sites": (("sites.geojson",), 400_000),
     "traffic_flow": (("traffic.json",), 550_000),
     "people_flow": (("people.json",), 1_010_000),
+    "residents": (("residents.json",), 300_000),
 }
 # SEPA's hosted attribution PDFs: part of the floods record, with their own budget beside the tiles'.
 DOCUMENTS_PREFIX, DOCUMENTS_BYTES = "floods/statements/", 300_000
