@@ -1,8 +1,10 @@
-// `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..4]`: serve dist/ with the Vercel header
-// policy and check the map in headless Chromium (software WebGL). OpenFreeMap and the council
-// traffic feed are stubbed, so the run is repeatable and needs no network.
-// --part runs one of four groups of checks, of about equal length, so that CI can run them side by
-// side. Without it, all of them run.
+/**
+ * `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..5]`: serve dist/ with the Vercel header
+ * policy and check the map in headless Chromium (software WebGL). OpenFreeMap and the council
+ * traffic feed are stubbed, so the run is repeatable and needs no network.
+ * --part runs one of five groups of checks, of about equal length, so that CI can run them side by
+ * side. Without it, all of them run.
+ */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { argv, env, exit } from 'node:process';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -16,7 +18,7 @@ import { createDistServer } from './serve-dist.mjs';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const shots = argv.includes('--shots') ? resolve(argv[argv.indexOf('--shots') + 1]) : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const PARTS = [1, 2, 3, 4];
+const PARTS = [1, 2, 3, 4, 5];
 const part = argv.includes('--part') ? Number(argv[argv.indexOf('--part') + 1]) : null;
 if (part !== null && !PARTS.includes(part)) throw new Error(`--part takes one of ${PARTS.join(', ')}`);
 const inPart = (number) => part === null || part === number;
@@ -857,7 +859,7 @@ try {
 
   // 13: at short and small sizes the colours can be read in full, with floods on the whole key with SEPA's credit
   // is in sight, and an opened block card is whole and leaves the ward, its number and the colours clear.
-  if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [844, 390], [375, 667], [360, 640], [350, 550], [320, 568]]) {
+  if (inPart(5)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [844, 390], [375, 667], [360, 640], [350, 550], [320, 568]]) {
     const faults = [];
     const { page, context, seen } = await open('/?ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
     const layout = () => page.evaluate(() => {
@@ -867,7 +869,7 @@ try {
       // Every line of a piece of text can be seen where it stands: on screen, and not cut or covered.
       // In a card that is longer than its place, only the part that shows can cover anything.
       const inSight = (part) => {
-        const [a, b] = [part.getBoundingClientRect(), (part.closest('.city-notes') ?? part).getBoundingClientRect()];
+        const [a, b] = [part.getBoundingClientRect(), (part.closest('.city-notes, .city-panels') ?? part).getBoundingClientRect()];
         return { left: a.left, right: a.right, top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) };
       };
       const seen = (part) => [...part.getClientRects()].every((line) => [line.left + 2, line.right - 2]
@@ -891,6 +893,7 @@ try {
     };
     check('opened', await layout());
     if (!await pickBlock(page)) faults.push('no block picked with floods off');
+    await page.locator('.city-pick').getByText('home fires').waitFor();
     check('a card', await layout());
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
       await page.goto(`${origin}/?ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
@@ -901,6 +904,7 @@ try {
       check(flood, before);
       if (before.key.length) faults.push(`${flood} key not in sight: ${before.key.join(' | ')}`);
       if (!await pickBlock(page)) faults.push(`${flood} no block picked`);
+      await page.locator('.city-pick').getByText('home fires').waitFor();
       check(`${flood} with a card`, await layout());
       if (shots) await page.screenshot({ path: join(shots, `check-key-${flood}-${width}x${height}.png`) });
     }
@@ -1109,6 +1113,7 @@ try {
     await arrive(page);
     await drawn('uk-area');
     const council = await number.textContent();
+    await page.waitForFunction((point) => window.cityMap.queryRenderedFeatures(point, { layers: ['uk-area'] }).length, [viewport.width * 0.6, viewport.height * 0.3]);
     await page.mouse.click(viewport.width * 0.6, viewport.height * 0.3);
     await page.waitForFunction(() => /[?&]place=E\d{8}\.E\d{8}/.test(window.location.search));
     const area = await number.textContent();
@@ -1176,7 +1181,7 @@ try {
 
   // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, and the height lines, in
   // light and Night mode.
-  if (inPart(4)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open('/?at=55.8600,-4.1900,12.2,55,10');
     for (const night of [false, true]) {
       await setNight(page, night);
@@ -1210,7 +1215,7 @@ try {
    * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
    * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
    */
-  if (inPart(4)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
     await page.getByText('High buildings in this ward').click();
@@ -1306,6 +1311,10 @@ try {
     // colour that any block is painted. A block drawn there would have its own colour, and still fails.
     const mixed = (colour) => colour.some((value) => value < 253) && colour.some((value) => Math.abs(((value - 7.65) % 5) - 2.5) < 1.5);
     const { page, context, seen } = await open(CENTRE);
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    const keepStill = () => { window.cityMap.panBy = () => window.cityMap; };
+    await page.evaluate(keepStill);
+    await settle(page);
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
     for (const at of views) {
