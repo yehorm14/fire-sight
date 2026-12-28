@@ -18,7 +18,7 @@ const counts = { S01: [1600, 800], S02: [198_400, 99_200] };
 const look = { at: place(20, 10), area: 640, street: 'High Street', uses: { food: 2, shop: 1 }, streets: true };
 const block = { uid: 'NS56NE_1', ward_id: 'S13', height: 32.8, highest: 82.4 };
 const serve = (files) => vi.stubGlobal('fetch', vi.fn(async (url) => new Response(JSON.stringify(files[url] ?? null), { status: files[url] ? 200 : 404 })));
-const FILES = { '/data/city3d/people.json': { NS56NE_1: [35, 55] }, '/data/uk-risk/counts-1/scotland/S12.json': counts };
+const FILES = { '/data/city3d/residents.json': { NS56NE_1: [35, 55] }, '/data/uk-risk/counts-1/scotland/S12.json': counts };
 afterEach(() => vi.unstubAllGlobals());
 
 it('measures a shape without its courtyard, and draws its walls further out', () => {
