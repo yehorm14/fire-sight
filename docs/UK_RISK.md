@@ -88,6 +88,8 @@ python -m uk_risk.council_outlines                       # only when the area ou
 bash uk_risk/run_checks.sh                               # all must pass before the files are committed
 ```
 
+The manifest names the hash of the model's code. Release 2026-27.1 was made with the code of commit `210da7b`. Since then only comments have gone from `england.py`, `scotland.py` and `borrowed.py`: the parsed code is the same, the hash is not.
+
 ## Files
 Under `frontend/fire_website/public/data/uk-risk/`:
 

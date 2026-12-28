@@ -26,7 +26,7 @@ from .model import CurvedPoisson
 from .scotland import as_geojson, census_shares
 
 log = logging.getLogger(__name__)
-ENGLISH_YEARS = 6
+LEARN_FROM = 6
 KINDS = {"wales": E.KINDS, "northern_ireland": E.KINDS}
 FOOD = ("food_premises", "care_hospital_childcare", "food_distributor", "food_manufacturer", "food_shop_small",
         "hotel_guesthouse", "other_catering", "pub_bar_club", "restaurant_cafe", "school_college", "supermarket",
@@ -76,12 +76,12 @@ def build_northern_ireland():
     zones = pd.read_csv(open_snapshot("northern_ireland_zones.csv"), index_col="area")
     about = {row["properties"]["SDZ2021_cd"]: row["properties"] for row in northern_ireland_shapes()}
     english = deprivation(pd.Index(E.load()["code"]))[:, 0]
-    place_among_english_scores = 1 - (zones.deprivation_rank.rank() - .5) / len(zones)
+    place = 1 - (zones.deprivation_rank.rank() - .5) / len(zones)
     return {"code": zones.index.to_numpy(str), "name": np.array([about[z]["SDZ2021_nm"].replace("_", " ") for z in zones.index]),
             "council": np.array([about[z]["LGD2014_cd"] for z in zones.index]),
             "council_name": np.array([about[z]["LGD2014_nm"] for z in zones.index]),
             "km2": np.array([about[z]["Area_ha"] / 100 for z in zones.index]), "people": zones.people.to_numpy(float),
-            "households": zones.households.to_numpy(float), "deprivation": np.quantile(english, place_among_english_scores)[:, None],
+            "households": zones.households.to_numpy(float), "deprivation": np.quantile(english, place)[:, None],
             "one_person": np.sqrt(zones.one_person / zones.households).to_numpy(float), "food": food(zones.index),
             "deliberate_fires": (zones.deliberate_fires_per_1000 * zones.people / 1000).to_numpy(float)}
 
@@ -122,7 +122,7 @@ def size(d, kind):
 
 def forecast(e, d, nation, kind):
     side = english_side(e, nation)
-    return lend(inputs(side, nation, kind), e[kind][:, -ENGLISH_YEARS:].mean(1), size(side, kind),
+    return lend(inputs(side, nation, kind), e[kind][:, -LEARN_FROM:].mean(1), size(side, kind),
                 inputs(d, nation, kind), size(d, kind))
 
 
@@ -135,7 +135,7 @@ def left_out(e, nation, kind, folds=5):
     p = np.zeros(len(X))
     for f in range(folds):
         out = fold == f
-        p[out] = lend(X[~out], e[kind][~out, last - ENGLISH_YEARS:last].mean(1), s[~out], X[out], s[out])
+        p[out] = lend(X[~out], e[kind][~out, last - LEARN_FROM:last].mean(1), s[~out], X[out], s[out])
     return p, fold
 
 

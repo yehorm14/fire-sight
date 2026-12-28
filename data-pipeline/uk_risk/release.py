@@ -72,7 +72,7 @@ def england(e):
 def scotland(_):
     d, t = E.load(S.INPUTS), len(S.YEARS) - 1
     return d, {kind: record(words, S.forecast(d, kind, S.TARGET), S.forecast(d, kind, t),
-                            d[kind][:, t - S.AHEAD_YEARS - S.MEMORY_YEARS + 1:t - S.AHEAD_YEARS + 1].sum(1), d[kind][:, t],
+                            d[kind][:, t - S.AHEAD - S.MEMORY + 1:t - S.AHEAD + 1].sum(1), d[kind][:, t],
                             f"{S.YEARS[t]}, two years ahead") for kind, words in S.KINDS.items()}
 
 

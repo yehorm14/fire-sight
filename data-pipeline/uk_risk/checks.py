@@ -155,8 +155,8 @@ def scotland(_):
     for kind, words in S.KINDS.items():
         rows = []
         for t in range(11, len(S.YEARS)):
-            y, known = d[kind][:, t], t - S.AHEAD_YEARS + 1
-            p, record = S.forecast(d, kind, t), d[kind][:, max(0, known - S.MEMORY_YEARS):known].sum(1) + .1
+            y, known = d[kind][:, t], t - S.AHEAD + 1
+            p, record = S.forecast(d, kind, t), d[kind][:, max(0, known - S.MEMORY):known].sum(1) + .1
             rows.append([top_share(p, y), top_share(record, y), explained(p, y), explained(record, y)])
         r = np.array(rows).T
         check(f"Scotland, {words}: two years ahead, explains more than past fires in all five years", (r[2] > r[3]).all(),
@@ -165,7 +165,7 @@ def scotland(_):
               f"{short(r[0])} against {short(r[1])}")
         t = len(S.YEARS) - 1
         fake = {**d, kind: d[kind].copy()}
-        fake[kind][:, t - S.AHEAD_YEARS + 1:] = rng.integers(0, 500, (len(d["code"]), S.AHEAD_YEARS))
+        fake[kind][:, t - S.AHEAD + 1:] = rng.integers(0, 500, (len(d["code"]), S.AHEAD))
         for y in range(S.FIRST_YEAR + t - 1, 2025):
             fake[f"jobs_{y}"] = rng.normal(size=d[f"jobs_{y}"].shape)
         check(f"Scotland, {words}: scrambling the two years not yet known changes nothing",
