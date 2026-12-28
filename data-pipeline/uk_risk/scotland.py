@@ -26,8 +26,8 @@ YEARS = [f"{y}/{(y + 1) % 100:02d}" for y in range(FIRST_YEAR, 2025)]
 KINDS = {"homes": "home fires", "buildings": "fires in other buildings, sheds and garages included"}
 TARGET = 2026 - FIRST_YEAR
 OTHER_NAMES = {"Na h-Eileanan an Iar": "Na h-Eileanan Siar"}
-AHEAD = 2     # years between the last fires known and the year predicted
-MEMORY = 9    # years of fires it learns from
+AHEAD = 2
+MEMORY = 9
 
 
 def census_shares(codes):

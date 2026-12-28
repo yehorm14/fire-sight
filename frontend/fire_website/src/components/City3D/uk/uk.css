@@ -1,4 +1,4 @@
-/* Away from the wards: the drop holds more words, and the low piece two choices instead of the years. */
+/** Away from the wards: the drop holds more words, and the low piece two choices instead of the years. */
 .city-view .uk-facts {
   grid-template-columns: minmax(0, 1fr) 4rem;
 }

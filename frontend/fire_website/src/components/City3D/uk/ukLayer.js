@@ -69,7 +69,6 @@ export const ukLayer = {
         ...outline('uk-council-selected', 'uk-councils', ['==', ['get', 'council'], uk.council ?? ''], { maxzoom: AREAS_ZOOM }, leaves),
         ...outline('uk-area-selected', 'uk-areas', ['==', ['get', 'area'], uk.area ?? ''], near, arrives),
       ],
-      // Glasgow has blocks of its own, with measured heights. Elsewhere they are OpenStreetMap's.
       above: hasStreets && elsewhere ? [{
         id: 'uk-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         paint: {

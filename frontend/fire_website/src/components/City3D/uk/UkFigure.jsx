@@ -24,7 +24,6 @@ export default function UkFigure({ uk, nightMode, onSelectCouncil }) {
         {area ? <><strong>{score}</strong>{' '}<span>out of 100 in {inNation}</span></>
           : <><strong>{share}<small>%</small></strong>{' '}<span>of its areas are in the riskiest <br />tenth of {inNation}</span></>}
       </p>
-      {/* The key is of what is drawn: areas from close by, councils from high up. */}
       {near
         ? <Key list={AREA_BANDS} value={score} nightMode={nightMode} label="Colours: risk score of an area" caption="score" />
         : <Key list={COUNCIL_BANDS} value={share} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />}
