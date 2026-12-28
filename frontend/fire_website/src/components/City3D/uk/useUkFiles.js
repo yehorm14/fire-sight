@@ -80,8 +80,8 @@ export function useUkAreas(index, wanted) {
           change((next) => next.areas.set(code, areas));
         })
         .catch((error) => {
-          // Left before it came: it is asked for again when the map comes back.
-          if (controller.signal.aborted && !late) return;
+          const leftBeforeItCame = controller.signal.aborted && !late;
+          if (leftBeforeItCame) return;
           console.warn(error);
           change((next) => next.failed.add(code));
         })

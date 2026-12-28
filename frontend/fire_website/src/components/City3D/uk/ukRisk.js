@@ -1,7 +1,7 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
 
-// The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map.
+/** The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map. */
 export const NATIONS = [
   { id: 'england', name: 'England' },
   { id: 'scotland', name: 'Scotland' },
@@ -15,14 +15,14 @@ export const MEASURES = [
   { id: 'buildings', label: 'Commercial buildings' },
 ];
 
-// The councils have given way to their small areas at this zoom. The areas begin to show a little further out.
+/** The councils have given way to their small areas at this zoom. The areas begin to show a little further out. */
 export const AREAS_ZOOM = 9;
 export const AREAS_FROM = 8.6;
-// A score of 90 is where the riskiest tenth of a nation's areas begins.
+/** A score of 90 is where the riskiest tenth of a nation's areas begins. */
 const TOP_TENTH = 90;
 export const RISKIEST_LISTED = 12;
 
-// The four reds of the ward map, from dark to pale.
+/** The four reds of the ward map, from dark to pale. */
 const REDS = FORECAST_BANDS.filter(({ dashed }) => !dashed);
 const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
 /** An area's score: its place among the areas of its nation, 0 to 100. */
@@ -115,7 +115,7 @@ export function areaBox({ geometry }) {
   return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 }
 
-// On a small screen a council can be framed just too far out for its areas, so the camera then goes the rest of the way.
+/** On a small screen a council can be framed just too far out for its areas, so the camera then goes the rest of the way. */
 export const viewOf = ([west, south, east, north]) => ({
   bounds: [[west, south], [east, north]], bearing: 0, zoomOut: 0.2, reach: AREAS_ZOOM + 0.05,
 });

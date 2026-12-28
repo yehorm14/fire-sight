@@ -25,6 +25,7 @@ const PARAMS = {
   people: (value) => value === '1',
   hour: (value) => /^(1?\d|2[0-3])$/.test(value),
   day: (value) => ['weekday', 'weekend'].includes(value),
+  signs: (value) => value === '0',
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
@@ -70,8 +71,10 @@ export function useCityLocation(onRestore) {
 
   useEffect(() => {
     function restore() {
-      // Back to another place in the UK shows its own camera. Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
-      // without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+      /**
+       * Back to another place in the UK shows its own camera. Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
+       * without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+       */
       const left = current.current;
       const restored = readCityLocation();
       if (restored.ward && restored.place === left.place) restored.at = left.at ?? restored.at;

@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import LayerStatus from './LayerStatus';
 import { SourcesContext } from './credits/useSources';
 
-// Above this, floors "cannot be easily reached by fire and rescue service equipment and personnel" (clause 2.14.2).
+/** Above this, floors "cannot be easily reached by fire and rescue service equipment and personnel" (clause 2.14.2). */
 const HIGH_M = 18;
 const STANDARD = 'https://www.gov.scot/publications/building-standards-technical-handbook-2022-domestic/2-fire/2-14-fire-rescue-service-facilities/';
 

@@ -9,6 +9,7 @@ import FloodKey from './flood/FloodKey';
 import Brand from '../glass/Brand';
 import { useLiquidGlass } from '../glass/liquidGlass';
 import { Icon } from '../glass/icons';
+import SiteCard from './sites/SiteCard';
 import DetectorCard from './traffic/DetectorCard';
 import RiskStrip from './uk/RiskStrip';
 import UkFigure from './uk/UkFigure';
@@ -23,7 +24,7 @@ export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, traffic, wardText, mapErrors, onShow, announcer,
-  uk, inGlasgow, onSelectCouncil, onSelectArea,
+  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -41,6 +42,7 @@ export default function CityLayout({
   const cards = (
     <>
       {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={onClosePick} />}
+      {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
     </>
   );
@@ -72,7 +74,7 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = pick?.kind === 'block' || detector || notices.length > 0 || !basemapEnabled
+  const noted = ['block', 'site'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
     || traffic.data || [traffic.status, flood.status].includes('error');
   const wide = flood.scenario || (compact && noted);
   const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
@@ -150,6 +152,7 @@ export default function CityLayout({
               flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
+              sites={sites} onShowSite={thenMap(onShowSite)} centre={centre}
             />
           </div>
         </aside>

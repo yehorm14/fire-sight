@@ -1,14 +1,16 @@
-// Turning the map with two fingers on a trackpad. A touch screen's two fingers turn it already: that is MapLibre's.
-// Safari tells a page how far two fingers have twisted. Chrome, Edge and Firefox on a computer do not: there a twist
-// never reaches the page, so two fingers sliding sideways turn the map, which until now did nothing.
+/**
+ * Turning the map with two fingers on a trackpad. A touch screen's two fingers turn it already: that is MapLibre's.
+ * Safari tells a page how far two fingers have twisted. Chrome, Edge and Firefox on a computer do not: there a twist
+ * never reaches the page, so two fingers sliding sideways turn the map, which until now did nothing.
+ */
 const DEGREES_PER_PIXEL = 0.3;
-// Which way a slide goes is decided once, after this many pixels, and holds until the fingers have rested this long.
+/** Which way a slide goes is decided once, after this many pixels, and holds until the fingers have rested this long. */
 const DECIDED_PX = 6;
 const RESTED_MS = 180;
-// Sideways has to be clear, or a slightly crooked zoom would turn the map.
+/** Sideways has to be clear, or a slightly crooked zoom would turn the map. */
 const SIDEWAYS = 1.6;
 const LINE_PX = 16;
-// Long enough to join one report to the next, too short to feel behind the hand.
+/** Long enough to join one report to the next, too short to feel behind the hand. */
 const FOLLOW_MS = 110;
 
 /** Sorts wheel events into slides that turn the map and slides that zoom it. */
@@ -18,8 +20,8 @@ export function slideSorter() {
   return ({ deltaX, deltaY, deltaMode, ctrlKey, timeStamp }) => {
     if (timeStamp - last > RESTED_MS) [across, along, turns] = [0, 0, null];
     last = timeStamp;
-    // A pinch: the browser marks it with Ctrl.
-    if (ctrlKey) return null;
+    const isPinch = ctrlKey;
+    if (isPinch) return null;
     const size = deltaMode ? LINE_PX : 1;
     across += Math.abs(deltaX) * size;
     along += Math.abs(deltaY) * size;
@@ -28,7 +30,10 @@ export function slideSorter() {
   };
 }
 
-/** Lets a trackpad turn the map. The listeners go with the map's own elements. */
+/**
+ * Lets a trackpad turn the map. The wheel is heard on its way down, before MapLibre would zoom with it and the browser
+ * would go back a page. The listeners go with the map's own elements.
+ */
 export function turnWithTrackpad(map) {
   const canvas = map.getCanvasContainer();
   let aim = null;
@@ -41,11 +46,10 @@ export function turnWithTrackpad(map) {
 
   const sort = slideSorter();
   function onWheel(event) {
-    // Where the page scrolls, the wheel is the page's.
-    if (map.cooperativeGestures.isEnabled()) return;
+    const pageScrollsInstead = map.cooperativeGestures.isEnabled();
+    if (pageScrollsInstead) return;
     const pixels = sort(event);
     if (pixels === null) return;
-    // Else MapLibre would zoom, and the browser would go back a page.
     event.preventDefault();
     event.stopPropagation();
     turnTo((aim ?? map.getBearing()) + pixels * DEGREES_PER_PIXEL);
@@ -58,10 +62,9 @@ export function turnWithTrackpad(map) {
     else if (from) turnTo(from.bearing - event.rotation, { zoom: from.zoom + Math.log2(event.scale) });
     if (event.type === 'gestureend') from = null;
   }
-  // An iPhone sends these too, beside the touches that MapLibre follows.
+  /** An iPhone sends these too, beside the touches that MapLibre follows. */
   const gestures = window.navigator.maxTouchPoints ? [] : ['gesturestart', 'gesturechange', 'gestureend'];
 
-  // Heard before MapLibre's own listener, which is on the same element or inside it.
   canvas.addEventListener('wheel', onWheel, { capture: true, passive: false });
   for (const type of gestures) canvas.addEventListener(type, onGesture, { passive: false });
 }
