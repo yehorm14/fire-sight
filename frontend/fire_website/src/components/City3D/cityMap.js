@@ -6,6 +6,7 @@ import { lookAt } from './building/look';
 import { CITY_LAYERS } from './cityLayers';
 import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
 import { keepGroundFresh } from './freshGround';
+import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
@@ -85,6 +86,7 @@ export async function createCityMap({
     cooperativeGestures: scrolls?.matches ?? false,
     canvasContextAttributes: { antialias: true },
   });
+  const moving = addMoving(map);
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -140,6 +142,7 @@ export async function createCityMap({
     for (const uid of next) mark(uid, { flooded: true });
     flagged = next;
     if (picked !== null) mark(picked, { picked: true });
+    moving.sync(state);
   }
 
   // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
@@ -425,10 +428,11 @@ export async function createCityMap({
     else map.flyTo({ ...next, duration: 2600, essential: false });
   }
 
-  /** Moves the map up when a place lies lower on the screen than `bottom`, in pixels from its top. */
-  function reveal(place, bottom) {
-    const below = map.project(place).y - bottom;
-    if (below > 0) map.panBy([0, below], { duration: reducedMotion() ? 0 : 500 });
+  /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
+  function reveal(place, { right = Infinity, bottom = Infinity }) {
+    const { x, y } = map.project(place);
+    const by = [Math.max(0, x - right), Math.max(0, y - bottom)];
+    if (by[0] || by[1]) map.panBy(by, { duration: reducedMotion() ? 0 : 500 });
   }
 
   if (MAP_BASEMAP_ENABLED) loadStreets();
@@ -449,6 +453,7 @@ export async function createCityMap({
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
       scrolls?.removeEventListener('change', gestures);
+      moving.remove();
       map.remove();
     },
   };

@@ -13,18 +13,16 @@ export default function HourControl({ hours }) {
       <button type="button" className="city-play" aria-label={play} title={play} onClick={togglePlay}>
         <Icon name={reducedMotion ? 'next' : playing ? 'pause' : 'play'} />
       </button>
-      <label className="city-hour-time">
-        <span className="city-hour-now">{hourLabel(hour)}</span>
-        <input
-          type="range" min={0} max={23} value={hour} aria-label="Hour" aria-valuetext={`${hourLabel(hour)}, ${day}`}
-          onChange={(event) => select(Number(event.target.value))}
-        />
-      </label>
+      <span className="city-hour-now" aria-hidden="true">{hourLabel(hour)}</span>
       <div className="city-hour-days" role="group" aria-label="Kind of day">
         {DAYS.map(([id, label]) => (
           <button key={id} type="button" className="city-button" aria-pressed={day === id} onClick={() => selectDay(id)}>{label}</button>
         ))}
       </div>
+      <input
+        type="range" min={0} max={23} value={hour} aria-label="Hour" aria-valuetext={`${hourLabel(hour)}, ${day}`}
+        onChange={(event) => select(Number(event.target.value))}
+      />
     </div>
   );
 }

@@ -1,0 +1,34 @@
+import LayerStatus from '../LayerStatus';
+import HourControl from '../hour/HourControl';
+import './moving.css';
+
+const SWITCHES = [['cars', 'Moving traffic', 'Loading the traffic…'], ['people', 'People walking', 'Loading the people…']];
+
+/** The two switches in the menu. */
+export function MovingToggles({ moving }) {
+  return SWITCHES.map(([kind, name, loading]) => (
+    <div key={kind}>
+      <label className="city-toggle">
+        <input type="checkbox" checked={moving[kind].on} onChange={(event) => moving[kind].setOn(event.target.checked)} />
+        {name}
+      </label>
+      <LayerStatus status={moving[kind].status} loading={loading} error={moving[kind].error} onRetry={moving[kind].retry} />
+    </div>
+  ));
+}
+
+/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour. */
+export function MovingKey({ moving, hours }) {
+  return (
+    <div className="city-moving">
+      {hours && <HourControl hours={hours} />}
+      <p className="city-moving-key">
+        {moving.cars.on && <span><i className="city-moving-cars" aria-hidden="true" />Traffic</span>}
+        {moving.people.on && <span><i className="city-moving-people" aria-hidden="true" />People walking</span>}
+      </p>
+      <p className="city-muted">
+        A simulated typical day, not live. {moving.still ? 'Standing still, as your device asks for less motion.' : 'Faster than real from high up.'}
+      </p>
+    </div>
+  );
+}
