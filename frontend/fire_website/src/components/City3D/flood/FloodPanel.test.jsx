@@ -26,7 +26,9 @@ function Harness({ wardText = ready, onShow = null, mapErrors = new Set() }) {
     </SourcesContext.Provider>
   );
 }
-const radio = (name) => screen.getByRole('radio', { name });
+const source = () => screen.getByRole('combobox', { name: 'Flood map' });
+const likelihood = () => screen.getByRole('combobox', { name: 'Likelihood' });
+const choose = (select, name) => fireEvent.change(select, { target: { value: within(select).getByRole('option', { name }).value } });
 const openList = (summary) => {
   const details = screen.getByText(summary).closest('details');
   details.open = true;
@@ -41,16 +43,18 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('starts off, keeps the chosen likelihood and writes the scenario to the URL', async () => {
   render(<Harness />);
-  expect(await screen.findByRole('radio', { name: 'Off' })).toBeChecked();
-  fireEvent.click(radio('Low likelihood'));
-  expect(window.location.search).not.toContain('flood=');
-  fireEvent.click(radio('River flooding'));
+  expect(await screen.findByRole('combobox', { name: 'Flood map' })).toHaveDisplayValue('Off');
+  // The likelihood means nothing without a source, so it is asked for only once there is one.
+  expect(screen.queryByRole('combobox', { name: 'Likelihood' })).not.toBeInTheDocument();
+  choose(source(), 'River flooding');
+  choose(likelihood(), 'Low likelihood');
   expect(window.location.search).toContain('flood=river-low');
-  fireEvent.click(radio('High likelihood'));
-  expect(window.location.search).toContain('flood=river-high');
-  fireEvent.click(radio('Off'));
+  choose(source(), 'Off');
   expect(window.location.search).not.toContain('flood=');
-  expect(radio('High likelihood')).toBeChecked();
+  choose(source(), 'River flooding');
+  expect(window.location.search).toContain('flood=river-low');
+  choose(likelihood(), 'High likelihood');
+  expect(window.location.search).toContain('flood=river-high');
 });
 
 it("gives SEPA's definition, version, date, licence, credit and limits", async () => {
@@ -60,7 +64,7 @@ it("gives SEPA's definition, version, date, licence, credit and limits", async (
   expect(screen.getByText(/SEPA version fixture\. Issue date: 2000-01-01\./)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open Government Licence v3.0' })).toBeInTheDocument();
   expect(screen.getByText('Fixture attribution.')).toBeInTheDocument();
-  expect(screen.getByText(`SEPA: “${INDICATIVE}”`)).toBeInTheDocument();
+  expect(screen.getByText(INDICATIVE).closest('details')).toContainElement(screen.getByText("Limits of SEPA's flood maps"));
   expect(screen.getByText("Limits of SEPA's flood maps")).toBeInTheDocument();
   expect(screen.getByText(/about 70% of the area/)).toBeInTheDocument();
 });
@@ -93,16 +97,17 @@ it("shows SEPA's attribution statements of the source on the map, word for word,
 
 it('says a credit is incomplete only while its source is there without its statements', async () => {
   const { unmount } = render(<Harness />);
-  expect(await screen.findByText("The credit for coastal flooding is incomplete: SEPA's attribution statements for it are not carried."))
+  await screen.findByRole('combobox', { name: 'Flood map' });
+  choose(source(), 'Coastal flooding');
+  expect(screen.getByText("The credit for coastal flooding is incomplete: SEPA's attribution statements for it are not carried."))
     .toBeInTheDocument();
-  fireEvent.click(radio('Coastal flooding'));
   expect(screen.queryByText(/SEPA's attribution statements for coastal/)).not.toBeInTheDocument();
   unmount();
   vi.stubGlobal('fetch', respond({ ...floodsFixture, scenarios: floodsFixture.scenarios.filter(({ source }) => source !== 'coastal') }));
   window.history.replaceState(null, '', '/?view=3d&flood=coastal-high');
   render(<Harness />);
-  expect(await screen.findByRole('radio', { name: 'Off' })).toBeChecked();
-  expect(screen.queryByRole('radio', { name: 'Coastal flooding' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('combobox', { name: 'Flood map' })).toHaveDisplayValue('Off');
+  expect(screen.queryByRole('option', { name: 'Coastal flooding' })).not.toBeInTheDocument();
   expect(screen.queryByText(/coastal/i)).not.toBeInTheDocument();
 });
 
@@ -158,7 +163,7 @@ it('offers Retry when the ward list fails, with no empty list', async () => {
   expect(screen.getByText(/flood extent tiles could not load/)).toBeInTheDocument();
 });
 
-it('keys the map with the scenario and says which blocks are purple', () => {
+it('keys the map with the scenario and says which blocks are blue', () => {
   const [scenario] = floodsFixture.scenarios;
   const many = {
     ...wardTextFixture,
@@ -172,7 +177,7 @@ it('keys the map with the scenario and says which blocks are purple', () => {
   const { rerender } = render(key(many));
   const card = screen.getByRole('group', { name: 'Flood map key' });
   expect(card).toHaveTextContent("SEPA's map shows: River flooding, high likelihood");
-  expect(card).toHaveTextContent('Purple blocks: listed blocks in Anderston/City/Yorkhill only (200 of 412 touched).');
+  expect(card).toHaveTextContent('Blue blocks: listed blocks in Anderston/City/Yorkhill only (200 of 412 touched).');
   expect(card).toHaveTextContent(INDICATIVE);
   // SEPA's required line is on the key itself, with nothing to open.
   expect(card).toHaveTextContent('Fixture required line.');
@@ -192,7 +197,7 @@ it('offers Retry when floods.json fails', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('no flood extents are shown');
   vi.stubGlobal('fetch', respond(floodsFixture));
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByRole('radio', { name: 'Off' })).toBeInTheDocument();
+  expect(await screen.findByRole('combobox', { name: 'Flood map' })).toBeInTheDocument();
 });
 
 it('draws only the chosen source over the streets and flags the listed blocks', async () => {
@@ -251,10 +256,10 @@ it('does not bring back an old tile failure after the likelihood changes, by a c
   window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<Harness mapErrors={new Set(['flood-high'])} />);
   const notice = () => screen.queryByText(/flood extent tiles could not load/);
-  await screen.findByRole('radio', { name: 'Off' });
+  await screen.findByRole('combobox', { name: 'Flood map' });
   expect(notice()).toBeInTheDocument();
-  fireEvent.click(radio('Low likelihood'));
-  fireEvent.click(radio('High likelihood'));
+  choose(likelihood(), 'Low likelihood');
+  choose(likelihood(), 'High likelihood');
   expect(notice()).not.toBeInTheDocument();
 });
 
@@ -273,7 +278,7 @@ it('uses a new tile source each time floods are switched off, so an old failure 
   window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   render(<Harness mapErrors={new Set(['flood-high'])} />);
   expect(await screen.findByText(/flood extent tiles could not load/)).toBeInTheDocument();
-  fireEvent.click(radio('Off'));
-  fireEvent.click(radio('River flooding'));
+  choose(source(), 'Off');
+  choose(source(), 'River flooding');
   expect(screen.queryByText(/flood extent tiles could not load/)).not.toBeInTheDocument();
 });

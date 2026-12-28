@@ -19,15 +19,15 @@
   align-items: baseline;
   column-gap: 12px;
   flex: 0 0 auto;
-  background: #f8fafc;
+  background: #faf8f8;
   padding: 2px 8px;
-  color: #334155;
+  color: #463c3e;
   font-size: 11px;
   line-height: 1.35;
 }
 
 .map-credits a {
-  color: #075985;
+  color: #0b57c2;
   text-decoration: underline;
 }
 
@@ -40,10 +40,10 @@
   width: max-content;
   max-width: calc(100% - 104px);
   padding: 6px 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d3cccd;
   border-radius: 6px;
-  background: #f8fafc;
-  color: #334155;
+  background: #faf8f8;
+  color: #463c3e;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -60,12 +60,12 @@
 
 .night-mode .map-credits,
 .night-mode .basemap-status {
-  background: #1e293b;
-  color: #e2e8f0;
+  background: #26242a;
+  color: #ece6e7;
 }
 
 .night-mode .map-credits a {
-  color: #bae6fd;
+  color: #a9cdff;
 }
 
 .leaflet-tile-pane .leaflet-gl-layer {
@@ -79,10 +79,10 @@
 }
 
 .night-mode .leaflet-control-zoom.leaflet-bar a {
-  background: #1e293b;
-  color: #f8fafc;
+  background: #26242a;
+  color: #faf8f8;
 }
 
 .night-mode .leaflet-control-zoom.leaflet-bar a:hover {
-  background: #334155;
+  background: #463c3e;
 }

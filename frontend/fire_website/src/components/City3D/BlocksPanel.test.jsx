@@ -18,15 +18,12 @@ it('gives the count from the index and lists the tallest blocks', () => {
   expect(onShow).toHaveBeenCalledWith(expect.objectContaining({ uid: 'NS56NE_1', lon: -4.2578 }));
 });
 
-it('keeps the list of tallest blocks closed on one column, where it is over a screen long', () => {
-  const props = { ward, index, wardText: { status: 'ready', data: wardTextFixture }, onShow: () => {} };
-  const { rerender } = render(<BlocksPanel {...props} folded />);
-  const summary = screen.getByText('Tallest blocks (2)');
-  expect(summary.closest('details')).not.toHaveAttribute('open');
-  expect(summary.closest('details')).toContainElement(screen.getByText(/nearest named street: Hope Street/));
-  rerender(<BlocksPanel {...props} />);
-  expect(screen.getByRole('heading', { name: 'Tallest blocks' })).toBeInTheDocument();
-  expect(screen.queryByRole('group')).not.toBeInTheDocument();
+it('keeps the count and the list closed until asked for', () => {
+  render(<BlocksPanel ward={ward} index={index} wardText={{ status: 'ready', data: wardTextFixture }} onShow={() => {}} />);
+  const details = screen.getByText('Tallest buildings in this ward').closest('details');
+  expect(details).not.toHaveAttribute('open');
+  expect(details).toContainElement(screen.getByTestId('block-count'));
+  expect(details).toContainElement(screen.getByText(/nearest named street: Hope Street/));
 });
 
 it('keeps the count and says so when the ward list cannot load', () => {
@@ -57,6 +54,6 @@ it("says beside the count that newer estates are missing, with the source's date
       <BlocksPanel ward={ward} index={index} wardText={{ status: 'loading' }} onShow={null} />
     </SourcesContext.Provider>,
   );
-  expect(screen.getByTestId('block-count').closest('section'))
+  expect(screen.getByTestId('block-count').closest('details'))
     .toHaveTextContent('Some newer estates are missing from the source: it was built from a laser scan flown in 2020 to 2021 and published on 2025-03-10.');
 });

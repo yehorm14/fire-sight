@@ -14,7 +14,6 @@ export default function FiresLegend({ year, nightMode, below = false }) {
           </li>
         ))}
       </ul>
-      <p className="city-contour-key">Height lines 10 m apart, bold every 50 m</p>
     </div>
   );
 }

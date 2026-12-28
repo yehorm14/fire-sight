@@ -1,16 +1,16 @@
 .overview {
-  --overview-text: #1f2822;
-  --overview-muted: #4d5a50;
-  --overview-line: #d3dacd;
-  --overview-accent: #244c39;
-  --overview-action: #244c39;
-  --overview-action-hover: #163a29;
-  --overview-focus: #075985;
-  --overview-surface: #f8f9f4;
+  --overview-text: #1f1a1b;
+  --overview-muted: #5c5254;
+  --overview-line: #ddd6d7;
+  --overview-accent: #8c1420;
+  --overview-action: #a3182a;
+  --overview-action-hover: #7d0b1f;
+  --overview-focus: #0b57c2;
+  --overview-surface: #fff;
   --overview-control: #fff;
-  --overview-map: #e8eee3;
-  --overview-boundary: #3e5147;
-  --overview-unavailable: #c6cfc6;
+  --overview-map: #f0edec;
+  --overview-boundary: #4a3a3c;
+  --overview-unavailable: #cfc9c9;
   --overview-warning: #fff2d5;
   --overview-warning-text: #633b04;
   --overview-warning-border: #9f6622;
@@ -23,18 +23,18 @@
 
 .overview.night-mode {
   color-scheme: dark;
-  --overview-text: #f1f5f9;
-  --overview-muted: #cbd5e1;
-  --overview-line: #526277;
-  --overview-accent: #b3e2c4;
-  --overview-action: #295543;
-  --overview-action-hover: #35634e;
+  --overview-text: #f4f1f1;
+  --overview-muted: #d3cccd;
+  --overview-line: #57505a;
+  --overview-accent: #ffb59a;
+  --overview-action: #a3182a;
+  --overview-action-hover: #bd2b3c;
   --overview-focus: #fef08a;
-  --overview-surface: #151e2b;
-  --overview-control: #202c3a;
-  --overview-map: #202d38;
-  --overview-boundary: #cbd5e1;
-  --overview-unavailable: #435363;
+  --overview-surface: #17181c;
+  --overview-control: #26262c;
+  --overview-map: #232228;
+  --overview-boundary: #d3cccd;
+  --overview-unavailable: #4c484f;
   --overview-warning: #382817;
   --overview-warning-text: #ffe2ac;
   --overview-warning-border: #d8a25a;
