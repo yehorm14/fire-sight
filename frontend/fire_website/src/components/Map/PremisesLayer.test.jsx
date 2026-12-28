@@ -70,7 +70,7 @@ it('offers only a known ward using the currently loaded name', async () => {
   expect(screen.queryByRole('button', { name: 'View Unknown ward' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'View Stale ward name' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'View Calton' }));
-  expect(onSelectWard).toHaveBeenCalledWith('w1', undefined);
+  expect(onSelectWard).toHaveBeenCalledWith('w1');
 });
 
 it('sends each committed sample marker to the ward it lies in', async () => {
@@ -89,7 +89,7 @@ it('sends each committed sample marker to the ward it lies in', async () => {
   for (const [index, item] of fixture.entries()) {
     expect(actions[index]).toHaveTextContent(`View ${item.ward_name}`);
     await user.click(actions[index]);
-    expect(onSelectWard).toHaveBeenLastCalledWith(item.ward_id, undefined);
+    expect(onSelectWard).toHaveBeenLastCalledWith(item.ward_id);
   }
   for (const id of ['P002', 'P012', 'P014']) {
     const index = fixture.findIndex((item) => item.id === id);
@@ -122,12 +122,12 @@ it('keeps the guidance button focused and ignores further presses while it loads
   expect(button).not.toHaveAttribute('aria-disabled');
 });
 
-it('keeps focus on Map options when the premises retry fails again', async () => {
+it('keeps focus on the Menu button when the premises retry fails again', async () => {
   const fetch = vi.fn().mockRejectedValue(new Error('offline'));
   vi.stubGlobal('fetch', fetch);
   render(
     <div className="ward-map-explorer">
-      <button type="button" className="map-options-opener">Map options</button>
+      <button type="button" className="city-menu-button">Menu</button>
       <PremisesLayer />
     </div>,
   );
@@ -138,5 +138,5 @@ it('keeps focus on Map options when the premises retry fails again', async () =>
 
   expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
   expect(fetch).toHaveBeenCalledTimes(2);
-  expect(screen.getByRole('button', { name: 'Map options' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
 });

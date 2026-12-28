@@ -1,6 +1,10 @@
 # Explorer browser audit
 
-The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) exercises the actual Chromium touch layout. It checks map controls in both themes, retry targets with the legend and sheet open or closed, the single-scroll point popup, a Glasgow event date in a US-locale browser, and ward navigation with its history and focus. At 320 × 568 it also checks that a popup's heading and close button stay uncovered in two cases: a popup opened while the street map notice is still up, and one opened while the street map is loading, both before and after it loads. At 375 × 553 and 360 × 560, with the street map notice up, it checks that a popup's close button is not under the map tools. It also opens one premises popup at 1440 × 900 and checks that nothing covers its heading, close button or advice button.
+The [smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) runs three pages side by side in Chromium.
+
+- **The ward map at 375 × 812, touch.** With the forecast, ward, premises and street requests all failing at once, every notice in the drop can be reached and retried. The primary controls are at least 44 px and the rest at least 24 px, in both themes. The menu's three tabs, the credits, the point popup (one scrolling part, a Glasgow date in a US-locale browser) and the ward button in it are checked, with the address and the focus after each step. At 320 × 568, 375 × 553 and 360 × 560 a popup opens with its heading and close button clear of the glass.
+- **The ward map at 1440 × 900.** Nothing covers a premises popup's heading, close button or advice button.
+- **The overview from 320 × 568 to 1440 × 900.** The menu, the two ways in and the five wards can be pressed and are at least 44 px, no ward of the model is hidden whole, and nothing scrolls sideways.
 
 CI runs it on every pull request (`explorer-controls` job in `.github/workflows/ci.yml`); a failed touch-target, focus or recovery assertion fails the job.
 
@@ -21,8 +25,6 @@ npm run build && npm run check:controls
 
 Playwright is a pinned dev dependency. To use a separate Playwright install, set `FIRE_SIGHT_PLAYWRIGHT_MODULE` to the path of its `playwright/index.mjs`. Set `FIRE_SIGHT_FRONTEND_URL` and `FIRE_SIGHT_BACKEND_URL` for other local ports (rebuild with the matching `VITE_BACKEND_URL`). An optional `FIRE_SIGHT_BROWSER_SCREENSHOTS` directory receives the recovery and premise screenshots. To run the script against the Vite dev server instead, start `npm run dev -- --host localhost --port 15692 --strictPort` with the same `VITE_*` values and run `node scripts/check-explorer-controls.mjs`.
 
-The production-build check at 375 × 812 used the released local ward data and Demo events. The browser hit-tested the simultaneous forecast, ward, premises and street recovery actions. It then checked street and premises recovery in peek, half and full with the legend open and closed. It checked the 44 px dimensions of primary targets and 24 px dimensions of the rendered secondary controls. The map's irregular ward polygons also remain available through the named ward search.
-
-At 390 × 844 in Chromium with the boundaries-only map and the Anderston/City/Yorkhill sheet at peek, the full map canvas was 844 CSS px high. The space between the top controls and the sheet was 596 CSS px (70.6% of the viewport).
+The map's irregular ward polygons are also available through the ward choice in the drop, which is a native list.
 
 [Recovery and attribution](recovery-375.jpg) · [Premise popup ward action](premise-375.jpg)
