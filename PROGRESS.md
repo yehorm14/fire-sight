@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: UK risk model, part 1: England by small area
+- **Asked for:** the owner approved building the fire risk model for the whole UK: as precise as the data allows, by building where possible and by area elsewhere, with everything checked first.
+- **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), fits the model on 247,075 home and 69,129 commercial building fires, and writes a forecast for 2026/27 for 33,755 areas as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
+- **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%).
+- **Not done yet:** single buildings, the other nations, the yearly learning loop, points per shop type, and the map does not draw it yet. Going live needs the owner's yes.
+
 ### 2026-12-28: One map
 - **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
 - **Done:** the site opens on the map, flat over all of Glasgow. From zoom 12 to 14.5 it leans back into 3D with the zoom, and zooming out lays it flat again, also after the reader tilted it by hand (`tilt.js`). The overview, the Leaflet ward map and three packages are gone. "Why this ward" in the menu holds what the ward map alone had: the baseline score, what it is made of, the ward's DataZones and the explanation. The raised model of the wards now stands in for the map in browsers without WebGL2. Old links open their ward. The opening view needs 0.98 MB of city data on a wide screen (was 1.76 MB) and 0.68 MB on a phone. Pictures: [before](docs/city3d/glass-everywhere.jpg), [after](docs/city3d/one-map-after.jpg) (only roads near the centre are drawn in, because the street service is blocked where the pictures were taken).
