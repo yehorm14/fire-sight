@@ -1,6 +1,5 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
-import { wardFill } from '../../Map/wardAppearance';
-import { shortPeriodLabel } from '../../../wardProjection';
+import { wardFill } from './wardAppearance';
 
 const colors = (nightMode) => (nightMode
   ? { line: '#d3cccd', selected: '#ffd84d', text: '#f7f4f4', halo: '#0f0e11' }
@@ -9,7 +8,7 @@ const colors = (nightMode) => (nightMode
 const countBands = FORECAST_BANDS.filter(({ min }) => min !== undefined).sort((a, b) => a.min - b.min);
 
 // The site's financial year label, such as "FY 2026/27".
-export const yearLabel = ({ year }) => shortPeriodLabel({ years: [year] });
+export const yearLabel = ({ year }) => `FY ${year.slice(0, 5)}${year.slice(-2)}`;
 export const yearProperty = ({ year }) => 'y' + year.slice(0, 4);
 
 export function wardColorExpression(year, nightMode, format = (color) => color) {

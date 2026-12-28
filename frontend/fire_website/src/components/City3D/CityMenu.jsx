@@ -6,6 +6,7 @@ import WardTable from './fires/WardTable';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import NightToggle from '../glass/NightToggle';
 import TrafficPanel from './traffic/TrafficPanel';
+import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
@@ -22,10 +23,10 @@ export default function CityMenu({
       </div>
       {flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
+        {fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
         {usable && <MapHelp pageScrolls={pageScrolls} />}
-        <a className="city-menu-link" href={`/?view=map&ward=${fires.wardId}`}>Ward map</a>
       </div>
       <SourceCredits />
     </div>

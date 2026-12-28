@@ -42,7 +42,7 @@ export default function CityLayout({
     </>
   );
   const brand = (
-    <Brand href="/" inert={covering}><h1 className="city-visually-hidden">Glasgow in 3D</h1></Brand>
+    <Brand inert={covering}><h1 className="city-visually-hidden">Glasgow dwelling fires</h1></Brand>
   );
   const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
 
@@ -54,7 +54,6 @@ export default function CityLayout({
           <div role="alert">
             <p>{dataFailedText}</p>
             <button type="button" className="city-button" onClick={onRetryData}>Retry</button>
-            <a href={`/?view=map&ward=${fires.wardId}`}>Open the ward map</a>
           </div>
           <SourceCredits />
         </main>
@@ -82,8 +81,8 @@ export default function CityLayout({
         <div className="city-map-area city-stage" inert={covering}>
           {usable && <a className="city-skip" href="#city-controls" onClick={skipMap}>Skip the map</a>}
           {mapElement}
-          {!usable && <MapFallback reason={fallbackReason} wardId={fires.wardId} />}
-          {usable && !hasMap && <p className="city-map-loading">Loading the 3D map…</p>}
+          {!usable && <MapFallback reason={fallbackReason} fires={fires} nightMode={nightMode} onSelectWard={fires.selectWard} />}
+          {usable && !hasMap && <p className="city-map-loading">Loading the map…</p>}
           {!compact && credit}
         </div>
         {brand}

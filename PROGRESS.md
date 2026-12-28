@@ -2,13 +2,21 @@
 
 ## Current state
 - **As of:** 2026-12-28
-- **3D view:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee), in the glass design since 2026-12-28 (PR #216, merge 13b72d0); see the log entries of those days. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **One map (not released):** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)). The live site still has three pages: the overview, the Leaflet ward map and the 3D view (first released 2026-12-25, PR #189, merge 80c40ee), all in the glass design since 2026-12-28 (PRs #216 and #218). To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
 - **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 491 frontend tests pass, ruff and ESLint clean.
-- **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Next up:** the owner decides on the release of the one map. Try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-28: One map
+- **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
+- **Done:** the site opens on the map, flat over all of Glasgow. From zoom 12 to 14.5 it leans back into 3D with the zoom, and zooming out lays it flat again, also after the reader tilted it by hand (`tilt.js`). The overview, the Leaflet ward map and three packages are gone. "Why this ward" in the menu holds what the ward map alone had: the baseline score, what it is made of, the ward's DataZones and the explanation. The raised model of the wards now stands in for the map in browsers without WebGL2. Old links open their ward. The opening view needs 0.98 MB of city data on a wide screen (was 1.76 MB) and 0.68 MB on a phone. Pictures: [before](docs/city3d/glass-everywhere.jpg), [after](docs/city3d/one-map-after.jpg) (only roads near the centre are drawn in, because the street service is blocked where the pictures were taken).
+- **Chosen without the owner:** the overview went too, so that the site opens straight on the map. It can come back.
+- **Gone from the page:** colouring by baseline score, sample data, the sample premises and events, comparing years, pinning a ward and texture patterns. Their API routes stay ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)).
+- **Checks:** the `explorer-controls` job went with the pages it tested. `check:city3d` has new checks for the tilt and for old links.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: The same glass on all three pages
 - **Asked for:** the owner approved "glass drops" and its release, then asked for the overview and the ward map in the same design, a smaller lower strip and smaller pieces (above all on phones), and chose the "Frosted" glass out of four levels.

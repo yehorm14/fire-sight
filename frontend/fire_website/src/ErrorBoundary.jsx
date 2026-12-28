@@ -15,7 +15,7 @@ export default class ErrorBoundary extends Component {
         <h1>Fire Sight ran into a problem</h1>
         <p>Reload Fire Sight to try again.</p>
         <button type="button" onClick={() => window.location.reload()}>Reload</button>{' '}
-        <a href={import.meta.env.BASE_URL}>Back to dashboard</a>
+        <a href={import.meta.env.BASE_URL}>Back to the map</a>
       </main>
     );
   }

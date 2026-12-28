@@ -12,6 +12,7 @@ export default function MapHelp({ pageScrolls }) {
       <details className="city-more city-help">
         <summary>How to use the map</summary>
         <ul>
+          <li>From high up the map is flat. It leans back into 3D as you zoom in, and buildings appear.</li>
           <li>Keyboard, with the map focused: arrow keys move, plus and minus zoom, Shift with left or right turns, Shift with up or down tilts.</li>
           {/* Only a page that scrolls takes the wheel and a single finger; see cityMap.js. */}
           <li>Mouse: drag to move, {pageScrolls ? 'hold Ctrl (Cmd on a Mac) and scroll to zoom' : 'scroll to zoom'}, right-drag or Ctrl-drag to turn and tilt.</li>

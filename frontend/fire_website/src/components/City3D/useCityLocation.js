@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// View state in the URL (ADR-003, ADR-007). Only the format is checked here; each consumer
+// View state in the URL (ADR-008). Only the format is checked here; each consumer
 // falls back when it does not know an id. Invalid values are dropped on the next write.
 const between = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 
@@ -25,6 +25,9 @@ const PARAMS = {
   at: (value) => parseCamera(value) !== null,
 };
 
+// What links to the pages before ADR-008 also carried. Their ward still opens.
+const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin'];
+
 export function readCityLocation(search = window.location.search) {
   const query = new URLSearchParams(search);
   return Object.fromEntries(Object.entries(PARAMS).map(([key, valid]) => {
@@ -35,7 +38,7 @@ export function readCityLocation(search = window.location.search) {
 
 function write(entry, method) {
   const url = new URL(window.location.href);
-  url.searchParams.set('view', '3d');
+  for (const key of RETIRED) url.searchParams.delete(key);
   for (const key of Object.keys(PARAMS)) {
     if (entry[key] === null) url.searchParams.delete(key);
     else url.searchParams.set(key, entry[key]);
