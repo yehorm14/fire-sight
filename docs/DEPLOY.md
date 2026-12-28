@@ -124,7 +124,7 @@ Neither way below has been tried on this project.
 ```bash
 git fetch origin
 git switch -c task/revert-release origin/main
-git revert -m 1 <release-merge-commit>   # the 3D view release is 80c40ee
+git revert -m 1 <release-merge-commit>   # the 3D view release is 14098e9
 git push -u origin task/revert-release
 gh pr create --base main
 ```

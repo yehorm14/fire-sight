@@ -2,7 +2,7 @@
 
 ## Current state
 - **As of:** 2026-12-28
-- **One map (not released):** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)). The live site still has three pages: the overview, the Leaflet ward map and the 3D view (first released 2026-12-25, PR #189, merge 80c40ee), all in the glass design since 2026-12-28 (PRs #216 and #218). To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **One map (not released):** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)). The live site still has three pages: the overview, the Leaflet ward map and the 3D view (first released 2026-12-25, PR #189, merge 14098e9), all in the glass design since 2026-12-28 (PRs #216 and #218). To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
 - **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 491 frontend tests pass, ruff and ESLint clean.
@@ -25,7 +25,7 @@
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: Glass over the map
-- **Released:** #216, 2026-12-28 (merge 13b72d0), without the entry above.
+- **Released:** #216, 2026-12-28 (merge 80b2b37), without the entry above.
 - **Asked for:** the owner found the dashboard column still cluttered and its header the wrong colour, tried nine layouts, and chose "glass drops".
 - **Done:** the map fills the window. A glass drop holds the ward, its number and the key; a low glass strip holds the years with a lens to drag; everything else is behind one Menu button. New eye logo. The overview and the ward map take the same plum, pale and yellow colours. On phones one finger now moves the map, and a chosen ward is framed clear of the glass. Failed flood tiles are named on the map even with the menu closed. The colours of the map's data are unchanged. Pictures: [before](docs/city3d/red-with-roads.jpg), [after](docs/city3d/glass-with-roads.jpg) (real roads, added for the pictures because the street service is blocked where they were taken), [overview and ward map](docs/city3d/glass-other-pages.jpg).
 - **Known limits:** the glass bends what is behind it only in Chrome, Edge and other Chromium browsers; Safari and Firefox blur it. The credit that Ordnance Survey asks for, for the street names in the lists, is now in the menu with those lists.
@@ -61,7 +61,7 @@
 - **Next:** ideas for the owner in #196 to #199.
 
 ### 2026-12-25: 3D view released
-- **Done:** PR #189 merged `dev` into `main` (80c40ee). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
+- **Done:** PR #189 merged `dev` into `main` (14098e9). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Blocked:** the limits branch waits for one line in `backend/.env.example` from the owner.
 - **Next:** the manual tests above, then measure memory and frame rate on a phone.
