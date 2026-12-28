@@ -179,7 +179,7 @@ const buildingsLayer = (colors, id) => ({
   minzoom: 13,
   ...(id in WIDE_BUILDINGS_SOURCES ? { filter: ['step', ['zoom'], false, 13, ['get', 'large'], 14, true] } : {}),
   paint: {
-    'fill-extrusion-height': rising(13, 0, 14, ['case', ['boolean', ['get', 'large'], false], ['get', 'height'], 0], 15, ['get', 'height']),
+    'fill-extrusion-height': rising(13, 0, 14, ['get', 'height']),
     'fill-extrusion-color': ['case',
       ['boolean', ['feature-state', 'picked'], false], colors.picked,
       ['boolean', ['feature-state', 'flooded'], false], colors.flooded,
