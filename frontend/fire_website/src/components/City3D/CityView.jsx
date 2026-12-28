@@ -9,13 +9,14 @@ import Announcer from './Announcer';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useFires } from './fires/useFires';
+import { mapRoom } from './glass/mapRoom';
 import { useFlood } from './flood/useFlood';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, wardView } from './places';
 import { useTraffic } from './traffic/useTraffic';
 import { useAnnouncer } from './useAnnouncer';
 import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
-import { STACKED, useMedia } from './useMedia';
+import { COMPACT, PAGE_SCROLLS, useMedia } from './useMedia';
 import { hasWebGL2 } from './webgl';
 // Last, so that its breakpoints override the feature styles imported above.
 import './CityView.css';
@@ -46,7 +47,8 @@ export default function CityView() {
   const [mapErrors, setMapErrors] = useState(() => new Set());
   const [pick, setPick] = useState(null);
   const [message, announce] = useAnnouncer();
-  const compact = useMedia(STACKED);
+  const compact = useMedia(COMPACT);
+  const pageScrolls = useMedia(PAGE_SCROLLS);
   const container = useRef(null);
   const controls = useRef(null);
   const panels = useRef(null);
@@ -175,6 +177,8 @@ export default function CityView() {
       state: initial,
       camera: linked ? wardView(linked) : opening.camera ?? OPENING_CAMERA,
       signal: controller.signal,
+      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years'].map((name) => controls.current.querySelector(name))]
+        .map((element) => element.getBoundingClientRect())),
       onCamera,
       onReady: () => {
         setMapStatus('ready');
@@ -279,6 +283,7 @@ export default function CityView() {
         nightMode={nightMode}
         onNightModeChange={changeNightMode}
         compact={compact}
+        pageScrolls={pageScrolls}
         // The map: put `mapElement` in the page exactly once. It fills its nearest positioned parent.
         mapElement={<div ref={container} className="city-map" data-map-state={mapStatus} />}
         mapStatus={mapStatus}

@@ -45,7 +45,8 @@ function bendMap({ width, height, corners, rim, strength, zoom, lift, base }) {
       else towardsY = Math.sign(dy);
       // 1 at the edge and 0 where the glass is flat, over a quarter-round rim.
       const slope = Math.max(0, 1 - Math.max(depth, 0) / rim);
-      const bend = (1 - Math.sqrt(1 - slope * slope)) * strength;
+      // Never folds the picture back on itself while the strength is at most half the rim.
+      const bend = slope * slope * strength;
       const moveX = -towardsX * bend - dx * wider;
       const moveY = -towardsY * bend - (y + .5 - base * height) * taller;
       const at = (y * width + x) * 4;
@@ -61,12 +62,12 @@ function bendMap({ width, height, corners, rim, strength, zoom, lift, base }) {
 }
 
 /**
- * Makes the element a thick pane of clear glass. What is behind it bends at the rim, by up to `strength` px over
- * `rim` px, and stays sharp there. Further in, under the text, it is blurred by `blur`. `zoom` widens what is
- * behind the pane from its middle, `lift` heightens it from the height `base` (0 top, 1 bottom). The corners are those of the element's CSS. Moving the pane is
- * free; a new size draws a new map.
+ * Makes the element a thick pane of clear glass, with the corners of its CSS. What is behind it bends at the rim, by
+ * up to `strength` px over `rim` px, and is blurred there by `edge` and further in, under the text, by `blur`.
+ * `zoom` widens what is behind the pane from its middle, and `lift` heightens it from the height `base` (0 top,
+ * 1 bottom). Moving the pane is free; a new size draws a new map.
  */
-export function useLiquidGlass(ref, { id, rim = 22, strength = 34, blur = 4, zoom = 1, lift = 1, base = .5 }) {
+export function useLiquidGlass(ref, { id, rim = 22, strength = 11, blur = 4, zoom = 1, lift = 1, base = .5, edge = .5 }) {
   useEffect(() => {
     const element = ref.current;
     if (!element || !canBend()) return undefined;
@@ -87,7 +88,7 @@ export function useLiquidGlass(ref, { id, rim = 22, strength = 34, blur = 4, zoo
       svg.innerHTML = `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
         <feImage href="${href}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="map"/>
         <feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="bent"/>
-        <feGaussianBlur in="bent" stdDeviation=".45" result="clear"/>${blur ? `
+        <feGaussianBlur in="bent" stdDeviation="${edge}" result="clear"/>${blur ? `
         <feGaussianBlur in="bent" stdDeviation="${blur}" result="soft"/>
         <feColorMatrix in="map" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="flat"/>
         <feComposite in="soft" in2="flat" operator="in" result="middle"/>
@@ -103,5 +104,5 @@ export function useLiquidGlass(ref, { id, rim = 22, strength = 34, blur = 4, zoo
       svg?.remove();
       element.style.backdropFilter = '';
     };
-  }, [ref, id, rim, strength, blur, zoom, lift, base]);
+  }, [ref, id, rim, strength, blur, zoom, lift, base, edge]);
 }

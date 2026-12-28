@@ -28,8 +28,8 @@ export default function YearStrip({ fires }) {
   const lens = useRef(null);
   const track = useRef(null);
   const issued = useContext(SourcesContext).fires?.release?.issue_date;
-  useLiquidGlass(strip, { id: 'city-strip-glass', rim: 17, strength: 22, blur: 6 });
-  useLiquidGlass(lens, { id: 'city-lens-glass', rim: 9, strength: 12, blur: 0, zoom: 1.6, lift: 1.2, base: 1 });
+  useLiquidGlass(strip, { id: 'city-strip-glass', rim: 24, strength: 12, blur: 7, edge: 1.6 });
+  useLiquidGlass(lens, { id: 'city-lens-glass', rim: 12, strength: 6, blur: 0, zoom: 1.6, lift: 1.2, base: 1 });
   const drag = useGlide(track, { index, count: years.length, still: reducedMotion, onPick: fires.select });
   const play = reducedMotion ? 'Next year' : playing ? 'Pause' : 'Play years';
   return (
