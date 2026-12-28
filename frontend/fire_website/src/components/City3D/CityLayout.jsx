@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import FireSightMark from '../FireSightMark';
 import BlockCard from './BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
@@ -7,8 +6,9 @@ import SourceCredits from './credits/SourceCredits';
 import WardFigure from './fires/WardFigure';
 import YearStrip from './fires/YearStrip';
 import FloodKey from './flood/FloodKey';
-import { useLiquidGlass } from './glass/liquidGlass';
-import { Icon } from './icons';
+import Brand from '../glass/Brand';
+import { useLiquidGlass } from '../glass/liquidGlass';
+import { Icon } from '../glass/icons';
 import DetectorCard from './traffic/DetectorCard';
 
 const MENU = 'city-menu';
@@ -42,10 +42,7 @@ export default function CityLayout({
     </>
   );
   const brand = (
-    <header className="city-brand" inert={covering}>
-      <a href="/" aria-label="Fire Sight overview"><FireSightMark />Fire Sight</a>
-      <h1 className="city-visually-hidden">Glasgow in 3D</h1>
-    </header>
+    <Brand href="/" inert={covering}><h1 className="city-visually-hidden">Glasgow in 3D</h1></Brand>
   );
   const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
 
@@ -76,6 +73,7 @@ export default function CityLayout({
   const noted = pick?.kind === 'block' || detector || notices.length > 0 || !basemapEnabled
     || traffic.data || [traffic.status, flood.status].includes('error');
   const wide = flood.scenario || (compact && noted);
+  const pieces = ['city-pieces', wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -92,7 +90,7 @@ export default function CityLayout({
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering} aria-label="Dwelling fires by year"
-          className={`city-pieces${wide ? ' city-pieces-wide' : ''}`}
+          className={pieces}
         >
           <div ref={drop} className="city-glass city-drop">
             {/* Above the figures, so that the drop grows upwards and they stay where they are. */}

@@ -21,7 +21,7 @@ export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarg
   const failedTiles = useRef(new Set());
 
   function retry(event) {
-    keepFocus(event.currentTarget, '.ward-map-explorer', '.map-options-opener');
+    keepFocus(event.currentTarget, '.ward-map-explorer', '.city-menu-button');
     failedTiles.current.clear();
     setStatus('retrying');
     setAttempt((previous) => previous + 1);
@@ -53,13 +53,12 @@ export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarg
           eventHandlers={tileEvents}
         />
       )}
-      {(MAP_TILE_CONFIG_INCOMPLETE || status) && (
+      {(MAP_TILE_CONFIG_INCOMPLETE || status === 'failed' || status === 'retrying') && (
         <MapNotice target={noticeTarget}>
           <div className="basemap-status" ref={keepMapInteractionOnControls}>
             <span role="status">
               {MAP_TILE_CONFIG_INCOMPLETE && 'Street map needs a tile URL and attribution.'}
               {status === 'failed' && 'Street map tiles could not fully load.'}
-              {status === 'loading' && 'Loading street map…'}
               {status === 'retrying' && 'Retrying street map…'}
             </span>
             {status === 'failed' && (
@@ -75,32 +74,29 @@ export default function Basemap({ nightMode = false, onUseBoundaries, noticeTarg
   );
 }
 
-export function MapCredits({ showBoundaryCredits, showSampleEvents, nightMode = false, showBasemap = true, containerRef }) {
-  const streetMap = showBasemap && MAP_BASEMAP_ENABLED;
-  if (!streetMap && !showBoundaryCredits && !showSampleEvents) return null;
-
+/** Whose street map it is, on the map itself. */
+export function StreetCredits({ nightMode = false }) {
+  if (!MAP_BASEMAP_ENABLED) return null;
+  const osm = <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>;
   return (
-    <div ref={containerRef} className="map-credits" aria-label="Map credits">
-      {streetMap && (nightMode || !MAP_TILE_URL) && (
-        <span><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{nightMode && <> · <a href="https://carto.com/">© CARTO</a></>}</span>
-      )}
-      {streetMap && MAP_TILE_URL && !nightMode && !MAP_TILE_ATTRIBUTION && (
-        <span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></span>
-      )}
-      {streetMap && MAP_TILE_URL && !nightMode && MAP_TILE_ATTRIBUTION && (
-        <span>
-          {parseAttribution(MAP_TILE_ATTRIBUTION).map(({ text, href }, index) => (
-            href ? <a key={index} href={href} rel="noopener noreferrer">{text}</a> : <Fragment key={index}>{text}</Fragment>
-          ))}
-        </span>
-      )}
-      {showSampleEvents && <span>Event markers show illustrative sample data.</span>}
-      {showBoundaryCredits && (
-        <span>
-          Ward boundaries: <a href="https://www.ons.gov.uk/methodology/geography/licences">Office for National Statistics</a>.
-          {' '}Contains OS data © Crown copyright and database right 2024.
-        </span>
-      )}
-    </div>
+    <p className="city-map-credit" aria-label="Map credits">
+      {nightMode || !MAP_TILE_URL ? (
+        <>
+          <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · {osm}
+          {nightMode && <> · <a href="https://carto.com/">© CARTO</a></>}
+        </>
+      ) : MAP_TILE_ATTRIBUTION ? parseAttribution(MAP_TILE_ATTRIBUTION).map(({ text, href }, index) => (
+        href ? <a key={index} href={href} rel="noopener noreferrer">{text}</a> : <Fragment key={index}>{text}</Fragment>
+      )) : osm}
+    </p>
+  );
+}
+
+export function BoundaryCredits() {
+  return (
+    <p className="city-credits">
+      Ward boundaries: <a href="https://www.ons.gov.uk/methodology/geography/licences">Office for National Statistics</a>.
+      {' '}Contains OS data © Crown copyright and database right 2024.
+    </p>
   );
 }

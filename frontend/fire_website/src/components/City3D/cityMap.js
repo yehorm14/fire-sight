@@ -8,7 +8,7 @@ import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { formatCamera } from './useCityLocation';
-import { COMPACT, PAGE_SCROLLS } from './useMedia';
+import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
 setWorkerUrl(workerUrl);
 

@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import RiskMap from './RiskMap';
 
-vi.mock('./Basemap', () => ({ default: () => null, MapCredits: () => null }));
+vi.mock('./Basemap', () => ({ default: () => null }));
 
 let map;
 L.Map.addInitHook(function () { map = this; });

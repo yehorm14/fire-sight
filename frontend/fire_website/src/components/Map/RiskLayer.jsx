@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { GeoJSON, useMap } from 'react-leaflet';
 import { highDataZoneCount } from '../../riskBands';
+import { openRoom } from '../glass/mapRoom';
 import WardPatterns from './WardPatterns';
 import { wardFill, wardFillOpacity, wardMeasure } from './wardAppearance';
 
@@ -84,15 +85,11 @@ export default function RiskLayer({
     const keepView = last?.moved && last.ward === selectedWardId && last.revision === frameRevision;
     const bounds = (selected || regions).getBounds();
     if (!keepView && bounds.isValid()) {
-      const container = map.getContainer();
-      const explorer = container.closest('.ward-map-explorer');
-      const sidebar = explorer?.querySelector('.explorer-side')?.getBoundingClientRect();
-      const canvas = container.getBoundingClientRect();
-      const rightPadding = sidebar?.width ? Math.max(48, canvas.right - sidebar.left + 16) : 48;
+      const { top, right, bottom, left } = openRoom(map.getContainer());
       if (arrived) map.fire('autoframestart');
       map.fitBounds(bounds, {
-        paddingTopLeft: [48, 24], paddingBottomRight: [rightPadding, 24],
-        maxZoom: selected ? 14 : 12, animate: false,
+        paddingTopLeft: [left, top], paddingBottomRight: [right, bottom],
+        maxZoom: 13, animate: false,
       });
       if (arrived) map.fire('autoframeend');
       if (last) Object.assign(last, { moved: false, ward: selectedWardId, revision: frameRevision });
@@ -107,7 +104,7 @@ export default function RiskLayer({
       add: () => {
         const path = layer.getElement();
         if (!path) return;
-        // Search gives keyboard users a shorter route to every ward.
+        // The ward list gives keyboard users a shorter route to every ward.
         path.classList.add('ward-map-path');
         setSvg(path.ownerSVGElement);
         path.setAttribute('tabindex', '-1');
@@ -116,11 +113,11 @@ export default function RiskLayer({
         path.onkeydown = (event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            selectWard.current(ward.ward_id, path);
+            selectWard.current(ward.ward_id);
           }
         };
       },
-      click: () => selectWard.current(ward.ward_id, layer.getElement()),
+      click: () => selectWard.current(ward.ward_id),
       mouseover: () => {
         const style = currentStyle.current(feature);
         layer.setStyle({ ...style, weight: Math.max(style.weight, 2.6) });

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
+import './components/glass/styles';
 import WardExplorer from './components/Map/WardExplorer';
 import Overview from './components/Dashboard/Overview';
 import { BACKEND_URL, EVENTS_API_URL, EVENTS_DEMO_MODE, MAP_BASEMAP_ENABLED } from './config';
 import ForecastStatusNotice from './ForecastStatusNotice';
-import SiteHeader from './components/SiteHeader';
+import SourceChoice from './components/Map/SourceChoice';
+import Brand from './components/glass/Brand';
 import { useApiResource } from './useApiResource';
 import { locationUrl, useAppLocation } from './useAppLocation';
 
@@ -250,7 +252,7 @@ function App() {
   // An annual overview year opens the explorer on the same year's forecast colours.
   const annualOverview = view === 'overview' && dataSource === 'model' && hasSelectedPeriod;
   const openExplorer = (wardId = '') => update({
-    view: 'explorer', ward: wardId, panel: wardId ? 'ward' : '',
+    view: 'explorer', ward: wardId, panel: '',
     ...(annualOverview ? { lead, layers: [...layers.filter((layer) => layer !== 'forecast'), 'forecast'] } : {}),
   }, true);
 
@@ -301,85 +303,47 @@ function App() {
     );
   }
 
-  const header = (
-    <SiteHeader
-      overviewHref={locationUrl({ ...entry, ...OVERVIEW }).href}
-      onOverview={openOverview}
-      headingRef={explorerHeading}
-      nightMode={nightMode}
-      onNightModeChange={changeNightMode}
-    />
-  );
-
-  const sourceControls = (
-    <>
-      <div className="data-source-toggle">
-        <span className="data-source-label">Data source</span>
-        <div className="data-source-buttons" role="group" aria-label="Data source">
-          <button
-            className={`ds-btn ${dataSource === 'mock' ? 'ds-btn--active' : ''}`}
-            onClick={() => selectSource('mock')}
-            aria-pressed={dataSource === 'mock'}
-          >
-            Sample
-          </button>
-          <button
-            className={`ds-btn ${dataSource === 'model' ? 'ds-btn--active' : ''}`}
-            onClick={() => selectSource('model')}
-            aria-pressed={dataSource === 'model'}
-            disabled={!modelLoaded}
-            title={modelLoaded ? 'Switch to linear model output'
-              : modelStatus.status === 'error' ? 'Forecast service unreachable'
-                : sampleOnly ? 'This deployment serves sample data only'
-                  : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability'}
-          >
-            Model
-          </button>
-        </div>
-      </div>
-      <p className={`source-notice${dataSource === 'mock' ? ' source-notice-warning' : ''}`} role="note">
-        {dataSource === 'model'
-          ? 'Fire Sight forecasts use SFRS observations. Baseline scores use SIMD 2020.'
-          : dataSource === 'mock'
-            ? 'Sample data for demonstration.'
-            : 'Checking forecast availability…'}
-      </p>
-    </>
-  );
+  const modelTitle = modelLoaded ? 'Switch to linear model output'
+    : modelStatus.status === 'error' ? 'Forecast service unreachable'
+      : sampleOnly ? 'This deployment serves sample data only'
+        : modelStatus.status === 'ready' ? 'Run the data pipeline first' : 'Checking forecast availability';
 
   return (
-    <div className={`app-container${nightMode ? ' night-mode' : ''}`}>
-      <main className="app-main explorer-main">
-        <WardExplorer
-          header={header}
-          sourceControls={sourceControls}
-          modelNotice={<ForecastStatusNotice result={modelStatus}
-        className={modelStatus.status === 'error' ? 'source-notice source-notice-warning' : 'source-notice'} />}
-          result={wardResult}
-          dataSource={dataSource}
-          lead={lead}
-          periods={periods}
-          onSelectLead={selectMapLead}
-          overlayMonths={overlayMonths}
-          overlayUntil={overlayUntil}
-          nightMode={nightMode}
-          selectedWardId={selectedWardId}
-          onSelectWard={openExplorer}
-          activePanel={panel}
-          getWardLink={() => locationUrl({
-            ...entry, source: source ?? (hasRequestedSource ? requestedSource : null), lead: entry.lead ?? (hasRequestedSource ? lead : null),
-          }).href}
-          onChangePanel={(nextPanel) => {
-            if (nextPanel) update({ panel: nextPanel }, !panel);
-            else dismissPanel();
-          }}
-          restoreFocus={entry.restoreFocus}
-          layers={layers}
-          onChangeLayer={changeLayer}
-          pinnedWardId={pinnedWardId}
-          onPin={(id) => update({ pin: pin === id ? '' : id })}
-        />
-      </main>
+    <div className={`app-container city-view${nightMode ? ' night-mode' : ''}`}>
+      <WardExplorer
+        brand={(inert) => (
+          <Brand href={locationUrl({ ...entry, ...OVERVIEW }).href} onClick={openOverview} inert={inert}>
+            <h1 ref={explorerHeading} tabIndex={-1}>Glasgow ward map</h1>
+          </Brand>
+        )}
+        sourceControls={(
+          <SourceChoice dataSource={dataSource} modelLoaded={modelLoaded} modelTitle={modelTitle} onSelect={selectSource} />
+        )}
+        modelNotice={<ForecastStatusNotice result={modelStatus} />}
+        result={wardResult}
+        dataSource={dataSource}
+        lead={lead}
+        periods={periods}
+        onSelectLead={selectMapLead}
+        overlayMonths={overlayMonths}
+        overlayUntil={overlayUntil}
+        nightMode={nightMode}
+        onNightModeChange={changeNightMode}
+        selectedWardId={selectedWardId}
+        onSelectWard={(id, nextPanel = panel) => update({ ward: id, panel: nextPanel }, true)}
+        activePanel={panel}
+        getWardLink={() => locationUrl({
+          ...entry, source: source ?? (hasRequestedSource ? requestedSource : null), lead: entry.lead ?? (hasRequestedSource ? lead : null),
+        }).href}
+        onChangePanel={(nextPanel) => {
+          if (nextPanel) update({ panel: nextPanel }, !panel);
+          else dismissPanel();
+        }}
+        layers={layers}
+        onChangeLayer={changeLayer}
+        pinnedWardId={pinnedWardId}
+        onPin={(id) => update({ pin: pin === id ? '' : id })}
+      />
     </div>
   );
 }
