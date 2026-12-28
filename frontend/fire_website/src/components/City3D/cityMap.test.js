@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCityMap } from './cityMap';
 import { loadBasemap } from './cityStyle';
-import { PAGE_SCROLLS } from './useMedia';
+import { PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());

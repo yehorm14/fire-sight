@@ -5,7 +5,7 @@ import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
 import { wardTextFixture } from './testData';
-import { COMPACT, PAGE_SCROLLS } from './useMedia';
+import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 
 vi.mock('./cityMap', () => ({ createCityMap: vi.fn() }));
