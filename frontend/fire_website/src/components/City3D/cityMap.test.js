@@ -69,8 +69,9 @@ vi.mock('maplibre-gl', () => ({
     images = new Set();
     hasImage(id) { return this.images.has(id); }
     addImage(id) { this.images.add(id); }
-    canvas = { setAttribute: () => {}, style: {} };
+    canvas = { setAttribute: () => {}, addEventListener: () => {}, style: {} };
     getCanvas() { return this.canvas; }
+    getCanvasContainer() { return this.canvas; }
     moving = false;
     isMoving() { return this.moving; }
     getLayer(id) { return { id }; }
