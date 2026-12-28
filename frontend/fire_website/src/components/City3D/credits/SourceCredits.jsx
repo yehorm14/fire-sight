@@ -45,7 +45,7 @@ export default function SourceCredits() {
       </p>
       <details>
         <summary>All sources, licences and limits</summary>
-        <div className="city-credits-scroll" role="region" aria-label="Sources, licences and limits" tabIndex={0}>
+        <div className="city-credits-all">
           <ul>
             {LAYERS.map(([id, name, missing]) => {
               const source = sources[id];

@@ -60,7 +60,7 @@
   flex: none;
   margin: 0;
   padding: 0 var(--side);
-  line-height: 60px;
+  line-height: 56px;
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -.01em;
@@ -93,7 +93,10 @@
 }
 
 .city-view .city-menu {
-  padding: 0 var(--side) 18px;
+  /* Above, room for the focus ring of the first row. */
+  padding: 8px var(--side) 18px;
+  /* SEPA's limits hold a long web address. */
+  overflow-wrap: anywhere;
 }
 
 .city-view .city-menu-open .city-panels .city-pick {
@@ -161,12 +164,6 @@
 .city-view .city-menu summary {
   font-size: 1.0625rem;
   font-weight: 500;
-}
-
-/* "In the selected ward": the lines under it name the ward. */
-.city-view .city-flood-detail h3 {
-  position: absolute;
-  clip-path: inset(50%);
 }
 
 .city-view .city-traffic,

@@ -5,7 +5,7 @@ import { SourcesContext } from '../credits/useSources';
 import { floodsFixture, wardTextFixture } from '../testData';
 import { useCityLocation } from '../useCityLocation';
 import FloodKey from './FloodKey';
-import FloodPanel from './FloodPanel';
+import { FloodChoices, FloodDetail } from './FloodPanel';
 import { floodLayer } from './floodLayer';
 import { useFlood } from './useFlood';
 
@@ -16,6 +16,16 @@ const sources = {
 };
 const ready = { status: 'ready', data: wardTextFixture };
 const respond = (body) => vi.fn(async () => ({ ok: true, json: async () => body, headers: new Headers() }));
+
+// As the menu shows them: the choices among its switches, the detail once there is a scenario.
+function FloodPanel({ flood, ...rest }) {
+  return (
+    <>
+      <FloodChoices flood={flood} />
+      {flood.scenario && <FloodDetail flood={flood} {...rest} />}
+    </>
+  );
+}
 
 function Harness({ wardText = ready, onShow = null, mapErrors = new Set() }) {
   const { entry, update } = useCityLocation();

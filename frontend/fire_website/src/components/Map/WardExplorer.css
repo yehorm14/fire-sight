@@ -206,8 +206,15 @@ body:has(.ward-map-explorer) {
   background: var(--explorer-secondary);
   border: 1px solid var(--explorer-border);
   border-radius: 18px;
-  padding: 8px;
+  padding: 8px 14px;
   margin: 0;
+}
+
+.explorer-recovery .explorer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
 .explorer-recovery {
@@ -656,6 +663,7 @@ body:has(.ward-map-explorer) {
 }
 
 .explorer-map-tools button {
+  padding: 0;
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1;
@@ -955,9 +963,13 @@ body:has(.ward-map-explorer) {
   }
 
   .explorer-top .fire-sight-mark {
-    width: 32px;
-    height: 32px;
-    padding: 5px;
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+
+  .explorer-top :is(button, input[type="search"]) {
+    padding-inline: 10px;
   }
 
   .explorer-top .site-night-toggle {
@@ -1016,6 +1028,7 @@ body:has(.ward-map-explorer) {
 
 .explorer-recovery .source-notice {
   margin: 0;
+  padding: 8px 14px;
   border: 1px solid var(--explorer-border);
   border-radius: 18px;
 }
@@ -1104,6 +1117,18 @@ body:has(.ward-map-explorer) {
   .explorer-map-tools button:is(:focus-visible, :hover)::after {
     left: auto;
     right: calc(100% + 6px);
+  }
+}
+
+/* The eye alone, so that the map options keep their place beside it. The link is still named Fire Sight. */
+@media (max-width: 400px) {
+  .explorer-top .site-header .site-brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .explorer-top .site-header .site-brand span {
+    display: none;
   }
 }
 
