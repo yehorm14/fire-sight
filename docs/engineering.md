@@ -22,7 +22,7 @@ Python 3.13 is required. Use a venv (`uv venv -p 3.13 .venv`).
 - Data or pipeline changes also run the Windows-sensitive subset CI runs: `python -m pytest -q backend/tests/test_pipeline_reproducibility.py backend/tests/test_ward_pipeline.py backend/tests/test_data_contract.py`.
 - A fix to a failing stage reruns that stage, not everything.
 - New behaviour gets a test; a bug fix gets a regression test that failed before the fix.
-- Baseline on 2026-12-15 (commit 7ae320f): 352 pytest tests pass in about 10 s; 176 Vitest tests in 23 files pass in about 2 s.
+- Baseline on 2026-12-15 (commit 3215dd4): 352 pytest tests pass in about 10 s; 176 Vitest tests in 23 files pass in about 2 s.
 
 ## Code standards
 Conventions found in the repo:
