@@ -7,9 +7,12 @@ const FILES = {
   people: ['/data/city3d/people.json', 'The moving people could not load.'],
 };
 
+/** How long a file that cannot be reached is asked for again before the failure is shown. */
+const KEEP_TRYING_MS = 12_000;
+
 function useFleet(kind, on) {
   const [path, failed] = FILES[kind];
-  const file = useApiResource(on ? path : null, failed, { external: true });
+  const file = useApiResource(on ? path : null, failed, { external: true, wakeWindowMs: KEEP_TRYING_MS });
   const fleet = useMemo(() => {
     try {
       return file.data && createFleet(kind, file.data);
