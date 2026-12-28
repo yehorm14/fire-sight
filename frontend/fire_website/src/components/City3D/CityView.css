@@ -291,8 +291,9 @@
   min-height: 0;
   display: grid;
   gap: 8px;
-  margin: 0 8px 12px;
-  padding: 0 0 12px;
+  /* The sides leave room for the focus rings, which a scrolling box cuts off. */
+  margin: 0 2px 12px;
+  padding: 0 6px 12px;
   overflow: auto;
   border-bottom: 1px solid var(--city-line);
   font-size: .9375rem;
