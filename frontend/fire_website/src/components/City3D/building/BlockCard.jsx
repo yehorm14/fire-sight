@@ -1,0 +1,96 @@
+import { useApiResource } from '../../../useApiResource';
+import PickCard from '../PickCard';
+import { NearestList } from '../sites/SiteCard';
+import { nearestSites } from '../sites/sites';
+import { nationName } from '../uk/ukRisk';
+import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, usesText } from './facts';
+import './building.css';
+
+const EXTERNAL = { external: true };
+const FAILED = 'Some facts about this building could not load.';
+
+function Height({ block }) {
+  if (!block.height) return 'Not on the open map';
+  return (
+    <>
+      {Math.round(block.height)} m, {floorsText(block.height)}
+      {block.height > HIGH_M && <small>Over {HIGH_M} m, crews cannot easily reach the top from outside.</small>}
+    </>
+  );
+}
+
+/** `people` is [low, high], null where nothing sure can be said, or undefined while it loads. */
+function People({ people }) {
+  if (people === undefined) return 'Loading…';
+  if (!people) return 'No estimate for this building';
+  return <>About {people[0]} to {people[1]}<small>Estimate from the 2022 census. Not a count of who is inside now.</small></>;
+}
+
+function AroundHere({ at, fires, people }) {
+  const { area, council, nation } = at;
+  const average = averageBlock(people, fires);
+  return (
+    <>
+      <h3>Fires around here</h3>
+      {fires && (
+        <p>
+          <strong>{fires.perThousand.toFixed(1)} home fires</strong> a year for every 1,000 homes in {area.name}. That
+          is {fires.comparison} {council.name}.
+        </p>
+      )}
+      {average && (
+        <p>
+          An average block of this size in this area has a home fire
+          {' '}<strong>{average.years === 1 ? 'about once a year' : `about once in ${average.years} years`}</strong>.
+        </p>
+      )}
+      <p>Risk rank in {nationName(council.nation)}: homes {area.homes_score}, commercial buildings {area.buildings_score}, out of 100.</p>
+      <p className="city-muted">Averages for the area in {at.year}. {nationName(council.nation)}&apos;s numbers rest on {nation.rests_on}. They do not say that a building will burn.</p>
+    </>
+  );
+}
+
+function Sources({ block, look }) {
+  return (
+    <details className="city-more">
+      <summary>Where these facts come from</summary>
+      {block.uid ? (
+        <p>
+          The height is the average of the roof, measured by laser from the air in 2020 and 2021. Its highest point
+          is {block.highest} m. One outline ({block.uid}) can cover a whole row of homes.
+        </p>
+      ) : <p>The outline and height are from OpenStreetMap, where volunteers draw them.</p>}
+      <p>The floors are worked out from the height.{look.streets && ' The street is the nearest one, not the address. What is inside is what OpenStreetMap shows, so some is missing.'}</p>
+    </details>
+  );
+}
+
+/**
+ * A building pressed on the map: what it is, who may live there, and the fires of the area it stands in.
+ * `look` is of building/look.js and `at` of useUk.js.
+ */
+export default function BlockCard({ block, look, at, sites, onClose, onShow }) {
+  const peopleFile = useApiResource(block.uid && block.ward_id ? `/data/city3d/people/${block.ward_id}.json` : null, FAILED, EXTERNAL);
+  const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
+  const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
+  const stations = nearestSites(sites?.data, 'fire', look.at);
+  const inside = usesText(look.uses);
+  return (
+    <PickCard title={buildingTitle(look)} onClose={onClose}>
+      <dl className="city-building">
+        <div><dt>Height</dt><dd><Height block={block} /></dd></div>
+        {look.area > 0 && <div><dt>Ground area</dt><dd>{look.area.toLocaleString('en-GB')} m²</dd></div>}
+        {block.uid && peopleFile.status !== 'error' && <div><dt>People living here</dt><dd><People people={people} /></dd></div>}
+        {inside && <div><dt>Inside</dt><dd>{inside}</dd></div>}
+      </dl>
+      {stations.length > 0 && (
+        <>
+          <h3>Nearest fire station</h3>
+          <NearestList sites={stations} onShow={onShow} />
+        </>
+      )}
+      {at && <AroundHere at={at} fires={areaFires(at.area, at.council, counts.data)} people={people} />}
+      <Sources block={block} look={look} />
+    </PickCard>
+  );
+}
