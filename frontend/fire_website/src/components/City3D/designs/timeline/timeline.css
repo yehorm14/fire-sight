@@ -1,0 +1,978 @@
+/* Charcoal and warm neutral greys. Red is only ever fire data, and the flame's amber is the one accent. */
+.city-view.design-timeline {
+  --city-surface: #fbfaf8;
+  --city-ink: #23211f;
+  --city-muted: #5f5a54;
+  --city-line: #d8d3cc;
+  --city-hover: #eeebe6;
+  --city-accent: #37332f;
+  --city-focus: #8a5a00;
+  --tl-edge: #8b857d;
+  --tl-fill: #eae6e0;
+  --tl-bar: #2a2825;
+  --tl-bar-ink: #f6f3ee;
+  --tl-bar-field: #3b3834;
+  --tl-flame: #ffc24d;
+  --tl-thumb: #2a2825;
+  --tl-thumb-ink: #fff;
+  --tl-drawer: 24rem;
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.city-view.design-timeline.night-mode {
+  --city-surface: #232120;
+  --city-ink: #f4f1ec;
+  --city-muted: #bdb7ae;
+  --city-line: #46423d;
+  --city-hover: #35322f;
+  --city-accent: #f4f1ec;
+  --city-focus: #ffc24d;
+  --tl-edge: #8b857d;
+  --tl-fill: #3a3733;
+  --tl-bar: #171615;
+  --tl-bar-field: #2d2a28;
+  --tl-thumb: #f4f1ec;
+  --tl-thumb-ink: #23211f;
+}
+
+.design-timeline .tl-icon {
+  display: block;
+  flex: none;
+}
+
+/* The top bar */
+.design-timeline .tl-bar {
+  --city-focus: var(--tl-flame);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--tl-bar);
+  color: var(--tl-bar-ink);
+}
+
+.design-timeline .tl-brand {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.design-timeline .tl-brand svg {
+  fill: var(--tl-flame);
+}
+
+.design-timeline .tl-ward {
+  width: 18rem;
+  min-width: 0;
+  height: 44px;
+  padding: 0 36px 0 14px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tl-bar-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23f6f3ee' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") right 12px center no-repeat;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.design-timeline .tl-ward option {
+  background: var(--city-surface);
+  color: var(--city-ink);
+}
+
+.design-timeline .tl-bar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.design-timeline .tl-bar-button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-timeline .tl-bar-button:hover {
+  background: var(--tl-bar-field);
+}
+
+.design-timeline .tl-bar-button[aria-expanded="true"] {
+  background: var(--tl-bar-ink);
+  color: #23211f;
+}
+
+.design-timeline .tl-night {
+  padding: 0 10px;
+}
+
+.design-timeline .tl-night[aria-pressed="true"] {
+  color: var(--tl-flame);
+}
+
+.design-timeline .tl-night[aria-pressed="true"] path {
+  fill: currentColor;
+}
+
+/* The page: the map, and the years under it */
+.design-timeline .tl-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template: minmax(14rem, 1fr) auto / minmax(0, 1fr);
+  overflow: hidden auto;
+}
+
+.design-timeline .tl-stage {
+  grid-area: 1 / 1;
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+}
+
+/* An open drawer moves what would lie under it. */
+.design-timeline.tl-open :is(.maplibregl-ctrl-top-right, .city-map-credit) {
+  right: var(--tl-drawer);
+}
+
+.design-timeline.tl-open .tl-key {
+  max-width: min(37rem, 100% - var(--tl-drawer) - 24px);
+}
+
+/* Clear of the street map's credit, which comes closer as the drawer opens. */
+@media (max-width: 1180px) {
+  .design-timeline.tl-open .tl-key {
+    margin-bottom: 32px;
+  }
+}
+
+/* Two tones, because one of them is lost on the reds. */
+.design-timeline .city-map:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 3px solid var(--city-ink);
+  box-shadow: inset 0 0 0 3px var(--city-surface);
+  pointer-events: none;
+}
+
+.design-timeline .maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
+.design-timeline .maplibregl-ctrl-group {
+  margin: 12px 12px 0 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.design-timeline .city-map-credit {
+  padding: 2px 8px;
+}
+
+.design-timeline .city-skip {
+  background: var(--city-surface);
+}
+
+/* The colour key */
+.design-timeline .tl-key {
+  grid-area: 1 / 1;
+  place-self: end start;
+  z-index: 1;
+  margin: 12px;
+  max-width: 37rem;
+  border-radius: 8px;
+  background: var(--city-surface);
+  overflow: hidden;
+}
+
+.design-timeline .tl-key-fires {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 8px 8px 14px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.design-timeline .tl-key ul {
+  flex: 1 1 21rem;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(5.25rem, 1fr));
+  border-radius: 4px;
+  overflow: hidden;
+  list-style: none;
+}
+
+.design-timeline .tl-key li {
+  padding: 4px 6px;
+  background-color: var(--bar);
+  color: var(--on-bar);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A forecast is striped everywhere it is drawn. Under a number the stripes stay close, so that it reads. */
+.design-timeline .tl-striped {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bar) 78%, var(--bar-shade)) 5px 10px);
+}
+
+.design-timeline .city-flood-key {
+  padding: 8px 14px 10px;
+}
+
+.design-timeline .city-flood-key .city-muted {
+  font-size: .8125rem;
+}
+
+/* The picked block or detector, and notices */
+.design-timeline .tl-cards {
+  grid-area: 1 / 1;
+  place-self: start;
+  z-index: 1;
+  width: min(22rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+/* Never over the key. */
+.design-timeline .tl-key + .tl-cards {
+  max-height: calc(100% - 3.75rem);
+}
+
+.design-timeline .tl-key:has(.city-flood-key) + .tl-cards {
+  max-height: calc(100% - 11rem);
+}
+
+.design-timeline .tl-cards:empty {
+  display: none;
+}
+
+.design-timeline .city-card {
+  max-width: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+/* Filled, not outlined: a page of outlines is what this design is getting away from. */
+.design-timeline .city-button {
+  border: 0;
+  background-color: var(--tl-fill);
+}
+
+.design-timeline .city-button:hover:not(:disabled) {
+  background-color: var(--city-line);
+}
+
+/* The years */
+.design-timeline .tl-time {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-columns: auto 14.5rem 44px minmax(0, 1fr);
+  column-gap: 16px;
+  padding-right: 24px;
+  border-top: 1px solid var(--city-line);
+}
+
+.design-timeline .tl-time:focus {
+  outline: none;
+}
+
+.design-timeline .tl-time-loading {
+  grid-column: 1 / -1;
+}
+
+/* The ward's own colour on the map, right up to the map's edge, so that the number and the map read as one. */
+.design-timeline .tl-count {
+  min-width: 8.5rem;
+  padding: 0 16px 4px;
+  display: grid;
+  place-content: center;
+  background-color: var(--bar);
+  color: var(--on-bar);
+  font-size: 5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-timeline .tl-now {
+  align-self: center;
+  line-height: 1.35;
+}
+
+.design-timeline .tl-now h2 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.design-timeline .tl-now p {
+  margin: 0;
+}
+
+.design-timeline .tl-now p > span:not(.tl-date) {
+  display: block;
+}
+
+.design-timeline .tl-date {
+  white-space: nowrap;
+}
+
+.design-timeline .tl-time .tl-note {
+  margin: 6px 0 0;
+  color: var(--city-muted);
+  font-size: .875rem;
+  line-height: 1.3;
+}
+
+.design-timeline .tl-play {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  align-self: end;
+  margin-bottom: 8px;
+  border: 1px solid var(--tl-edge);
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.design-timeline .tl-play:hover {
+  background: var(--city-hover);
+}
+
+.design-timeline .tl-years {
+  container-type: inline-size;
+  padding: 12px 0 8px;
+  /* One year, and how wide the slider's handle is. */
+  --step: calc(100% / var(--years));
+  --grip: 72px;
+}
+
+.design-timeline .tl-bars {
+  position: relative;
+  height: clamp(6rem, 14.5dvh, 8.25rem);
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  border-bottom: 1px solid var(--tl-edge);
+}
+
+.design-timeline .tl-year {
+  min-width: 0;
+  margin-top: 22px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.design-timeline .tl-year-count {
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  visibility: hidden;
+}
+
+.design-timeline .tl-year:hover .tl-year-count {
+  visibility: visible;
+}
+
+.design-timeline .tl-year-fill {
+  flex-shrink: 1;
+  width: 62%;
+  max-width: 34px;
+  border-radius: 2px 2px 0 0;
+  /* An edge that stands out from the page where the colour does not: pale by day, dark at night. */
+  border: 1px solid color-mix(in srgb, var(--bar) 62%, var(--city-ink));
+  border-bottom: 0;
+  background: var(--bar);
+}
+
+.design-timeline .tl-year-forecast .tl-year-fill {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}
+
+/* A lit column from the slider's handle up through the chosen year. */
+.design-timeline :is(.tl-year-on, .tl-year:hover) {
+  border-radius: 6px 6px 0 0;
+  background: var(--city-hover);
+}
+
+.design-timeline .tl-forecast {
+  position: absolute;
+  top: 0;
+  left: calc(var(--step) * var(--from));
+  right: 0;
+  text-align: center;
+  color: var(--city-muted);
+  font-size: .9375rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.design-timeline .tl-scrub {
+  position: relative;
+  height: 44px;
+}
+
+.design-timeline .tl-axis {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 100%;
+  align-items: center;
+  color: var(--city-muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-timeline .tl-axis span {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.design-timeline .tl-axis span:is(:nth-child(even), [data-away="0"], [data-away="1"]) {
+  visibility: hidden;
+}
+
+.design-timeline .tl-thumb {
+  position: absolute;
+  top: 7px;
+  left: clamp(var(--grip) / 2, (var(--at) + .5) * var(--step), 100% - var(--grip) / 2);
+  width: var(--grip);
+  height: 30px;
+  margin-left: calc(var(--grip) / -2);
+  border-radius: 15px;
+  background: var(--tl-thumb);
+  color: var(--tl-thumb-ink);
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Where the years stand close, every fifth is named. */
+@container (max-width: 44rem) {
+  .design-timeline .tl-axis span:not([data-away="0"], [data-away="1"]):nth-child(even) {
+    visibility: visible;
+  }
+
+  .design-timeline .tl-axis span:is(:not(:nth-child(5n + 1)), [data-away="2"], [data-away="3"]):nth-child(n) {
+    visibility: hidden;
+  }
+
+  .design-timeline .tl-axis span:first-child {
+    justify-content: flex-start;
+  }
+}
+
+/* The real slider lies over the drawn one. Its handle is centred on each year, and slimmer than the drawn one,
+   or it would reach past the edge of a phone. */
+.design-timeline .tl-scrub input {
+  --grip: 44px;
+  position: absolute;
+  inset: 0 auto 0 calc((var(--step) - var(--grip)) / 2);
+  width: calc(100% - var(--step) + var(--grip));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.design-timeline .tl-scrub input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--grip);
+  height: 44px;
+}
+
+.design-timeline .tl-scrub input::-moz-range-thumb {
+  width: var(--grip);
+  height: 44px;
+  border: 0;
+}
+
+.design-timeline .tl-scrub:has(input:focus-visible) .tl-thumb {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+@keyframes tl-fade {
+  from { opacity: 0; }
+}
+
+/* The drawer */
+.design-timeline .tl-drawer {
+  grid-area: 1 / 1;
+  justify-self: end;
+  z-index: 2;
+  width: var(--tl-drawer);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--city-surface);
+  animation: tl-in .18s ease-out;
+}
+
+.design-timeline .tl-drawer[hidden] {
+  display: none;
+}
+
+@keyframes tl-in {
+  from { transform: translateX(40px); opacity: 0; }
+}
+
+.design-timeline .tl-drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 20px;
+}
+
+.design-timeline .tl-drawer-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.design-timeline .tl-close {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.design-timeline .tl-close:hover {
+  background: var(--city-hover);
+}
+
+.design-timeline .tl-drawer-body {
+  flex: 1;
+  min-height: 0;
+  /* Holds the hidden button labels, which would otherwise lengthen the page. */
+  position: relative;
+  padding: 4px 20px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  line-height: 1.4;
+}
+
+.design-timeline .tl-drawer-body :is(section, .tl-link) + :is(section, .tl-link) {
+  margin-top: 16px;
+}
+
+.design-timeline .tl-drawer-body h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.design-timeline .city-flood-lists > h3 {
+  margin-top: 16px;
+}
+
+.design-timeline .tl-drawer-body p {
+  margin: 8px 0 0;
+}
+
+.design-timeline .tl-drawer-body li {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.design-timeline .tl-drawer-body a {
+  color: inherit;
+}
+
+.design-timeline .tl-drawer-body li > span {
+  display: block;
+}
+
+.design-timeline .tl-drawer-body summary {
+  min-height: 44px;
+  align-content: center;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.design-timeline .tl-drawer-body :is(ol, ul) {
+  margin: 6px 0 0;
+  padding-left: 1.25rem;
+}
+
+.design-timeline .tl-unfolded summary {
+  display: none;
+}
+
+.design-timeline .city-credits-scroll {
+  max-height: none;
+}
+
+.design-timeline .city-places {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.design-timeline .city-places .city-button {
+  padding-inline: 4px;
+  font-size: 1rem;
+}
+
+/* A switch on a row of its own */
+.design-timeline .city-toggle.city-button,
+.design-timeline .city-toggle.city-button:hover:not(:disabled) {
+  width: 100%;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.design-timeline .city-toggle input {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  appearance: none;
+  border: 2px solid var(--tl-edge);
+  border-radius: 13px;
+  cursor: pointer;
+}
+
+.design-timeline .city-toggle input::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--tl-edge);
+  transition: transform .15s;
+}
+
+.design-timeline .city-toggle input:checked {
+  border-color: var(--city-accent);
+  background: var(--city-accent);
+}
+
+.design-timeline .city-toggle input:checked::before {
+  background: var(--city-surface);
+  transform: translateX(20px);
+}
+
+.design-timeline .city-traffic > .city-muted {
+  margin-top: 0;
+}
+
+/* Every row of the table says the same, and so does its caption. */
+.design-timeline .city-fires-table :is(th, td):nth-child(3) {
+  display: none;
+}
+
+.design-timeline .city-fires-table :is(td, th:nth-child(2)) {
+  text-align: end;
+}
+
+.design-timeline .city-fires-table caption {
+  color: var(--city-muted);
+}
+
+.design-timeline .city-fires-table-scroll {
+  border: 0;
+}
+
+.design-timeline .city-fires-table button {
+  border: 0;
+  background: none;
+  text-decoration: none;
+}
+
+.design-timeline .city-fires-table tbody th {
+  font-weight: 400;
+}
+
+.design-timeline .city-fires-table tbody tr:is(:hover, :has([aria-current])) {
+  background: var(--city-hover);
+}
+
+.design-timeline .city-fires-table tr:has([aria-current]) {
+  font-weight: 700;
+}
+
+.design-timeline .city-fires-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.design-timeline .tl-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.design-timeline .tl-failure {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.design-timeline .tl-failure a {
+  color: inherit;
+}
+
+.design-timeline .tl-failure [role="alert"] a {
+  min-height: 44px;
+  margin-left: 16px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+/* Phones and tablets: one column that scrolls, the years directly under the map */
+@media (max-width: 960px) {
+  .design-timeline .tl-main {
+    flex: none;
+    display: block;
+    overflow: visible;
+  }
+
+  .design-timeline .tl-stage {
+    height: 46dvh;
+    min-height: 15rem;
+  }
+
+  .design-timeline.tl-open :is(.maplibregl-ctrl-top-right, .city-map-credit) {
+    right: 0;
+  }
+
+  .design-timeline .tl-key,
+  .design-timeline.tl-open .tl-key {
+    justify-self: stretch;
+    margin: 0;
+    max-width: none;
+    border-radius: 0;
+  }
+
+  .design-timeline .tl-key-fires {
+    padding: 8px 16px;
+  }
+
+  .design-timeline .city-flood-key {
+    padding-inline: 16px;
+  }
+
+  .design-timeline .tl-key ~ .tl-cards.tl-cards {
+    max-height: none;
+  }
+
+  .design-timeline .tl-cards {
+    width: auto;
+    padding: 0 16px 10px;
+  }
+
+  .design-timeline .city-card {
+    border: 1px solid var(--city-line);
+  }
+
+  .design-timeline .tl-time {
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    column-gap: 14px;
+    padding: 0 16px 0 0;
+  }
+
+  .design-timeline .tl-count {
+    min-width: 6.5rem;
+    min-height: 6rem;
+    font-size: 4rem;
+  }
+
+  .design-timeline .tl-time .tl-note {
+    grid-column: 1 / -1;
+    margin: 0 0 12px 16px;
+  }
+
+  .design-timeline .tl-play {
+    align-self: center;
+    margin: 0;
+  }
+
+  .design-timeline .tl-years {
+    grid-column: 1 / -1;
+    margin-left: 16px;
+  }
+
+  .design-timeline .tl-more {
+    padding: 0 16px 16px;
+  }
+
+  .design-timeline .tl-more .city-card {
+    margin-bottom: 8px;
+  }
+
+  .design-timeline .tl-row {
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    border-top: 1px solid var(--city-line);
+    background: none;
+    color: inherit;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .design-timeline .tl-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    justify-self: stretch;
+    width: auto;
+    /* Sliding in from outside the screen would widen the page, and phones then zoom out to fit it. */
+    animation-name: tl-fade;
+  }
+
+  body:has(.design-timeline .tl-drawer:not([hidden])) {
+    overflow: hidden;
+  }
+}
+
+/* A short phone gives up some map, so that the flood key's credit stays on the first screen. */
+@media (max-width: 720px) and (max-height: 620px) {
+  .design-timeline .tl-stage {
+    height: 14.5rem;
+    min-height: 14.5rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .design-timeline .tl-bar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .design-timeline .tl-brand {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .design-timeline .tl-brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .design-timeline .tl-ward {
+    flex: 1;
+    width: auto;
+  }
+
+  .design-timeline .tl-bar-end {
+    margin-left: 0;
+  }
+
+  .design-timeline .tl-key-fires {
+    display: block;
+    padding-bottom: 10px;
+  }
+
+  .design-timeline .tl-key ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 4px;
+  }
+
+  .design-timeline .tl-years {
+    --grip: 68px;
+  }
+
+  .design-timeline .tl-forecast {
+    left: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .design-timeline .tl-key li {
+    padding-inline: 0;
+    font-size: .875rem;
+  }
+
+  .design-timeline .tl-time {
+    column-gap: 12px;
+  }
+
+  .design-timeline .tl-count {
+    min-width: 5.25rem;
+    padding-inline: 8px;
+    font-size: 3.25rem;
+  }
+
+  .design-timeline .tl-now {
+    padding-block: 10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .design-timeline .tl-key li,
+  .design-timeline .tl-year-fill,
+  .design-timeline .city-toggle input,
+  .design-timeline .city-toggle input::before {
+    forced-color-adjust: none;
+  }
+
+  .design-timeline .tl-thumb,
+  .design-timeline .tl-count {
+    border: 1px solid;
+  }
+}
