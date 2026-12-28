@@ -140,7 +140,7 @@ function WardSearch({ wards, onChoose, inputRef, selectedWardId }) {
       </div>
       <div className="ward-search-results" hidden={!expanded}>
         <p className={results.length ? 'sr-only' : ''} role="status">
-          {results.length ? results.length + ' wards found.' : 'No matching wards.'}
+          {results.length ? results.length + (results.length === 1 ? ' ward found.' : ' wards found.') : 'No matching wards.'}
         </p>
         <ul id="ward-search-options" role="listbox" aria-label="Matching wards">
           {results.map((ward) => {

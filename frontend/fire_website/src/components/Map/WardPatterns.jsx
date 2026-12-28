@@ -16,7 +16,7 @@ export function ConcentrationMark() {
 function DualStroke({ path }) {
   return (
     <g fill="none" strokeLinecap="round">
-      <path d={path} stroke="#0f172a" strokeWidth="3" />
+      <path d={path} stroke="#1f1a1b" strokeWidth="3" />
       <path d={path} stroke="#fff" strokeWidth="1.25" />
     </g>
   );

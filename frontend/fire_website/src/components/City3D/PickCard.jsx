@@ -5,7 +5,7 @@ export default function PickCard({ title, onClose, children }) {
   const id = useId();
   return (
     <section
-      className="city-card city-pick"
+      className="city-pick"
       aria-labelledby={id}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose();

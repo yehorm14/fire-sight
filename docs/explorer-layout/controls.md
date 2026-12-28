@@ -1,6 +1,6 @@
 # Explorer browser audit
 
-The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) exercises the actual Chromium touch layout. It checks map controls in both themes, retry targets with the legend and sheet open or closed, the single-scroll point popup, a Glasgow event date in a US-locale browser, and ward navigation with its history and focus. It then opens one premises popup at 1440 × 900 and checks that nothing covers its heading, close button or advice button.
+The [375 px smoke script](../../frontend/fire_website/scripts/check-explorer-controls.mjs) exercises the actual Chromium touch layout. It checks map controls in both themes, retry targets with the legend and sheet open or closed, the single-scroll point popup, a Glasgow event date in a US-locale browser, and ward navigation with its history and focus. At 320 × 568 it also checks that a popup's heading and close button stay uncovered in two cases: a popup opened while the street map notice is still up, and one opened while the street map is loading, both before and after it loads. At 375 × 553 and 360 × 560, with the street map notice up, it checks that a popup's close button is not under the map tools. It also opens one premises popup at 1440 × 900 and checks that nothing covers its heading, close button or advice button.
 
 CI runs it on every pull request (`explorer-controls` job in `.github/workflows/ci.yml`); a failed touch-target, focus or recovery assertion fails the job.
 

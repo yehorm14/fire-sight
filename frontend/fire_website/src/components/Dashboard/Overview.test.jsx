@@ -38,9 +38,9 @@ it('redraws the preview and ranking with actual counts, deterministic ties and m
   expect(ranking().map((button) => button.textContent)).toEqual([
     'First ward20 fires→', 'Second ward10 fires→', 'Measured zero0 fires→',
   ]);
-  expect(screen.getByRole('button', { name: /First ward: 20 dwelling fires/ })).toHaveAttribute('fill', '#3987bc');
+  expect(screen.getByRole('button', { name: /First ward: 20 dwelling fires/ })).toHaveAttribute('fill', '#d43a26');
   expect(screen.getByRole('button', { name: /Unreported ward: Estimate unavailable/ })).toHaveClass('overview-ward-unavailable');
-  expect(screen.getByRole('button', { name: /Measured zero: 0 dwelling fires/ })).toHaveAttribute('fill', '#c6d9e8');
+  expect(screen.getByRole('button', { name: /Measured zero: 0 dwelling fires/ })).toHaveAttribute('fill', '#fde4d3');
   const bands = within(screen.getByRole('list', { name: 'Forecast count bands' })).getAllByRole('listitem');
   expect(bands.map((band) => band.textContent.replace(/ · No wards$/, ''))).toEqual([
     '0', '1–14', '15–29', '30 or more', 'Unavailable',
@@ -50,7 +50,7 @@ it('redraws the preview and ranking with actual counts, deterministic ties and m
   expect(ranking().map((button) => button.textContent)).toEqual([
     'Second ward30 fires→', 'Tied ward30 fires→', 'First ward14 fires→', 'Measured zero0 fires→',
   ]);
-  expect(screen.getByRole('button', { name: /Second ward: 30 dwelling fires/ })).toHaveAttribute('fill', '#184785');
+  expect(screen.getByRole('button', { name: /Second ward: 30 dwelling fires/ })).toHaveAttribute('fill', '#7d0b1f');
   expect(screen.getAllByText(/Estimated dwelling fires · FY 2027\/28/)).toHaveLength(2);
 
   rerender(<Overview {...props} lead={0} nightMode />);
