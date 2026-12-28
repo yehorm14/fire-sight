@@ -8,6 +8,14 @@ happened to the metre. Each incident goes to the nearest building within 30 m.
 A small neural network learns from five past years which buildings burn, from
 the building, the businesses in it, its small area and its own past incidents.
 Homes stay out: their positions are rounded, and a home is somebody's address.
+
+FIRST_YEAR is year 0 of the England model, 2017/18, and TARGET is 2026/27. The
+model learns from LEARN_FROM years, with SAMPLE as the share of the buildings
+without a fire that it sees, and averages SEEDS networks. LEVELS gives each
+level's name and the share of buildings at that level or above. NOT_COMMERCIAL
+holds the places the England model leaves out, in London's words. The file of
+incidents from 2024 on is replaced every month: the pin is the edition of
+2026-11-20, with incidents to October 2026.
 """
 
 import json
@@ -31,11 +39,11 @@ from .fetch import BOUNDARIES, RAW, configure_logging, download
 
 log = logging.getLogger(__name__)
 INPUTS, OUTLINES = RAW / "london.npz", RAW / "london_outlines.npz"
-FIRST_YEAR = 2017          # year 0 of the England model, 2017/18
-TARGET = 2026              # 2026/27
-LEARN_FROM = 5             # years
-SAMPLE = .03               # share of the buildings without a fire that it learns from
-SEEDS = 3                  # networks averaged
+FIRST_YEAR = 2017
+TARGET = 2026
+LEARN_FROM = 5
+SAMPLE = .03
+SEEDS = 3
 BOX = -.53, 51.27, .35, 51.70
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/"
 LONDON = "https://data.london.gov.uk/download/em8xy/"
@@ -46,15 +54,12 @@ FILES = {
     "london_2018_2023.xlsx": (
         LONDON + "f5066d66-c7a3-415f-9629-026fbda61822/LFB%20Incident%20data%20from%202018%20-%202023.xlsx",
         "3248bc20f2bf9bac0c8c17c48d4cabd5a7cc1dc142078d85548b3e12beced9fe"),
-    # Replaced every month. The pin is the edition of 2026-11-20, with incidents to October 2026.
     "london_2024_on.xlsx": (
         LONDON + "58m/LFB%20Incident%20data%20from%202024%20onwards.xlsx",
         "ccf3c792cf00ad53a7c4dcaf223a54c1991adee19853d22aead674d2da158579"),
 }
-# level: (name, share of buildings at this level or above)
 LEVELS = {3: ("highest", .001), 2: ("high", .01), 1: ("raised", .05)}
 KINDS = {"Fire": 0, "False Alarm": 1, "Special Service": 2}
-# The same places the England model leaves out, in London's words.
 NOT_COMMERCIAL = ("Prison|Young off|Residential|Student|Hostel|Sheltered|Hospital|Boarding|accommodation|barracks|"
                   "caravan|holiday")
 
@@ -89,7 +94,10 @@ def metres(lon, lat):
 
 
 def build(england):
-    # Fresh processes: one copied while other threads run can hang.
+    """Every building in the 33 boroughs with its small area, businesses and incidents.
+
+    The files are read in fresh processes: one copied while other threads run can hang.
+    """
     with ProcessPoolExecutor(3, mp_context=get_context("spawn")) as readers:
         incidents = pd.concat(readers.map(read_incidents, FILES), ignore_index=True)
     with ThreadPoolExecutor(2) as pool:
@@ -98,7 +106,6 @@ def build(england):
         places = pool.submit(overture, "theme=places/type=place/", ["id", "basic_category", "bbox"])
         buildings, places = buildings.result().sort_values("id"), places.result().sort_values("id")
 
-    # Each building's small area. Only the 33 boroughs stay.
     areas = {row[0]: row[2] for row in json.loads((RAW / BOUNDARIES).read_text()) if row[0].startswith("E")}
     inside = np.flatnonzero(np.char.startswith(england["council"], "E09"))
     zones = shapely.from_geojson([json.dumps(areas[code]) for code in england["code"][inside].tolist()])
@@ -135,7 +142,7 @@ def build(england):
     incidents = incidents.iloc[row]
     day = incidents.DateOfCall.dt
     d["incident_year"] = (day.year - (day.month < 4)).to_numpy(np.int16)
-    d["incident_day"] = incidents.DateOfCall.to_numpy("datetime64[D]").astype(np.int32)  # days since 1970
+    d["incident_day"] = incidents.DateOfCall.to_numpy("datetime64[D]").astype(np.int32)
     d["incident_kind"] = incidents.IncidentGroup.map(KINDS).fillna(2).to_numpy(np.int8)
     d["fire"] = ((incidents.PropertyCategory == "Non Residential")
                  & (incidents.StopCodeDescription == "Primary Fire")
@@ -188,6 +195,8 @@ def forecast(d, year, fixed=None, trees=False):
     """The chance that each building has at least one fire in the year, from what was known before it.
 
     trees=True averages the networks with boosted trees: the rival that has to beat them (learn.py).
+    Eight rounds of training are few on purpose: more would learn the noise. The model sees
+    every building with a fire but few of the others, so the last line takes its odds down again.
     """
     fixed = lasting(d) if fixed is None else fixed
     size, rng = len(fixed), np.random.default_rng(year)
@@ -208,7 +217,7 @@ def forecast(d, year, fixed=None, trees=False):
     X = ready(X)
     networks = [MLPClassifier((96, 48), alpha=1., batch_size=1024, max_iter=8, random_state=seed)
                 for seed in range(SEEDS)]
-    with warnings.catch_warnings():  # eight rounds on purpose: more would learn the noise
+    with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
         for network in networks:
             network.fit(X, burned)
@@ -219,7 +228,6 @@ def forecast(d, year, fixed=None, trees=False):
         chance[part] = np.mean([network.predict_proba(ready(rows))[:, 1] for network in networks], axis=0)
         if trees:
             chance[part] = np.sqrt(chance[part] * wood.predict_proba(rows)[:, 1])
-    # It saw every building with a fire but few of the others, so its odds are too high by that factor.
     return chance * SAMPLE / (chance * SAMPLE + 1 - chance)
 
 
