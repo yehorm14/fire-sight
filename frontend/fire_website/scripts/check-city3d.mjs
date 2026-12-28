@@ -1058,6 +1058,13 @@ try {
       const n = (squares.indexOf(uid.slice(0, 6)) * 7919 + Number(uid.slice(7))) % 64_000;
       return [1, 40, 1600].map((step) => 20 + 5 * (Math.floor(n / step) % 40));
     };
+    // MapLibre adds 3% of white to every block.
+    const paints = (uid) => levels(uid).map((value) => value + 7.65);
+    // These two share walls, where either may show (docs/CITY3D.md, known limits).
+    const twins = { NS56NE_7361: 'NS56NE_7362', NS56NE_7362: 'NS56NE_7361' };
+    // Ground seen through a gap thinner than a pixel is mixed with the blocks beside it: neither white nor a
+    // colour that any block is painted. A block drawn there would have its own colour, and still fails.
+    const mixed = (colour) => colour.some((value) => value < 253) && colour.some((value) => Math.abs(((value - 7.65) % 5) - 2.5) < 1.5);
     const { page, context, seen } = await open('/?view=3d');
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
@@ -1099,11 +1106,11 @@ try {
         await page.waitForTimeout(50);
         const card = page.locator('.city-pick');
         const uid = await card.count() ? (await card.textContent()).match(/Footprint (\S+)\./)[1] : null;
-        // MapLibre adds 3% of white to every block.
-        const want = uid ? levels(uid).map((value) => value + 7.65) : [255, 255, 255];
+        if (!uid && mixed(colours[i][0])) continue;
+        const wants = uid ? [uid, twins[uid]].filter(Boolean).map(paints) : [[255, 255, 255]];
         count.clicks += 1;
         count.blocks += uid ? 1 : 0;
-        if (!colours[i].some((colour) => colour.every((value, channel) => Math.abs(value - want[channel]) <= 2))) faults.push(`${uid ?? 'nothing'} at ${x},${y} of ${at}`);
+        if (!colours[i].some((colour) => wants.some((want) => colour.every((value, channel) => Math.abs(value - want[channel]) <= 2)))) faults.push(`${uid ?? 'nothing'} at ${x},${y} of ${at}`);
       }
     }
     report(count.blocks >= 40 && count.clicks - count.blocks >= 20 && faults.length === 0, 'a click picks the block drawn under the pointer, or nothing on open ground',
