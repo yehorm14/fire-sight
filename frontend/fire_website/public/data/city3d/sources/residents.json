@@ -1,0 +1,91 @@
+{
+  "id": "residents",
+  "title": "People living in each block of Glasgow, estimated from the 2022 census",
+  "publisher": "Fire Sight, from National Records of Scotland, the University of Glasgow and Overture Maps Foundation",
+  "licence": "Open Database License 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "licences": [
+    {
+      "for": "The estimates",
+      "name": "Open Database License 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "The census counts and postcodes",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    }
+  ],
+  "attribution": "Contains NRS data © Crown copyright and database right 2026. Contains Ordnance Survey data © Crown copyright and database right 2026. © OpenStreetMap contributors, Overture Maps Foundation.",
+  "source_url": "https://www.nrscotland.gov.uk/publications/2022-census-geography-products",
+  "source_date": "2022-03-20",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "Census 2022: output area outlines",
+      "url": "https://www.nrscotland.gov.uk/media/uwdpx4hn/output-area-2022-mhw.zip",
+      "sha256": "aa5a77b6e4ad839ad06e3c23902ed2c5039a8c93389a8cde9a100a681c94e7f0"
+    },
+    {
+      "name": "Census 2022: output areas to intermediate zones",
+      "url": "https://www.nrscotland.gov.uk/media/iz3evrqt/oa22_dz22_iz22.zip",
+      "sha256": "3565794561306479b6c618aaa3915f1f29fdce31ee798fdcdab45f880a7ba4aa"
+    },
+    {
+      "name": "Census 2022 index: households and their people by postcode",
+      "url": "https://www.nrscotland.gov.uk/media/utrbt5ze/census_2022_index.zip",
+      "sha256": "0e4096a321cba2318dc5d2e35c197bf815ac333aebdf4cb0ddce82112b57a261"
+    },
+    {
+      "name": "Census 2022: all residents by output area",
+      "url": "https://www.nrscotland.gov.uk/media/owpknvgk/outputarea2022_usualresidentpopulation.csv",
+      "sha256": "f7af756710c56f335d9332c08f95a68a5775aec4f25f17b21ab979257ed40148"
+    },
+    {
+      "name": "Scottish Postcode Directory 2026/2: index",
+      "url": "https://www.nrscotland.gov.uk/media/hy3j3g1s/spd_postcodeindex_cut_26_2_csv.zip",
+      "sha256": "4e93069ddb9c39c211cafdc56eeb16c4b0ed4872c9a95c20e23ec73c3b499057"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: buildings around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/type=building/",
+      "sha256": "836caf44fa1e2f223dd1e13b26ae993e2fd0e6074dee183ed8737c456593398a"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: land use around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=land_use/",
+      "sha256": "a92aa02210513e3a659f6bf30b44a287564daf0cf3c3cd9a485b690a9904c764"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: places around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=places/type=place/",
+      "sha256": "dd39e931a299bef1dfd3e27339fcb6f471b8b5a765ebc9f21cda7ced95a1ed42"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 191675,
+    "sha256": "55dfb6baea158024813f3e0c3d42f60312f7fd75932dd7612bcb4003bea208e0"
+  },
+  "counts": {
+    "blocks": 61470,
+    "blocks_shown": 8851,
+    "people_in_households": 595778,
+    "people_in_blocks_shown": 361135,
+    "output_areas": 5314,
+    "output_areas_with_shared_homes": 120,
+    "middle_error_percent_zone_to_output_area": {
+      "model": 13.2,
+      "ground area alone": 36.6
+    },
+    "middle_error_percent_output_area_to_postcode": 23.0,
+    "postcode_groups_tested": 10100,
+    "true_counts_inside_the_range_percent": 82.0
+  },
+  "limits": [
+    "An estimate for a block, not a count: no open data says how many people live in one building.",
+    "A block has a range only with 5 homes and 10 people or more, and room for them that makes sense. All others have none, which does not mean that they are empty.",
+    "People in halls, care homes, hostels, hospitals and prisons are not in the postcode counts, so blocks in areas with many of them have no range.",
+    "Homes built or pulled down since March 2022 are not known. It never says who is inside now, so it must not be used to decide if everyone is out."
+  ]
+}
