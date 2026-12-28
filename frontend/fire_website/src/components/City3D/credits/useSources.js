@@ -1,6 +1,7 @@
 import { createContext, useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { LIVE_SOURCES } from './liveSources';
+import { UK_SOURCE } from './ukSource';
 
 export const SourcesContext = createContext(LIVE_SOURCES);
 
@@ -13,7 +14,7 @@ const useRecord = (id) => {
 // The fire record's date is the day SFRS published the counts. Beside a forecast year, "Date" would read as the forecast's.
 export const dateLabel = (id) => (id === 'fires' ? 'SFRS counts published' : 'Date');
 
-/** Source records by layer: the committed `sources/*.json` plus the live services. */
+/** Source records by layer: the committed `sources/*.json` plus the UK scores and the live services. */
 export function useSources() {
   const buildings = useRecord('buildings');
   const terrain = useRecord('terrain');
@@ -23,6 +24,7 @@ export function useSources() {
   const wardsText = useRecord('wards_text');
   return useMemo(() => ({
     ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText }).filter(([, record]) => record)),
+    uk_risk: UK_SOURCE,
     ...LIVE_SOURCES,
   }), [buildings, terrain, contours, fires, floods, wardsText]);
 }
