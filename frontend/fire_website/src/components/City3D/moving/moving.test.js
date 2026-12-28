@@ -1,0 +1,218 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, VERTEX } from './models';
+import { LAYER, addMoving, hurry, matrixFrom } from './movingLayer';
+import { LANE_M, place } from './place';
+import { SAMPLE, createFleet, timetable, unpack } from './tracks';
+
+const flat = (value) => ({ weekday: Array(24).fill(value), weekend: Array(24).fill(value / 2) });
+const quietNight = { weekday: Array.from({ length: 24 }, (_, hour) => (hour < 6 ? 0.01 : 0.05)), weekend: Array(24).fill(0.04) };
+/** A street 1,200 m due east at 36 km/h: two lanes, 36,000 vehicles a day. */
+const STREET = {
+  origin: [-4.2518, 55.8609], step: 0.5, run: ['points', 'vehicles_a_day', 'km_h', 'side_cm', 'lanes', 'estimated'],
+  hours: { street: quietNight, motorway: quietNight }, mix: { street: { van: 0.1, lorry: 0.1, bus: 0.1 }, motorway: { van: 0.1, lorry: 0.1, bus: 0 } },
+  lines: [{ m: 0, p: [0, 0, 20, 1200, 0, 0, 1200, 0, 0], r: [3, 36_000, 36, 150, 2, 0] }],
+};
+const PEOPLE = {
+  origin: STREET.origin, step: 0.5, km_h: 4.8, run: ['points', 'night_people_a_km', 'day_people_a_km', 'path'],
+  walking: flat(0.02), out: flat(0.5), lines: [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 0] }],
+};
+const WIDE = { matrix: new Float64Array([0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), centre: [600, 0], near: [-1000, -1000, 1000, 1000], hills: true, close: [0.75, 1.15], boost: { pixels: 2.7, most: 2.2 } };
+
+function picture(fleet, { hour = 8, day = 'weekday', time = 0, pixels = 2, share = 1 } = {}) {
+  const [flows, shapes] = [[], []];
+  const inView = place(fleet, { time, share, tail: 40, rates: (motorway) => fleet.rates(day, hour, motorway), view: { ...WIDE, pixels, near: [-1000, -1000, 3000, 1000] } }, {
+    flow: (points, alpha) => flows.push({ points: [...points], alpha }),
+    model: (sort, x, y, z, scale, east, north) => shapes.push({ sort, x, y, z, scale, east, north }),
+  });
+  return { flows, shapes, inView };
+}
+
+describe('the timetable', () => {
+  it('unpacks a line into metres and samples it once a second at its speed', () => {
+    const [line] = unpack(STREET);
+    expect(line.points).toEqual([[0, 0, 10], [600, 0, 10], [1200, 0, 10]]);
+    const samples = timetable(line, 1, () => ({ speed: 10, side: 1.5, first: 5, second: 0 }));
+    expect(samples.length / SAMPLE).toBe(120);
+    expect([...samples.slice(70 * SAMPLE, 71 * SAMPLE)]).toEqual([700, 0, 10, 1.5, 5, 0]);
+  });
+
+  it('refuses a file that is not in this form', () => {
+    expect(() => createFleet('cars', { ...STREET, lines: [{ p: [1, 2], r: [] }] })).toThrow('not as expected');
+    expect(() => createFleet('cars', { ...STREET, hours: { street: { weekday: [1], weekend: [1] } } })).toThrow('not as expected');
+  });
+});
+
+describe('how many there are', () => {
+  it('has as many cars on a street as its flow and speed make', () => {
+    const fleet = createFleet('cars', STREET);
+    const onStreet = (options) => picture(fleet, options).shapes.length;
+    expect(onStreet({ hour: 8 })).toBeGreaterThan(52);
+    expect(onStreet({ hour: 8 })).toBeLessThanOrEqual(60);
+    expect(onStreet({ hour: 3 })).toBeGreaterThan(8);
+    expect(onStreet({ hour: 3 })).toBeLessThan(14);
+  });
+
+  it('has as many walkers as the people who are there and the share of them that walks', () => {
+    const { inView } = picture(createFleet('people', PEOPLE), { pixels: 0.5 });
+    expect(inView).toBeGreaterThan(35);
+    expect(inView).toBeLessThanOrEqual(40);
+  });
+
+  it('is the same picture each time', () => {
+    expect(picture(createFleet('cars', STREET))).toEqual(picture(createFleet('cars', STREET)));
+  });
+
+  it('thins the flow, never the cars close by, and still says how many there would be', () => {
+    const fleet = createFleet('cars', STREET);
+    const all = picture(fleet, { pixels: 0.1 });
+    const some = picture(fleet, { pixels: 0.1, share: 0.5 });
+    expect(some.flows.length).toBeLessThan(all.flows.length * 0.7);
+    expect(some.inView).toBeGreaterThan(all.inView * 0.6);
+    expect(picture(fleet, { share: 0 }).shapes).toHaveLength(picture(fleet).shapes.length);
+  });
+});
+
+describe('where they are', () => {
+  it('keeps to the left, each in a lane, facing the way it goes', () => {
+    const { shapes } = picture(createFleet('cars', STREET));
+    expect(new Set(shapes.map(({ y }) => Number(y.toFixed(2))))).toEqual(new Set([1.5, 1.5 + LANE_M]));
+    for (const { east, north, z } of shapes) expect([east, Math.abs(north), z]).toEqual([1, 0, 10]);
+  });
+
+  it('moves a car by its speed', () => {
+    const fleet = createFleet('cars', STREET);
+    const nearest = (shapes, x) => Math.min(...shapes.map((shape) => Math.abs(shape.x - x)));
+    const [before, after] = [picture(fleet).shapes, picture(fleet, { time: 2 }).shapes];
+    const middle = before.filter(({ x }) => Math.abs(x) < 300);
+    for (const { x } of middle) expect(nearest(after, x + 20)).toBeLessThan(0.01);
+  });
+
+  it('draws a flow from tail to head from far off, and shapes from close by', () => {
+    const fleet = createFleet('cars', STREET);
+    const far = picture(fleet, { pixels: 0.2 });
+    expect(far.shapes).toEqual([]);
+    for (const { points } of far.flows) expect(points.at(-3)).toBeGreaterThanOrEqual(points[0]);
+    expect(picture(fleet).flows).toEqual([]);
+  });
+
+  it('has people walk both ways, on both sides', () => {
+    const fleet = createFleet('people', PEOPLE);
+    const { shapes } = picture(fleet, { pixels: 3 });
+    expect(new Set(shapes.map(({ east }) => Math.round(east)))).toEqual(new Set([-1, 1]));
+    for (const { y } of shapes) expect(Math.abs(y)).toBeGreaterThan(4);
+  });
+});
+
+describe('the committed files', () => {
+  const load = (name) => JSON.parse(readFileSync(`public/data/city3d/${name}.json`, 'utf8'));
+  it.each([['cars', 'traffic', 15_000, 40_000], ['people', 'people', 50_000, 90_000]])('makes a fleet of %s', (kind, name, least, most) => {
+    const fleet = createFleet(kind, load(name));
+    expect(fleet.size).toBeGreaterThan(least);
+    expect(fleet.size).toBeLessThan(most);
+    expect(fleet.phase.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('the shapes', () => {
+  it('has a shape and a shadow for every sort, standing on the ground, with its faces outwards', () => {
+    expect(CAR_MODELS).toHaveLength(6);
+    expect(CAR_SHADOWS).toHaveLength(6);
+    for (const model of [...CAR_MODELS, ...PEOPLE_MODELS]) {
+      const corners = Array.from({ length: model.length / VERTEX }, (_, i) => model.subarray(i * VERTEX, (i + 1) * VERTEX));
+      expect(Math.min(...corners.map(([, , z]) => z))).toBeGreaterThanOrEqual(-0.001);
+      const roof = corners.filter(([, , z, , , up, material]) => z > 0.9 && Math.abs(up) > 0.9 && material === 0);
+      expect(roof.filter(([, , , , , up]) => up > 0).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the layer', () => {
+  let frames;
+  function fakeMap() {
+    const handlers = {};
+    const map = {
+      zoom: 14, layers: ['ground', 'buildings', 'signs'], repaints: 0,
+      getZoom: () => map.zoom, getCenter: () => ({ lng: -4.25, lat: 55.86 }),
+      on: (type, handler) => { handlers[type] = handler; }, off: (type) => { delete handlers[type]; },
+      emit: (type) => handlers[type]?.(),
+      getLayersOrder: () => map.layers, getLayer: (id) => (map.layers.includes(id) ? { id, type: id === 'buildings' ? 'fill-extrusion' : 'symbol' } : undefined),
+      addLayer: ({ id }, above) => map.layers.splice(map.layers.indexOf(above), 0, id),
+      moveLayer: (id, above) => {
+        map.layers = map.layers.filter((known) => known !== id);
+        map.layers.splice(map.layers.indexOf(above), 0, id);
+      },
+      removeLayer: (id) => { map.layers = map.layers.filter((known) => known !== id); },
+      triggerRepaint: () => { map.repaints += 1; },
+    };
+    return map;
+  }
+  const run = (from, to) => {
+    for (let at = from; at < to; at += 16) for (const frame of frames.splice(0)) frame(at);
+  };
+  const state = (change = {}) => ({ nightMode: false, elsewhere: false, moving: { cars: createFleet('cars', STREET), people: null, hour: 8, day: 'weekday', still: false, ...change } });
+
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (frame) => frames.push(frame));
+    vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lies over the blocks and under the signs, also after a style put it elsewhere', () => {
+    const map = fakeMap();
+    const moving = addMoving(map);
+    moving.sync({ moving: null });
+    expect(map.layers).not.toContain(LAYER);
+    moving.sync(state());
+    expect(map.layers).toEqual(['ground', 'buildings', LAYER, 'signs']);
+    map.layers = [LAYER, 'ground', 'buildings', 'signs'];
+    moving.sync(state());
+    expect(map.layers).toEqual(['ground', 'buildings', LAYER, 'signs']);
+  });
+
+  it('draws while it moves, and stops when off, away from Glasgow, or too far out', () => {
+    const map = fakeMap();
+    const moving = addMoving(map);
+    moving.sync(state());
+    run(1000, 2000);
+    expect(map.repaints).toBeGreaterThan(30);
+    expect(frames).toHaveLength(1);
+    moving.sync({ ...state(), elsewhere: true });
+    run(2000, 2100);
+    expect(frames).toHaveLength(0);
+    moving.sync(state());
+    map.zoom = 9;
+    run(2100, 2200);
+    expect(frames).toHaveLength(0);
+    map.zoom = 14;
+    map.emit('move');
+    run(2200, 2300);
+    expect(frames).toHaveLength(1);
+    moving.sync({ moving: null });
+    run(2300, 5000);
+    expect(frames).toHaveLength(0);
+  });
+
+  it('stands still for a reader who wants less motion', () => {
+    const map = fakeMap();
+    addMoving(map).sync(state({ still: true }));
+    run(1000, 2000);
+    expect(frames).toHaveLength(0);
+    expect(map.repaints).toBe(1);
+  });
+
+  it('runs in real time close by and faster from high up', () => {
+    expect(hurry('cars', 4)).toBe(1);
+    expect(hurry('cars', 0.3)).toBeGreaterThan(5);
+    expect(hurry('people', 0.001)).toBe(90);
+  });
+
+  it('puts metres around the middle of the map onto the screen', () => {
+    const main = Float64Array.from({ length: 16 }, (_, i) => (i * 7) % 5);
+    const times = (m, [x, y, z]) => [0, 1, 2, 3].map((row) => m[row] * x + m[4 + row] * y + m[8 + row] * z + m[12 + row]);
+    const [centre, metre] = [[0.49, 0.31], 1e-5];
+    const direct = times(main, [centre[0] + 30 * metre, centre[1] - 40 * metre, 5 * metre]);
+    times(matrixFrom(main, centre, metre), [30, 40, 5]).forEach((value, i) => expect(value).toBeCloseTo(direct[i], 9));
+  });
+});
