@@ -3,26 +3,15 @@ import '../../App.css';
 import { MAP_BASEMAP_ENABLED } from '../../config';
 import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
-import SiteHeader from '../SiteHeader';
+// First, so that a piece can shape its own glass.
+import './glass/glass.css';
 import Announcer from './Announcer';
-import BlockCard from './BlockCard';
-import BlocksPanel from './BlocksPanel';
-import MapFallback from './MapFallback';
-import MapHelp from './MapHelp';
-import PlaceMenu from './PlaceMenu';
-import SourceCredits from './credits/SourceCredits';
+import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
-import FiresLegend from './fires/FiresLegend';
-import FiresPanel from './fires/FiresPanel';
-import WardTable from './fires/WardTable';
 import { useFires } from './fires/useFires';
-import FloodKey from './flood/FloodKey';
-import FloodPanel from './flood/FloodPanel';
 import { useFlood } from './flood/useFlood';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, wardView } from './places';
-import DetectorCard from './traffic/DetectorCard';
-import TrafficPanel from './traffic/TrafficPanel';
 import { useTraffic } from './traffic/useTraffic';
 import { useAnnouncer } from './useAnnouncer';
 import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
@@ -284,92 +273,42 @@ export default function CityView() {
   const usable = mapStatus === 'loading' || mapStatus === 'ready';
   const onShow = usable && hasMap ? showBlock : null;
   const notices = Object.entries(NOTICES).filter(([id]) => mapErrors.has(id));
-  // Notices and the picked block's card head the side column on a wide screen and sit under the map on a
-  // small one. Over the map, a short one squeezed them until they could not be read.
-  const messages = (
-    <>
-      {!MAP_BASEMAP_ENABLED && <p className="city-card" role="status">Streets and names are switched off for this deployment.</p>}
-      {notices.map(([id, text]) => (
-        <p key={id} className="city-card" role="status">
-          {text}
-          {id === 'openmaptiles' && hasMap && (
-            <button type="button" className="city-button city-notice-retry" onClick={retryStreets}>Retry streets</button>
-          )}
-        </p>
-      ))}
-    </>
-  );
-  const cards = (
-    <>
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={closePick} />}
-      {detector && <DetectorCard detector={detector.properties} onClose={closePick} />}
-    </>
-  );
-
   return (
     <SourcesContext.Provider value={sources}>
-      <div className={`app-container city-view${nightMode ? ' night-mode' : ''}`}>
-        <SiteHeader overviewHref="/" title="Glasgow in 3D" nightMode={nightMode} onNightModeChange={changeNightMode}>
-          <a className="city-header-link" href={`/?view=map&ward=${wardId}`}>Ward map</a>
-        </SiteHeader>
-        <main className="city-main">
-          {dataFailed ? (
-            <div className="city-failure" role="alert">
-              <p>{DATA_FAILED}</p>
-              <button type="button" className="city-button" onClick={wardsFile.retry}>Retry</button>
-              <a className="city-header-link" href={`/?view=map&ward=${wardId}`}>Open the ward map</a>
-            </div>
-          ) : (
-            <>
-              <div className="city-stage city-map-area">
-                {usable && <a className="city-skip" href="#city-controls" onClick={skipMap}>Skip the map</a>}
-                <div ref={container} className="city-map" data-map-state={mapStatus} />
-                {!usable && <MapFallback reason={mapStatus === 'unsupported' ? mapStatus : failure} wardId={wardId} />}
-                {usable && !hasMap && <p className="city-map-loading">Loading the 3D map…</p>}
-                {usable && (
-                  <>
-                    <div className="city-overlay">
-                      <PlaceMenu places={PLACES} disabled={!hasMap} onFly={flyTo} />
-                    </div>
-                    {!compact && <FiresLegend year={year} nightMode={nightMode} />}
-                    {/* The full credits are at the end of the side column, so the street map's own stay on the map. */}
-                    <p className="city-map-credit">
-                      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
-                      {!compact && <>, © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a></>}
-                    </p>
-                  </>
-                )}
-              </div>
-              {/* Under a small map, which it would cover a sixth of. */}
-              {usable && compact && <FiresLegend year={year} nightMode={nightMode} below />}
-              {usable && compact && <div className="city-notes">{cards}</div>}
-              {/* Under the map, not on it: a short map has no room for it beside the legend and a card. */}
-              {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
-              {/* After the key: a notice must not push the key off a small phone's first screen. */}
-              {usable && compact && <div className="city-notes">{messages}</div>}
-              <aside ref={panels} className="city-panels" aria-label="Dashboard">
-                {usable && !compact && <div className="city-notes">{messages}{cards}</div>}
-                <div id="city-controls" ref={controls} tabIndex={-1} className="city-controls">
-                  <FiresPanel fires={fires} nightMode={nightMode} onSelectWard={chooseWard} />
-                </div>
-                <FloodPanel flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />
-                <TrafficPanel traffic={traffic} />
-                <section className="city-panel city-extras" aria-labelledby="city-extras-title">
-                  <h2 id="city-extras-title" className="city-visually-hidden">Lists, help and sources</h2>
-                  {fires.ward && fires.year && (
-                    <WardTable wards={fires.wards} year={fires.year} wardId={fires.wardId} onSelect={chooseWard} />
-                  )}
-                  <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
-                  {usable && <MapHelp stacked={compact} />}
-                  <SourceCredits />
-                </section>
-              </aside>
-            </>
-          )}
-          {dataFailed && <SourceCredits />}
-        </main>
-        <Announcer message={message} />
-      </div>
+      <CityLayout
+        nightMode={nightMode}
+        onNightModeChange={changeNightMode}
+        compact={compact}
+        // The map: put `mapElement` in the page exactly once. It fills its nearest positioned parent.
+        mapElement={<div ref={container} className="city-map" data-map-state={mapStatus} />}
+        mapStatus={mapStatus}
+        usable={usable}
+        hasMap={hasMap}
+        fallbackReason={mapStatus === 'unsupported' ? mapStatus : failure}
+        dataFailed={dataFailed}
+        dataFailedText={DATA_FAILED}
+        onRetryData={wardsFile.retry}
+        skipMap={skipMap}
+        controlsRef={controls}
+        panelsRef={panels}
+        places={PLACES}
+        onFly={flyTo}
+        notices={notices}
+        onRetryStreets={retryStreets}
+        basemapEnabled={MAP_BASEMAP_ENABLED}
+        pick={pick}
+        detector={detector}
+        onClosePick={closePick}
+        fires={fires}
+        onSelectWard={chooseWard}
+        flood={flood}
+        traffic={traffic}
+        wardText={wardText}
+        index={index}
+        mapErrors={mapErrors}
+        onShow={onShow}
+        announcer={<Announcer message={message} />}
+      />
     </SourcesContext.Provider>
   );
 }

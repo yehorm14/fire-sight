@@ -6,7 +6,17 @@
   font-display: swap;
 }
 
+/* The logo's own type, and all of the 3D view's. */
+@font-face {
+  font-family: "Gabarito";
+  src: url('/fonts/Gabarito-VF.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --font-brand: "Gabarito", "Source Sans 3", system-ui, sans-serif;
   --font-interface: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -83,6 +93,21 @@ button, input, select, textarea {
 .source-notice .overview-link-button {
   color: inherit;
   font: inherit;
+}
+
+/* The eye is yellow and white on plum, by day and by night. */
+.fire-sight-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #3a2350;
+  fill: #ffce4a;
+}
+
+.fire-sight-mark circle {
+  fill: #fff5ea;
 }
 
 .site-header {
