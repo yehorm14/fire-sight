@@ -11,12 +11,13 @@ body:has(.ward-map-explorer) {
 
 .ward-map-explorer {
   --explorer-surface: #fff;
-  --explorer-secondary: #f1f5f9;
-  --explorer-pressed: #dbe7f0;
-  --explorer-ink: #192435;
-  --explorer-border: #76869a;
-  --explorer-muted: #435369;
-  --explorer-focus: #075985;
+  --explorer-secondary: #f5f2f2;
+  --explorer-pressed: #f7dfdf;
+  --explorer-ink: #1f1a1b;
+  --explorer-border: #8a7d7f;
+  --explorer-muted: #5c5254;
+  --explorer-focus: #0b57c2;
+  --explorer-accent: #a3182a;
   color: var(--explorer-ink);
   background: var(--explorer-surface);
   position: fixed;
@@ -33,13 +34,14 @@ body:has(.ward-map-explorer) {
 }
 
 .night-mode .ward-map-explorer {
-  --explorer-surface: #151e2b;
-  --explorer-secondary: #263448;
-  --explorer-pressed: #394c65;
-  --explorer-ink: #f1f5f9;
-  --explorer-border: #8094ad;
-  --explorer-muted: #cbd5e1;
+  --explorer-surface: #17181c;
+  --explorer-secondary: #2b292f;
+  --explorer-pressed: #5e2a33;
+  --explorer-ink: #f5f2f2;
+  --explorer-border: #8f858a;
+  --explorer-muted: #d3cccd;
   --explorer-focus: #fef08a;
+  --explorer-accent: #ff9d73;
 }
 
 .ward-map-explorer :focus-visible {
@@ -228,7 +230,7 @@ body:has(.ward-map-explorer) {
   background: var(--explorer-surface);
   border: 1px solid var(--explorer-border);
   border-radius: 12px;
-  box-shadow: 0 4px 16px #172c353b;
+  box-shadow: 0 4px 16px #2a1c1e3b;
   font-size: 1rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -294,7 +296,7 @@ body:has(.ward-map-explorer) {
   width: 100%;
   height: 32px;
   margin: 0;
-  accent-color: var(--explorer-focus);
+  accent-color: var(--explorer-accent);
   cursor: pointer;
 }
 
@@ -668,7 +670,7 @@ body:has(.ward-map-explorer) {
   border-radius: 9px;
   background: var(--explorer-surface);
   color: var(--explorer-ink);
-  box-shadow: 0 4px 12px #172c3533;
+  box-shadow: 0 4px 12px #2a1c1e33;
 }
 
 .legend-card-toggle,
@@ -692,13 +694,13 @@ body:has(.ward-map-explorer) {
 .legend-card .data-source-buttons {
   --header-line: var(--explorer-border);
   --header-hover: var(--explorer-secondary);
-  --header-active: #244c39;
+  --header-active: #8c1420;
   --header-active-text: #fff;
 }
 
 .night-mode .legend-card .data-source-buttons {
-  --header-active: #cde6d5;
-  --header-active-text: #172c21;
+  --header-active: #f4d9dc;
+  --header-active-text: #4a0d16;
 }
 
 .legend-card .source-notice {

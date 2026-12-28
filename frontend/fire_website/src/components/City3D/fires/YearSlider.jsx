@@ -33,10 +33,9 @@ export default function YearSlider({ years, counts, scale, index, onChange, play
         aria-valuetext={`${yearLabel(selected)}, ${counts[index]} dwelling fires, ${selected.forecast ? 'forecast' : 'observed'}`}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-      <div className="city-fires-year-labels" aria-hidden="true">
-        <span>Observed {yearLabel(years[0])} to {yearLabel(years[forecastFrom - 1])}</span>
-        <span className="city-fires-forecast-label">Forecast</span>
-      </div>
+      <p className="city-fires-years-note city-muted">
+        Recorded from {yearLabel(years[0])} to {yearLabel(years[forecastFrom - 1])}. Striped years are forecasts.
+      </p>
       <button type="button" className="city-button city-fires-play" onClick={onPlay}>{reducedMotion ? 'Next year' : playing ? 'Pause' : 'Play years'}</button>
     </div>
   );

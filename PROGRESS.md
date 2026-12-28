@@ -5,10 +5,16 @@
 - **3D view, release 1:** live since 2026-12-25 at `/?view=3d` beside the Leaflet map (PR #189, merge 80c40ee); see the log entries of 2026-12-25 and 2026-12-24. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 481 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 603 Python tests (in CI, which skips the three that need SEPA's PDFs) and 490 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live 3D view on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-28: Red, and far less on the page
+- **Asked for:** the owner liked the map but not the logo, found the 3D page cluttered and plain, and wanted a colour range that is not blue and works for colourblind people.
+- **Done:** a new logo (a flame with a map pin's eye). Fire counts use one red from pale to dark on the 3D view, the ward map and the overview; a test simulates three kinds of colour blindness. The header is deep red and the greens are gone from all three pages. The 3D page is the map at full height and one dashboard column, with the ward's count in its map colour; the bottom bar and the credits row are gone, floods are one menu, and the lists, help and sources are closed rows. Three places instead of six. Floods are blue, buildings pale grey, traffic yellow. Pictures: [before](docs/city3d/red-before.jpg), [after](docs/city3d/red-after.jpg).
+- **Known limits:** the baseline risk scale on the ward map (yellow to maroon) was left alone, so both scales there now end in dark red; the legend's title says which one is shown.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: Finishing the 3D view's design
 - **Done:** the hills can be read: height lines every 10 m from the committed terrain (`contours.py`), stronger shading, and a "Cathkin Braes" place. On phones the header is one line, the fires legend sits under the map instead of on it, the map is taller and the ten tallest blocks are in a closed list. On wide screens the header lines up with the page and the credits take one row. The zoom buttons follow Night mode. Pictures: [before](docs/city3d/finish-before.jpg), [after](docs/city3d/finish-after.jpg), [with the street map](docs/city3d/finish-with-streets.jpg).

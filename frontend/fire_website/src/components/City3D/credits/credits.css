@@ -1,26 +1,16 @@
 .city-credits {
-  padding: 4px 22px 8px;
   font-size: .875rem;
-  color: var(--city-muted);
 }
 
-/* The credits and the link to all of them share a line where there is room, to leave it to the map. */
-@media (min-width: 961px) {
-  .city-credits {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 24px;
-    padding-block: 6px; /* room for a focus ring */
-  }
+.city-credits summary {
+  font-size: 1rem;
+}
 
-  .city-credits > p {
-    flex: 1 1 40rem;
-  }
-
-  .city-credits > details[open] {
-    flex-basis: 100%;
-  }
+/* Alone on the page when the city data could not load. */
+.city-main > .city-credits {
+  grid-column: 1 / -1;
+  align-self: end;
+  padding: 8px 22px;
 }
 
 .city-credits p {
@@ -34,7 +24,6 @@
 
 .city-credits summary {
   min-height: 44px;
-  display: list-item;
   align-content: center;
   cursor: pointer;
 }

@@ -3,8 +3,8 @@ import { wardFill } from '../../Map/wardAppearance';
 import { shortPeriodLabel } from '../../../wardProjection';
 
 const colors = (nightMode) => (nightMode
-  ? { line: '#cbd5e1', selected: '#fef08a', text: '#f2f6fc', halo: '#0c1017' }
-  : { line: '#3e5147', selected: '#1d3428', text: '#26352c', halo: '#fcfdf9' });
+  ? { line: '#d3cccd', selected: '#ffd84d', text: '#f7f4f4', halo: '#0f0e11' }
+  : { line: '#5a3a3e', selected: '#1f1a1b', text: '#2a2022', halo: '#fff' });
 
 const countBands = FORECAST_BANDS.filter(({ min }) => min !== undefined).sort((a, b) => a.min - b.min);
 
@@ -69,7 +69,7 @@ export function wardLabelPoints(wards) {
   return labelCache.get(wards);
 }
 
-// Lighter near the ground, where a strong blue between buildings would read as water.
+// Lighter near the ground, most of all at night, so that the blocks stand out from every ward colour.
 const wardOpacity = (far, near) => ['interpolate', ['linear'], ['zoom'], 13, far, 16, near];
 
 export const firesLayer = {
@@ -87,15 +87,20 @@ export const firesLayer = {
       ground: [
         {
           id: 'ward-observed', type: 'fill', source: 'wards',
-          paint: { 'fill-color': wardColorExpression(year, nightMode), ...fill(!year.forecast, wardOpacity(0.5, 0.3)) },
+          paint: { 'fill-color': wardColorExpression(year, nightMode), ...fill(!year.forecast, wardOpacity(0.85, nightMode ? 0.45 : 0.75)) },
         },
         {
           id: 'ward-forecast', type: 'fill', source: 'wards',
-          paint: { 'fill-pattern': wardColorExpression(year, nightMode, stripeId), ...fill(year.forecast, wardOpacity(0.6, 0.45)) },
+          paint: { 'fill-pattern': wardColorExpression(year, nightMode, stripeId), ...fill(year.forecast, wardOpacity(0.9, nightMode ? 0.6 : 0.8)) },
         },
       ],
       overStreets: [
         { id: 'ward-line', type: 'line', source: 'wards', paint: { 'line-color': color.line, 'line-width': 1.2, 'line-opacity': 0.7 } },
+        // A light edge either side by day, dark at night, so that the line also shows against the darkest reds.
+        {
+          id: 'ward-selected-edge', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
+          layout: { 'line-join': 'round' }, paint: { 'line-color': color.halo, 'line-width': 8 },
+        },
         {
           id: 'ward-selected', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
           layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4 },

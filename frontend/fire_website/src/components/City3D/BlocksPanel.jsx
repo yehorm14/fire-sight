@@ -1,6 +1,5 @@
 import { useContext } from 'react';
 import LayerStatus from './LayerStatus';
-import SourceLine from './credits/SourceLine';
 import { SourcesContext } from './credits/useSources';
 
 const number = (value) => value.toLocaleString('en-GB');
@@ -13,10 +12,9 @@ function tallestBlocks(data) {
 }
 
 /**
- * The text form of the buildings. Counts come from the data files, never from the map.
- * `folded` keeps the list closed until asked for: on one column its ten rows are over a screen long.
+ * The text form of the buildings, closed until asked for. Counts come from the data files, never from the map.
  */
-export default function BlocksPanel({ ward, index, wardText, onShow, folded = false }) {
+export default function BlocksPanel({ ward, index, wardText, onShow }) {
   const count = index.data?.counts?.wards?.[ward?.ward_id];
   const tallest = tallestBlocks(wardText.data);
   const streets = wardText.data?.streets;
@@ -50,8 +48,8 @@ export default function BlocksPanel({ ward, index, wardText, onShow, folded = fa
     </>
   );
   return (
-    <section className="city-panel city-blocks" aria-labelledby="city-blocks-title">
-      <h2 id="city-blocks-title">Building blocks</h2>
+    <details className="city-more city-blocks">
+      <summary>Tallest buildings in this ward</summary>
       <LayerStatus status={index.status} error="The building counts could not load." onRetry={index.retry}>
         {count !== undefined && (
           <p data-testid="block-count">
@@ -60,21 +58,18 @@ export default function BlocksPanel({ ward, index, wardText, onShow, folded = fa
           </p>
         )}
       </LayerStatus>
-      <p className="city-muted">
-        Some newer estates are missing from the source: it was built from a laser scan flown in 2020 to 2021
-        {published ? ` and published on ${published}` : ''}.
-      </p>
       <LayerStatus
         status={wardText.status}
         loading="Loading the tallest blocks…"
         error="The list of tallest blocks for this ward could not load."
         onRetry={wardText.retry}
       >
-        {list && (folded
-          ? <details className="city-blocks-list"><summary>Tallest blocks ({tallest.length})</summary>{list}</details>
-          : <><h3>Tallest blocks</h3>{list}</>)}
+        {list}
       </LayerStatus>
-      <SourceLine id="buildings" />
-    </section>
+      <p className="city-muted">
+        Some newer estates are missing from the source: it was built from a laser scan flown in 2020 to 2021
+        {published ? ` and published on ${published}` : ''}.
+      </p>
+    </details>
   );
 }

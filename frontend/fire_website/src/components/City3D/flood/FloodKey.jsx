@@ -19,7 +19,7 @@ function blocksText(data, result) {
   }
   const listed = result.blocks.length;
   const some = result.blocks_touched > listed ? ` (${number(listed)} of ${number(result.blocks_touched)} touched)` : '';
-  return `Purple blocks: listed blocks in ${data.ward_name} only${some}.`;
+  return `Blue blocks: listed blocks in ${data.ward_name} only${some}.`;
 }
 
 /** The key directly under the map while a scenario is drawn, so that a shared link cannot be read as fire data. */
