@@ -513,7 +513,7 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
 
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
   const { map, onRegion } = await start();
-  // The whole city fits at zoom 13 here.
+  /** The whole city fits at zoom 13 here. */
   const told = () => onRegion.mock.lastCall[0].inGlasgow;
   const go = (zoom, centre = { lng: -4.25, lat: 55.86 }) => {
     Object.assign(map, { zoom, centre });
@@ -524,7 +524,6 @@ it('is about Glasgow until it is well out or its middle is elsewhere, and says s
   expect(go(12.4)).toBe(true);
   expect(onRegion).toHaveBeenCalledTimes(1);
   expect(go(12.2)).toBe(false);
-  // It takes a little more to come back in, so that it does not flicker.
   expect(go(12.4)).toBe(false);
   expect(go(12.7)).toBe(true);
   expect(go(16, { lng: -3.19, lat: 55.95 })).toBe(false);

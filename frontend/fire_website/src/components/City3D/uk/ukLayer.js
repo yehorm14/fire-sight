@@ -25,7 +25,6 @@ export const ukLayer = {
     return {
       ground: [
         {
-          // A council stays drawn whole until its areas are there to take its place.
           id: 'uk-council', type: 'fill', source: 'uk-councils',
           paint: {
             'fill-color': bandColor(COUNCIL_BANDS, uk.measure, nightMode),
@@ -55,7 +54,6 @@ export const ukLayer = {
         ...outline('uk-council-selected', 'uk-councils', ['==', ['get', 'council'], uk.council ?? ''], { maxzoom: AREAS_ZOOM }),
         ...outline('uk-area-selected', 'uk-areas', ['==', ['get', 'area'], uk.area ?? ''], near),
       ],
-      // Glasgow has blocks of its own, with measured heights. Elsewhere they are OpenStreetMap's.
       above: hasStreets && elsewhere ? [{
         id: 'uk-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         paint: {

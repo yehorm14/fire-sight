@@ -27,6 +27,15 @@
 - Code: `frontend/fire_website/src/components/City3D/tilt.js#tiltFollower`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
+### See the risk across the UK
+
+- Open: http://localhost:5173
+- Do: zoom out until the whole UK shows, press a council, then zoom in until its small areas show and press one
+- Expect: the councils in four reds, then the areas, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
+- Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
+- Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
 ### Share what is on screen
 
 - Open: http://localhost:5173/?ward=S13002976&year=2020

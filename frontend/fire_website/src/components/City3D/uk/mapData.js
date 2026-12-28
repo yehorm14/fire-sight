@@ -1,7 +1,9 @@
-// Large shapes go to MapLibre by an address of our own. Given as data they would be copied and compared, point by
-// point, at every change of the style.
+/**
+ * Large shapes go to MapLibre by an address of our own. Given as data they would be copied and compared, point by
+ * point, at every change of the style.
+ */
 export const PROTOCOL = 'uk-risk';
-// MapLibre may still be reading one set of shapes when the next takes its place.
+/** MapLibre may still be reading one set of shapes when the next takes its place. */
 const KEPT = 4;
 
 const held = new Map();
