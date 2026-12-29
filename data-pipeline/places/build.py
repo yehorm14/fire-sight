@@ -1,4 +1,4 @@
-"""Build the essential places of the map: care homes, schools, ambulance stations, fuel stations, battery sites (docs/PLACES.md).
+"""Build the essential places of the map: care homes, schools, ambulance stations, fuel stations, battery sites, tall flats (docs/PLACES.md).
 
     PINS='-p 3.13 --no-project --with-requirements data-pipeline/places/requirements.txt'
     uv run $PINS data-pipeline/places/build.py --fetch [--cache DIR]   # once, about 5 minutes
@@ -69,8 +69,12 @@ INPUTS = {
         "name": "overture.jsonl", "title": f"Overture Maps {sites.RELEASE}: school grounds, and places named as a care home or ambulance station",
         "url": f"s3://{sites.BUCKET}/", "sha256": "33d5e243998ce0a1ad953226670a48c5b684367865d417bfcd9dfd6650b390a6",
     },
+    "flats": {
+        "name": "flats.jsonl", "title": f"Overture Maps {sites.RELEASE}: buildings of 7 floors or more, or 18 m or more",
+        "url": f"s3://{sites.BUCKET}/", "sha256": "9b940bea0d213fc7c1f429aeb55856b81e6ae8e5e0ca4c9f45fb4bf49dd16e5f",
+    },
 }
-KINDS = ("care", "school", "ambulance", "fuel", "battery")
+KINDS = ("care", "school", "ambulance", "fuel", "battery", "flats")
 
 CARE = re.compile(r"\b(care ?home|nursing home|residential home|residential care|care centre|rest home|retirement home"
                   r"|(nursing|care) (&|and) (residential|nursing))\b", re.I)
@@ -86,6 +90,9 @@ NOT_A_SCHOOL = re.compile(r"driving|riding|\bformer\b|\bold school\b|disused|clo
 LEAST_CONFIDENCE = {"care": 0.6, "ambulance": 0.6}
 SAME_M, NEXT_DOOR_M, NAMESAKE_M, SAME_SCHOOL_M = 120, 400, 5_000, 400
 FROM_POSTCODE_M = 30_000
+HOMES = {"apartments", "residential", "dormitory"}
+TALL_FLOORS, TALL_M, LEAST_SIZE_M2, SAME_BLOCK_M = 7, 18, 100, 30
+UNNAMED_BLOCK = "Tall block of flats"
 REGISTER_SHEET = "HSCA_Active_Locations"
 REGULATORS_OFFICE = "NE1 4PA"
 PERSON = re.compile(r"^(Mrs?|Ms|Miss) (&|and|[A-Z][a-z]*\b)")
@@ -218,7 +225,34 @@ def read_overture() -> list[dict]:
     return rows
 
 
-READERS = {"schools": read_schools, "care": read_care, "england": read_england, "fuel": read_fuel, "battery": read_battery, "overture": read_overture}
+def read_flats() -> list[dict]:
+    """The tall buildings of the open map, each with a spot inside it and the ground it covers in square metres."""
+    import numpy as np
+    import pyarrow.compute as pc
+    import pyarrow.dataset as ds
+    import pyarrow.fs as fs
+    import pyproj
+    import shapely
+
+    to_metres = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    bucket = fs.S3FileSystem(anonymous=True, region="us-west-2")
+    west, south, east, north = sites.UK_BOX
+    side = lambda name: pc.field("bbox", name)  # noqa: E731
+    in_uk = (side("xmin") < east) & (side("xmax") > west) & (side("ymin") < north) & (side("ymax") > south)
+    tall = (pc.field("num_floors") >= TALL_FLOORS) | (pc.field("height") >= TALL_M)
+    table = ds.dataset(f"{sites.BUCKET}/theme=buildings/type=building/", filesystem=bucket, format="parquet").to_table(
+        columns=["id", "names", "subtype", "class", "height", "num_floors", "geometry"], filter=in_uk & tall)
+    rows = []
+    for row in table.to_pylist():
+        shape = shapely.from_wkb(row["geometry"])
+        middle = shapely.point_on_surface(shape)
+        size = shapely.transform(shape, lambda spots: np.column_stack(to_metres.transform(spots[:, 0], spots[:, 1]))).area
+        rows.append({"id": row["id"], "name": (row["names"] or {}).get("primary") or "", "use": row["class"] or row["subtype"] or "",
+                     "floors": row["num_floors"], "height": row["height"] and round(row["height"], 1), "size": round(size), "lon": middle.x, "lat": middle.y})
+    return rows
+
+
+READERS = {"schools": read_schools, "care": read_care, "england": read_england, "fuel": read_fuel, "battery": read_battery, "overture": read_overture, "flats": read_flats}
 
 
 def fetch(folder: Path, only: list[str]) -> None:
@@ -372,6 +406,23 @@ def batteries(rows) -> list[dict]:
     return kept
 
 
+def tall_flats(rows) -> list[dict]:
+    """Blocks of homes that England's rules for high-rise homes would call tall: 7 floors or more, or 18 m or more.
+
+    A block that is drawn in parts gets one sign, with the most floors. Only 7 floors or more are said in number: a
+    building of 18 m with fewer has a height and floors that do not fit each other.
+    """
+    kept, known = [], Known()
+    for row in sorted(rows, key=lambda row: (-(row["floors"] or 0), row["id"])):
+        floors = row["floors"] or 0
+        if row["use"] not in HOMES or row["size"] < LEAST_SIZE_M2 or (floors < TALL_FLOORS and (row["height"] or 0) < TALL_M) or known.near(row, SAME_BLOCK_M):
+            continue
+        place = {"kind": "flats", "name": tidy(row["name"]) or UNNAMED_BLOCK, "lon": row["lon"], "lat": row["lat"], **({"floors": floors} if floors >= TALL_FLOORS else {})}
+        kept.append(place)
+        known.add(place)
+    return kept
+
+
 def everything(folder: Path) -> dict[str, list[dict]]:
     """Every place by nation. Scotland's schools and England's care homes are the official lists only."""
     register = read("england", folder)
@@ -386,7 +437,7 @@ def everything(folder: Path) -> dict[str, list[dict]]:
              **({"motorway": True} if row["motorway"] else {})} for row in read("fuel", folder)]
     nations = sites.in_nations([
         *care_homes(read("care", folder), homes, register), *apart(grounds, "school", SAME_SCHOOL_M), *ambulance_stations(ambulances), *fuel,
-        *batteries(read("battery", folder)),
+        *batteries(read("battery", folder)), *tall_flats(read("flats", folder)),
     ])
     nations["Scotland"] = [place for place in nations["Scotland"] if place["kind"] != "school"] + schools_of_scotland(read("schools", folder))
     nations["England"] = [place for place in nations["England"] if place["kind"] != "care"] + homes_of_england(register)
@@ -401,7 +452,7 @@ def cell_of(place) -> str:
 
 def details(place) -> list:
     """What stands behind the name in a row: nothing, or the few words of the kind."""
-    wanted = {"care": ("beds", "homes"), "school": ("type", "roll"), "fuel": ("brand", "motorway"), "battery": ("runs", "mw")}.get(place["kind"], ())
+    wanted = {"care": ("beds", "homes"), "school": ("type", "roll"), "fuel": ("brand", "motorway"), "battery": ("runs", "mw"), "flats": ("floors",)}.get(place["kind"], ())
     values = [place.get(key) for key in wanted]
     while values and values[-1] is None:
         values.pop()
@@ -422,7 +473,7 @@ def build_record(nations, files) -> dict:
     ogl, odbl = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", "https://opendatacommons.org/licenses/odbl/1-0/"
     return {
         "id": "places",
-        "title": "Care homes, schools, ambulance stations, fuel stations and battery sites",
+        "title": "Care homes, schools, ambulance stations, fuel stations, battery sites and tall blocks of flats",
         "publisher": "Care Quality Commission; Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
         "licence": "Open Government Licence v3.0 and Open Database License 1.0",
         "licence_url": ogl,
@@ -445,6 +496,7 @@ def build_record(nations, files) -> dict:
             "Schools in Scotland are the government's list of publicly funded schools. Elsewhere they are school grounds with a name on OpenStreetMap.",
             "Ambulance stations come from open maps, so some are missing and some may have closed.",
             "Battery sites are those of the national planning database that run or are being built. Small ones may be missing.",
+            "Tall blocks of flats are those that OpenStreetMap has with 7 floors or more, or that the open map has with 18 m or more. Many are missing.",
             "A sign says that a place is there. It says nothing about how it is built, who is inside or how it is protected.",
         ],
     }

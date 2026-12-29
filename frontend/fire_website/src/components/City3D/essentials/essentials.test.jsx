@@ -14,6 +14,7 @@ const index = JSON.parse(readFileSync('public/data/places/index.json', 'utf8'));
 const rows = [
   [0, -4.251, 55.861, 'Rose Court Care Home'], [1, -4.26, 55.87, 'Hill Primary School', 'Primary', 1521], [1, -4.2, 55.86, 'Low School'],
   [3, -4.24, 55.86, 'M8 Services', 'Shell', true], [4, -4.1, 55.86, 'Big Battery', false, 320], [2, -2.1, 57.15, 'Far Ambulance Station'],
+  [5, -4.23, 55.86, 'North Point', 22],
 ];
 const data = shapesOf(rows, index.kinds);
 const at = (name) => data.features.find(({ properties }) => properties.name === name);
@@ -36,12 +37,13 @@ it('finds the file a place is in, and the ones around it', () => {
 
 it('says what each place is', () => {
   expect(data.features.map(({ properties }) => wordsFor(properties))).toEqual([
-    'Care home', 'Primary school, 1,521 pupils', 'School', 'Fuel station on a motorway, Shell', 'Battery storage site, 320 MW, being built', 'Ambulance station',
+    'Care home', 'Primary school, 1,521 pupils', 'School', 'Fuel station on a motorway, Shell', 'Battery storage site, 320 MW, being built', 'Ambulance station', 'Block of flats, 22 floors',
   ]);
   expect(wordsFor({ kind: 'care', beds: 45 })).toBe('Care home, 45 beds');
   expect(wordsFor({ kind: 'care', beds: 1 })).toBe('Care home, 1 bed');
   expect(wordsFor({ kind: 'care', beds: 0 })).toBe('Care home');
   expect(wordsFor({ kind: 'care', beds: 1126, homes: 12 })).toBe('12 care homes at one postcode, 1,126 beds in all');
+  expect(wordsFor({ kind: 'flats' })).toBe('Block of flats, 18 m tall or more');
   expect(wordsFor({ kind: 'fuel', name: 'Esso', brand: 'Esso' })).toBe('Fuel station');
 });
 
@@ -55,7 +57,7 @@ it('draws nothing while off, and names only with the glyphs of the street style'
   expect([essentialsLayer.sources({ essentials: null }), essentialsLayer.layers({ essentials: null })]).toEqual([{}, {}]);
   const [plain] = essentialsLayer.layers({ essentials: 'x', hasStreets: false }).labels;
   const [named] = essentialsLayer.layers({ essentials: 'x', hasStreets: true }).labels;
-  expect([plain.layout['text-field'], named.layout['text-field'].at(-1)]).toEqual([undefined, ['get', 'name']]);
+  expect([plain.layout['text-field'], named.layout['text-field'].at(-1)]).toEqual([undefined, ['case', ['==', ['get', 'name'], 'Tall block of flats'], '', ['get', 'name']]]);
   expect(Object.keys(essentialsLayer.pickable)).toEqual([named.id]);
 });
 
@@ -80,6 +82,13 @@ it('tells the government\'s own list of schools from the open map', () => {
   expect(screen.getByText(/list of publicly funded schools/)).toBeInTheDocument();
   rerender(<EssentialCard place={{ ...at('Low School').properties, at: CENTRE }} sites={{}} onClose={() => {}} />);
   expect(screen.getByText(/From open maps/)).toBeInTheDocument();
+});
+
+it('says that the floors of a block of flats come from the open map, and nothing about how safe it is', () => {
+  const [{ properties }] = shapesOf([[5, -1.5, 53.8, 'North Point', 22]], index.kinds).features;
+  render(<EssentialCard place={{ ...properties, at: CENTRE }} sites={{}} onClose={() => {}} />);
+  expect(screen.getByText('Block of flats, 22 floors')).toBeInTheDocument();
+  expect(screen.getByText(/open maps.*many tall blocks are missing.*nothing about its walls or how safe it is/i)).toBeInTheDocument();
 });
 
 it('lists them for those who do not use the map, with a switch', () => {
