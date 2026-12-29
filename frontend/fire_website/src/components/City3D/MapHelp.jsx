@@ -15,6 +15,7 @@ export default function MapHelp({ pageScrolls }) {
           <li>From high up the map is flat. It leans back into 3D as you zoom in, and buildings appear.</li>
           <li>Zoom out past Glasgow for the risk of fire across the UK, by council and from closer by small area. Press one to see its number.</li>
           <li>Keyboard, with the map focused: arrow keys move, plus and minus zoom, Shift with left or right turns, Shift with up or down tilts.</li>
+          {!pageScrolls && <li>Trackpad: slide two fingers up or down to zoom, or pinch. Slide them sideways to turn the map all the way round. In Safari you can also twist them.</li>}
           {/* Only a page that scrolls takes the wheel and a single finger; see cityMap.js. */}
           <li>Mouse: drag to move, {pageScrolls ? 'hold Ctrl (Cmd on a Mac) and scroll to zoom' : 'scroll to zoom'}, right-drag or Ctrl-drag to turn and tilt.</li>
           <li>{pageScrolls
