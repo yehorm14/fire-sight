@@ -12,7 +12,7 @@
 
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
-- **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires. The list of flood warnings in the menu had plain buttons and now looks like the other lists.
+- **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
 - **Known limits:** nothing in the data tells a wildfire from planned heather burning, except for the ones that a person mapped (92 of them), so only those are called wildfires. It is not complete, because clouds hide some fires. The file is replaced about once a year.
 - **Not live yet:** it waits for the owner.
 - **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
@@ -39,6 +39,8 @@
 ### 2026-12-29: Live flood warnings in England
 - **Asked for:** the owner wants as much data as possible for the whole UK.
 - **Done:** a switch, off at first, shows the Environment Agency's flood alerts and warnings in force, asked for again every 15 minutes. A pressed one shows its area and the agency's message. If a later request fails, the last list stays and says how old it is.
+- **Then:** the list of warnings in the menu had plain buttons and now looks like the other lists.
+- **Fixed after the release:** the outline of a pressed warning did not load for anyone who had opened the map before. The map's worker keeps the content policy of the release it was first loaded with, so the page now asks for the outline itself. No layer may give the map an address of a new site for shapes or vector tiles.
 - **Known limits:** England only. Where each of the 4,225 areas is comes from a file of 2026-12-29: a newer area is listed without a place until `python -m flood_warnings.areas` is run again.
 - **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
