@@ -30,7 +30,7 @@ Two keys are optional. `licences` (`[{"for", "name", "url", "credit"}]`, `credit
 | Moving traffic | `traffic_flow.py` | `traffic.json`, asked for when it is switched on | 0.55 MB |
 | People walking | `people_flow.py` | `people.json`, asked for when it is switched on | 1 MB |
 | How soon engines arrive | `arrivals.py` | `arrivals.json`, asked for when it is switched on or a street or block is pressed | 0.86 MB |
-| Riskiest hours | `risky_hours.py` | `hours.json`, asked for when its part of the menu is opened | 5 KB |
+| Riskiest hours | `risky_hours.py` | `hours.json` and `hours-england.json`, one asked for when its part of the menu is opened | 10 KB |
 | People living in a block | `residents.py` | `residents.json` (`{uid: [low, high]}`), asked for when a Glasgow building is pressed | 0.3 MB |
 
 Hydrants and open water have a folder and budget of their own: [WATER.md](WATER.md).
