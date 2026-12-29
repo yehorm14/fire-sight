@@ -64,9 +64,9 @@ describe('cars that meet', () => {
   });
 
   it('gives way where two streets cross without a light', () => {
-    const { sum, passed } = inside(fleetOf(street([-800, 0, 0, 800, 0, 0, 800, 0, 0], [3, 7000, 1]), street([0, -800, 0, 0, 800, 0, 0, 800, 0], [3, 3000, 1])), 400);
+    const { sum, passed } = inside(fleetOf(street([-800, 0, 0, 800, 0, 0, 800, 0, 0], [3, 12_000, 1]), street([0, -800, 0, 0, 800, 0, 0, 800, 0], [3, 6000, 1])), 400);
     expect(passed).toBeGreaterThan(25);
-    expect(sum).toBeLessThan(6);
+    expect(sum).toBeLessThan(3);
   });
 
   it('has nobody wait under a motorway', () => {
