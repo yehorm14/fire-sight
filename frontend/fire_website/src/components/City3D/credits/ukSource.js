@@ -62,3 +62,16 @@ export const ZONES_SOURCE = {
     'The pictures come from the agencies\' services while you look, so nothing shows when those are down.',
   ],
 };
+
+/** Read live while they are on (warnings/useWarnings.js). */
+export const WARNINGS_SOURCE = {
+  id: 'flood_warnings', title: 'Real-time flood monitoring service', publisher: 'Environment Agency',
+  licence: 'Open Government Licence v3.0', licence_url: OGL,
+  attribution: 'This uses Environment Agency flood and river level data from the real-time data API (Beta).',
+  source_url: 'https://environment.data.gov.uk/flood-monitoring/doc/reference', source_date: 'live, asked for again every 15 minutes',
+  limits: [
+    'England only. Wales, Scotland and Northern Ireland have services of their own.',
+    'It can be some minutes behind, so check GOV.UK before you act on it.',
+    'A circle stands in the middle of the area warned, which can be many kilometres long.',
+  ],
+};
