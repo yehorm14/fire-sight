@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Fires by year across England and Scotland
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the menu shows the fires counted in each year for the council in view or the area pressed, homes or other buildings: England from 2017/18, Scotland from 2009/10, 40,727 small areas ([files](docs/UK_RISK.md#files)). 2.4 MB in all, one file per council, read only when opened.
+- **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.

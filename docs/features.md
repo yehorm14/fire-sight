@@ -72,6 +72,15 @@
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
+### See the fires of past years in England and Scotland
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: open the menu, then "Fires by year in Leeds", and move the slider under the bars. Then zoom in and press a small area
+- Expect: one bar for each year, the count of the chosen year in words, and the same for the area once one is pressed
+- Also try: "Commercial buildings", Edinburgh (`?place=S12000036`, 16 years), Cardiff (`?place=W06000015`, no such line, because Wales publishes no fires by small area)
+- Code: `frontend/fire_website/src/components/City3D/uk/FiresByYear.jsx#FiresByYear`, `data-pipeline/uk_risk/history.py#main`
+- Diagram: none, because it reads one file and draws it
+
 ### Give areas with certain shops your own points
 
 - Open: http://localhost:5173/?place=E08000035&risk=buildings
