@@ -1,3 +1,5 @@
+import { ReachToggle, StreetSearch } from './arrivals/ArrivalsPanel';
+import RiskyHours from './arrivals/RiskyHours';
 import BlocksPanel from './BlocksPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
@@ -14,13 +16,14 @@ import WardEvidence from './ward/WardEvidence';
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
+        {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
         {usable && <SitesToggle sites={sites} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {inGlasgow && usable && <MovingToggles moving={moving} />}
@@ -34,6 +37,8 @@ export default function CityMenu({
       </div>
       {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
+        {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
+        <RiskyHours hours={hours} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}

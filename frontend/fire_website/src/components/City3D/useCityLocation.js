@@ -22,6 +22,7 @@ const PARAMS = {
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
   traffic: (value) => ['1', 'live'].includes(value),
+  reach: (value) => /^(now|after)-(first|second)$/.test(value),
   people: (value) => value === '1',
   hour: (value) => /^(1?\d|2[0-3])$/.test(value),
   day: (value) => ['weekday', 'weekend'].includes(value),

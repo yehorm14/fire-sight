@@ -1,0 +1,33 @@
+{
+  "id": "hours",
+  "title": "Home fires and deaths by hour of the day, Scotland",
+  "publisher": "Scottish Fire and Rescue Service",
+  "licence": "Open Government Licence v3.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © Scottish Fire and Rescue Service, 2026.",
+  "source_url": "https://www.firescotland.gov.uk/publications/document/?id=9989",
+  "source_date": "2026-11-11",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "FRIS2025-2026TablesCharts.xlsx, sheets Time of Call and Time of Call Casualty",
+      "url": "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FRIS2025-2026TablesCharts.xlsx",
+      "sha256": "5c3bbd46c941a4095275cd887d05874bbb9ac9834dab39c82eb3c53e0a64c0b4"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 626,
+    "sha256": "6644cd67ba1e03923435ac1e6c8f30cd9e4242d66632a17dc2a5d519e11e52eb"
+  },
+  "counts": {
+    "years": 17,
+    "fires": 88241,
+    "deaths": 614
+  },
+  "limits": [
+    "For all of Scotland: the service publishes no hours for Glasgow alone.",
+    "The hour is when the service was first told. A fire may have started earlier, most of all at night.",
+    "Deaths are few, so an hour's rate can be high or low by chance. The range shown holds the true rate 19 times in 20."
+  ]
+}

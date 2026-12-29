@@ -19,6 +19,8 @@ const LAYERS = [
   ['openfreemap', 'Street tile service'],
   ['traffic_flow', 'Moving traffic'],
   ['people_flow', 'People walking'],
+  ['arrivals', 'How soon fire engines arrive'],
+  ['hours', 'Fires by hour of the day'],
   ['traffic', 'Live council traffic readings'],
 ];
 const Link = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
