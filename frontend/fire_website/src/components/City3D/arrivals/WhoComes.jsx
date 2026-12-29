@@ -1,4 +1,5 @@
 import { hourLabel } from '../hour/useHour';
+import { StartHere } from '../engines/EnginesCard';
 import LayerStatus from '../LayerStatus';
 import PickCard from '../PickCard';
 import { ORDERS, changeText, minutesText } from './arrivals';
@@ -64,11 +65,12 @@ export default function WhoComes({ arrivals, place }) {
 }
 
 /** A street pressed on the map or found by name. */
-export function StreetCard({ arrivals, street, onClose }) {
+export function StreetCard({ arrivals, street, onStartFire, onClose }) {
   const name = street.name ?? arrivals.data?.stretches[street.id]?.name;
   return (
     <PickCard title={name ?? 'Street without a name'} onClose={onClose}>
       <WhoComes arrivals={arrivals} place={street.at} />
+      <StartHere place={street.at} onStart={onStartFire} />
     </PickCard>
   );
 }
