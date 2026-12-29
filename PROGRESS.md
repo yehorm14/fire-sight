@@ -17,6 +17,32 @@
 - **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
 - **Not live:** it waits for the owner.
 
+### 2026-12-29: England's care homes from the official register
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
+- **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Open water and hydrants for the whole UK
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** the switch "Hydrants and open water" now covers 92,089 lakes, reservoirs and ponds and 16,600 mapped hydrants, where it had 25,341 and 791 in Scotland only ([guide](docs/WATER.md)). The page reads only the places and hydrants around the middle of the map.
+- **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Fires by year across England and Scotland
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the menu shows the fires counted in each year for the council in view or the area pressed, homes or other buildings: England from 2017/18, Scotland from 2009/10, 40,727 small areas ([files](docs/UK_RISK.md#files)). 2.4 MB in all, one file per council, read only when opened.
+- **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Flood zones across England and Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** a switch, off at first and only outside Glasgow, draws flood zones 2 and 3 for rivers and the sea. The pictures come straight from the Environment Agency (from zoom 10) and Natural Resources Wales (from zoom 12), so nothing is stored here. The security policy allows those two services by their paths ([deployment](docs/DEPLOY.md)).
+- **Known limits:** nothing shows while a service is down, and a notice then says so. A picture took 1 to 2 seconds when measured. England leaves flood defences out and Wales allows for climate change, so the two cannot be compared. Scotland outside Glasgow and Northern Ireland have none.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Arrival times by street in London and three more cities
 - **Asked for:** the owner wanted more of London and the UK.
 - **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
