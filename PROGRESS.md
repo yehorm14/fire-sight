@@ -21,6 +21,13 @@
 - **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
 - **Waits for** the owner to see it before it goes live.
 
+### 2026-12-29: Fires by year across England and Scotland
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the menu shows the fires counted in each year for the council in view or the area pressed, homes or other buildings: England from 2017/18, Scotland from 2009/10, 40,727 small areas ([files](docs/UK_RISK.md#files)). 2.4 MB in all, one file per council, read only when opened.
+- **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Traffic that is as quiet at night as it should be
 - **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
 - **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
