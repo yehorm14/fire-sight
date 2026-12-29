@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import { createExpression, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
 import { wardFill } from './fires/wardAppearance';
@@ -72,6 +72,14 @@ it('draws every building source alike, with only the large blocks of the wide on
   }
 });
 
+it('stands every block of a coarse tile at its full height one zoom level on, also those without the mark for large ones', () => {
+  for (const layer of cityStyle(state, null).layers.filter(({ type }) => type === 'fill-extrusion')) {
+    const { value } = createExpression(layer.paint['fill-extrusion-height'], { type: 'number' });
+    const height = (zoom) => value.evaluate({ zoom }, { type: 'Polygon', properties: { height: 17 } });
+    expect([layer.id, height(13), height(14), height(15)]).toEqual([layer.id, 0, 17, 17]);
+  }
+});
+
 it('matches the building index', () => {
   const index = read('buildings-index.json');
   expect([BUILDINGS_SOURCE.minzoom, BUILDINGS_SOURCE.maxzoom]).toEqual(index.zooms);
@@ -105,7 +113,7 @@ describe.each([['with streets', basemapFixture], ['without streets', null]])('th
   });
 
   it('leaves the ground itself at exaggeration 1 and is lit from the map, not the screen', () => {
-    const style = cityStyle(state, basemap);
+    const style = cityStyle({ ...state, hills: true }, basemap);
     expect(style.terrain).toEqual({ source: 'terrain', exaggeration: 1 });
     expect(style.layers.find(({ id }) => id === 'relief').paint).toMatchObject({
       'hillshade-illumination-anchor': 'map', 'hillshade-illumination-direction': 315,
@@ -164,12 +172,12 @@ const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math
 // MapLibre builds no tiles for a hidden layer, so showing one after a change of year left the wards bare for a moment.
 it('keeps both ward fills built and shows the one for the kind of year', () => {
   for (const year of [wards.years[0], wards.years.at(-1)]) {
-    const { layers } = cityStyle({ ...state, year }, null);
+    const { layers } = cityStyle({ ...state, year, hills: true }, null);
     const [observed, forecast] = ['ward-observed', 'ward-forecast'].map((id) => layers.find((layer) => layer.id === id));
     const [shown, unshown] = year.forecast ? [forecast, observed] : [observed, forecast];
     for (const layer of [observed, forecast]) {
       expect(layer.layout?.visibility).toBeUndefined();
-      expect(layer.paint['fill-opacity-transition']).toEqual({ duration: 0 });
+      expect(layer.paint['fill-opacity-transition']).toMatchObject({ duration: 0 });
     }
     expect(shown.paint['fill-opacity'].at(-1)).toBeGreaterThan(0);
     expect(unshown.paint['fill-opacity']).toBe(0);
@@ -272,7 +280,7 @@ describe('the third-party street style', () => {
 });
 
 describe('away from Glasgow', () => {
-  const uk = { measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', drawn: ['E08000035'], council: 'E08000035', area: 'E01011264' };
+  const uk = { shown: true, measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', bare: ['E08000035'], council: 'E08000035', area: 'E01011264' };
   const elsewhere = { ...state, traffic: null, uk, elsewhere: true };
 
   it.each([['with streets', basemapFixture], ['without streets', null]])('is a style MapLibre accepts, %s', (_, basemap) => {
@@ -288,8 +296,24 @@ describe('away from Glasgow', () => {
     const ids = cityStyle(elsewhere, basemapFixture).layers.map(({ id }) => id);
     expect(ids).toEqual(expect.arrayContaining(['uk-council', 'uk-area', 'uk-buildings']));
     expect(ids).not.toContain('buildings');
-    expect(ids.filter((id) => id.startsWith('ward'))).toEqual([]);
     expect(cityStyle(elsewhere, null).layers.map(({ id }) => id)).not.toContain('uk-buildings');
+  });
+
+  it('keeps wards and areas both in the style, one of them unseen, so that each can fade into the other', () => {
+    const opacity = (viewState, id) => cityStyle(viewState, null).layers.find((layer) => layer.id === id).paint['fill-opacity'];
+    const glasgow = { ...elsewhere, elsewhere: false, uk: { ...uk, shown: false } };
+    const councils = ['uk-area', 'uk-council', 'uk-council-near'];
+    const ward = state.year.forecast ? 'ward-forecast' : 'ward-observed';
+    for (const id of councils) expect(opacity(elsewhere, id)).toBeInstanceOf(Array);
+    expect(opacity(elsewhere, ward)).toBe(0);
+    for (const id of councils) expect(opacity(glasgow, id)).toBe(0);
+    expect(opacity(glasgow, ward)).toBeInstanceOf(Array);
+  });
+
+  it('fades only where the ground is not draped on the hills, which MapLibre would leave half changed', () => {
+    const time = (hills) => cityStyle({ ...elsewhere, hills }, null).layers.find(({ id }) => id === 'uk-area').paint['fill-opacity-transition'].duration;
+    expect(time(false)).toBeGreaterThan(0);
+    expect(time(true)).toBe(0);
   });
 
   it('draws the roads fainter from high up, and only away from Glasgow', () => {

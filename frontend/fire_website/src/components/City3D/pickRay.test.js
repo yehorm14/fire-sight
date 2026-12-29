@@ -16,7 +16,8 @@ function mapWith(blocks, { pitch = 60, bearing = 0, closer = 0, ground = 0, terr
   return {
     blocks,
     on: (type, handler) => { handlers[type] = handler; },
-    draw: () => handlers.render(),
+    move: () => handlers.move(),
+    draw: () => handlers.render?.(),
     getCenter: () => ({ lng: LNG, lat: LAT }), getCenterElevation: () => ground,
     getZoom: () => PIXEL_ZOOM + closer, getPitch: () => pitch, getBearing: () => bearing,
     getVerticalFieldOfView: () => (2 * Math.atan(1 / 3) * 180) / Math.PI,
@@ -90,17 +91,26 @@ it('sees out of a block that the camera is inside, as the renderer draws no inne
   expect(picked(mapWith([around], { closer: 6 }), { x: 400, y: 100 })).toBeNull();
 });
 
-it('reads the tiles once for each picture', () => {
+it('reads the tiles again when the map moves or its data changes, and not for each picture', () => {
   const map = mapWith([block('a', [box(-10, -10, 10, 10)])]);
   const pick = blockPicker(map, ['buildings']);
   const at = () => pick(CENTRE, { lng: FAR[0], lat: FAR[1] })?.properties.uid;
-  expect([at(), at()]).toEqual(['a', 'a']);
+  expect(at()).toBe('a');
+  map.draw();
+  expect(at()).toBe('a');
   expect(map.querySourceFeatures).toHaveBeenCalledTimes(1);
   map.blocks = [block('b', [box(-10, -10, 10, 10)])];
-  map.draw();
+  map.move();
   expect(at()).toBe('b');
   // Below the layer's first zoom nothing is drawn.
   map.getZoom = () => 12.9;
-  map.draw();
+  map.move();
   expect(at()).toBeUndefined();
+});
+
+it('tells which of the buildings in one shape was hit, by the height property it is given', () => {
+  const [left, right] = [box(-40, -10, -20, 10), box(-10, -10, 10, 10)];
+  const both = { properties: { render_height: 20 }, geometry: { type: 'MultiPolygon', coordinates: [[left], [right]] } };
+  const hit = blockPicker(mapWith([both]), ['uk-buildings'], 'render_height')(CENTRE, { lng: FAR[0], lat: FAR[1] });
+  expect(hit).toMatchObject({ properties: both.properties, part: { type: 'Polygon', coordinates: [right] } });
 });
