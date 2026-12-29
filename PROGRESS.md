@@ -10,11 +10,25 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Live flood warnings in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** a switch, off at first, shows the Environment Agency's flood alerts and warnings in force, asked for again every 15 minutes. A pressed one shows its area and the agency's message. If a later request fails, the last list stays and says how old it is.
+- **Known limits:** England only. Where each of the 4,225 areas is comes from a file of 2026-12-29: a newer area is listed without a place until `python -m flood_warnings.areas` is run again.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
+
+### 2026-12-29: The riskiest hours in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
+- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Tall blocks of flats across the UK
 - **Asked for:** the owner wants as much data as possible for the whole UK.
 - **Done:** the switch for care homes, schools and other key places also shows 5,958 tall blocks of flats, 7 floors or more or 18 m or more, with their floors where the map has them ([guide](docs/PLACES.md)).
 - **Known limits:** volunteers mapped them, so many are missing, and about half have no name. The largest file of places, central London, grew from 122 KB to 231 KB, so its limit went from 200 KB to 250 KB.
-- **Not live yet:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: England's care homes from the official register
@@ -22,21 +36,6 @@
 - **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
 - **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
 - **Going live:** the owner said yes on 2026-12-29.
-
-### 2026-12-29: The riskiest hours in England
-- **Asked for:** the owner wants as much data as possible for the whole UK.
-- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
-- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
-- **Not live yet:** it waits for the owner.
-- **Not tested:** a real phone, Safari itself, Firefox.
-
-### 2026-12-29: Start a fire and watch the engines come
-- **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
-- **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
-- **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
-- **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
-- **Waits for** the owner to see it before it goes live.
-- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-29: Open water and hydrants for the whole UK
 - **Asked for:** the owner wanted as much data as possible for all of the UK.
@@ -50,13 +49,6 @@
 - **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
 - **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a real phone, Safari itself, Firefox.
-
-### 2026-12-29: Live flood warnings in England
-- **Asked for:** the owner wants as much data as possible for the whole UK.
-- **Done:** a switch, off at first, shows the Environment Agency's flood alerts and warnings in force, asked for again every 15 minutes. A pressed one shows its area and the agency's message. If a later request fails, the last list stays and says how old it is.
-- **Known limits:** England only. Where each of the 4,225 areas is comes from a file of 2026-12-29: a newer area is listed without a place until `python -m flood_warnings.areas` is run again.
-- **Not live yet:** it waits for the owner.
-- **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Flood zones across England and Wales
 - **Asked for:** the owner wants as much data as possible for the whole UK.
