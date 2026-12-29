@@ -1,6 +1,7 @@
 """Hydrants and open water: the reading of the old survey, the estimate, and the committed files (docs/WATER.md)."""
 
 import hashlib
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -11,9 +12,13 @@ import shapely
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "data-pipeline/water"), str(ROOT / "data-pipeline/city3d")]
-import build  # noqa: E402
 import loch_survey  # noqa: E402
 import vector_tile as vt  # noqa: E402
+
+"""By its path, because the places have a build.py too."""
+spec = importlib.util.spec_from_file_location("water_build", ROOT / "data-pipeline/water/build.py")
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
 
 OUT = ROOT / "frontend/fire_website/public/data/water"
 TOTAL_BYTES, FILE_BYTES = 20_000_000, 1_000_000
