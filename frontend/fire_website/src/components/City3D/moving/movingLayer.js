@@ -1,5 +1,6 @@
+import { createDriving } from './drive';
 import { createPainter } from './painter';
-import { place, smooth } from './place';
+import { NEAREST, place, smooth } from './place';
 
 export const LAYER = 'moving';
 const KINDS = ['people', 'cars'];
@@ -47,12 +48,13 @@ const mercator = (lng, lat) => {
 
 /** One fleet on the map: its clock, its hour and how many of it are drawn. */
 function runner(kind) {
-  let [fleet, painter] = [null, null];
+  let [fleet, painter, driving] = [null, null, null];
   let time = 0;
   let amount = 0;
   let share = null;
   let wanted = { on: false, hour: 0, day: 'weekday' };
   let now = { street: [0, 0], motorway: [0, 0] };
+  const rates = (motorway) => (motorway ? now.motorway : now.street);
   const target = () => ({
     street: fleet.rates(wanted.day, wanted.hour, false), motorway: fleet.rates(wanted.day, wanted.hour, true),
   });
@@ -61,6 +63,7 @@ function runner(kind) {
     set(next) {
       if (next.fleet && next.fleet !== fleet) {
         fleet = next.fleet;
+        driving = kind === 'cars' ? createDriving(fleet) : null;
         wanted = next;
         now = target();
       }
@@ -72,13 +75,15 @@ function runner(kind) {
     },
     step(seconds, pixels) {
       if (!fleet) return;
-      time += seconds * hurry(kind, pixels);
+      const passed = seconds * hurry(kind, pixels);
+      time += passed;
       amount = Math.min(1, Math.max(0, amount + (wanted.on ? seconds : -seconds) / APPEAR_S));
       const goal = target();
       const part = 1 - Math.exp((-3 * seconds) / HOUR_S);
       now = Object.fromEntries(Object.entries(goal).map(([road, values]) => [road, values.map((value, i) => towards(now[road][i], value, part))]));
+      driving?.run(time, passed, rates);
     },
-    draw(gl, { main, centre, corners, zoom, hills, screen, nightMode, slow }) {
+    draw(gl, { main, centre, corners, zoom, hills, screen, nightMode, apart, slow }) {
       if (!fleet || amount <= 0) return;
       painter ??= createPainter(gl, kind);
       painter.clear();
@@ -93,15 +98,19 @@ function runner(kind) {
       const seen = smooth(SHOWS_FROM, SHOWS_FULLY, zoom) * amount;
       const picture = {
         time, tail: look.tail,
-        rates: (motorway) => (motorway ? now.motorway : now.street),
+        rates,
         view: { matrix, centre: middle, hills, near, pixels: TILE_PX * 2 ** zoom * metre, close: look.close, boost: look.boost },
       };
       const most = look.most[screen[0] < NARROW_PX ? 1 : 0] * (slow ? 0.5 : 1);
       const fitting = (inView) => Math.min(1, most / Math.max(1, inView));
       if (share === null || wanted.still) share = fitting(place(fleet, { ...picture, share: 1 }, COUNT_ONLY));
-      const inView = place(fleet, { ...picture, share }, painter.draw);
+      const inView = place(fleet, { ...picture, share }, driving ? { flow: painter.draw.flow } : painter.draw);
+      if (driving && picture.view.pixels * NEAREST >= look.close[0]) {
+        driving.look(near, time, rates, wanted.still);
+        driving.draw(picture.view, painter.draw.model);
+      } else driving?.forget();
       share = towards(share, fitting(inView), 0.15);
-      painter.paint({ matrix, screen, nightMode, amount: seen * (nightMode ? 0.95 : 0.9) });
+      painter.paint({ matrix, screen, nightMode, apart, amount: seen * (nightMode ? 0.95 : 0.9) });
     },
     counts: () => painter?.counts() ?? { flow: 0, shapes: 0 },
     forget() { painter = null; },
@@ -120,7 +129,7 @@ function runner(kind) {
  */
 export function addMoving(map) {
   const runners = Object.fromEntries(KINDS.map((kind) => [kind, runner(kind)]));
-  let [nightMode, still, away] = [false, false, false];
+  let [nightMode, still, away, apart] = [false, false, false, false];
   let [frame, last, lateness, skipped] = [0, 0, 0, false];
 
   const visible = () => !away && map.getZoom() >= SHOWS_FROM;
@@ -139,7 +148,7 @@ export function addMoving(map) {
       const seen = {
         main: defaultProjectionData.mainMatrix, centre: mercator(lng, lat), zoom: map.getZoom(), hills: Boolean(map.getTerrain()),
         corners: [bounds.getSouthWest(), bounds.getNorthEast()].map((corner) => mercator(corner.lng, corner.lat)),
-        screen: [clientWidth, clientHeight], nightMode, slow: lateness > SLOW_FRAME_MS,
+        screen: [clientWidth, clientHeight], nightMode, apart, slow: lateness > SLOW_FRAME_MS,
       };
       for (const kind of KINDS) runners[kind].draw(gl, seen);
     },
@@ -184,6 +193,7 @@ export function addMoving(map) {
     sync(state) {
       ({ nightMode } = state);
       away = Boolean(state.elsewhere);
+      apart = Boolean(state.reach);
       still = Boolean(state.moving?.still);
       for (const kind of KINDS) {
         const fleet = state.moving?.[kind] ?? null;

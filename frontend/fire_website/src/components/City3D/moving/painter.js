@@ -26,6 +26,8 @@ const SUN = [-0.42, -0.55, 0.72];
 const FLOWS = {
   cars: { day: ['#ffc21a', '#ffe06a'], rim: '#2a1040', night: ['#f6b04a', '#ffe9b0'], pixels: [1.8, 4] },
   people: { day: ['#3fd6bb', '#a8ffec'], rim: '#063f37', night: ['#5fe3c6', '#d5fff4'], pixels: [2.4, 4.6] },
+  /** Where the streets themselves are coloured, by how soon fire engines arrive. */
+  apart: { day: ['#d07cff', '#f4dcff'], rim: '#2a0a45', night: ['#d998ff', '#f8e8ff'] },
 };
 
 function link(gl, vertex, fragment) {
@@ -129,7 +131,7 @@ export function createPainter(gl, kind) {
     };
   });
 
-  const { day, rim, night: dark, pixels: [thin, thick] } = FLOWS[kind];
+  const { pixels: [thin, thick] } = FLOWS[kind];
   const draw = {
     flow(points, alpha, size, tint) {
       const at = ribbons.room();
@@ -145,8 +147,8 @@ export function createPainter(gl, kind) {
     },
   };
 
-  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. */
-  function paint({ matrix, screen, nightMode, amount }) {
+  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. With `apart`, walkers are lilac. */
+  function paint({ matrix, screen, nightMode, amount, apart }) {
     const night = nightMode ? 1 : 0;
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -179,6 +181,7 @@ export function createPainter(gl, kind) {
       gl.uniformMatrix4fv(model.at('matrix'), false, matrix);
       gl.uniform1f(model.at('bias'), BIAS_M);
       gl.uniform1f(model.at('night'), night);
+      gl.uniform1i(model.at('walks'), cars ? 0 : 1);
       gl.uniform3fv(model.at('paints'), PAINTS[kind]);
       gl.uniform3fv(model.at('trousers'), cars ? BOX_BODY : TROUSERS);
       gl.uniform3fv(model.at('skins'), SKINS);
@@ -200,6 +203,7 @@ export function createPainter(gl, kind) {
       gl.uniform2f(flow.at('screen'), ...screen);
       gl.uniform1f(flow.at('lift'), LIFT_M[kind]);
       gl.uniform1f(flow.at('bias'), BIAS_M);
+      const { day, rim, night: dark } = FLOWS[apart && !cars ? 'apart' : kind];
       const [tail, head] = nightMode ? dark : day;
       gl.uniform4f(flow.at('tail_colour'), ...rgb(tail), amount);
       gl.uniform4f(flow.at('head_colour'), ...rgb(head), amount);

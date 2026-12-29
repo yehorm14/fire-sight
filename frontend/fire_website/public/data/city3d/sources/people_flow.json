@@ -32,6 +32,11 @@
       "sha256": "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d860eb0188c3a80053"
     },
     {
+      "name": "dft_traffic_counts_aadf.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
+      "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    },
+    {
       "name": "places.parquet",
       "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=places/type=place/",
       "sha256": "d9184abc2a04d5a896c7547b9bdf26e44f89d3beaf8c9eea8fd082d5c7da49a0"
@@ -64,8 +69,8 @@
   ],
   "outputs": {
     "files": 1,
-    "bytes": 982683,
-    "sha256": "0cab8484a0a511f765739140b84801f62a16382a347e99ee3948e73113bb41e3"
+    "bytes": 986443,
+    "sha256": "14597a2d86cb8a9b408e882292a6f30cc23c2d675e35f95e8fa4ccde4d3174fa"
   },
   "counts": {
     "lines": 5971,
@@ -91,6 +96,7 @@
     "Simulated from the census, a travel survey and the places of shops. No figure on the map is a real person, and no phone or Google data is used.",
     "Shoppers were fitted to pedestrian counts from 70 street cameras in two weeks of November 2025. Only the fitted numbers are used, no picture and no count.",
     "On cameras kept out of the fit the middle spot is about 2 times out. Most cameras watch busy streets, so quiet streets are the least certain.",
+    "Pavements are placed by the number of lanes that the traffic needs. Where walkers cross a street is not known, so some cross between the cars.",
     "Each shop and place to eat draws the same number of people, whatever its size. Offices, stations and stadiums have no visitors of their own.",
     "How far and when people walk is England's average for 2025, used for Glasgow.",
     "How an area's people spread over its streets is assumed: by length, with more on pedestrian streets.",

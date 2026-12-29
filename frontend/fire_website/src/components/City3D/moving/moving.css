@@ -42,3 +42,11 @@
 .city-view.night-mode .city-moving-key .city-moving-people {
   background: #5fe3c6;
 }
+
+.city-view .city-moving-key .city-moving-people.city-moving-apart {
+  background: #d07cff;
+}
+
+.city-view.night-mode .city-moving-key .city-moving-people.city-moving-apart {
+  background: #d998ff;
+}
