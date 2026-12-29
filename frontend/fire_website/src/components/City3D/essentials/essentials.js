@@ -13,15 +13,6 @@ const DETAILS = { school: ['type', 'roll'], fuel: ['brand', 'motorway'], battery
 /** The files around the middle of the map reach this far at least, everywhere in the UK, so nothing nearer is missed. */
 export const REACH_M = 15_000;
 
-/** The map tile a place is in and the eight around it, as "x-y". */
-export function cellsAround([lon, lat], zoom) {
-  const size = 2 ** zoom;
-  const angle = (lat * Math.PI) / 180;
-  const x = Math.floor(((lon + 180) / 360) * size);
-  const y = Math.floor(((1 - Math.asinh(Math.tan(angle)) / Math.PI) / 2) * size);
-  return [-1, 0, 1].flatMap((across) => [-1, 0, 1].map((down) => `${x + across}-${y + down}`));
-}
-
 /** The rows of some files as shapes for the map. `kinds` is the order of index.json. */
 export const shapesOf = (rows, kinds) => ({
   type: 'FeatureCollection',

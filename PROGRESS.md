@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Open water and hydrants for the whole UK
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** the switch "Hydrants and open water" now covers 92,089 lakes, reservoirs and ponds and 16,600 mapped hydrants, where it had 25,341 and 791 in Scotland only ([guide](docs/WATER.md)). The page reads only the places and hydrants around the middle of the map.
+- **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
+- **Waits for** the owner to see it before it goes live.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
