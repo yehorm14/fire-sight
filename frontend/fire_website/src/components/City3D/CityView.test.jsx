@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
@@ -797,7 +797,7 @@ it('shows the live flood warnings once they are switched on, and drops their car
   expect(await screen.findByText('2 flood alerts in England')).toBeInTheDocument();
   act(() => onPick({ kind: 'warning', properties: { code: '011WAFDW', name: 'Area 011WAFDW', at: [-3.1, 54.5] }, wardId: null }));
   expect(screen.getByRole('region', { name: 'Area 011WAFDW' })).toHaveTextContent('Be careful.');
-  expect(mapped().warnings.picked).toBe('011WAFDW');
+  await waitFor(() => expect(asked('floodAreas/011WAFDW/polygon')).toHaveLength(1));
   fireEvent.click(toggle);
   expect(screen.queryByRole('region', { name: 'Area 011WAFDW' })).not.toBeInTheDocument();
   expect(mapped().warnings).toBeNull();
