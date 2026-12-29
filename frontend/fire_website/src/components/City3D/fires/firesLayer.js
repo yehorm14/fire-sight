@@ -78,13 +78,15 @@ export const firesLayer = {
     wards: { type: 'geojson', data: wards },
     'ward-labels': { type: 'geojson', data: wardLabelPoints(wards) },
   }),
-  layers: ({ year, wardId, nightMode, hasStreets, uk, hills }) => {
+  layers: ({ year, wardId, nightMode, hasStreets, uk, hills, reach }) => {
     /** Away from Glasgow the wards stay in the style unseen, so that they fade out, and back in. */
     const here = !uk?.shown;
+    /** The streets carry the colours, and the wards would drown them. */
+    const filled = here && !reach;
     const color = colors(nightMode);
     // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
     // bare until they were.
-    const fill = (shown, opacity) => fadeTo('fill', here && shown && opacity, hills);
+    const fill = (shown, opacity) => fadeTo('fill', filled && shown && opacity, hills);
     const line = (opacity) => fadeTo('line', here && opacity, hills);
     return {
       ground: [
@@ -109,7 +111,7 @@ export const firesLayer = {
           layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4, ...line(1) },
         },
       ],
-      labels: hasStreets && here ? [{
+      labels: hasStreets && filled ? [{
         id: 'ward-names', type: 'symbol', source: 'ward-labels', maxzoom: 13.5,
         layout: { 'text-field': wardLabelExpression(year), 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-max-width': 8 },
         paint: { 'text-color': color.text, 'text-halo-color': color.halo, 'text-halo-width': 1.6 },

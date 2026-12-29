@@ -518,7 +518,7 @@ try {
     ['traffic', /api\.glasgow\.gov\.uk/, 'Live traffic could not load.'],
     ['the flood map', /\/data\/city3d\/floods\.json/, 'The flood map could not load.'],
   ]) {
-    const { page, context } = await open(layer === 'traffic' ? '/?traffic=1' : CENTRE, { block, ready: false });
+    const { page, context } = await open(layer === 'traffic' ? '/?traffic=live' : CENTRE, { block, ready: false });
     const shown = await page.getByText(notice).waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await slider(page).fill('0');
     report(shown && (await figure(page)).includes('2009/10'), `with ${layer} blocked the slider works and a notice names it`);
@@ -731,10 +731,11 @@ try {
     if (block) await page.mouse.click(block.x, block.y);
     const card = page.locator('.city-pick');
     await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText('First engine').waitFor().catch(() => {});
     const facts = block ? await card.innerText() : 'no block with a range in view';
     const [low, high] = residents[block?.uid] ?? [];
-    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /Nearest fire station/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
-      'a Glasgow building shows its people as a range, the nearest fire station and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
+    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /First engine/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
+      'a Glasgow building shows its people as a range, who comes to a fire and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
     await page.goto(`${origin}/?at=55.86843,-4.25551,15.5,0,0`);
     await page.waitForSelector('.city-map[data-map-state="ready"]');
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
@@ -743,6 +744,36 @@ try {
     if (sign) await page.mouse.click(sign.x, sign.y);
     const told = sign ? await card.innerText() : 'no sign in view';
     report(/Cowcaddens Fire Station/.test(told) && /1 fire engine/.test(told) && /Next nearest/.test(told), 'a fire station has a sign, which opens its engines, crew and neighbours', told.replace(/\s+/g, ' ').slice(0, 200));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=55.8655,-4.2965,16,0,0');
+    await page.waitForFunction(() => window.cityMap.getLayer('reach'));
+    await settle(page);
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')));
+    const before = await colours();
+    const street = await page.evaluate(() => {
+      const map = window.cityMap;
+      for (const { geometry, properties } of map.queryRenderedFeatures({ layers: ['reach'] })) {
+        const line = geometry.type === 'LineString' ? geometry.coordinates : [];
+        for (const { x, y } of line.map((at) => map.project(at))) {
+          const block = map.queryRenderedFeatures([[x - 15, y - 15], [x + 15, y + 15]], { layers: ['buildings', 'signs'].filter((name) => map.getLayer(name)) });
+          if (!block.length && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y, drive: properties.drive };
+        }
+      }
+      return null;
+    });
+    if (street) await page.mouse.click(street.x, street.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('First engine').waitFor().catch(() => {});
+    const told = street ? await card.innerText() : 'no street in view';
+    report(/Yorkhill, about \d+ minutes/.test(told) && /usually \d+ to \d+ minutes/.test(told) && /An engine may be out/.test(told),
+      'a pressed street says who comes, with a range and a caution', told.replace(/\s+/g, ' ').slice(0, 300));
+    await page.locator('.reach-strip input[type="range"]').fill('3');
+    await page.waitForFunction((was) => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')) !== was, before).catch(() => {});
+    report(before !== await colours() && /at 03:00/.test(await page.getByTestId('reach-figure').innerText()),
+      'another hour changes how far an engine gets', (await page.getByTestId('reach-figure').innerText()).replace(/\s+/g, ' '));
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -964,7 +995,7 @@ try {
       if (await moved(page) === start) faults.push('one finger does not move the map');
       if (await page.evaluate(() => window.scrollY)) faults.push('one finger on the map scrolled the page');
     }
-    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
+    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=live&at=55.8606,-4.2600,15,50,-24`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await page.getByText('Blue blocks:').waitFor();
     await menu(page);
@@ -1041,7 +1072,7 @@ try {
   // shrinks the map, and every stop of the keyboard, with the menu closed and open, shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
-    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=live', { viewport: { width, height } });
     await settle(page);
     const faults = [];
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
@@ -1146,7 +1177,7 @@ try {
 
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?traffic=1');
+    const { page, context, seen } = await open('/?traffic=live');
     await menu(page);
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');

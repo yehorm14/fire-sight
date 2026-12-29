@@ -1,0 +1,290 @@
+{
+ "learned_from": {
+  "lost_s": 74.8,
+  "speeds_kmh": {
+   "motorway": 100.0,
+   "trunk": 64.8,
+   "primary": 60.3,
+   "secondary": 54.7,
+   "tertiary": 55.9,
+   "residential": 44.4,
+   "unclassified": 39.6,
+   "living_street": 25.6,
+   "service": 24.0
+  },
+  "turnout_s": [
+   89.0,
+   97.0,
+   102.0,
+   104.0,
+   106.0,
+   105.0,
+   104.0,
+   81.0,
+   68.0,
+   64.0,
+   65.0,
+   64.0,
+   61.0,
+   61.0,
+   60.0,
+   63.0,
+   66.0,
+   67.0,
+   66.0,
+   64.0,
+   63.0,
+   66.0,
+   69.0,
+   77.0,
+   88.0,
+   96.0,
+   100.0,
+   104.0,
+   104.0,
+   105.0,
+   105.0,
+   81.0,
+   68.0,
+   64.0,
+   66.0,
+   64.0,
+   60.0,
+   62.0,
+   62.0,
+   65.0,
+   67.0,
+   68.0,
+   67.0,
+   64.0,
+   62.0,
+   66.0,
+   67.0,
+   76.0
+  ],
+  "slower": [
+   1.003,
+   1.002,
+   1.018,
+   1.027,
+   1.017,
+   1.014,
+   1.044,
+   1.086,
+   1.107,
+   1.082,
+   1.066,
+   1.091,
+   1.105,
+   1.099,
+   1.109,
+   1.142,
+   1.136,
+   1.139,
+   1.112,
+   1.073,
+   1.04,
+   1.025,
+   1.013,
+   1.01,
+   1.03,
+   1.045,
+   1.053,
+   1.047,
+   1.024,
+   0.997,
+   0.987,
+   0.986,
+   0.975,
+   1.016,
+   1.04,
+   1.076,
+   1.102,
+   1.106,
+   1.096,
+   1.075,
+   1.07,
+   1.069,
+   1.07,
+   1.053,
+   1.039,
+   1.025,
+   1.018,
+   1.018
+  ],
+  "lines": {
+   "first": {
+    "0.1": [
+     -9.5,
+     0.786
+    ],
+    "0.5": [
+     16.5,
+     0.937
+    ],
+    "0.9": [
+     262.3,
+     0.593
+    ]
+   },
+   "second": {
+    "0.1": [
+     28.8,
+     0.766
+    ],
+    "0.5": [
+     143.8,
+     0.705
+    ],
+    "0.9": [
+     412.4,
+     0.497
+    ]
+   }
+  },
+  "tests": {
+   "first-2025": {
+    "fires": 4866,
+    "typical_seen_s": 300,
+    "typical_error_s": 45,
+    "model_too_quick_by_s": 6,
+    "share_inside_range": 0.786
+   },
+   "first-2026": {
+    "fires": 4124,
+    "typical_seen_s": 305,
+    "typical_error_s": 43,
+    "model_too_quick_by_s": 10,
+    "share_inside_range": 0.795
+   },
+   "second-2025": {
+    "fires": 4006,
+    "typical_seen_s": 399,
+    "typical_error_s": 70,
+    "model_too_quick_by_s": 10,
+    "share_inside_range": 0.788
+   },
+   "second-2026": {
+    "fires": 3367,
+    "typical_seen_s": 399,
+    "typical_error_s": 70,
+    "model_too_quick_by_s": 10,
+    "share_inside_range": 0.795
+   }
+  },
+  "trips_fitted": 120000,
+  "stations": 103,
+  "home_fires_by_cell": [
+   339,
+   218,
+   184,
+   171,
+   146,
+   142,
+   172,
+   208,
+   267,
+   329,
+   364,
+   434,
+   509,
+   556,
+   523,
+   572,
+   626,
+   645,
+   700,
+   746,
+   668,
+   559,
+   460,
+   367,
+   133,
+   111,
+   110,
+   91,
+   87,
+   58,
+   58,
+   80,
+   116,
+   115,
+   165,
+   212,
+   218,
+   276,
+   260,
+   282,
+   301,
+   252,
+   302,
+   294,
+   271,
+   229,
+   190,
+   153
+  ]
+ },
+ "tested_on": {
+  "cities": {
+   "london": {
+    "service": "Greater London",
+    "home_fires": 14258,
+    "typical_seen_s": 380,
+    "crew_factor": 1.0,
+    "drive_factor": 1.11,
+    "typical_model_s": 358
+   },
+   "manchester": {
+    "service": "Greater Manchester",
+    "home_fires": 5059,
+    "typical_seen_s": 389,
+    "crew_factor": 0.721,
+    "drive_factor": 1.085,
+    "typical_model_s": 389
+   },
+   "west-midlands": {
+    "service": "West Midlands",
+    "home_fires": 4703,
+    "typical_seen_s": 365,
+    "crew_factor": 0.817,
+    "drive_factor": 1.0,
+    "typical_model_s": 379
+   },
+   "merseyside": {
+    "service": "Merseyside",
+    "home_fires": 2452,
+    "typical_seen_s": 402,
+    "crew_factor": 0.733,
+    "drive_factor": 1.155,
+    "typical_model_s": 383
+   },
+   "west-yorkshire": {
+    "service": "West Yorkshire",
+    "home_fires": 3174,
+    "typical_seen_s": 459,
+    "crew_factor": 1.064,
+    "drive_factor": 1.165,
+    "typical_model_s": 408
+   },
+   "south-yorkshire": {
+    "service": "South Yorkshire",
+    "home_fires": 1953,
+    "typical_seen_s": 426,
+    "crew_factor": 0.966,
+    "drive_factor": 0.92,
+    "typical_model_s": 461
+   },
+   "tyne-and-wear": {
+    "service": "Tyne and Wear",
+    "home_fires": 1697,
+    "typical_seen_s": 358,
+    "crew_factor": 0.752,
+    "drive_factor": 0.975,
+    "typical_model_s": 386
+   }
+  },
+  "drive_factor": 1.05,
+  "crew_factor": 0.842
+ }
+}

@@ -14,11 +14,17 @@ const LAYERS = [
   ['floods', 'Flood extents'],
   ['wards_text', 'Ward text (block lists and street names)'],
   ['sites', 'Fire stations and key sites'],
+  ['water', 'Open water'],
+  ['hydrants', 'Hydrants'],
   ['residents', 'People living in a block'],
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
   ['openfreemap', 'Street tile service'],
-  ['traffic', 'Live traffic'],
+  ['traffic_flow', 'Moving traffic'],
+  ['people_flow', 'People walking'],
+  ['arrivals', 'How soon fire engines arrive'],
+  ['hours', 'Fires by hour of the day'],
+  ['traffic', 'Live council traffic readings'],
 ];
 const Link = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
@@ -44,7 +50,7 @@ export default function SourceCredits() {
       <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
-        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, London Fire Brigade and Overture Maps.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, London Fire Brigade, Overture Maps and UKCEH.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
       <details>
