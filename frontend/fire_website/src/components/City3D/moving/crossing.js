@@ -6,7 +6,7 @@
 import { LANE_M, leftOf } from './place';
 import { SAMPLE, SIDE, X, Y } from './tracks';
 
-const WALK_MPS = 1.33;
+export const WALK_MPS = 1.33;
 const KERB_M = 0.6;
 /** Lines that cross at a flatter angle than this run along the road, and nobody walks over one as fast as this, in m/s. */
 const [ACROSS, TOO_FAST_MPS] = [0.5, 20];
@@ -55,7 +55,7 @@ export function crossingsOf(walk, frame, drivings) {
     const [moveX, moveY] = [(other.x - frame.x) / frame.metre, (frame.y - other.y) / frame.metre];
     for (const track of driving.fleet.tracks) {
       const box = [track.box[0] * scale + moveX, track.box[1] * scale + moveY, track.box[2] * scale + moveX, track.box[3] * scale + moveY];
-      if (track.road === 'motorway' || box[0] > walk.box[2] || box[2] < walk.box[0] || box[1] > walk.box[3] || box[3] < walk.box[1]) continue;
+      if (track.motorway || box[0] > walk.box[2] || box[2] < walk.box[0] || box[1] > walk.box[3] || box[3] < walk.box[1]) continue;
       const { along, limit, lanes } = driving.shapeOf(track);
       for (let k = 0; k < track.count - 1; k += 1) {
         const at = k * SAMPLE;

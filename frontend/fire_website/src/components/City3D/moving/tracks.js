@@ -233,7 +233,7 @@ export function createFleet(kind, data) {
     }
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
-    tracks.push({ samples, last: line.points.at(-1), count, step, seconds, road: line.road, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
+    tracks.push({ samples, last: line.points.at(-1), count, step, seconds, road: line.road, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
     let beside = false;
     for (let i = 0; i < needed; i += 1) {
       if (beside) {

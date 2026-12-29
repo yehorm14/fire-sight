@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Cars that no longer drive into each other
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** cars change lane only where nobody is beside them, slot in from slip roads, and give way where streets cross without a light ([guide](docs/CITY3D.md)).
+- **Checked:** around one spot in central Glasgow at 12:00, pairs of about 560 cars that overlap and drive the same way fell from 2.15 to 0.80 at any moment. In central Edinburgh all overlaps fell from 0.18 to 0.11, of about 170 cars.
+- **Known limits:** most of what is left in Glasgow is streets over and under the motorway, which the map draws at one level.
+- **Not live:** it waits for the owner's yes.
+
 ### 2026-12-29: People who wait to cross the road
 - **Asked for:** the owner wanted people who walk and cars that drive realistically.
 - **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
