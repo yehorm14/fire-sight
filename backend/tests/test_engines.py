@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "frontend/fire_website/public/data/engines"
-TOTAL_BYTES, FILE_BYTES = 48_000_000, 300_000
+TOTAL_BYTES, FILE_BYTES = 52_000_000, 300_000
 FAR_BYTES = 2_100_000
 DEGREES = 1e5
 
@@ -146,7 +146,7 @@ def test_the_english_services_have_the_engines_they_say_they_have(index):
 
     crews = ("full-time", "on-call", "day", "day-on-call")
     found = {key: (len({name for crew in crews for name in service.get(crew, {})}), sum(sum(service.get(crew, {}).values()) for crew in crews)) for key, service in SERVICES.items()}
-    assert found == {"birmingham": (38, 41), "bristol": (21, 35), "liverpool": (21, 26), "manchester": (41, 50), "newcastle": (17, 25), "sheffield": (21, 27)}
+    assert found == {"birmingham": (38, 41), "bristol": (21, 35), "liverpool": (21, 26), "manchester": (41, 50), "newcastle": (17, 25), "nottingham": (24, 30), "sheffield": (21, 27)}
     assert [service["id"] for service in record["services"]] == list(SERVICES)
 
 
