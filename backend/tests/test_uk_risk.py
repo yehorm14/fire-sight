@@ -16,7 +16,7 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import (borrowed, council_outlines, counts, england, fetch, london, model, points, release,  # noqa: E402
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, points, release,  # noqa: E402
                      release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
@@ -298,3 +298,30 @@ def test_committed_council_outlines_are_those_of_the_areas():
     for made in council_outlines.council_outlines(shapes, enough_to_notice_changed_shapes)["features"]:
         a, b = (shapely.make_valid(shapely.from_geojson(json.dumps(g))) for g in (made["geometry"], committed[made["id"]]))
         assert a.symmetric_difference(b).area < .01 * a.area, made["id"]
+
+
+def test_a_history_counts_only_the_kinds_the_forecast_is_about():
+    rows = [("E1", "2017/18", "Primary fire - dwelling", 3), ("E1", "2025/26", "Primary fire - dwelling", 1),
+            ("E1", "2018/19", "Primary fire - other buildings - Retail", 2), ("E1", "2018/19", "Primary fire - other buildings - Prison", 5),
+            ("E1", "2018/19", "Primary fire - road vehicle", 7), ("E9", "2018/19", "Primary fire - dwelling", 4)]
+    homes, buildings = history.england_years(["E1", "E2"], rows)
+    assert homes.tolist() == [[3, *[0] * 7, 1], [0] * 9]
+    assert buildings.tolist() == [[0, 2, *[0] * 7], [0] * 9]
+
+
+def test_the_history_has_every_area_of_the_release_and_the_official_totals():
+    current = json.loads((OUT / "current.json").read_text(encoding="utf-8"))["release"]
+    totals = {}
+    for nation, years in (("england", england.YEARS), ("scotland", scotland.YEARS)):
+        files = sorted((OUT / history.FOLDER / nation).glob("*.json"))
+        assert [path.name for path in files] == [f"{council['code']}.json" for council in sorted(
+            json.loads((OUT / current / nation / "councils.json").read_text(encoding="utf-8")), key=lambda council: council["code"])]
+        for path in files:
+            found = json.loads(path.read_text(encoding="utf-8"))
+            table = json.loads((OUT / current / nation / path.name).read_text(encoding="utf-8"))
+            assert found["years"] == years and list(found["areas"]) == [row[0] for row in table["rows"]]
+            for homes, buildings in found["areas"].values():
+                assert len(homes) == len(buildings) == len(years)
+                totals[nation] = totals.get(nation, 0) + homes[-1]
+    manifest = json.loads((OUT / current / "manifest.json").read_text(encoding="utf-8"))["nations"]
+    assert totals == {nation: manifest[nation]["accuracy"]["homes"]["fires"] for nation in totals}
