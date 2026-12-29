@@ -786,7 +786,7 @@ try {
     await page.waitForFunction(() => window.cityMap.getLayer('reach') && window.cityMap.queryRenderedFeatures({ layers: ['reach'] }).length > 20).catch(() => {});
     await settle(page);
     const figure = (await page.getByTestId('reach-figure').innerText().catch(() => 'no figure')).replace(/\s+/g, ' ');
-    report(/% of London's streets usually see the first engine within 8 minutes/.test(figure), `${size}: London shows how soon engines arrive`, figure);
+    report(/% of the streets in London usually see the first engine within 8 minutes/.test(figure), `${size}: London shows how soon engines arrive`, figure);
     const street = await page.evaluate(() => {
       const map = window.cityMap;
       for (const { geometry } of map.queryRenderedFeatures({ layers: ['reach'] })) {
