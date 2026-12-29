@@ -37,6 +37,10 @@ it('says what each place is', () => {
   expect(data.features.map(({ properties }) => wordsFor(properties))).toEqual([
     'Care home', 'Primary school, 1,521 pupils', 'School', 'Fuel station on a motorway, Shell', 'Battery storage site, 320 MW, being built', 'Ambulance station',
   ]);
+  expect(wordsFor({ kind: 'care', beds: 45 })).toBe('Care home, 45 beds');
+  expect(wordsFor({ kind: 'care', beds: 1 })).toBe('Care home, 1 bed');
+  expect(wordsFor({ kind: 'care', beds: 0 })).toBe('Care home');
+  expect(wordsFor({ kind: 'care', beds: 1126, homes: 12 })).toBe('12 care homes at one postcode, 1,126 beds in all');
   expect(wordsFor({ kind: 'fuel', name: 'Esso', brand: 'Esso' })).toBe('Fuel station');
 });
 
@@ -61,6 +65,13 @@ it('says on the card where a place comes from and which fire station is nearest'
   expect(screen.getByText(/some care homes are missing/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Cowcaddens' }));
   expect(onShow).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cowcaddens' }));
+});
+
+it('says that a care home in England is on the regulator\'s register, and that its sign is not at the door', () => {
+  const [{ properties }] = shapesOf([[0, -1.5, 53.8, 'Rose Court', 0]], index.kinds).features;
+  render(<EssentialCard place={{ ...properties, at: CENTRE }} sites={{}} onClose={() => {}} />);
+  expect(screen.getByText(/Care Quality Commission.*middle of its postcode/)).toBeInTheDocument();
+  expect(screen.queryByText(/food hygiene/)).toBeNull();
 });
 
 it('tells the government\'s own list of schools from the open map', () => {
