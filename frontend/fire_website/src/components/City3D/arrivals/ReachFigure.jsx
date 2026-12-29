@@ -20,20 +20,22 @@ function Choice({ label, options, chosen, onChoose }) {
 
 /** In place of the ward's number while the streets show how soon an engine usually gets there. */
 export default function ReachFigure({ arrivals, nightMode }) {
-  const { shares, moment, plan, order, status, retry } = arrivals;
+  const { shares, moment, plan, order, status, retry, city } = arrivals;
   const steps = STEPS.map((label, i) => ({ id: label, label, color: reachColors(nightMode)[i] })).reverse();
   return (
     <div className="city-facts reach-facts">
       <Choice label="Which engine" options={ORDERS} chosen={order} onChoose={arrivals.chooseOrder} />
-      <Choice label="Which stations" options={PLANS} chosen={plan} onChoose={arrivals.choosePlan} />
+      {!city && <Choice label="Which stations" options={PLANS} chosen={plan} onChoose={arrivals.choosePlan} />}
       {shares ? (
         <>
           <p className="city-figure" data-testid="reach-figure">
             <strong>{shares[SHOWN]}<small>%</small></strong>{' '}
-            <span>of streets usually see the {order} engine within <b>8 minutes</b> of a 999 call at {hourLabel(moment.hour)} on a {moment.day}</span>
+            <span>of {city ? `${city.name}'s ` : ''}streets usually see the {order} engine within <b>8 minutes</b> of a 999 call at {hourLabel(moment.hour)} on a {moment.day}</span>
           </p>
           <ColourKey steps={steps} label="Colours: minutes from the call" caption="minutes" />
           <div className="reach-words">
+            {city && status === 'loading' && <p role="status">Loading the streets…</p>}
+            {city && status === 'error' && <LayerStatus status={status} error="Some streets could not load." onRetry={retry} />}
             <p>Within 5 minutes: {shares[0]}%. Within 10: {shares[2]}%.</p>
             <p>Worked out, not recorded, with every engine at its station. Press a street to see who comes.</p>
             <p>For learning and planning. It does not know where engines are. <b>In an emergency call 999.</b></p>

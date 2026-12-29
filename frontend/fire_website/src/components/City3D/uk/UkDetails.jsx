@@ -1,5 +1,6 @@
 import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
+import FiresByYear from './FiresByYear';
 import ShopPoints from './ShopPoints';
 import { isLondon } from './london';
 import { scoreOf } from './shopPoints';
@@ -48,6 +49,7 @@ export default function UkDetails({ uk, nightMode, onSelectArea }) {
           {uk.areas && <Riskiest uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         </LayerStatus>
       </details>
+      <FiresByYear uk={uk} />
       <ShopPoints uk={uk} />
       <details>
         <summary>How far to trust the scores</summary>

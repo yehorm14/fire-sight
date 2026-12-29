@@ -5,6 +5,9 @@
 
 Writes public/data/engines/: index.json with the places, their fire stations and how fast engines are there, and
 one file of roads for each tile of TILE degrees. Service roads are left out: a fire is put on the nearest street.
+Outside Glasgow, which has arrivals.json, each street also says which two engines are soonest at its middle and how
+long they drive, for the arrival times on the map. {region}/far.json holds the MAIN roads of the whole city for a view
+from high up, and `within` of index.json how many metres of street there are for each BIN_S seconds of driving.
 
 REGIONS is id: (name, council codes, file of roads, box, SHA-256 of the roads read). Fires can start inside those
 councils; the roads and stations go on for AROUND_M, since engines come from next door too. London's stations have as
@@ -25,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import shapely
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import connected_components, dijkstra
 from shapely.ops import substring
 
 HERE = Path(__file__).resolve().parent
@@ -52,6 +55,10 @@ TILE = (0.06, 0.04)
 STREET_KINDS = [name for name in CLASSES if name != "service"]
 SIMPLIFY_M = 2.5
 DEGREES = 1e5
+STATION_M = 600
+OWN_FILE = ("glasgow",)
+MAIN, FAR_SIMPLIFY_M = STREET_KINDS.index("tertiary"), 12
+BIN_S = 10
 ENGINE_DAYS = 180
 FEWEST_TRIPS = 60
 INPUTS = ("engines-2025-on.csv", "response-times-england.xlsx")
@@ -138,38 +145,99 @@ def streets(roads: Roads, around):
     return found
 
 
-def tiles_of(found, points):
-    """The files: columns of whole numbers. A junction is known by its place, which is how files are joined again."""
+def soonest_engines(found, size, stations, places, speeds):
+    """For the middle of each street the two engines that are there soonest: (stations, seconds of driving), two columns each.
+
+    `places` are the stations in metres. The seconds of a crew on call include the wait for it, as in simulation.js.
+    """
+    lines = np.array([item[2] for item in found])
+    kind, both = np.array([item[0] for item in found]), np.array([item[3] for item in found])
+    a, b = np.array([item[4] for item in found]).T
+    cost = np.maximum(shapely.length(lines) * 3.6 / np.asarray(speeds)[kind], 0.01)
+    drivable = np.flatnonzero(kind != 0)
+    tree = shapely.STRtree(lines[drivable])
+    starts, ends, costs, direct, kept = [a, b[both]], [b, a[both]], [cost, cost[both]], [], []
+    for number, place in enumerate(shapely.points(places)):
+        near = drivable[tree.nearest(place)]
+        if place.distance(lines[near]) > STATION_M:
+            continue
+        share, node = lines[near].project(place, normalized=True), size + len(kept)
+        starts += [[node], [node]] if both[near] else [[node]]
+        ends += [[b[near]], [a[near]]] if both[near] else [[b[near]]]
+        costs += [[max((1 - share) * cost[near], 0.01)], [max(share * cost[near], 0.01)]] if both[near] else [[max((1 - share) * cost[near], 0.01)]]
+        if both[near] or share <= 0.5:
+            direct.append((len(kept), near, abs(share - 0.5) * cost[near]))
+        kept.append(number)
+    starts, ends, costs = (np.concatenate(values) for values in (starts, ends, costs))
+    order = np.lexsort((costs, ends, starts))
+    first = np.r_[True, (np.diff(starts[order]) != 0) | (np.diff(ends[order]) != 0)]
+    order = order[first]
+    total = size + len(kept)
+    graph = csr_matrix((costs[order], (starts[order], ends[order])), shape=(total, total))
+    reached = dijkstra(graph, indices=np.arange(size, total))
+    middle = np.minimum(reached[:, a], np.where(both, reached[:, b], np.inf)) + cost / 2
+    for row, street, seconds in direct:
+        middle[row, street] = min(middle[row, street], seconds)
+    middle += np.array([0 if stations[number]["crew"] == "full-time" else ON_CALL_S for number in kept])[:, None]
+    engines = np.repeat(np.arange(len(kept)), [min(stations[number]["engines"], 2) for number in kept])
+    best = engines[np.argsort(middle[engines], axis=0, kind="stable")[:2]]
+    return np.array(kept)[best].T, np.take_along_axis(middle, best, axis=0).T
+
+
+def within_of(found, times, asked):
+    """Metres of street for each BIN_S seconds that the first and the second engine drive."""
+    metres = np.array([item[2].length for item in found])
+    return {order: np.round(np.bincount((times[asked, i] // BIN_S).astype(int), weights=metres[asked])).astype(int).tolist() for i, order in enumerate(("first", "second"))}
+
+
+def tiles_of(found, points, engines=None):
+    """The files: columns of whole numbers. A junction is known by its place, which is how files are joined again.
+
+    `engines` are the numbers and seconds of soonest_engines, and which streets are asked about.
+    """
     places = np.round(to_lonlat(points) * DEGREES).astype(int)
     tiles = defaultdict(list)
-    for item in found:
+    for number, item in enumerate(found):
         lon, lat = places[item[4][0]] / DEGREES
-        tiles[int(np.floor(lon / TILE[0])), int(np.floor(lat / TILE[1]))].append(item)
-    files = {}
-    for (east, north), items in sorted(tiles.items()):
-        names = sorted({item[1] for item in items} - {""})
-        number = {"": 0, **{name: i + 1 for i, name in enumerate(names)}}
-        origin = np.round(np.array([east * TILE[0], north * TILE[1]]) * DEGREES).astype(int)
-        data = {"names": names, "kind": [], "name": [], "sizes": [], "points": []}
-        last = origin
-        for kind, name, line, both, (a, b) in items:
-            corners = np.round(to_lonlat(shapely.get_coordinates(line.simplify(SIMPLIFY_M))) * DEGREES).astype(int)
-            corners[0], corners[-1] = places[a], places[b]
-            steps = np.diff(np.vstack([last, corners]), axis=0)
-            steps = steps[np.r_[True, np.any(steps[1:] != 0, axis=1)]]
-            if len(steps) < 2:
-                continue
-            data["kind"].append(kind * 2 + (0 if both else 1))
-            data["name"].append(number[name])
-            data["sizes"].append(len(steps))
-            data["points"] += steps.ravel().tolist()
-            last = corners[-1]
-        files[f"{east}_{north}"] = data
+        tiles[int(np.floor(lon / TILE[0])), int(np.floor(lat / TILE[1]))].append((number, item))
+    files = {f"{east}_{north}": columns(items, places, (east, north), SIMPLIFY_M, engines) for (east, north), items in sorted(tiles.items())}
+    if engines:
+        files["far"] = columns([(number, item) for number, item in enumerate(found) if item[0] <= MAIN and engines[2][number]], places, (0, 0), FAR_SIMPLIFY_M, engines)
     return files
 
 
+def columns(items, places, tile, simplify_m, engines):
+    """The streets `items` as the columns of one file. `set` is 0 for a street without a time, or counts `sets` from 1."""
+    names = sorted({item[1] for _, item in items} - {""})
+    number = {"": 0, **{name: i + 1 for i, name in enumerate(names)}}
+    last = np.round(np.array(tile) * TILE * DEGREES).astype(int)
+    data = {"names": names, "kind": [], "name": [], "sizes": [], "points": []}
+    sets = {}
+    if engines:
+        data |= {"sets": [], "set": [], "times": []}
+    for street, (kind, name, line, both, (a, b)) in items:
+        corners = np.round(to_lonlat(shapely.get_coordinates(line.simplify(simplify_m))) * DEGREES).astype(int)
+        corners[0], corners[-1] = places[a], places[b]
+        steps = np.diff(np.vstack([last, corners]), axis=0)
+        steps = steps[np.r_[True, np.any(steps[1:] != 0, axis=1)]]
+        if len(steps) < 2:
+            continue
+        data["kind"].append(kind * 2 + (0 if both else 1))
+        data["name"].append(number[name])
+        data["sizes"].append(len(steps))
+        data["points"] += steps.ravel().tolist()
+        last = corners[-1]
+        if engines:
+            stations, seconds, asked = engines
+            data["set"].append(sets.setdefault(tuple(stations[street].tolist()), len(sets) + 1) if asked[street] else 0)
+            data["times"] += np.round(seconds[street]).astype(int).tolist() if asked[street] else []
+    if engines:
+        data["sets"] = [list(pair) for pair in sets]
+    return data
+
+
 def region_job(job):
-    folder, key, stations = job
+    folder, key, stations, speeds = job
     name, codes, box, expected = REGIONS[key]
     path = folder / f"{key}.parquet"
     fetch(path, box, expected)
@@ -177,13 +245,20 @@ def region_job(job):
     around = area.buffer(AROUND_M)
     roads = Roads(path)
     found = streets(roads, around)
-    files = tiles_of(found, roads.points)
     places = np.column_stack(TO_METRES.transform(*np.array([station["at"] for station in stations]).T))
     inside = shapely.contains_xy(around, *places.T)
+    stations = [station for station, near in zip(stations, inside) if near]
+    engines, within = None, {}
+    if key not in OWN_FILE:
+        numbers, seconds = soonest_engines(found, len(roads.points), stations, places[inside], speeds)
+        middles = shapely.line_interpolate_point(np.array([item[2] for item in found]), 0.5, normalized=True)
+        asked = np.array([item[0] != 0 for item in found]) & area.contains(middles) & np.isfinite(seconds).all(axis=1)
+        engines, within = (numbers, seconds, asked), {"within": within_of(found, seconds, asked)}
+    files = tiles_of(found, roads.points, engines)
     border = shapely.transform(area.simplify(60), to_lonlat)
     outline = [[[round(x, 4), round(y, 4)] for x, y in part.exterior.coords] for part in getattr(border, "geoms", [border]) if part.area > 1e-6]
     log.info("%s: %d streets, %d tiles, %.0f KB", key, len(found), len(files), sum(len(json.dumps(f, separators=(",", ":"))) for f in files.values()) / 1000)
-    return key, {"id": key, "name": name, "outline": outline, "stations": [station for station, near in zip(stations, inside) if near]}, files
+    return key, {"id": key, "name": name, "outline": outline, "stations": stations, **within}, files
 
 
 def text_of(data) -> str:
@@ -220,17 +295,18 @@ def main() -> None:
         download(folder, name)
     learned = json.loads(SPEEDS.read_text(encoding="utf-8"))
     scotland, london = scottish_stations(), london_stations(folder)
+    speeds = [learned["learned_from"]["speeds_kmh"][name] for name in STREET_KINDS]
     with ProcessPoolExecutor(3) as pool:
-        done = list(pool.map(region_job, [(folder, key, london if key == "london" else scotland) for key in REGIONS]))
+        done = list(pool.map(region_job, [(folder, key, london if key == "london" else scotland, speeds) for key in REGIONS]))
     texts, regions = {}, []
     for key, region, files in done:
         texts |= {f"{key}/{name}.json": text_of(data) for name, data in files.items()}
-        regions.append({**region, "model": "london" if key == "london" else "scotland", "tiles": list(files)})
+        regions.append({**region, "model": "london" if key == "london" else "scotland", "tiles": [name for name in files if name != "far"]})
     texts["index.json"] = text_of({
-        "tile": TILE, "kinds": STREET_KINDS, "speeds_kmh": [learned["learned_from"]["speeds_kmh"][name] for name in STREET_KINDS],
+        "tile": TILE, "bin_s": BIN_S, "kinds": STREET_KINDS, "speeds_kmh": speeds,
         "models": {"scotland": model_of(learned, SCOTLAND_CALL_S, False), "london": model_of(learned, london_call_s(folder), True)}, "regions": regions,
     })
-    for old in out.glob("*/*_*.json"):
+    for old in [*out.glob("*/*_*.json"), *out.glob("*/far.json")]:
         old.unlink()
     for name, text in texts.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
@@ -245,7 +321,7 @@ def write_record(out: Path, texts, regions, learned) -> None:
     ogl = {"name": "Open Government Licence v3.0", "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"}
     tests = learned["learned_from"]["tests"]
     record = {
-        "id": "engines", "title": "Streets and stations for the fire engine simulation",
+        "id": "engines", "title": "Streets, stations and arrival times for the fire engine simulation",
         "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service and the London Fire Brigade",
         "licences": [
             {"for": "Roads", "name": "Open Database License v1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/"},

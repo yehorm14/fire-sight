@@ -101,6 +101,7 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `<release>/<nation>/<council>.json` | `columns` and `rows` for the council's areas |
 | `<release>/<nation>/areas.csv` | Every area. This is the forecast that is marked when the year's fires are published |
 | `shapes-1/<nation>/<council>.json` | Outlines (GeoJSON, `id` is the area code), in the same order as the rows |
+| `history-1/<nation>/<council>.json` | The fires really counted: `years`, and for each area its home fires and its fires in other buildings, one number a year. England from 2017/18, Scotland from 2009/10, made by `python -m uk_risk.history`. The same counts the model learns from |
 | `shapes-1/councils.json` | One simplified outline per council (`id` is its code), for the map from high up |
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
