@@ -16,7 +16,8 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import borrowed, council_outlines, england, fetch, model, release, scotland  # noqa: E402
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, london, model, points, release,  # noqa: E402
+                     release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
 TOTAL_BYTES, FILE_BYTES = 40_000_000, 3_000_000
@@ -193,6 +194,90 @@ def test_snapshots_open():
     for path in fetch.SNAPSHOTS.glob("*.csv*"):
         with fetch.open_snapshot(path.name) as handle:
             assert len(next(csv.reader(handle))) > 1
+
+
+@pytest.fixture(scope="module")
+def london_files():
+    out = release_london.OUT
+    current = json.loads((out / "current.json").read_text(encoding="utf-8"))
+    folder = out / current["release"]
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert current["manifest_sha256"] == fetch.sha256(folder / "manifest.json")
+    return folder, manifest
+
+
+def test_london_files_match_their_manifest_and_list_each_building_once(london_files):
+    folder, manifest = london_files
+    on_disk = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()} - {"manifest.json"}
+    assert on_disk == set(manifest["files"])
+    assert all(fetch.sha256(folder / name) == pin for name, pin in manifest["files"].items())
+    councils = json.loads((folder / "london/councils.json").read_text(encoding="utf-8"))
+    assert len(councils) == 33
+    seen = {}
+    for council in councils:
+        for shape in json.loads((folder / f"london/{council['code']}.json").read_text())["features"]:
+            only_what_names_nobody = {"level", "height"}
+            assert {"level"} <= set(shape["properties"]) <= only_what_names_nobody
+            assert shape["geometry"]["type"] in ("Polygon", "MultiPolygon")
+            assert shape["id"] not in seen
+            seen[shape["id"]] = shape["properties"]["level"]
+    total = manifest["nations"]["london"]["buildings"]
+    assert sum(council["buildings"] for council in councils) == total
+    for level, (_, share) in london.LEVELS.items():
+        assert sum(v >= level for v in seen.values()) == int(total * share)
+        assert sum(council[f"level_{level}"] for council in councils) == sum(v == level for v in seen.values())
+    often = [manifest["levels"][str(k)]["one_in_this_many_has_a_fire_in_a_year"] for k in (3, 2, 1)]
+    assert often == sorted(often) and often[-1] < manifest["unlisted"]["one_in_this_many_has_a_fire_in_a_year"]
+
+
+def small_city(rng, size=4000, incidents=6000):
+    return {"footprint": rng.gamma(2, 80, size) + 10, "edge": rng.uniform(60, 90, size), "height": rng.uniform(3, 20, size),
+            "x": rng.uniform(0, 3000, size), "y": rng.uniform(0, 3000, size), "area": np.arange(size) // 100,
+            "subtype": rng.choice(["", "commercial"], size), "class": rng.choice(["", "shop"], size),
+            "place_building": rng.integers(0, size, 800), "place_kind": rng.choice(["bar", "shop"], 800),
+            "incident_building": rng.integers(0, size, incidents), "incident_year": rng.integers(2010, 2025, incidents),
+            "incident_kind": rng.integers(0, 3, incidents).astype(np.int8), "fire": rng.random(incidents) < .3,
+            **{f"rate_{y}": rng.random(size) for y in range(2019, 2025)}}
+
+
+def test_building_forecast_never_reads_the_predicted_year(monkeypatch):
+    monkeypatch.setattr(london, "SAMPLE", .5)
+    rng = np.random.default_rng(8)
+    d = small_city(rng)
+    later = d["incident_year"] >= 2024
+    fake = {**d, "incident_building": np.where(later, 7, d["incident_building"]), "fire": d["fire"] | later}
+    honest = london.forecast(d, 2024)
+    assert (honest == london.forecast(fake, 2024)).all()
+    assert ((honest > 0) & (honest < 1)).all()
+    assert (honest != london.forecast({**d, "fire": d["fire"] | (d["incident_year"] == 2023)}, 2024)).any()
+
+
+def test_levels_go_to_the_highest_chances():
+    chance = np.random.default_rng(9).random(10_000)
+    level = london.levels(chance)
+    assert np.bincount(level).tolist() == [9500, 400, 90, 10]
+    assert all(chance[level == k].min() > chance[level == k - 1].max() for k in (3, 2, 1))
+
+
+def test_reader_points_follow_the_proved_rule():
+    examples = json.loads((fetch.HERE / "rules/points-examples.json").read_text(encoding="utf-8"))
+    assert len(examples) == 400
+    assert all(points.shown(score, own, shops) == answer for score, own, shops, answer in examples)
+
+
+def test_shop_counts_and_people_belong_to_known_areas(released):
+    folder, _ = released
+    types = json.loads((OUT / points.FOLDER / "types.json").read_text(encoding="utf-8"))["types"]
+    assert [t["id"] for t in types] == list(points.TYPES) and all(t["points"] == 2 for t in types)
+    for nation in release.NATIONS:
+        for council in json.loads((folder / nation / "councils.json").read_text(encoding="utf-8")):
+            name = f"{nation}/{council['code']}.json"
+            areas = {row[0] for row in json.loads((folder / name).read_text(encoding="utf-8"))["rows"]}
+            shops = json.loads((OUT / points.FOLDER / name).read_text(encoding="utf-8"))
+            assert set(shops) <= areas and all(len(n) == 4 and max(n) > 0 for n in shops.values())
+            people = json.loads((OUT / counts.FOLDER / name).read_text(encoding="utf-8"))
+            assert set(people) == areas and all(p >= 0 and h > 0 for p, h in people.values())
+            assert abs(sum(p for p, _ in people.values()) - council["people"]) <= len(areas)
 
 
 def test_a_council_outline_closes_slits_and_drops_islets():
