@@ -7,7 +7,7 @@ const colors = (nightMode) => (nightMode
 
 /** Zooms and bounds from public/data/water/index.json (a test compares them). */
 export const WATER_SOURCE = {
-  type: 'vector', tiles: ['/data/water/{z}/{x}/{y}.pbf'], minzoom: 6, maxzoom: 10, bounds: [-7.621, 54.647, -0.752, 60.829],
+  type: 'vector', tiles: ['/data/water/{z}/{x}/{y}.pbf'], minzoom: 6, maxzoom: 10, bounds: [-8.103, 49.895, 1.744, 60.829],
 };
 /** The smallest water that has a label, in m², at each zoom: any more would hide the map. */
 const LABELLED = ['step', ['zoom'], 1e7, 8, 3e6, 9, 1e6, 10, 3e5, 11, 6e4, 12, 1e4, 14, 0];
