@@ -7,7 +7,8 @@ Government counts say how many vehicles a main road carries in a day, and a typi
 hours. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
 
 Steps: take the main streets, give each its road's nearest count (or, where there is none, the middle value of
-counted roads of its kind, marked as estimated), halve it by direction, and join the streets into long lines.
+counted roads of its kind, marked as estimated), halve it by direction, join the streets into long lines, and mark on
+them where cars stop (traffic_lights.py).
 
 A count is believed for SAME_ROAD_M along its own road, and within SAME_PLACE_M where the street map has no road
 number. A one-way street with its twin within OTHER_SIDE_M is half of a road. LIKE names DfT's road categories that
@@ -29,6 +30,7 @@ import numpy as np
 import shapely
 from moving_streets import (CACHE, ORIGIN, OUT, RELEASE, SEGMENTS_URL, Ground, join, metres, outputs, packed, pinned,
                             read_pieces)
+from traffic_lights import CYCLE_S, INFRASTRUCTURE, add_lights, read_places
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline_io import atomic_text_writer, configure_logging  # noqa: E402
@@ -143,8 +145,17 @@ def directed(pieces):
     return edges
 
 
-def lines(edges, ground):
-    result = []
+def busiest_a_lane(points, runs):
+    """How many vehicles pass on each lane in the busiest hour, by the metres along a line."""
+    along = np.concatenate([[0], np.hypot(*np.diff(np.array(points)[:, :2], axis=0).T).cumsum()])
+    ends = along[np.cumsum([run[0] for run in runs]) - 1]
+    each = [run[1] * BUSIEST_HOUR / run[4] for run in runs]
+    return lambda at: each[min(len(each) - 1, int(np.searchsorted(ends, at)))]
+
+
+def lines(edges, ground, places):
+    """The lines as the page reads them, and how many lights and bus stops they have."""
+    result, shapes = [], []
     for chain in join(edges):
         parts = [edges[index] for index, _ in chain]
         if sum(shapely.LineString(part["points"]).length for part in parts) < SHORTEST_M:
@@ -161,7 +172,12 @@ def lines(edges, ground):
             points.extend(fresh)
         motorway = sum(part["motorway"] for part in parts) * 2 > len(parts)
         result.append({"m": int(motorway), "p": packed(points, STEP_M), "r": [value for run in runs for value in run]})
-    return result
+        shapes.append({"line": shapely.LineString(np.array(points)[:, :2]), "need": busiest_a_lane(points, runs)})
+    counts = add_lights(shapes, places)
+    for line, shape in zip(result, shapes):
+        line |= {"s": [value for light in shape["lights"] for value in light]} if shape["lights"] else {}
+        line |= {"b": shape["stops"]} if shape["stops"] else {}
+    return result, counts
 
 
 def mix(counts, kinds):
@@ -181,7 +197,7 @@ def main():
     counts = read_counts(pinned(*COUNTS, args.cache))
     pieces = [piece for piece in read_pieces(pinned(*SEGMENTS, args.cache), CLASSES) if not piece["no_cars"]]
     add_flow(pieces, counts)
-    result = lines(directed(pieces), Ground())
+    result, stops = lines(directed(pieces), Ground(), read_places(pinned(*INFRASTRUCTURE, args.cache)))
     day = json.loads(DAY.read_text(encoding="utf-8"))
 
     def hours(kind):
@@ -189,6 +205,7 @@ def main():
         return {"weekday": [round(value / 2400, 5) for value in day[f"{kind}_weekday"]], "weekend": [round(value / 2400, 5) for value in weekend]}
     data = {
         "origin": ORIGIN, "step": STEP_M, "run": ["points", "vehicles_a_day", "km_h", "side_cm", "lanes", "estimated"],
+        "cycle_s": CYCLE_S, "light": ["metres_along", "green_from_s", "green_s"],
         "hours": {"street": hours("streets"), "motorway": hours("motorway")},
         "mix": {"street": mix(counts, {"PA", "TA", "MB", "MCU"}), "motorway": mix(counts, {"TM"})},
         "lines": result,
@@ -207,10 +224,10 @@ def main():
             {"for": "Evening and night pattern (Li, Zhao and Wang 2025)", "name": "CC0 1.0", "url": "https://github.com/YueLi-0816/TrafficFlowData"},
         ],
         "source_url": "https://roadtraffic.dft.gov.uk/downloads", "source_date": f"counts for {YEAR}, streets of {RELEASE[:10]}", "retrieved_on": "2026-12-28",
-        "inputs": [{"name": name, "url": url, "sha256": sha} for name, sha, url in (SEGMENTS, COUNTS)],
+        "inputs": [{"name": name, "url": url, "sha256": sha} for name, sha, url in (SEGMENTS, COUNTS, INFRASTRUCTURE)],
         "outputs": outputs("traffic.json", text),
         "counts": {"lines": len(result), "km_with_a_count": round(km[False]), "km_estimated": round(km[True]),
-                   "middle_error_of_the_next_count_on_a_road": error, "counts_tested": tested},
+                   "middle_error_of_the_next_count_on_a_road": error, "counts_tested": tested, **stops},
         "limits": [
             "Simulated from yearly counts and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
             f"{km[False]:.0f} km of these streets carry the Department for Transport's {YEAR} figure for their road, some counted that year and "
@@ -219,6 +236,8 @@ def main():
             f"Tested on {tested} places in Glasgow: the next figure on the same road was {error:.0%} out in the middle case.",
             "Weekday hours from 07:00 to 19:00 were counted in Glasgow. Nights and weekends lean on the pattern of Great Britain.",
             f"Speeds are assumed: {OF_LIMIT_STREET:.0%} of the limit on streets, more on motorways. Slip roads are a guess.",
+            "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, "
+            "so a queue on the map does not mean that there is one in that street.",
             "Small residential streets have no counts and stay empty. That does not mean that nobody drives there.",
         ],
     }
