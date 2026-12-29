@@ -135,6 +135,15 @@
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
+### Start a fire and watch the engines come
+
+- Open: http://localhost:5173, then Menu, then "Start a fire, and watch the engines come"
+- Do: press a street, let it run, change the speed, press "Follow", then change the hour
+- Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
+- Also try: London, Edinburgh, Aberdeen and Dundee, a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/engines/useEngines.js#useEngines`, `frontend/fire_website/src/components/City3D/engines/simulation.js#simulate`, `frontend/fire_website/src/components/City3D/engines/enginesOnMap.js#addEngines`, `data-pipeline/arrivals/road_tiles.py#main`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
 ### See the riskiest hours
 
 - Open: http://localhost:5173, then Menu, then "The riskiest hours"

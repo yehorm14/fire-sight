@@ -6,9 +6,12 @@ import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import Announcer from './Announcer';
 import { buildingTitle } from './building/facts';
+import { minutesText } from './arrivals/arrivals';
 import { useArrivals } from './arrivals/useArrivals';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
+import { useEngines } from './engines/useEngines';
+import { boxOf, holds } from './shape';
 import { useEssentials } from './essentials/useEssentials';
 import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
@@ -17,7 +20,6 @@ import { useHour } from './hour/useHour';
 import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
-import { holds } from './shape';
 import { useSites } from './sites/useSites';
 import { useTraffic } from './traffic/useTraffic';
 import { formatPlace } from './uk/ukRisk';
@@ -41,6 +43,8 @@ const SITE_ZOOM = 15.5;
 const STREET_ZOOM = 15;
 /** Between a picked building and the card about it. */
 const PICK_ROOM_PX = { above: 60, beside: 130 };
+/** Lower than usual, so that the blocks do not hide the streets that the engines take. */
+const FIRE_PITCH = 25;
 const WATER_ZOOM = 14.5;
 /** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
 const ABOVE_CARD = 0.3;
@@ -136,11 +140,13 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
-  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people });
+  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people && !entry.fire });
   const moving = useMoving({ entry, update, hours, region: shownRegion });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
   const [streetsWanted, setStreetsWanted] = useState(false);
   const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
+  const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
+  const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
   const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
@@ -163,13 +169,14 @@ export default function CityView() {
   const reachState = inGlasgow ? arrivals.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: moving.mapState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, moving.mapState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
   const latestPickPlace = useRef(uk.pick);
   const latestAnnounce = useRef(announce);
+  const latestStartFire = useRef(null);
   const hasData = mapState !== null;
 
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
@@ -189,6 +196,7 @@ export default function CityView() {
     latestPickWard.current = pickWard;
     latestPickPlace.current = uk.pick;
     latestAnnounce.current = announce;
+    latestStartFire.current = startFire;
     onRestore.current = (restored, left) => {
       if (restored.place !== left.place) show(parseCamera(restored.at) ?? OPENING_CAMERA, 'Showing that view again.');
       else if (restored.ward) {
@@ -237,6 +245,8 @@ export default function CityView() {
         if (linked && !movedOn.current) latestAnnounce.current(`Showing ${linked.properties.ward_name} on the map.`);
       },
       onSourceError: (id) => setMapErrors((known) => (known.has(id) ? known : new Set(known).add(id))),
+      onFire: (at) => latestStartFire.current(at),
+      onFollowEnd: () => setFollow(false),
       onContextLost: () => {
         remove();
         fail('lost');
@@ -308,6 +318,39 @@ export default function CityView() {
     city.current?.fly({ center: at, zoom: SITE_ZOOM });
     announce(`Showing ${name} on the map.`);
   }
+
+  function startFire(at) {
+    movedOn.current = true;
+    setPick(null);
+    city.current?.setPicked(null);
+    followEngine(false);
+    engines.start(at);
+    announce('Fire started. Finding the way for the engines.');
+  }
+
+  function followEngine(on) {
+    setFollow(on);
+    const map = container.current.getBoundingClientRect();
+    const cover = compact ? [0, map.top - controls.current.querySelector('.city-drop').getBoundingClientRect().top + map.height] : [map.right - panels.current.getBoundingClientRect().left, 0];
+    city.current?.follow(on ? cover.map((pixels) => -pixels / 2) : null);
+  }
+
+  /** Once for each fire: the ways of both engines are framed, and what will happen is said. */
+  const framed = useRef(entry.at && entry.fire);
+  useEffect(() => {
+    const { result } = engines;
+    if (!result || !hasMap) return;
+    if (framed.current !== entry.fire) {
+      const [west, south, east, north] = boxOf({ type: 'MultiPolygon', coordinates: [result.engines.map(({ drive }) => drive.line)] });
+      const map = container.current.getBoundingClientRect();
+      const clear = compact ? {} : { right: map.right - panels.current.getBoundingClientRect().left + PICK_ROOM_PX.above };
+      city.current?.fly({ bounds: [[west, south], [east, north]], bearing: 0, pitch: FIRE_PITCH, zoomOut: compact ? 0.35 : 0.15, clear });
+      const [first, second] = result.engines;
+      announce(`The first engine comes from ${first.station} after ${minutesText(first.arrives)}${second ? `, the second from ${second.station} after ${minutesText(second.arrives)}` : ''}.`);
+    }
+    framed.current = entry.fire;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new hour changes the times, not what is framed
+  }, [engines.result, hasMap]);
 
   const wardNameAt = (place) => wards?.features.find(({ geometry }) => holds(geometry, place))?.properties.ward_name;
 
@@ -418,6 +461,16 @@ export default function CityView() {
         onShowSite={usable && hasMap ? (site) => showSign('site', sites.data, site) : null}
         essentials={essentials}
         onShowEssential={usable && hasMap ? (place) => showSign('essential', essentials.data, place) : null}
+        engines={engines}
+        follow={follow}
+        onFollow={followEngine}
+        onBeginFire={() => {
+          engines.begin();
+          announce('Press a place on the map to start a fire there.');
+        }}
+        onMiddleFire={() => startFire(city.current?.map.getCenter().toArray() ?? shownRegion.centre)}
+        onStartFire={usable && hasMap ? startFire : null}
+        onShowRegion={({ name, outline }) => show(wardView({ geometry: { type: 'Polygon', coordinates: outline } }), `Showing ${name} on the map.`)}
         water={water}
         onShowWater={usable && hasMap ? showWater : null}
         centre={shownRegion.centre}
