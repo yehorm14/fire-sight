@@ -1,6 +1,6 @@
 {
   "id": "places",
-  "title": "Care homes, schools, ambulance stations, fuel stations and battery sites",
+  "title": "Care homes, schools, ambulance stations, fuel stations, battery sites and tall blocks of flats",
   "publisher": "Care Quality Commission; Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
   "licence": "Open Government Licence v3.0 and Open Database License 1.0",
   "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
@@ -50,12 +50,17 @@
       "name": "Overture Maps 2026-12-16.0: school grounds, and places named as a care home or ambulance station",
       "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/",
       "sha256": "33d5e243998ce0a1ad953226670a48c5b684367865d417bfcd9dfd6650b390a6"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: buildings of 7 floors or more, or 18 m or more",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/",
+      "sha256": "9b940bea0d213fc7c1f429aeb55856b81e6ae8e5e0ca4c9f45fb4bf49dd16e5f"
     }
   ],
   "outputs": {
     "files": 593,
-    "bytes": 2758288,
-    "sha256": "8f4ca4a689f6a9eff635a0cea6f0c5e0076cb3533ae7fc092086b0f279e10cea"
+    "bytes": 3014951,
+    "sha256": "8dc9fb9e28febe9e08a24e7c0df71fbf182eb6200e8d4556f33a60b746dbbb71"
   },
   "counts": {
     "care": {
@@ -87,6 +92,12 @@
       "Scotland": 64,
       "Wales": 12,
       "Northern Ireland": 4
+    },
+    "flats": {
+      "England": 5253,
+      "Scotland": 563,
+      "Wales": 90,
+      "Northern Ireland": 52
     }
   },
   "limits": [
@@ -95,6 +106,7 @@
     "Schools in Scotland are the government's list of publicly funded schools. Elsewhere they are school grounds with a name on OpenStreetMap.",
     "Ambulance stations come from open maps, so some are missing and some may have closed.",
     "Battery sites are those of the national planning database that run or are being built. Small ones may be missing.",
+    "Tall blocks of flats are those that OpenStreetMap has with 7 floors or more, or that the open map has with 18 m or more. Many are missing.",
     "A sign says that a place is there. It says nothing about how it is built, who is inside or how it is protected."
   ]
 }
