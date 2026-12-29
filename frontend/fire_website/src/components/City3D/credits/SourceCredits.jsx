@@ -25,6 +25,7 @@ const LAYERS = [
   ['uk_cars', 'Moving traffic across the UK'],
   ['people_flow', 'People walking'],
   ['arrivals', 'How soon fire engines arrive'],
+  ['engines', 'Fire engine simulation'],
   ['hours', 'Fires by hour of the day'],
   ['traffic', 'Live council traffic readings'],
 ];
