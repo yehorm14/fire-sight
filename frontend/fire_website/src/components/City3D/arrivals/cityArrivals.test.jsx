@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { readTile, tilesAround, stationsNear } from '../engines/roads';
+import { CITIES, outlineOf } from '../cities';
+import { atNight, onDuty, readTile, tilesAround, stationsNear } from '../engines/roads';
 import { simulate } from '../engines/simulation';
 import { ReachToggle } from './ArrivalsPanel';
-import { boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
+import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
 import ReachFigure from './ReachFigure';
 import WhoComes from './WhoComes';
 
@@ -19,7 +20,9 @@ it('covers the cities whose files say who comes, and leaves Glasgow to its own f
   expect(coveredAt(index, ANGEL).id).toBe('london');
   expect(coveredAt(index, [-3.19, 55.95]).id).toBe('edinburgh');
   expect(coveredAt(index, [-4.25, 55.86])).toBeNull();
-  expect(coveredAt(index, [-2.24, 53.48])).toBeNull();
+  expect(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map((id) => coveredAt(index, CITIES.find((city) => city.id === id).centre)?.id))
+    .toEqual(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield']);
+  expect(coveredAt(index, [-1.5479, 53.7974])).toBeNull();
   expect(coveredAt(null, ANGEL)).toBeNull();
 });
 
@@ -28,8 +31,18 @@ it('asks only for the files that are in view', () => {
   expect(filesIn(region('london'), index.tile, [-0.13, 51.51, -0.11, 51.53])).toEqual(['-3_1287', '-3_1288', '-2_1287', '-2_1288']);
 });
 
-it('says of each street what the simulation of a fire there says', () => {
-  for (const [id, name] of [['london', '-2_1288'], ['edinburgh', '-54_1398'], ['aberdeen', '-36_1428'], ['dundee', '-50_1411']]) {
+/** The file with the middle of a city. */
+const middle = (id) => {
+  const [lon, lat] = CITIES.find((city) => city.id === id).centre;
+  return [id, `${Math.floor(lon / index.tile[0])}_${Math.floor(lat / index.tile[1])}`];
+};
+const ENGLISH = ['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map(middle);
+
+it.each([
+  ['by day', NOON, [['london', '-2_1288'], ['edinburgh', '-54_1398'], ['aberdeen', '-36_1428'], ['dundee', '-50_1411'], ...ENGLISH]],
+  ['at night', { hour: 3, day: 'weekend' }, ENGLISH],
+])('says of each street what the simulation of a fire there says, %s', (_, moment, places) => {
+  for (const [id, name] of places) {
     const model = index.models[region(id).model];
     const found = streets(id, name);
     const some = found.filter((street, i) => i % Math.ceil(found.length / 12) === 0 && street.metres > 40 && street.line.length === 2);
@@ -37,15 +50,44 @@ it('says of each street what the simulation of a fire there says', () => {
     for (const street of some) {
       const [[ax, ay], [bx, by]] = street.line;
       const place = [(ax + bx) / 2, (ay + by) / 2];
-      const names = tilesAround(region(id), index.tile, [place, ...stationsNear(region(id), place).map(({ at }) => at)]);
+      const names = tilesAround(region(id), index.tile, [place, ...stationsNear(onDuty(region(id), moment.hour), place).map(({ at }) => at)]);
       const roads = names.flatMap((tile) => readTile(read(`${id}/${tile}`), tile, index.tile));
-      const { engines } = simulate({ index, region: region(id), roads, place, moment: NOON });
-      const told = cityEngines(region(id), model, street, NOON);
+      const { engines } = simulate({ index, region: region(id), roads, place, moment });
+      const told = cityEngines(region(id), model, street, moment);
       expect(Math.abs(told.first.usual - engines[0].arrives), `${id} ${street.name}`).toBeLessThan(8);
       expect(Math.abs(told.second.usual - engines[1].arrives), `${id} ${street.name}`).toBeLessThan(12);
     }
   }
 }, 60_000);
+
+it('sends no engine at night from a station whose crew only works by day', () => {
+  const liverpool = region('liverpool');
+  expect([9, 10, 19, 20].map((hour) => atNight(liverpool, hour))).toEqual([true, false, false, true]);
+  expect(atNight(region('london'), 3)).toBe(false);
+  const crew = (hour, name) => onDuty(liverpool, hour).stations.filter((station) => station.name === name).map((station) => station.crew);
+  expect([crew(12, 'Crosby'), crew(3, 'Crosby')]).toEqual([['full-time'], []]);
+  expect([crew(12, 'Formby'), crew(3, 'Formby')]).toEqual([['full-time'], ['on-call']]);
+  const all = streets('liverpool', 'far');
+  const crosby = liverpool.stations.findIndex(({ name }) => name === 'Crosby');
+  const from = (engines) => engines.some(({ station }) => station === crosby);
+  expect(all.some(({ engines }) => from(engines))).toBe(true);
+  expect(all.some(({ night }) => from(night))).toBe(false);
+  const [day, night] = [cityShapes(all, 'first'), cityShapes(all, 'first', true)];
+  expect(night.features.some(({ properties }, i) => properties.drive > day.features[i].properties.drive)).toBe(true);
+});
+
+it('says what the times of a city rest on, and looks at the city and not its whole county', () => {
+  const [street] = streets(...middle('manchester'));
+  const arrivals = {
+    on: true, plan: 'now', moment: NOON, status: 'ready', data: null,
+    at: () => ({ stretch: street, now: cityEngines(region('manchester'), index.models.manchester, street, NOON), basis: basisOf(region('manchester')) }),
+  };
+  render(<WhoComes arrivals={arrivals} place={ANGEL} />);
+  expect(screen.getByText(/average times the fire service publishes/)).toBeInTheDocument();
+  expect(basisOf(region('dundee'))).toBe('scotland');
+  expect(outlineOf(region('manchester'))[0][0]).toEqual(CITIES.find(({ id }) => id === 'manchester').box.slice(0, 2));
+  expect(outlineOf(region('dundee'))).toBe(region('dundee').outline);
+});
 
 it('colours every street, and from far away the main roads', () => {
   const { features } = cityShapes(streets('dundee', '-50_1411'), 'second');
@@ -68,7 +110,7 @@ it('tells who comes in London without the station changes of Glasgow', () => {
   const [street] = streets('london', '-2_1288');
   const arrivals = {
     on: true, plan: 'after', moment: NOON, status: 'ready', data: null,
-    at: () => ({ stretch: street, now: cityEngines(region('london'), index.models.london, street, NOON), own: true }),
+    at: () => ({ stretch: street, now: cityEngines(region('london'), index.models.london, street, NOON), basis: 'london' }),
   };
   render(<WhoComes arrivals={arrivals} place={ANGEL} />);
   expect(screen.getByRole('heading')).toHaveTextContent(/^Who comes to a fire here$/);
@@ -80,13 +122,13 @@ it('tells who comes in London without the station changes of Glasgow', () => {
 it('names the city beside its share and offers no choice of stations there', () => {
   const arrivals = { on: true, plan: 'now', order: 'first', moment: NOON, status: 'ready', shares: [20, 80, 95], city: region('london'), chooseOrder: vi.fn() };
   render(<ReachFigure arrivals={arrivals} nightMode={false} />);
-  expect(screen.getByTestId('reach-figure')).toHaveTextContent("80% of London's streets");
+  expect(screen.getByTestId('reach-figure')).toHaveTextContent("80% of the streets in London");
   expect(screen.queryByRole('group', { name: 'Which stations' })).toBeNull();
 });
 
 it('says where the times are shown when the map is elsewhere', () => {
   const { rerender } = render(<ReachToggle arrivals={{ on: true, status: 'idle' }} shown={false} />);
-  expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee and London');
+  expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield');
   rerender(<ReachToggle arrivals={{ on: true, status: 'ready' }} shown />);
   expect(screen.queryByRole('status')).toBeNull();
 });

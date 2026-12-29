@@ -14,3 +14,11 @@ export const CITIES = [
   ['cardiff', 'Cardiff', [-3.35, 51.43, -3.06, 51.56], [-3.1791, 51.4811]],
   ['belfast', 'Belfast', [-6.06, 54.52, -5.79, 54.68], [-5.9301, 54.5968]],
 ].map(([id, name, box, centre]) => ({ id, name, box, centre }));
+
+/** Where to look for a region of the engine simulation: at the city itself where the region is a whole county. */
+export function outlineOf({ id, area, outline }) {
+  const box = area && CITIES.find((city) => city.id === id)?.box;
+  if (!box) return outline;
+  const [west, south, east, north] = box;
+  return [[[west, south], [east, south], [east, north], [west, north], [west, south]]];
+}

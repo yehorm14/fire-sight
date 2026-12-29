@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Fire engines in seven more English cities
+- **Asked for:** the owner wanted all the major cities, with as much data as possible.
+- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
+- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
+- **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-29: Cars that no longer drive into each other
 - **Asked for:** the owner wanted cars that drive realistically.
 - **Done:** cars change lane only where nobody is beside them, slot in from slip roads, give way where streets cross without a light, and see others that are part-way through a turn ([guide](docs/CITY3D.md)). One car that could not finish its turn no longer stops everyone further along the street.

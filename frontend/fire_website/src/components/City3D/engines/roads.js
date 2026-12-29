@@ -19,6 +19,19 @@ const keyOf = (x, y) => (x + 18e6) * 1e8 + y + 9e6;
 export const regionAt = ({ regions }, place) => regions
   .find(({ outline }) => outline.some((ring) => holds({ type: 'Polygon', coordinates: [ring] }, place))) ?? null;
 
+/** Whether an hour is one at which the crews of a region that only work by day are away. */
+export const atNight = ({ day }, hour) => Boolean(day) && (hour < day[0] || hour >= day[1]);
+
+/** What a crew of index.json is at night. A crew that is away then has no entry. */
+const NIGHT_CREWS = { 'full-time': 'full-time', 'on-call': 'on-call', 'day-on-call': 'on-call' };
+
+/** The region with the stations as they are at an hour, their crews full-time or on call. */
+export function onDuty(region, hour) {
+  const night = atNight(region, hour);
+  const crewOf = (crew) => (night ? NIGHT_CREWS[crew] : crew === 'on-call' ? crew : 'full-time');
+  return { ...region, stations: region.stations.map((station) => ({ ...station, crew: crewOf(station.crew) })).filter(({ crew }) => crew) };
+}
+
 /** The stations nearest to a place, with at least LEAST_ENGINES engines between them. */
 export function stationsNear({ stations }, place) {
   const sorted = [...stations].sort((a, b) => metresBetween(a.at, place) - metresBetween(b.at, place));

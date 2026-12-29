@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "frontend/fire_website/public/data/engines"
-TOTAL_BYTES, FILE_BYTES = 17_000_000, 300_000
+TOTAL_BYTES, FILE_BYTES = 52_000_000, 300_000
 FAR_BYTES = 2_100_000
 DEGREES = 1e5
 
@@ -76,7 +76,7 @@ def test_every_street_can_be_driven_to_and_away_from(index):
 
 
 def test_the_stations_have_engines_and_stand_near_their_city(index):
-    crews = {"full-time", "on-call"}
+    crews = {"full-time", "on-call", "day", "day-on-call"}
     for region in index["regions"]:
         points = [point for ring in region["outline"] for point in ring]
         west, east = min(x for x, _ in points) - 0.1, max(x for x, _ in points) + 0.1
@@ -86,6 +86,7 @@ def test_the_stations_have_engines_and_stand_near_their_city(index):
             assert station["engines"] >= 1 and station["crew"] in crews and west < lon < east and south < lat < north, station
     counts = {region["id"]: (len(region["stations"]), sum(station["engines"] for station in region["stations"])) for region in index["regions"]}
     assert counts["london"] == (102, 142)
+    assert all(station["crew"] in {"full-time", "on-call"} for region in index["regions"] if "day" not in region for station in region["stations"])
     [glasgow] = [region for region in index["regions"] if region["id"] == "glasgow"]
     assert {"Calton", "Yorkhill", "Cowcaddens", "Govan"} <= {station["name"] for station in glasgow["stations"]}
 
@@ -96,17 +97,24 @@ def test_every_street_outside_glasgow_says_which_two_engines_are_soonest(index):
         if "within" not in region:
             continue
         engines = [station["engines"] for station in region["stations"]]
-        waits = [0 if station["crew"] == "full-time" else index["models"][region["model"]]["on_call_s"] for station in region["stations"]]
+        on_call = index["models"][region["model"]]["on_call_s"]
+        day = [on_call if station["crew"] == "on-call" else 0 for station in region["stations"]]
+        night = [{"full-time": 0, "day": None}.get(station["crew"], on_call) for station in region["stations"]]
         for name in [*region["tiles"], "far"]:
             data = json.loads((OUT / region["id"] / f"{name}.json").read_text(encoding="utf-8"))
             assert len(data["set"]) == len(data["kind"]) and len(data["times"]) == 2 * sum(number > 0 for number in data["set"])
             assert all(kind // 2 > 0 for kind, number in zip(data["kind"], data["set"]) if number), "a fire on a motorway"
-            for number, first, second in zip([n for n in data["set"] if n], data["times"][::2], data["times"][1::2]):
-                a, b = data["sets"][number - 1]
-                assert waits[a] <= first <= second and second >= waits[b] and (a != b or engines[a] > 1)
-        first, second = region["within"]["first"], region["within"]["second"]
-        assert abs(sum(first) - sum(second)) < 200
-        assert all(sum(first[:until]) >= sum(second[:until]) - 200 for until in range(len(first)))
+            rows, late = [n for n in data["set"] if n], data.get("night", {"street": [], "set": [], "times": []})
+            assert ("night" in data) == ("day" in region) == ("within_night" in region)
+            assert sum(late["street"]) < max(len(data["set"]), 1) and all(step > 0 for step in late["street"][1:]) and len(late["times"]) == 2 * len(late["set"]) == 2 * len(late["street"])
+            for waits, numbers, times in ((day, rows, data["times"]), (night, late["set"], late["times"])):
+                for number, first, second in zip(numbers, times[::2], times[1::2]):
+                    a, b = data["sets"][number - 1]
+                    assert waits[a] <= first <= second and second >= waits[b] and (a != b or engines[a] > 1)
+        for within in (region["within"], region.get("within_night", region["within"])):
+            first, second = within["first"], within["second"]
+            assert abs(sum(first) - sum(second)) < 200
+            assert all(sum(first[:until]) >= sum(second[:until]) - 200 for until in range(len(first)))
 
 
 def test_the_soonest_engines_come_along_the_streets_and_not_against_a_one_way_street():
@@ -126,6 +134,30 @@ def test_the_soonest_engines_come_along_the_streets_and_not_against_a_one_way_st
     assert numbers.tolist() == [[0, 1]] * 4
     back = 0.5 * found[3][2].length / 10
     assert np.allclose(seconds, [[40, 240 + 150], [140, 240 + 50], [115, 240 + 125], [140 + back, 240 + 150 + back]], atol=0.1)
+
+
+def test_the_english_services_have_the_engines_they_say_they_have(index):
+    """The totals each service publishes. One of Greater Manchester's 52 is a third at Manchester Central, and one is not on its map."""
+    record = json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))
+    for module in ("numpy", "shapely", "pyproj", "scipy", "pandas", "python_calamine"):
+        pytest.importorskip(module)
+    sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
+    from english_services import SERVICES
+
+    crews = ("full-time", "on-call", "day", "day-on-call")
+    found = {key: (len({name for crew in crews for name in service.get(crew, {})}), sum(sum(service.get(crew, {}).values()) for crew in crews)) for key, service in SERVICES.items()}
+    assert found == {"birmingham": (38, 41), "bristol": (21, 35), "liverpool": (21, 26), "manchester": (41, 50), "newcastle": (17, 25), "nottingham": (24, 30), "sheffield": (21, 27)}
+    assert [service["id"] for service in record["services"]] == list(SERVICES)
+
+
+def test_the_english_times_agree_with_what_the_home_office_publishes(index):
+    """The middle is fitted, the shares are not: they stay within 8 points."""
+    record = json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))
+    for service in record["services"]:
+        fitted = service["fitted"]
+        assert abs(fitted["typical_seen_s"] - fitted["typical_model_s"]) <= 3
+        assert all(abs(share - fitted["model_within_min"][limit]) < 0.08 for limit, share in fitted["seen_within_min"].items()), service["id"]
+        assert index["models"][service["id"]]["call_s"] == fitted["call_s"]
 
 
 def test_scotland_gets_the_same_times_as_the_arrival_times(index):
