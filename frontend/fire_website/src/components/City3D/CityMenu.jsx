@@ -45,7 +45,7 @@ export default function CityMenu({
       {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
         {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
-        <RiskyHours hours={hours} />
+        <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}

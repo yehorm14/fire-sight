@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: The riskiest hours in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
+- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Start a fire and watch the engines come
 - **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
 - **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
