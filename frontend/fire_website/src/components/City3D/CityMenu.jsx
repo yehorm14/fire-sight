@@ -33,7 +33,7 @@ export default function CityMenu({
         {usable && <WaterToggle water={water} />}
         {!inGlasgow && usable && <ZonesToggle zones={zones} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
-        {inGlasgow && usable && <MovingToggles moving={moving} />}
+        {usable && <MovingToggles moving={moving} />}
         {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
         {inGlasgow && usable && (
           <label className="city-toggle">

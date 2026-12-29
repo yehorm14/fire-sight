@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
+import { boxesMeet } from '../uk/ukRisk';
 import { createFleet } from './tracks';
 
 const FILES = {
@@ -26,9 +27,9 @@ function useFleet(kind, on) {
 
 /**
  * The cars (?traffic=1, or ?traffic=live with the council's readings too) and the people (?people=1) that move along
- * the streets at the hour of `hours`. Each file is asked for when it is switched on.
+ * the streets at the hour of `hours`. Each file is asked for when it is switched on. `here` says if any of them are in `view`.
  */
-export function useMoving({ entry, update, hours }) {
+export function useMoving({ entry, update, hours, view }) {
   const cars = useFleet('cars', entry.traffic !== null);
   const people = useFleet('people', entry.people !== null);
   const { hour, day, reducedMotion: still } = hours;
@@ -39,6 +40,7 @@ export function useMoving({ entry, update, hours }) {
   return {
     on: cars.on || people.on,
     still,
+    here: [cars, people].some(({ fleet }) => fleet && boxesMeet(fleet.within, view)),
     cars: { ...cars, setOn: (on) => update({ traffic: on ? '1' : null }) },
     people: { ...people, setOn: (on) => update({ people: on ? '1' : null }) },
     mapState,
