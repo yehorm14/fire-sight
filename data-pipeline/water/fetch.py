@@ -37,7 +37,8 @@ logger = logging.getLogger("water.fetch")
 CACHE = Path.home() / "Library/Caches/firesight-3d-src/water"
 RELEASE = "2026-12-16.0"
 BUCKET = f"overturemaps-us-west-2/release/{RELEASE}"
-BOX = (-8.7, 54.6, -0.7, 60.9)
+BOX = (-8.7, 49.8, 1.8, 60.9)
+NATIONS = {"GB-ENG": "England", "GB-SCT": "Scotland", "GB-WLS": "Wales", "GB-NIR": "Northern Ireland"}
 STANDING = ("water", "pond", "lake", "reservoir", "lagoon", "oxbow", "fishpond", "basin")
 ROADS = ("trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "track")
 SMALLEST_M2 = 1000
@@ -54,12 +55,16 @@ def to_grid(shapes):
     return shapely.transform(shapes, lambda c: np.column_stack(TO_GRID.transform(c[:, 0], c[:, 1])))
 
 
-def overture(theme: str, kind: str, columns: list[str], keep):
+def overture_scan(theme: str, kind: str, columns: list[str], keep):
     bucket = fs.S3FileSystem(anonymous=True, region="us-west-2")
     data = ds.dataset(f"{BUCKET}/theme={theme}/type={kind}/", filesystem=bucket, format="parquet")
     side = lambda name: pc.field("bbox", name)  # noqa: E731
     inside = (side("xmin") < BOX[2]) & (side("xmax") > BOX[0]) & (side("ymin") < BOX[3]) & (side("ymax") > BOX[1])
-    return data.to_table(filter=inside & keep, columns=columns)
+    return data.scanner(filter=inside & keep, columns=columns)
+
+
+def overture(theme: str, kind: str, columns: list[str], keep):
+    return overture_scan(theme, kind, columns, keep).to_table()
 
 
 def write_rows(path: Path, rows: list[dict]) -> None:
@@ -78,46 +83,47 @@ def osm(row) -> tuple[str, str]:
 
 
 def divisions():
+    """The four nations and the council areas, as (name, outline) pairs."""
     table = overture("divisions", "division_area", ["names", "subtype", "class", "region", "geometry"],
-                     (pc.field("country") == "GB") & (pc.field("region") == "GB-SCT") & (pc.field("class") == "land"))
+                     (pc.field("country") == "GB") & (pc.field("class") == "land") & pc.field("subtype").isin(("region", "county")))
     rows = table.to_pylist()
-    [scotland] = [shapely.from_wkb(row["geometry"]) for row in rows if row["subtype"] == "region"]
+    nations = [(NATIONS[row["region"]], shapely.from_wkb(row["geometry"])) for row in rows if row["subtype"] == "region"]
     councils = [(row["names"]["primary"], shapely.from_wkb(row["geometry"])) for row in rows if row["subtype"] == "county"]
-    if len(councils) != 32:
-        raise SystemExit(f"Expected 32 councils, found {len(councils)}")
-    return scotland, councils
+    if len(nations) != len(NATIONS):
+        raise SystemExit(f"Expected {len(NATIONS)} nations, found {len(nations)}")
+    return nations, councils
 
 
-def council_of(points, councils) -> list[str]:
+def area_of(points, areas) -> list[str]:
+    """The name of the area each point is in, or an empty text."""
     found = [""] * len(points)
     tree = shapely.STRtree(points)
-    for name, shape in councils:
+    for name, shape in areas:
         for index in tree.query(shape, predicate="contains").tolist():
             found[index] = name
     return found
 
 
-def fetch_bodies(scotland, councils):
+def fetch_bodies(nations):
     table = overture("base", "water", ["id", "geometry", "class", "names", "source_tags", "sources", "is_salt"],
                      pc.field("class").isin(STANDING))
     rows = table.to_pylist()
     shapes = shapely.from_wkb([row["geometry"] for row in rows])
-    shapely.prepare(scotland)
     flat = np.isin(shapely.get_type_id(shapes), (3, 6))
     middles = shapely.point_on_surface(shapes)
-    keep = np.flatnonzero(flat & shapely.contains(scotland, middles))
+    nation = area_of(middles, nations)
+    keep = np.flatnonzero(flat & (np.array(nation) != ""))
     grid = to_grid(shapes[keep])
     large = shapely.area(grid) >= SMALLEST_M2
     keep, grid = keep[large], grid[large]
-    named = council_of(middles[keep], councils)
     out = []
-    for index, council in zip(keep.tolist(), named):
+    for index in keep.tolist():
         row, names = rows[index], rows[index]["names"] or {}
         tags = dict(row["source_tags"] or [])
         ident, edited = osm(row)
         spellings = [names.get("primary"), *(value for _, value in names.get("common") or []),
                      *(tags.get(key) for key in ("alt_name", "alt_name:gd", "old_name"))]
-        out.append({"id": ident, "edited": edited, "name": names.get("primary") or "", "council": council,
+        out.append({"id": ident, "edited": edited, "name": names.get("primary") or "", "nation": nation[index],
                     "names": sorted({name for name in spellings if name}), "class": row["class"], "salt": row["is_salt"] is True,
                     "tags": {key: tags[key] for key in ("water", "basin", "covered", "tidal", "salt", "reservoir_type",
                                                         "intermittent", "man_made") if key in tags},
@@ -126,24 +132,27 @@ def fetch_bodies(scotland, councils):
 
 
 def fetch_roads(grid):
-    table = overture("transportation", "segment", ["id", "geometry", "class"],
-                     (pc.field("subtype") == "road") & pc.field("class").isin(ROADS))
-    shapes = shapely.from_wkb(table["geometry"].to_numpy(zero_copy_only=False))
-    near = np.unique(shapely.STRtree(grid).query(to_grid(shapes), predicate="dwithin", distance=ROAD_REACH_M)[0])
-    ids, kinds = table["id"].to_pylist(), table["class"].to_pylist()
-    return [{"id": ids[i], "class": kinds[i], "shape": shapely.to_wkb(shapes[i], hex=True)} for i in near.tolist()]
+    """The roads near water, read a batch at a time: all roads of the UK at once would not fit in memory."""
+    tree, found = shapely.STRtree(grid), []
+    for batch in overture_scan("transportation", "segment", ["id", "geometry", "class"],
+                               (pc.field("subtype") == "road") & pc.field("class").isin(ROADS)).to_batches():
+        shapes = shapely.from_wkb(batch["geometry"].to_numpy(zero_copy_only=False))
+        near = np.unique(tree.query(to_grid(shapes), predicate="dwithin", distance=ROAD_REACH_M)[0]).tolist()
+        found += [{"id": batch["id"][i].as_py(), "class": batch["class"][i].as_py(), "shape": shapely.to_wkb(shapes[i], hex=True)} for i in near]
+    return found
 
 
-def fetch_hydrants(scotland, councils):
+def fetch_hydrants(nations, councils):
     rows = overture("base", "infrastructure", ["id", "geometry", "class", "source_tags", "sources"],
                     pc.field("class") == "fire_hydrant").to_pylist()
     points = shapely.centroid(shapely.from_wkb([row["geometry"] for row in rows]))
-    inside = np.flatnonzero(shapely.contains(scotland, points)).tolist()
     out = []
-    for index, council in zip(inside, council_of(points[inside], councils)):
+    for index, (nation, council) in enumerate(zip(area_of(points, nations), area_of(points, councils))):
+        if not nation:
+            continue
         tags = dict(rows[index]["source_tags"] or [])
         ident, edited = osm(rows[index])
-        out.append({"id": ident, "edited": edited, "council": council, "type": tags.get("fire_hydrant:type", ""),
+        out.append({"id": ident, "edited": edited, "nation": nation, "council": council, "type": tags.get("fire_hydrant:type", ""),
                     "surveyed": tags.get("survey:date") or tags.get("check_date") or "",
                     "lon": round(points[index].x, 6), "lat": round(points[index].y, 6)})
     return out
@@ -201,9 +210,9 @@ def main():
     (args.cache / "survey.txt").write_bytes(book_text(urllib.request.urlopen(SURVEY, timeout=120).read()))
     with zipfile.ZipFile(BytesIO(urllib.request.urlopen(RESERVOIRS, timeout=120).read())) as bundle:
         (args.cache / "reservoirs.csv").write_bytes(bundle.read(RESERVOIR_TABLE))
-    scotland, councils = divisions()
-    write_rows(args.cache / "hydrants.jsonl", fetch_hydrants(scotland, councils))
-    bodies, grid = fetch_bodies(scotland, councils)
+    nations, councils = divisions()
+    write_rows(args.cache / "hydrants.jsonl", fetch_hydrants(nations, councils))
+    bodies, grid = fetch_bodies(nations)
     write_rows(args.cache / "bodies.jsonl", bodies)
     write_rows(args.cache / "rise.jsonl", fetch_rise(bodies, grid, args.cache / "heights"))
     write_rows(args.cache / "roads.jsonl", fetch_roads(grid))

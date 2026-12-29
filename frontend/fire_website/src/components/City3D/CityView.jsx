@@ -18,6 +18,7 @@ import { useEssentials } from './essentials/useEssentials';
 import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
+import { useZones } from './flood/zones';
 import { useHour } from './hour/useHour';
 import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
@@ -38,6 +39,8 @@ const NOTICES = {
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
   contours: 'The height lines could not load. Everything else works.',
   buildings: 'Some buildings could not load. The counts and lists are not affected.',
+  'flood-zones-england': 'Some flood zones of England could not load, so the map may show fewer than there are.',
+  'flood-zones-wales': 'Some flood zones of Wales could not load, so the map may show fewer than there are.',
   'open-water': 'Some open water could not load. The list of the nearest water is not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
@@ -153,8 +156,9 @@ export default function CityView() {
   const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
   const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
-  const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
+  const water = useWater({ entry, update, centre: shownRegion.centre, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
+  const zones = useZones({ entry, update, region: shownRegion, nation: uk.council?.nation });
   const sources = useSources();
 
   // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
@@ -174,8 +178,8 @@ export default function CityView() {
   const reachState = arrivals.mapState;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, traffic: trafficState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, zones.drawn, trafficState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -455,6 +459,7 @@ export default function CityView() {
         fires={fires}
         onSelectWard={chooseWard}
         flood={flood}
+        zones={zones}
         traffic={traffic}
         moving={moving}
         arrivals={arrivals}

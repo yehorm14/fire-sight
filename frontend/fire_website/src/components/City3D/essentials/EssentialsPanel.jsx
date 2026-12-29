@@ -30,7 +30,7 @@ export function NearestEssentials({ essentials, centre, onShow }) {
           );
         })}
       </LayerStatus>
-      <p className="city-muted">Some places are missing, care homes most of all. A sign says that a place is there, and nothing about its risk.</p>
+      <p className="city-muted">Some places are missing, care homes outside England most of all. A sign says that a place is there, and nothing about its risk.</p>
     </details>
   );
 }
