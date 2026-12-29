@@ -170,3 +170,19 @@ it('asks for the hours once opened, and says what the shared hour holds', async 
   expect((await screen.findByText(/1,288 fires and 28 deaths/))).toHaveTextContent('21.7 deaths in every 1,000 fires (likely 14.4 to 31.4)');
   fetched.mockRestore();
 });
+
+it('has hours of its own for England, and none for nations that publish none', async () => {
+  const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => new Response(JSON.stringify(read(url.split('/').at(-1).replace('.json', '')))));
+  const hours = { hour: 5, select: vi.fn() };
+  const { rerender } = render(<RiskyHours hours={hours} nation="wales" />);
+  expect(screen.queryByText('The riskiest hours')).not.toBeInTheDocument();
+  rerender(<RiskyHours hours={hours} nation="england" />);
+  const details = screen.getByText('The riskiest hours').closest('details');
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  expect(await screen.findByText(/All of England, 2010-11 to 2025-26/)).toHaveTextContent('accidental');
+  expect(fetched.mock.calls.map(([url]) => url)).toEqual(['/data/city3d/hours-england.json']);
+  rerender(<RiskyHours hours={hours} nation="scotland" />);
+  expect(await screen.findByText(/All of Scotland/)).toBeInTheDocument();
+  fetched.mockRestore();
+});

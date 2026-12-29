@@ -4,7 +4,7 @@ import { headersFor } from './scripts/serve-dist.mjs';
 
 const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 
-const ZONES = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows'];
+const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://environment.data.gov.uk/flood-monitoring/id/'];
 
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);
@@ -26,7 +26,7 @@ it('allows exact active origins and keeps executable assets same-origin', () => 
   expect(rules.get('font-src')).toEqual(["'self'"]);
   expect(rules.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
   expect(rules.get('connect-src')).toEqual([
-    "'self'", 'https://api.example.test', 'https://tiles.openfreemap.org', COUNCIL, ...ZONES,
+    "'self'", 'https://api.example.test', 'https://tiles.openfreemap.org', COUNCIL, ...FLOODS,
   ]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org']);
   for (const key of ['frame-ancestors', 'base-uri', 'form-action', 'object-src']) {
@@ -44,7 +44,7 @@ it.each([{}, { VITE_MAP_BASEMAP: 'boundaries' }])('allows the council traffic fe
 
 it('allows no street map where the deployment shows ward boundaries only', () => {
   const rules = directives({ VITE_MAP_BASEMAP: 'boundaries', VITE_BACKEND_URL: '/api-prefix' });
-  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL, ...ZONES]);
+  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL, ...FLOODS]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
 });
 

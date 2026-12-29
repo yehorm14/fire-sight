@@ -122,9 +122,23 @@ def test_a_rate_from_few_deaths_has_a_wide_range():
     assert risky_hours.rate(10, 1000) == [10, 4.8, 18.4]
 
 
-def test_the_hours_add_up():
-    data = json.loads((OUT / "hours.json").read_text(encoding="utf-8"))
-    counts = json.loads((OUT / "sources/hours.json").read_text(encoding="utf-8"))["counts"]
+def test_england_is_one_row_for_each_year_and_hour():
+    pytest.importorskip("python_calamine")
+    import risky_hours
+
+    head = ["FINANCIAL_YEAR", "HOUR_BANDS", "TOTAL"]
+    rows = [[f"{year[:4]}/{year[5:]}", f"{hour:02d}-{(hour + 1) % 24:02d}", 2.0] for year in risky_hours.ENGLAND_YEARS for hour in range(24)]
+    assert risky_hours.england_hours([head, *rows], "TOTAL") == [2 * len(risky_hours.ENGLAND_YEARS)] * 24
+    with pytest.raises(SystemExit):
+        risky_hours.england_hours([head, *rows[1:]], "TOTAL")
+    with pytest.raises(SystemExit):
+        risky_hours.england_hours([head, *rows], "OTHER")
+
+
+@pytest.mark.parametrize("nation, name", [("scotland", "hours.json"), ("england", "hours-england.json")])
+def test_the_hours_add_up(nation, name):
+    data = json.loads((OUT / name).read_text(encoding="utf-8"))
+    counts = json.loads((OUT / "sources/hours.json").read_text(encoding="utf-8"))["counts"][nation]
     assert [len(data[key]) for key in ("fires", "deaths", "rate")] == [24, 24, 24]
     assert (sum(data["fires"]), sum(data["deaths"])) == (counts["fires"], counts["deaths"])
     for fires, deaths, (rate, low, high) in zip(data["fires"], data["deaths"], data["rate"]):
