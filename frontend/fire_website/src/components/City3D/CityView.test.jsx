@@ -782,6 +782,22 @@ it('offers no fires by year in Wales, which publishes none by small area', async
   expect(within(menu()).queryByText(/^Fires by year/)).not.toBeInTheDocument();
 });
 
+it('draws the flood zones outside Glasgow once they are switched on, with their key', async () => {
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.council).toBe(LEEDS), { timeout: 5000 });
+  openMenu();
+  expect(mapped().zones).toBe(false);
+  fireEvent.click(within(menu()).getByRole('checkbox', { name: 'Flood zones (England and Wales)' }));
+  expect(window.location.search).toContain('zones=1');
+  expect(mapped().zones).toBe(true);
+  expect(screen.getByRole('group', { name: 'Flood zones key' })).toHaveTextContent('Environment Agency');
+  act(() => onRegion(around([-4.25, 55.86], 10, true)));
+  expect(mapped().zones).toBe(false);
+  expect(screen.queryByRole('group', { name: 'Flood zones key' })).not.toBeInTheDocument();
+});
+
 it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
   const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
   const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
