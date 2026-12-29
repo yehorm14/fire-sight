@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Cars that turn at junctions
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
+- **Known limits:** no open data says where cars turn, so the turns are made to fit the counts. Where those of neighbouring streets do not match, some cars still fade in or out. The high view of streaks is unchanged.
+- **Not live:** it waits for the owner's yes.
+
 ### 2026-12-29: People walking in 12 more cities
 - **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
 - **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
