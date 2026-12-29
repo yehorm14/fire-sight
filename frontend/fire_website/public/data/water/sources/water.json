@@ -1,7 +1,7 @@
 {
   "id": "water",
-  "retrieved_on": "2026-12-28",
-  "title": "Open water of Scotland and how much it holds",
+  "retrieved_on": "2026-12-29",
+  "title": "Open water of the UK and how much some of it holds",
   "publisher": "Fire Sight",
   "licence": "ODbL 1.0",
   "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
@@ -31,16 +31,22 @@
   "source_url": "https://github.com/yehorm14/fire-sight/blob/main/docs/WATER.md",
   "source_date": "OpenStreetMap of November 2026 (Overture release 2026-12-16.0)",
   "counts": {
-    "waters": 25341,
+    "waters": 92089,
+    "nations": {
+      "England": 60507,
+      "Northern Ireland": 1905,
+      "Scotland": 25299,
+      "Wales": 4378
+    },
     "how": {
-      "estimate": 4304,
-      "none": 20700,
-      "storage": 34,
+      "estimate": 4280,
+      "none": 87284,
+      "storage": 222,
       "survey": 303
     },
-    "a_road_or_track_reaches": 6850,
-    "a_public_road_reaches": 2755,
-    "places": 8431,
+    "a_road_or_track_reaches": 46654,
+    "a_public_road_reaches": 19402,
+    "places": 49249,
     "volumes": {
       "survey_rows": 450,
       "smallest_estimated_m2": 25722,
@@ -53,38 +59,39 @@
       },
       "reservoirs_never_seen": {
         "lochs": 26,
-        "typical_factor": 1.4,
-        "within_double_or_half": 0.81,
-        "low": 0.42,
+        "typical_factor": 1.36,
+        "within_double_or_half": 0.88,
+        "low": 0.61,
         "high": 1.71,
-        "inside_range": 0.85
+        "inside_range": 0.92
       }
     }
   },
   "limits": [
     "For planning and training only. Nothing here was checked by the fire service, and nobody has tried to draw water at these places.",
-    "303 volumes were measured between 1897 and 1909 and 34 are published storage figures of reservoirs when full. The other 4,304 are estimates.",
-    "An estimate is typically out by a factor of 1.49. The range shown held 8 in 10 of 311 surveyed lochs that the estimate had not seen, and 85% of 26 dammed reservoirs.",
-    "Waters under 2.6 hectares have no volume: too few that small were ever sounded. Nor have flooded quarries, which are far deeper than lochs.",
+    "303 volumes were measured between 1897 and 1909 and 222 are published storage figures of reservoirs when full. The other 4,280 are estimates.",
+    "Estimates are for Scotland only, because they were learned from its lochs. Elsewhere most waters have no volume.",
+    "An estimate is typically out by a factor of 1.49. The range shown held 8 in 10 of 311 surveyed lochs that the estimate had not seen, and 92% of 26 dammed reservoirs.",
+    "Scottish waters under 2.6 hectares have no volume: too few that small were ever sounded. Nor have flooded quarries, which are far deeper than lochs.",
     "A volume is all the water, not what a pump can reach. Levels fall in dry weather and when a reservoir is drawn down.",
     "A road counts as reaching the water when it passes within 50 m of the shore. Fences, banks, gates and depth at the edge are not known.",
-    "Rivers, canals, docks, the sea and waters under 1,000 m² are left out. Water with a shore below 10 m may still be salt or tidal."
+    "Rivers, canals, docks, marinas, the sea and waters under 1,000 m² are left out. Water with a shore below 10 m may still be salt or tidal."
   ],
   "inputs": [
     {
       "name": "bodies.jsonl",
       "url": "https://docs.overturemaps.org/",
-      "sha256": "3249d3a441248b791cdd5700d0068a12ed23a3f57ad07057c6a9c16dfde9a02c"
+      "sha256": "4d4c5b5a111e36b223c8c527f575a1f4fc6d311af799ba7903bb04dd27f127e0"
     },
     {
       "name": "roads.jsonl",
       "url": "https://docs.overturemaps.org/",
-      "sha256": "944a84203d304446e1634b260608c68e77b0e23f826bbe0814ccc8fc5fa7c077"
+      "sha256": "4643c5f6006fd4dc15339478b99d233f6c882d124b01ceafe5737b939b056e5c"
     },
     {
       "name": "rise.jsonl",
       "url": "https://registry.opendata.aws/terrain-tiles/",
-      "sha256": "25f4e61cee108b0c67a192494c1859779911e9a5b43cc67f227a14ee598d7ae1"
+      "sha256": "ffcff8f6cc394ad95adf43070ba52d65184ef597c6cf58e2c3f10a444c0eab31"
     },
     {
       "name": "survey.txt",
@@ -98,8 +105,8 @@
     }
   ],
   "outputs": {
-    "files": 927,
-    "bytes": 5742952,
-    "sha256": "aa0bd66225a2f65b2427a54bb7583907cf4cc25692fe5906cbd4fec6289f6709"
+    "files": 2399,
+    "bytes": 16612847,
+    "sha256": "158b6808bae3ac808d792f1f0725c83c451e322474fc2e79492dcc45a6592f4d"
   }
 }

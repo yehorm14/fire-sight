@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expression } from '@maplibre/maplibre-gl-style-spec';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { hydrantImage } from './hydrantSign';
 import WaterCard, { HydrantCard } from './WaterCard';
 import { NearestWater, WaterToggle } from './WaterPanel';
-import { areaLabel, nearestHydrants, nearestWaters, reachesOf, volumeLabel } from './water';
+import { useWater } from './useWater';
+import { areaLabel, hydrantShapes, joinAccess, nearestHydrants, nearestWaters, reachesOf, volumeLabel } from './water';
 import { WATER_SOURCE, waterLayer } from './waterLayer';
 
 const CENTRE = [-4.25, 55.86];
@@ -18,6 +19,8 @@ const hydrants = { features: [
 ] };
 const state = { water: { hydrants: null, reaches: null, picked: 2 }, nightMode: false, hasStreets: true };
 const ready = { access, accessStatus: 'ready', hydrants, hydrantStatus: 'ready' };
+
+afterEach(() => vi.unstubAllGlobals());
 
 it('writes amounts so that an estimate can be told from a measurement', () => {
   expect(volumeLabel(loch)).toBe('about 360,000 m³');
@@ -86,13 +89,40 @@ it('lists the nearest water for those who do not use the map', () => {
   const { rerender } = render(<NearestWater water={ready} centre={CENTRE} onShow={null} />);
   expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(3);
   rerender(<NearestWater water={ready} centre={[-0.1, 51.5]} onShow={null} />);
-  expect(screen.getByText(/covers Scotland only/)).toBeInTheDocument();
+  expect(screen.getByText(/None on the map within 25 km/)).toBeInTheDocument();
   expect(screen.getByText(/That does not mean that there is none/)).toBeInTheDocument();
 });
 
 it('has a switch', () => {
   const setOn = vi.fn();
   render(<WaterToggle water={{ on: false, setOn }} />);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hydrants and open water' }));
   expect(setOn).toHaveBeenCalledWith(true);
+});
+
+it('joins the files around the middle of the map, each with waters of its own', () => {
+  const joined = joinAccess([{ waters: [loch], places: [[-4.17, 55.88, 0, 1]] }, { waters: [pond, loch], places: [[-4.26, 55.86, 0, 0], [-4.2, 55.87, 1, 0]] }]);
+  expect(joined.places.map(([, , index]) => joined.waters[index].id)).toEqual([2, 4, 2]);
+  expect(nearestWaters(joined, CENTRE, 5)).toHaveLength(2);
+  expect(reachesOf(joined, 2, CENTRE, 5)).toHaveLength(2);
+});
+
+it('reads a hydrant, without what nobody noted', () => {
+  expect(hydrantShapes([[[-4.2, 55.8, 'pillar', '', '2026-08-02'], [-4.3, 55.8, '', '', '']]]).features.map(({ properties }) => properties))
+    .toEqual([{ type: 'pillar', edited: '2026-08-02' }, {}]);
+});
+
+it('says that a road reaches a water whose places are too far from the middle of the map to be read', () => {
+  render(<WaterCard water={{ ...loch, at: CENTRE }} access={{ waters: [], places: [] }} onClose={() => {}} />);
+  expect(screen.getByText(/Move the map to it to see where/)).toBeInTheDocument();
+});
+
+it('reads only the files around the middle of the map', async () => {
+  const fetch = vi.fn(async (url) => ({ ok: true, headers: new Headers(), json: async () => JSON.parse(readFileSync(`public${url}`, 'utf8')) }));
+  vi.stubGlobal('fetch', fetch);
+  const { result } = renderHook(() => useWater({ entry: { water: '1' }, update: vi.fn(), picked: null, centre: [-0.1, 51.5] }));
+  await waitFor(() => expect([result.current.accessStatus, result.current.hydrantStatus]).toEqual(['ready', 'ready']));
+  expect(fetch.mock.calls.length).toBeLessThanOrEqual(20);
+  expect(nearestWaters(result.current.access, [-0.1, 51.5], 5)).toHaveLength(5);
+  expect(nearestHydrants(result.current.hydrants, [-0.1, 51.5], 5).length).toBeGreaterThan(0);
 });

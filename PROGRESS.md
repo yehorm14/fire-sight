@@ -16,6 +16,11 @@
 - **Asked for:** the owner wanted as much data as possible for all of the UK.
 - **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
 - **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+
+### 2026-12-29: Open water and hydrants for the whole UK
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** the switch "Hydrants and open water" now covers 92,089 lakes, reservoirs and ponds and 16,600 mapped hydrants, where it had 25,341 and 791 in Scotland only ([guide](docs/WATER.md)). The page reads only the places and hydrants around the middle of the map.
+- **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
 - **Waits for** the owner to see it before it goes live.
 
 ### 2026-12-29: The colour key marks no step without an area
