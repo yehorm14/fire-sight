@@ -35,19 +35,27 @@
       "name": "dft_traffic_counts_aadf.zip",
       "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
       "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    },
+    {
+      "name": "infrastructure.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=infrastructure/",
+      "sha256": "da54532067f2612d875280725dcbb207d4032f4569dbafd762d37f3357bef6d4"
     }
   ],
   "outputs": {
     "files": 1,
-    "bytes": 475055,
-    "sha256": "6098b6918d44c16a60d31fe77cd061357ecb26d153b3f7fde2f9a1dbf4e5dca2"
+    "bytes": 514424,
+    "sha256": "cda3a238fd277537e4344fd1d72c006a800291ab97a3559371091d2fde5c716b"
   },
   "counts": {
     "lines": 1175,
     "km_with_a_count": 301,
     "km_estimated": 558,
     "middle_error_of_the_next_count_on_a_road": 0.28,
-    "counts_tested": 117
+    "counts_tested": 117,
+    "junctions_with_lights": 561,
+    "crossings_with_lights": 336,
+    "bus_stops": 2396
   },
   "limits": [
     "Simulated from yearly counts and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
@@ -55,6 +63,7 @@
     "Tested on 117 places in Glasgow: the next figure on the same road was 28% out in the middle case.",
     "Weekday hours from 07:00 to 19:00 were counted in Glasgow. Nights and weekends lean on the pattern of Great Britain.",
     "Speeds are assumed: 65% of the limit on streets, more on motorways. Slip roads are a guess.",
+    "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, so a queue on the map does not mean that there is one in that street.",
     "Small residential streets have no counts and stay empty. That does not mean that nobody drives there."
   ]
 }
