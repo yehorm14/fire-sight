@@ -15,7 +15,7 @@ DATASETS = {
     "wards_text": (("wards/",), 3_000_000),
     "sites": (("sites.geojson",), 400_000),
     "traffic_flow": (("traffic.json",), 550_000),
-    "people_flow": (("people.json",), 1_010_000),
+    "people_flow": (("people.json",), 1_000_000),
     "arrivals": (("arrivals.json",), 860_000),
     "hours": (("hours.json",), 5_000),
     "residents": (("residents.json",), 300_000),

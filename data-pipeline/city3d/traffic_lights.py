@@ -6,7 +6,8 @@ made up, by the usual rules: every light repeats after CYCLE_S, the two roads of
 their busiest hour, and the lights along a road turn green one after another at WAVE_MPS.
 
 Lights within SAME_JUNCTION_M of each other are one junction. A line stops once there: before the crossing on its way
-in, or BEFORE_JUNCTION_M before the middle where the map has none. One that comes back later stops again.
+in, or BEFORE_JUNCTION_M before the middle where the map has none. One that comes back later stops again. A
+motorway passes over or under the lights near it: only the ends of its slip roads have any.
 """
 
 import math
@@ -22,6 +23,7 @@ SAME_JUNCTION_M = 35
 ON_THE_LINE_M = 4
 BEFORE_JUNCTION_M, BEFORE_CROSSING_M = 9, 4
 FIRST_M = 15
+SLIP_ROAD_END_M = 60
 CYCLE_S = 80
 BETWEEN_GREENS_S = 5
 SHORTEST_GREEN_S = 14
@@ -92,7 +94,7 @@ def greens(approaches: list[dict], crossing: bool) -> None:
 
 
 def add_lights(lines: list[dict], places: dict) -> dict:
-    """Adds `lights` [metres along, start, green] and `stops` [metres along] to lines { line, need(metres) }. Returns counts."""
+    """Adds `lights` [metres along, start, green] and `stops` [metres along] to lines { line, motorway, need(metres) }. Returns counts."""
     tree = shapely.STRtree([one["line"] for one in lines])
     points = np.concatenate([places["junction"], places["crossing"]])
     junctions = len(places["junction"])
@@ -110,7 +112,8 @@ def add_lights(lines: list[dict], places: dict) -> dict:
         for index, at in sorted(met.items()):
             last = -math.inf
             for here in sorted(at):
-                if here - last > 2 * SAME_JUNCTION_M and here >= FIRST_M:
+                through = lines[index]["motorway"] and here < lines[index]["line"].length - SLIP_ROAD_END_M
+                if here - last > 2 * SAME_JUNCTION_M and here >= FIRST_M and not through:
                     x, y = lines[index]["line"].interpolate(here).coords[0]
                     approaches.append({"index": index, "at": here, "heading": heading_at(lines[index]["line"], here),
                                        "need": lines[index]["need"](here) / SATURATED_A_LANE_HOUR, "x": x, "y": y})

@@ -8,7 +8,7 @@ export const TRIM = 5;
 export const SKIN = 6;
 export const TROUSERS = 7;
 /** Which part swings as a walker walks. */
-export const [STILL, LEFT_LEG, RIGHT_LEG, LEFT_ARM, RIGHT_ARM] = [0, 1, 2, 3, 4];
+export const [STILL, LEFT_LEG, RIGHT_LEG, LEFT_ARM, RIGHT_ARM, LEFT_SHIN, RIGHT_SHIN] = [0, 1, 2, 3, 4, 5, 6];
 /** Numbers in a corner: x, y, z, its normal, the material and the part. */
 export const VERTEX = 8;
 
@@ -198,10 +198,11 @@ function person(hair) {
     { x: -0.12, half: 0.19, low: 0.82, high: 1.44, round: 0.08, top: 0.2 },
     { x: 0.12, half: 0.19, low: 0.82, high: 1.44, round: 0.08, top: 0.2 },
   ], () => PAINT);
-  for (const [side, leg, arm] of [[1, LEFT_LEG, LEFT_ARM], [-1, RIGHT_LEG, RIGHT_ARM]]) {
+  for (const [side, leg, shin, arm] of [[1, LEFT_LEG, LEFT_SHIN, LEFT_ARM], [-1, RIGHT_LEG, RIGHT_SHIN, RIGHT_ARM]]) {
     const y = side * 0.1;
-    model.box([-0.085, y - 0.08, 0.06], [0.085, y + 0.08, 0.86], TROUSERS, leg);
-    model.box([-0.09, y - 0.08, 0], [0.17, y + 0.08, 0.08], RUBBER, leg);
+    model.box([-0.085, y - 0.08, 0.44], [0.085, y + 0.08, 0.86], TROUSERS, leg);
+    model.box([-0.07, y - 0.07, 0.06], [0.07, y + 0.07, 0.48], TROUSERS, shin);
+    model.box([-0.09, y - 0.08, 0], [0.17, y + 0.08, 0.08], RUBBER, shin);
     const out = side * 0.26;
     model.box([-0.055, out - 0.05, 0.82], [0.055, out + 0.05, 1.4], PAINT, arm);
     model.box([-0.05, out - 0.045, 0.72], [0.05, out + 0.045, 0.82], SKIN, arm);
