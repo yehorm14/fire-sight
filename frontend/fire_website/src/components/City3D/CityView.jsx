@@ -136,8 +136,8 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
-  const hours = useHour({ entry, update, hidden: !inGlasgow });
-  const moving = useMoving({ entry, update, hours });
+  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people });
+  const moving = useMoving({ entry, update, hours, view: shownRegion.box });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
   const [streetsWanted, setStreetsWanted] = useState(false);
   const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
@@ -160,12 +160,11 @@ export default function CityView() {
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
-  const movingState = inGlasgow ? moving.mapState : null;
   const reachState = inGlasgow ? arrivals.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: movingState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, movingState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: moving.mapState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, moving.mapState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);

@@ -122,6 +122,14 @@ function boxOf(samples) {
   return box;
 }
 
+/** The box [west, south, east, north] in degrees that holds all of `tracks`. */
+function degreesOf(tracks, { x, y, metre }) {
+  const edge = (i, pick) => pick(...tracks.map(({ box }) => box[i])) * metre;
+  const lon = (east) => (x + east) * 360 - 180;
+  const lat = (north) => (Math.atan(Math.sinh((0.5 - y + north) * 2 * Math.PI)) * 180) / Math.PI;
+  return [lon(edge(0, Math.min)), lat(edge(1, Math.min)), lon(edge(2, Math.max)), lat(edge(3, Math.max))];
+}
+
 const DAYS = ['weekday', 'weekend'];
 const hoursOf = (value, name) => Object.fromEntries(DAYS.map((day) => {
   const hours = list(value?.[day], Number.isFinite, name);
@@ -141,6 +149,18 @@ export function ratesOf(kind, data) {
   }
   const [walking, out, shoppers] = ['walking', 'out', 'shoppers'].map((name) => hoursOf(data[name], name));
   return (day, hour) => [walking[day][hour] * (1 - out[day][hour]), walking[day][hour] * out[day][hour], shoppers[day][hour]];
+}
+
+/**
+ * How many are on the move, from `sums`: for each kind of road, what FIRST, SECOND and THIRD come to over all of its lines.
+ * `now(ratesHere)` takes a function from onMotorway to rates, `at(day, hour)` an hour, and `most` is the busiest hour.
+ */
+function crowdOf(sums, rates) {
+  const now = (ratesHere) => [false, true].reduce(
+    (total, onMotorway) => total + ratesHere(onMotorway).reduce((sum, rate, i) => sum + rate * sums[Number(onMotorway)][i], 0), 0,
+  );
+  const at = (day, hour) => now((onMotorway) => rates(day, hour, onMotorway));
+  return { now, at, most: Math.max(...DAYS.flatMap((day) => Array.from({ length: 24 }, (_, hour) => at(day, hour)))) };
 }
 
 const SORTS = ['car', 'saloon', 'suv', 'van', 'lorry', 'bus'];
@@ -182,6 +202,7 @@ export function createFleet(kind, data) {
   const tracks = [];
   const movers = { phase: [], rank: [], side: [], sort: [], tint: [], pace: [] };
   const random = randomFrom(cars ? 1 : 2);
+  const sums = [[0, 0, 0], [0, 0, 0]];
   for (const line of unpack(data)) {
     const samples = timetable(line, step, factsOf);
     const count = samples.length / SAMPLE;
@@ -198,6 +219,9 @@ export function createFleet(kind, data) {
     const seconds = (count - 1) * step;
     const needed = Math.ceil(most * seconds);
     if (!needed) continue;
+    for (let i = 0; i < samples.length; i += SAMPLE) {
+      for (let k = 0; k < 3; k += 1) sums[Number(line.motorway)][k] += samples[i + FIRST + k] * step;
+    }
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
     tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
@@ -226,10 +250,13 @@ export function createFleet(kind, data) {
       movers.tint.push(random());
     }
   }
+  const frame = frameOf(data.origin);
   return {
     kind,
-    frame: frameOf(data.origin),
+    frame,
+    within: degreesOf(tracks, frame),
     rates,
+    crowd: crowdOf(sums, rates),
     cycle: data.cycle_s ?? 1,
     tracks,
     size: movers.phase.length,
