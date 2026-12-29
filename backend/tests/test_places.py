@@ -51,6 +51,54 @@ def test_two_homes_with_different_names_near_each_other_are_two():
     assert not build.same_home(home("Rose Court Care Home"), home("Rose Court East Care Home", lat=55.87))
 
 
+CARE_COLUMNS = ["Location ID", "Dormant (Y/N)", "Care home?", "Location Name", "Care homes beds", "Location Postal Code",
+                "Location Latitude", "Location Longitude", "Primary ID (Dual registration locations)"]
+
+
+def registered(*rows):
+    """What is kept of the register, from (name, changes to an ordinary row) pairs."""
+    ordinary = dict(zip(CARE_COLUMNS, ["1-1", "N", "Y", "", 40.0, "LS1 1AA", "53.8", "-1.5", ""]))
+    return build.registered_homes([CARE_COLUMNS, *([{**ordinary, "Location Name": name, **changes}[key] for key in CARE_COLUMNS] for name, changes in rows)])
+
+
+def test_the_register_gives_each_care_home_in_use_once():
+    kept = registered(
+        ("Rose Court", {}), ("Bought Home", {"Primary ID (Dual registration locations)": "Y"}),
+        ("Bought Home", {"Primary ID (Dual registration locations)": "N"}), ("Empty Home", {"Dormant (Y/N)": "Y"}),
+        ("A Dentist", {"Care home?": "N"}), ("No Place", {"Location Latitude": "", "Location Longitude": ""}))
+    assert names(kept) == ["Rose Court", "Bought Home"]
+    assert kept[0] == {"id": "1-1", "name": "Rose Court", "beds": 40, "lon": -1.5, "lat": 53.8}
+
+
+def test_a_home_that_the_register_puts_at_the_regulators_own_office_is_left_out():
+    assert registered(("Hidden House", {"Location Postal Code": "NE1 4PA"})) == []
+
+
+def test_homes_at_one_postcode_share_a_sign():
+    rows = [home("Hill House", beds=9), home("ROWAN HOUSE", beds=20), home("Low House", lat=55.9, beds=0)]
+    assert build.homes_of_england(rows) == [
+        {"kind": "care", "name": "Rowan House and Hill House", "lon": -4.25, "lat": 55.86, "beds": 29, "homes": 2},
+        {"kind": "care", "name": "Low House", "lon": -4.25, "lat": 55.9, "beds": 0}]
+    [three] = build.homes_of_england([*rows[:2], home("Oak House", beds=1)])
+    assert (three["name"], three["homes"]) == ("Rowan House and 2 more", 3)
+
+
+def test_a_home_registered_twice_without_a_mark_counts_once():
+    rows = [home("The Rowans Care Centre", beds=36), home("Rowans Care Centre", beds=36), home("1 Low Close", beds=3), home("2 Low Close", beds=3)]
+    [spot] = build.homes_of_england(rows)
+    assert (spot["homes"], spot["beds"]) == (3, 42)
+
+
+def test_the_name_of_a_person_who_runs_a_home_is_not_shown():
+    named = ["Ms Ann Example - 26 Low Road", "Mr & Mrs A B Example", "Mrs A and Mr B Example - 5 High Road", "Dr Example Lodge", "Mr 'E's"]
+    assert [build.public_name(name) for name in named] == ["26 Low Road", "Care home", "5 High Road", "Dr Example Lodge", "Mr 'E's"]
+
+
+def test_a_home_found_by_name_is_dropped_next_to_one_on_the_register():
+    register = [home("Rose Court")]
+    assert build.care_homes([home("Rose Court Care Home", lat=55.87), home("Craig Care Home")], [], register) == []
+
+
 def test_a_campus_is_one_school_with_all_its_pupils():
     row = {"name": "Hill Academy", "lon": -4.2, "lat": 55.8}
     [school] = build.schools_of_scotland([{**row, "type": "Primary", "roll": 100}, {**row, "type": "Secondary", "roll": 250}])
@@ -85,8 +133,18 @@ def test_every_place_has_a_name_and_is_in_its_own_file(cells):
 
 def test_only_the_agreed_kinds_and_details_are_published(cells):
     assert build.KINDS == ("care", "school", "ambulance", "fuel", "battery")
-    shapes = {"care": (), "ambulance": (), "school": (str, int), "fuel": (str, bool), "battery": (bool, int)}
+    shapes = {"care": (int, int), "ambulance": (), "school": (str, int), "fuel": (str, bool), "battery": (bool, int)}
     for data in cells.values():
         for kind, _, _, _, *details in json.loads(data):
             wanted = shapes[build.KINDS[kind]]
             assert len(details) <= len(wanted) and all(value is None or type(value) is kind_of for value, kind_of in zip(details, wanted))
+
+
+def test_care_homes_have_beds_in_england_only(cells):
+    """England's are the register's, which has the beds of each. Glasgow's come from the food register, without."""
+    def care(lon, lat):
+        return [row for row in json.loads(cells[build.cell_of({"lon": lon, "lat": lat})]) if build.KINDS[row[0]] == "care"]
+
+    leeds, glasgow = care(-1.55, 53.8), care(-4.25, 55.86)
+    assert len(leeds) > 50 and all(len(row) > 4 for row in leeds)
+    assert len(glasgow) > 50 and all(len(row) == 4 for row in glasgow)

@@ -12,6 +12,7 @@ const LAYERS = [
   ['uk_risk', 'Risk across the UK'],
   ['london_buildings', 'Single buildings in London'],
   ['floods', 'Flood extents'],
+  ['flood_zones', 'Flood zones of England and Wales'],
   ['wards_text', 'Ward text (block lists and street names)'],
   ['sites', 'Fire stations and key sites'],
   ['water', 'Open water'],
@@ -51,7 +52,7 @@ export default function SourceCredits() {
       <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
-        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps and UKCEH.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps, UKCEH, the Environment Agency and Natural Resources Wales.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
       <details>

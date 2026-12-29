@@ -50,7 +50,7 @@
 - Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
 - Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
 - Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
-- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, England (nothing there)
+- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
@@ -59,9 +59,18 @@
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
 - Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
-- Also try: London (`&at=51.5,-0.12,13,0,0`), the open sea (nothing listed), the switch off (nothing downloaded)
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds, the open sea (nothing listed), the switch off (nothing downloaded)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
+
+### See the flood zones of England and Wales
+
+- Open: http://localhost:5173/?at=51.505,-0.09,11.5,0,0
+- Do: open the menu and switch on "Flood zones (England and Wales)"
+- Expect: dark blue for flood zone 3 and pale blue for zone 2 over the areas, and a key that says what they mean and who made them
+- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
+- Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
+- Diagram: none, because it draws the pictures of two public map services
 
 ### See the risk across the UK
 
@@ -71,6 +80,15 @@
 - Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### See the fires of past years in England and Scotland
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: open the menu, then "Fires by year in Leeds", and move the slider under the bars. Then zoom in and press a small area
+- Expect: one bar for each year, the count of the chosen year in words, and the same for the area once one is pressed
+- Also try: "Commercial buildings", Edinburgh (`?place=S12000036`, 16 years), Cardiff (`?place=W06000015`, no such line, because Wales publishes no fires by small area)
+- Code: `frontend/fire_website/src/components/City3D/uk/FiresByYear.jsx#FiresByYear`, `data-pipeline/uk_risk/history.py#main`
+- Diagram: none, because it reads one file and draws it
 
 ### Give areas with certain shops your own points
 
