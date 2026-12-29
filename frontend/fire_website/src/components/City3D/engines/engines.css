@@ -96,7 +96,6 @@
   border-top: 1px solid var(--city-line);
 }
 
-/* On a small screen the map keeps the upper half: the card is short, scrolls, and takes the place of the ward's number. */
 .city-view .city-pieces-low .city-notes .engines-card {
   max-height: min(17rem, 34dvh);
   overflow-y: auto;
