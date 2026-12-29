@@ -11,6 +11,7 @@
 | [ADR-007](ADR-007-maplibre-3d-view-beside-leaflet.md) | MapLibre 3D city view beside the Leaflet map | superseded by ADR-008 | 2026-12-23 |
 | [ADR-008](ADR-008-one-maplibre-map.md) | One MapLibre map, flat from high up and 3D closer in | accepted | 2026-12-28 |
 | [ADR-009](ADR-009-uk-area-risk-model.md) | A yearly fire risk model for the UK, released as static files | proposed | 2026-12-28 |
+| [ADR-012](ADR-012-traffic-readings-in-a-release.md) | Save the council's traffic readings with GitHub, in a release | accepted | 2026-12-28 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
