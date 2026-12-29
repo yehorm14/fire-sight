@@ -33,6 +33,8 @@ Two keys are optional. `licences` (`[{"for", "name", "url", "credit"}]`, `credit
 | Riskiest hours | `risky_hours.py` | `hours.json`, asked for when its part of the menu is opened | 5 KB |
 | People living in a block | `residents.py` | `residents.json` (`{uid: [low, high]}`), asked for when a Glasgow building is pressed | 0.3 MB |
 
+Hydrants and open water have a folder and budget of their own: [WATER.md](WATER.md).
+
 Total budget 30 MB, no single file over 1 MB, and at most 3 MB downloaded before the first view is usable.
 
 ### Buildings

@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (url.startsWith('/data/uk-risk/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (url.startsWith('/data/uk-risk/') || url.startsWith('/data/water/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -57,6 +57,24 @@ async function mapOptions() {
   await act(async () => {});
   return createCityMap.mock.calls[0][0];
 }
+
+it('asks for the hydrants and open water only once they are switched on, and drops their card with them', async () => {
+  render(<CityView />);
+  const { onPick, onReady } = await mapOptions();
+  act(onReady);
+  const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
+  expect(asked()).toEqual([]);
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('water=1');
+  await vi.waitFor(() => expect(asked()).toHaveLength(2));
+  act(() => onPick({ kind: 'water', properties: { id: 12, name: 'Loch Ness', area: 5e6, at: [-4.4, 57.3] }, wardId: null }));
+  expect(await screen.findByRole('heading', { name: 'Loch Ness' })).toBeInTheDocument();
+  expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('heading', { name: 'Loch Ness' })).not.toBeInTheDocument();
+});
 
 it('opens on the latest recorded year and marks forecast years as forecasts', async () => {
   render(<CityView />);
