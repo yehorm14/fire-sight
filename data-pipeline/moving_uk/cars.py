@@ -2,7 +2,7 @@
 
     PINS='-p 3.13 --no-project --with-requirements data-pipeline/city3d/moving-requirements.txt'
     uv run $PINS data-pipeline/moving_uk/fetch.py [--cache DIR]
-    uv run $PINS data-pipeline/moving_uk/build.py [--cache DIR] [--out DIR]
+    uv run $PINS data-pipeline/moving_uk/cars.py [--cache DIR] [--out DIR]
 
 The same steps as traffic_flow.py takes for Glasgow, for all roads at once: each road gets its nearest government count,
 is halved by direction, joined into long lines, and marked with the traffic lights and bus stops on it. Smaller roads
@@ -50,7 +50,7 @@ from traffic_flow import (LIKE, LIMIT_KMH, OF_LIMIT, OF_LIMIT_STREET, OTHER_SIDE
 from traffic_flow import COUNTS as YEARLY  # noqa: E402
 from traffic_lights import CROSSING_LIGHTS, CYCLE_S, add_lights  # noqa: E402
 
-logger = logging.getLogger("moving_uk.build")
+logger = logging.getLogger("moving_uk.cars")
 
 OUT = ROOT / "frontend/fire_website/public/data/moving"
 COUNCILS = ROOT / "frontend/fire_website/public/data/uk-risk/shapes-1/councils.json"

@@ -8,7 +8,7 @@ The same steps as people_flow.py takes for Glasgow, with two differences. Only S
 by day, so here that is worked out from the area's residents, jobs and jobs in education with BY_DAY, which was fitted
 to that census in Glasgow and Edinburgh. And parks and footpaths have no walkers, or the files would be too large.
 
-The shoppers for each shop are those fitted to Glasgow's street cameras. Run after build.py, whose index.json this adds to.
+The shoppers for each shop are those fitted to Glasgow's street cameras. Run after cars.py, whose index.json this adds to.
 """
 
 import argparse
@@ -26,11 +26,11 @@ import numpy as np
 import pyarrow.parquet as pq
 import shapely
 
-import build
-from build import OUT, ROUGH_M, metres_from, origin_of, read_counts, read_london, tile_of, to_grid
+import cars
+from cars import OUT, ROUGH_M, metres_from, origin_of, read_counts, read_london, tile_of, to_grid
 from fetch import CACHE, RELEASE, SHOPS, STREETS, read_cities
 
-sys.path[:0] = [str(build.ROOT / "data-pipeline"), str(build.ROOT / "data-pipeline/city3d")]
+sys.path[:0] = [str(cars.ROOT / "data-pipeline"), str(cars.ROOT / "data-pipeline/city3d")]
 import people_flow  # noqa: E402
 from moving_streets import CACHE as SURVEY_CACHE  # noqa: E402
 from moving_streets import TO_GRID, join, pinned  # noqa: E402
@@ -41,8 +41,8 @@ from traffic_flow import STEP_M, kerb_of  # noqa: E402
 
 logger = logging.getLogger("moving_uk.people")
 
-UK_RISK = build.ROOT / "frontend/fire_website/public/data/uk-risk"
-JOBS = build.ROOT / "data-pipeline/uk_risk/snapshots/jobs.csv.gz"
+UK_RISK = cars.ROOT / "frontend/fire_website/public/data/uk-risk"
+JOBS = cars.ROOT / "data-pipeline/uk_risk/snapshots/jobs.csv.gz"
 BY_DAY = {"residents": 0.68, "jobs": 0.37, "education": 2.2}
 ZOOM = 12
 MOST_BYTES = 700_000
@@ -99,13 +99,13 @@ def read_shops(path):
 
 
 def add_kerbs(pieces, counts, london):
-    """As people_flow.add_kerbs, with the vehicles that build.py gives each road."""
+    """As people_flow.add_kerbs, with the vehicles that cars.py gives each road."""
     main = [piece for piece in pieces if piece["class"] in TRAFFIC]
-    build.add_flow(main, counts)
-    build.add_london([piece for piece in main if piece["council"].startswith("E09")], london)
+    cars.add_flow(main, counts)
+    cars.add_london([piece for piece in main if piece["council"].startswith("E09")], london)
     for piece in pieces:
         piece["kerb"], piece["pavement"] = 0 if piece["class"] == "pedestrian" else KERB_M, 0
-    for piece, twin in zip(main, build.have_twins(main)):
+    for piece, twin in zip(main, cars.have_twins(main)):
         piece["kerb"], piece["pavement"] = kerb_of(piece), piece["one_way"] if twin else 0
 
 
@@ -218,13 +218,13 @@ def main():
     progress, starts, days_made = (pinned(*item, args.survey) for item in (people_flow.IN_PROGRESS, people_flow.STARTS, people_flow.BY_DAY))
     walking, out = people_flow.walking_share(progress, days_made), people_flow.out_share(starts, days_made)
     cities = {name: box for name, box in read_cities().items() if name != "glasgow"}
-    pieces = [piece for piece in build.read_pieces(pinned(*STREETS, args.cache), cities) if piece["subclass"] != "link"]
+    pieces = [piece for piece in cars.read_pieces(pinned(*STREETS, args.cache), cities) if piece["subclass"] != "link"]
     shapes, people = read_areas({piece["council"] for piece in pieces}, read_jobs())
     add_people(pieces, shapes, people)
     shops = read_shops(pinned(*SHOPS, args.cache))
     people_flow.add_shops(pieces, shops)
     logger.info("%d pieces of street, %d areas, %d shops", len(pieces), len(shapes), len(shops))
-    add_kerbs(pieces, read_counts(pinned(*build.YEARLY, args.cache)), read_london(pinned(*build.LONDON, args.cache)))
+    add_kerbs(pieces, read_counts(pinned(*cars.YEARLY, args.cache)), read_london(pinned(*cars.LONDON, args.cache)))
     scale = people_flow.level(pieces, walking, out)
     walking = {day: share * scale for day, share in walking.items()}
     shoppers = {day: np.array(SHOPPERS[day]) * scale for day in SHOPPERS}

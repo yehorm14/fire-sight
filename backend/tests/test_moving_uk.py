@@ -17,15 +17,8 @@ shapely = pytest.importorskip("shapely")
 pytest.importorskip("pyproj")
 pytest.importorskip("pyarrow")
 
-import importlib.util  # noqa: E402
-
-spec = importlib.util.spec_from_file_location("moving_uk_build", ROOT / "data-pipeline/moving_uk/build.py")
-build = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(build)
-sys.modules.setdefault("build", build)
-people_spec = importlib.util.spec_from_file_location("moving_uk_people", ROOT / "data-pipeline/moving_uk/people.py")
-people = importlib.util.module_from_spec(people_spec)
-people_spec.loader.exec_module(people)
+import cars  # noqa: E402
+import people  # noqa: E402
 
 INDEXES = json.loads((OUT / "index.json").read_text(encoding="utf-8"))
 INDEX = INDEXES["cars"]
@@ -46,13 +39,13 @@ def counts(rows):
 
 
 def test_the_middle_of_a_tile_is_in_that_tile():
-    x, y = build.tile_of(-3.1905, 55.9505)
-    assert tuple(int(value) for value in build.tile_of(*build.origin_of(int(x), int(y)))) == (int(x), int(y))
+    x, y = cars.tile_of(-3.1905, 55.9505)
+    assert tuple(int(value) for value in cars.tile_of(*cars.origin_of(int(x), int(y)))) == (int(x), int(y))
 
 
 def test_metres_are_true_around_any_origin():
     origin = (-0.1276, 51.5074)
-    east, north = build.metres_from(np.array([[origin[0] + 0.01, origin[1]], [origin[0], origin[1] + 0.01]]), origin)
+    east, north = cars.metres_from(np.array([[origin[0] + 0.01, origin[1]], [origin[0], origin[1] + 0.01]]), origin)
     assert east == pytest.approx([693, 0], abs=1)
     assert north == pytest.approx([0, 1113], abs=2)
 
@@ -60,17 +53,17 @@ def test_metres_are_true_around_any_origin():
 def test_a_road_takes_the_nearest_count_of_its_own_road_and_northern_ireland_none():
     figures = counts([("A1", "PA", 100, 9000), ("A1", "PA", 5000, 20000), ("A2", "PA", 10, 5000)])
     roads = [piece([(0, 0), (50, 0)]), piece([(4900, 0), (4950, 0)]), piece([(0, 0), (50, 0)], refs=["A9"]), piece([(0, 0), (50, 0)], council="N09000003")]
-    assert build.nearest_counts(roads, figures).tolist() == [0, 1, -1, -1]
+    assert cars.nearest_counts(roads, figures).tolist() == [0, 1, -1, -1]
 
 
 def test_a_slip_road_counted_as_the_motorway_is_left_out():
-    assert build.slips(counts([("M8", "TM", 0, 90000), ("M8", "TM", 800, 12000), ("M8", "TM", 9000, 30000)])).tolist() == [False, True, False]
+    assert cars.slips(counts([("M8", "TM", 0, 90000), ("M8", "TM", 800, 12000), ("M8", "TM", 9000, 30000)])).tolist() == [False, True, False]
 
 
 def test_the_two_halves_of_a_road_find_each_other_and_a_one_way_street_has_none():
     there, back = piece([(0, 0), (100, 0)], one_way=1), piece([(0, 14), (100, 14)], one_way=-1)
     alone, beside = piece([(0, 900), (100, 900)], one_way=1), piece([(0, 914), (100, 914)], one_way=1)
-    assert build.have_twins([there, back, alone, beside]).tolist() == [True, True, False, False]
+    assert cars.have_twins([there, back, alone, beside]).tolist() == [True, True, False, False]
 
 
 def test_londons_vehicles_are_halved_once():
@@ -78,20 +71,20 @@ def test_londons_vehicles_are_halved_once():
     halves = [piece([(0, 0), (100, 0)], one_way=1), piece([(0, 14), (100, 14)], one_way=-1)]
     single, street = [piece([(0, 2), (100, 2)], one_way=1)], [piece([(0, 2), (100, 2)])]
     for pieces, each in ((halves, 5000), (single, 10000), (street, 5000)):
-        assert build.add_london(pieces, figure) == len(pieces)
+        assert cars.add_london(pieces, figure) == len(pieces)
         assert [one["flow"] for one in pieces] == [each] * len(pieces)
     crossing = [piece([(50, -50), (50, 60)])]
-    assert build.add_london(crossing, figure) == 0
+    assert cars.add_london(crossing, figure) == 0
 
 
 def test_cars_are_no_faster_than_the_limit_and_slow_where_london_is():
-    assert build.pace_of(piece([(0, 0), (1, 0)], average=20.0)) == 25
-    assert build.pace_of(piece([(0, 0), (1, 0)], average=90.0)) <= 48
-    assert build.pace_of(piece([(0, 0), (1, 0)], average=2.0)) == build.SLOWEST_KMH
+    assert cars.pace_of(piece([(0, 0), (1, 0)], average=20.0)) == 25
+    assert cars.pace_of(piece([(0, 0), (1, 0)], average=90.0)) <= 48
+    assert cars.pace_of(piece([(0, 0), (1, 0)], average=2.0)) == cars.SLOWEST_KMH
 
 
 def test_both_directions_of_a_road_keep_left_and_run_opposite_ways():
-    there, back = build.directed([piece([(0, 0), (100, 0)], flow=5000.0, estimated=False)])
+    there, back = cars.directed([piece([(0, 0), (100, 0)], flow=5000.0, estimated=False)])
     assert (there["from"], back["from"]) == ("a", "b")
     assert there["run"] == back["run"]
     assert there["points"].tolist() == back["points"][::-1].tolist()
@@ -99,12 +92,12 @@ def test_both_directions_of_a_road_keep_left_and_run_opposite_ways():
 
 
 def test_a_long_road_is_cut_so_that_no_file_holds_all_of_it():
-    parts = build.cut([{"metres": 9000.0}] * 5)
+    parts = cars.cut([{"metres": 9000.0}] * 5)
     assert [len(part) for part in parts] == [2, 2, 1]
 
 
 def test_shares_add_up_to_a_day_and_the_weekend_is_the_mean_of_its_days():
-    result = build.shares([1.0] * 24, [1.0] * 24, [0.0] * 24)
+    result = cars.shares([1.0] * 24, [1.0] * 24, [0.0] * 24)
     assert sum(result["weekday"]) == pytest.approx(1, abs=0.001)
     assert sum(result["weekend"]) == pytest.approx(0.5, abs=0.001)
 
@@ -145,7 +138,7 @@ def test_committed_lines_have_facts_for_every_point_and_lights_in_order(tile):
         points = np.cumsum(np.array(line["p"]).reshape(-1, 2), axis=0) * data["step"]
         runs = np.array(line["r"]).reshape(-1, len(data["run"]))
         assert runs[:, 0].sum() == len(points) >= 2
-        assert (runs[:, 2] >= build.SLOWEST_KMH).all() and (runs[:, 2] <= 115).all()
+        assert (runs[:, 2] >= cars.SLOWEST_KMH).all() and (runs[:, 2] <= 115).all()
         length = np.hypot(*np.diff(points, axis=0).T).sum()
         lights = np.array(line.get("s", [])).reshape(-1, 3)
         assert (np.diff(lights[:, 0]) >= 0).all() and (lights[:, 0] <= length + 1).all()
