@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: England's care homes from the official register
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
+- **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+- **Waits for** the owner to see it before it goes live.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
