@@ -64,7 +64,7 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 ```bash
 bash data-pipeline/uk_risk/run_checks.sh          # or name the parts to run
 ```
-They need the four `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Eight containers without a network, about three minutes. They check that:
+They need the five `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Thirteen containers without a network, about seven minutes, four of them for London's buildings, which need about 3 GB of memory each, and one for the learning loop. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
@@ -105,6 +105,59 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
 
+## Single buildings in London
+London is the only place whose fires are published to the metre, so only there can a single building get a level ([ADR-010](decisions/ADR-010-london-building-risk.md)). A small neural network, trained on the last five years, gives each of 1.6 million buildings a chance of a fire. Homes are left out.
+
+| Level | Buildings | Had a fire in a year, 2023/24 to 2025/26 | Share of all fires |
+|---|---|---|---|
+| 3, highest | 1,585 | about 1 in 13 | 13 to 14% |
+| 2, high | 14,274 | about 1 in 45 | 30 to 31% |
+| 1, raised | 63,436 | about 1 in 174 | 32 to 37% |
+| not listed | 1,506,616 | about 1 in 6,900 | 18 to 23% |
+
+Of the 705 fires from April to 30 October 2026, which came after everything the model learned from, 47% were in the top two levels.
+
+```bash
+cd data-pipeline
+python -m uk_risk.london                                        # needs england.npz; about four minutes
+python -m uk_risk.release_london 2026-27.1 --date 2026-12-28    # about two minutes
+bash uk_risk/run_checks.sh london_past london_leak london_made_up london_release
+```
+
+Both sources replace their files (London monthly, Overture after about two months), so keep `raw/uk_risk/london*.npz` with each release: their hashes are in the manifest. The release was made with the model code of commit `c1b6bc3`. Since then only comments have changed.
+
+Files are under `frontend/fire_website/public/data/uk-risk-buildings/`: `current.json`, `<release>/manifest.json` (what a level means, test results, credit, licence), `<release>/london/councils.json` and `<release>/london/<borough>.json`, GeoJSON outlines with `level` and, where the map knows it, `height` in metres.
+
+Two limits for anyone who shows these files:
+- **Heights are rough.** They come from Overture Maps. Against laser heights in Glasgow, blocks of 20 m or more were typically 7 m too low. Use them to draw a building, never to say that it is a high-rise.
+- **A level is not a promise of better inspections.** In a randomised trial in [Washington DC](https://thelabprojects.dc.gov/fire-risk-prediction), lists of the riskiest buildings did not lead inspectors to find more violations than usual.
+
+## The learning loop
+Every release trains the model again on the newest fires. Changing the model itself takes more ([ADR-011](decisions/ADR-011-learning-loop.md)): a rival has to forecast before the fires are known, win three years in a row, by a clear margin, and get the owner's yes. The forecasts for 2026/27 are written down in `data-pipeline/uk_risk/ledger.json`.
+
+```bash
+cd data-pipeline
+python -m uk_risk.learn status
+python -m uk_risk.learn score london_buildings FORECAST.npz    # when the year's fires are out and the inputs are rebuilt
+python -m uk_risk.learn next london_buildings                  # then freeze the next forecasts
+python -m uk_risk.learn switch london_buildings --owner-says yes
+```
+
+`uk_risk/rules/` holds the rules, checked with TLA+ and Lean, and how the code is compared with them.
+
+## Shop points
+A reader can add -5 to +5 points for vape shops, phone shops, shopping centres and firework sellers, starting at +2. It is their adjustment, shown apart from the model's score: "62 = model 57 + your points 5". The rule is in `uk_risk/points.py` and proved in `uk_risk/rules/Points.lean`: at most three shops of a type count, all points together move a score by at most 15, and the result stays in 0 to 100. In tests, 2 points a type made forecasts neither better nor worse, and 5 slightly worse.
+
+Two sets of files beside the releases, made by `python -m uk_risk.points` and `python -m uk_risk.counts`:
+
+| File under `public/data/uk-risk/` | Holds |
+|---|---|
+| `shops-1/types.json` | The types, first points, limits and what was found about each |
+| `shops-1/<nation>/<council>.json` | `{area: [shops per type]}`, only areas that have any |
+| `counts-1/<nation>/<council>.json` | `{area: [people, homes]}` |
+
+A program that shows points must give the answers in `uk_risk/rules/points-examples.json`.
+
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
 
@@ -115,4 +168,5 @@ Under the Open Government Licence v3 unless a line says otherwise; the page must
 - Northern Ireland: super data zone outlines and census, NISRA
 - Deprivation on one scale for England and Wales: mySociety, [composite UK index](https://pages.mysociety.org/composite_uk_imd/), CC BY 4.0
 - Food hygiene ratings, Food Standards Agency
+- London's buildings: London Fire Brigade, [incident records](https://data.london.gov.uk/dataset/london-fire-brigade-incident-records-em8xy/); outlines and businesses from [Overture Maps](https://overturemaps.org/), December 2026, © OpenStreetMap contributors (Open Database License)
 - Office for National Statistics: outlines, census and jobs (see `data-pipeline/uk_risk/snapshots/README.md`). Contains OS data © Crown copyright and database right 2026
