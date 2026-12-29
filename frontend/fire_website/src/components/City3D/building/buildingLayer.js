@@ -1,8 +1,9 @@
 import { rising } from '../fade';
 import { widened } from '../shape';
+import { LEVEL_SKIN_M } from '../uk/london';
 
-/** The street map's tiles hold many buildings as one shape, so a picked one is drawn again, a little larger. */
-const SKIN_M = 0.4;
+/** The street map's tiles hold many buildings as one shape, so a picked one is drawn again, a little larger, and outside London's levels. */
+const SKIN_M = 2 * LEVEL_SKIN_M;
 const COLORS = { day: '#2a2022', night: '#ffd84d' };
 
 /** `state.building` is { part, height, base } of the picked building outside Glasgow, or null. */

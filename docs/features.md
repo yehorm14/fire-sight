@@ -54,6 +54,15 @@
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
+### Find care homes, schools and other key places
+
+- Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
+- Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
+- Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
+- Also try: London (`&at=51.5,-0.12,13,0,0`), the open sea (nothing listed), the switch off (nothing downloaded)
+- Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
+- Diagram: none, because it reads fixed files and draws them
+
 ### See the risk across the UK
 
 - Open: http://localhost:5173
@@ -62,6 +71,24 @@
 - Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Give areas with certain shops your own points
+
+- Open: http://localhost:5173/?place=E08000035&risk=buildings
+- Do: open the menu, then "Shop points", switch it on, move a slider and press an area
+- Expect: the colours change, and the area's card says "62 = model 57, your shop points +5" with the shops it has
+- Also try: "Homes" (the points do nothing there), an area without such shops, `points=9,9,9,9` in the link (ignored)
+- Code: `frontend/fire_website/src/components/City3D/uk/shopPoints.js#withPoints`, `frontend/fire_website/src/components/City3D/uk/ShopPoints.jsx#ShopPoints`
+- Diagram: none, because it is one rule and one panel
+
+### See which buildings in London have a raised risk
+
+- Open: http://localhost:5173/?risk=buildings&at=51.5145,-0.0900,15.5,55,0
+- Do: press a coloured building, then a pale one
+- Expect: the listed buildings in three reds, and a card that says the building's level, or that it has none
+- Also try: "Homes" (no levels), a building outside London (the card says nothing about a level), zooming out past 14
+- Code: `frontend/fire_website/src/components/City3D/uk/london.js#levelOf`, `data-pipeline/uk_risk/release_london.py#main`
+- Diagram: none, because the files are drawn as they are
 
 ### Share what is on screen
 
