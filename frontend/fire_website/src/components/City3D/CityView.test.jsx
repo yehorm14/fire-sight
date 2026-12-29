@@ -745,6 +745,41 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
 });
 
+it('shows the fires counted in each year, for a council and for a picked area, once asked for', async () => {
+  const { years, areas } = JSON.parse(readFileSync(`public/data/uk-risk/history-1/england/${LEEDS}.json`, 'utf8'));
+  const total = (kind, at) => Object.values(areas).reduce((sum, counts) => sum + counts[kind][at], 0);
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
+  openMenu();
+  const details = within(menu()).getByText('Fires by year in Leeds').closest('details');
+  expect(asked('history-1')).toEqual([]);
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  const last = years.length - 1;
+  const slider = await within(details).findByRole('slider', { name: 'Year of the chart' });
+  const words = () => within(details).getByTestId('fires-of-year').textContent;
+  expect(words()).toBe(`2025/26: ${total(0, last).toLocaleString('en-GB')} home fires.`);
+  fireEvent.change(slider, { target: { value: '0' } });
+  expect(words()).toBe(`2017/18: ${total(0, 0).toLocaleString('en-GB')} home fires.`);
+
+  const [area, counts] = Object.entries(areas)[0];
+  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name: 'x' }, wardId: null }));
+  await vi.waitFor(() => expect(words()).toBe(`2017/18: ${counts[0][0]} home fire${counts[0][0] === 1 ? '' : 's'}.`));
+  expect(asked('history-1')).toHaveLength(1);
+});
+
+it('offers no fires by year in Wales, which publishes none by small area', async () => {
+  window.history.replaceState(null, '', '/?place=W06000015');
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(around([-3.18, 51.48], 10)));
+  expect(await screen.findByLabelText('Council')).toHaveValue('W06000015');
+  openMenu();
+  expect(within(menu()).queryByText(/^Fires by year/)).not.toBeInTheDocument();
+});
+
 it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
   const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
   const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
