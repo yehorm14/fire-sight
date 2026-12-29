@@ -19,13 +19,13 @@ const pause = (signal) => new Promise((resolve, reject) => {
 });
 
 /**
- * The live traffic toggle (?traffic=1). One request each time it is switched on or retried, asked
+ * The council's live readings (?traffic=live). One request each time it is switched on or retried, asked
  * again once after a short pause if the feed fails; only then is the failure shown. A new
  * request keeps the readings already shown until it has an answer, so that the button that asked
  * for it keeps keyboard focus and a failed refresh does not wipe a good list.
  */
 export function useTraffic({ entry, update }) {
-  const on = entry.traffic === '1';
+  const on = entry.traffic === 'live';
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(LOADING);
 
@@ -56,7 +56,7 @@ export function useTraffic({ entry, update }) {
     mapState: current.data,
     refreshing: on && Boolean(result.data) && !answered,
     refreshFailed: on && Boolean(result.data) && answered && result.refreshFailed,
-    setOn: (enabled) => update({ traffic: enabled ? '1' : null }),
+    setOn: (enabled) => update({ traffic: enabled ? 'live' : '1' }),
     retry: () => setAttempt((count) => count + 1),
   };
 }

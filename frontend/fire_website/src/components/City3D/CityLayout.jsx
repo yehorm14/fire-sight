@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import HourStrip from './arrivals/HourStrip';
+import ReachFigure from './arrivals/ReachFigure';
+import { StreetCard } from './arrivals/WhoComes';
 import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
@@ -6,11 +9,13 @@ import SourceCredits from './credits/SourceCredits';
 import WardFigure from './fires/WardFigure';
 import YearStrip from './fires/YearStrip';
 import FloodKey from './flood/FloodKey';
+import { MovingKey } from './moving/MovingPanel';
 import Brand from '../glass/Brand';
 import { useLiquidGlass } from '../glass/liquidGlass';
 import { Icon } from '../glass/icons';
 import SiteCard from './sites/SiteCard';
 import DetectorCard from './traffic/DetectorCard';
+import WaterCard, { HydrantCard } from './water/WaterCard';
 import RiskStrip from './uk/RiskStrip';
 import UkFigure from './uk/UkFigure';
 
@@ -24,7 +29,8 @@ export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, traffic, wardText, mapErrors, onShow, announcer,
-  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre,
+  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
+  water, onShowWater,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -41,8 +47,11 @@ export default function CityLayout({
   });
   const cards = (
     <>
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
+      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
+      {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}
       {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
     </>
   );
@@ -74,9 +83,10 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
-    || traffic.data || [traffic.status, flood.status].includes('error');
-  const wide = flood.scenario || (compact && noted);
+  const noted = ['block', 'site', 'street', 'water', 'hydrant'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
+    || traffic.data || moving.on || [traffic.status, flood.status].includes('error');
+  const reaching = usable && inGlasgow && !uk.active && arrivals.on;
+  const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
@@ -94,7 +104,7 @@ export default function CityLayout({
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}
-          aria-label={uk.active ? 'Risk of fire by area' : 'Dwelling fires by year'}
+          aria-label={uk.active ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
           className={pieces}
         >
           <div ref={drop} className="city-glass city-drop">
@@ -103,6 +113,8 @@ export default function CityLayout({
               {compact && cards}
               {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
+              {usable && inGlasgow && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} />}
+              {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
               {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
@@ -126,9 +138,10 @@ export default function CityLayout({
               ))}
             </div>
             {uk.active ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
-              : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
+              : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
+                : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
           </div>
-          {uk.active ? <RiskStrip uk={uk} /> : <YearStrip fires={fires} />}
+          {uk.active ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
         </section>
         <button
           ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
@@ -152,7 +165,9 @@ export default function CityLayout({
               flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
-              sites={sites} onShowSite={thenMap(onShowSite)} centre={centre}
+              sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
+              arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
+              water={water} onShowWater={thenMap(onShowWater)}
             />
           </div>
         </aside>
