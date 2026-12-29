@@ -74,6 +74,8 @@ def closed_ways(rules) -> set[str]:
 class Roads:
     """Junctions (`points`, metres on the British National Grid) and the one-way pieces of road between them.
 
+    `pieces` are the same roads as (road, from, until, junction, junction), with from and until as shares of its length,
+    and `open` says of each whether it may be driven (forward, backward).
     `connected` leaves out junctions that can't be driven to and away from: those are gaps in the map.
     """
 
@@ -88,7 +90,7 @@ class Roads:
         self.names = [(names or {}).get("primary") for names in table.names]
         lengths = shapely.length(self.lines)
         kinds = table["class"].map({name: i for i, name in enumerate(CLASSES)}).to_numpy()
-        number, points, start, end, metres, kind, self.pieces = {}, [], [], [], [], [], []
+        number, points, start, end, metres, kind, self.pieces, self.open = {}, [], [], [], [], [], [], []
         for road, (stops, rules) in enumerate(zip(table.connectors, table.access_restrictions)):
             closed, stops = closed_ways(rules), sorted((stop["at"], stop["connector_id"]) for stop in stops)
             for at, stop in stops:
@@ -98,6 +100,7 @@ class Roads:
             for (at, a), (until, b) in zip(stops, stops[1:]):
                 a, b, length = number[a], number[b], max((until - at) * lengths[road], 0.1)
                 self.pieces.append((road, at, until, a, b))
+                self.open.append(("forward" not in closed, "backward" not in closed))
                 for heading, one, other in (("forward", a, b), ("backward", b, a)):
                     if heading not in closed:
                         start.append(one)

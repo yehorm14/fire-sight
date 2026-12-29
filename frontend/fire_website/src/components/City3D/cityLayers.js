@@ -1,5 +1,6 @@
 import { arrivalsLayer } from './arrivals/arrivalsLayer';
 import { buildingLayer } from './building/buildingLayer';
+import { enginesLayer } from './engines/enginesLayer';
 import { essentialsLayer } from './essentials/essentialsLayer';
 import { firesLayer } from './fires/firesLayer';
 import { floodLayer } from './flood/floodLayer';
@@ -17,7 +18,7 @@ import { waterLayer } from './water/waterLayer';
  *   missingImage?(id)       ImageData for a style image this module names, or null
  *   imageIds?               style images the core adds before any tile asks for them
  *   pickable                style layer id -> 'ward' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'area' | 'council'
- * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, moving, reach, sites, essentials, water, uk, elsewhere, hills,
+ * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, moving, reach, engines, sites, essentials, water, uk, elsewhere, hills,
  * building, levels }.
  * `elsewhere` is true while the map is not about Glasgow. `uk` is null until its data has loaded, and `uk.shown`
  * says whether it shows in place of the wards. `hills` is true while the ground is draped on the terrain.
@@ -27,8 +28,9 @@ import { waterLayer } from './water/waterLayer';
  * `essentials` is the address of the care homes, schools and other places around the middle of the map, or null.
  * `reach` colours the streets by how soon a fire engine arrives, or is null: see arrivals/useArrivals.js. The wards are then pale.
  * `moving` is { cars, people, hour, day, still } or null. No module here draws it: see moving/movingLayer.js.
+ * `engines` is a fire that somebody started and what drives to it, or null: see engines/useEngines.js and engines/enginesOnMap.js.
  * `water` is null while hydrants and open water are off (waterLayer.js says what else).
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.
  */
-export const CITY_LAYERS = [ukLayer, buildingLayer, firesLayer, waterLayer, floodLayer, arrivalsLayer, trafficLayer, essentialsLayer, sitesLayer];
+export const CITY_LAYERS = [ukLayer, buildingLayer, firesLayer, waterLayer, floodLayer, arrivalsLayer, enginesLayer, trafficLayer, essentialsLayer, sitesLayer];
