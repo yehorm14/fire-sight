@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { startTimeLimit } from '../../../startTimeLimit';
 import { useApiResource } from '../../../useApiResource';
+import { readBorough } from './london';
 import { NATIONS, councilAreas, councilIndex, councilShapes } from './ukRisk';
 
 const ROOT = '/data/uk-risk';
 const SHAPES = `${ROOT}/shapes-1`;
+const SHOPS = `${ROOT}/shops-1`;
+const BUILDINGS = '/data/uk-risk-buildings';
 const FAILED = 'The UK risk scores could not load.';
 const EXTERNAL = { external: true };
 const TIMEOUT_MS = 20_000;
@@ -44,41 +47,40 @@ export function useUkIndex(active) {
   };
 }
 
-const NONE = { folder: null, areas: new Map(), failed: new Set() };
+const NONE = { folder: null, files: new Map(), failed: new Set() };
+const NOTHING = async () => null;
 
-/** The areas of the `wanted` councils, as they arrive. What has been read stays read while the page is open. */
-export function useUkAreas(index, wanted) {
+/**
+ * What `read(code, signal)` gives for the `wanted` codes, as it arrives. What has been read stays read while the page is
+ * open and `folder` is the same. `read` must be the same function until then.
+ */
+function useFilesByCode(folder, wanted, read) {
   const [kept, setKept] = useState(NONE);
-  const store = kept.folder === index?.folder ? kept : NONE;
+  const store = kept.folder === folder ? kept : NONE;
   const loading = useRef(new Map());
   const list = wanted.join();
 
   useEffect(() => {
-    if (!index) return;
-    const { folder, councils } = index;
+    if (!folder) return;
     const change = (edit) => setKept((before) => {
-      const next = before.folder === folder ? { ...before, areas: new Map(before.areas), failed: new Set(before.failed) }
-        : { folder, areas: new Map(), failed: new Set() };
+      const next = before.folder === folder ? { ...before, files: new Map(before.files), failed: new Set(before.failed) }
+        : { folder, files: new Map(), failed: new Set() };
       edit(next);
       return next;
     });
     const now = new Set(list ? list.split(',') : []);
     for (const [code, controller] of loading.current) if (!now.has(code)) controller.abort();
     for (const code of now) {
-      if (store.areas.has(code) || store.failed.has(code) || loading.current.has(code) || !councils.has(code)) continue;
+      if (store.files.has(code) || store.failed.has(code) || loading.current.has(code)) continue;
       const controller = new AbortController();
       loading.current.set(code, controller);
-      const { nation } = councils.get(code);
       let late = false;
       const stop = startTimeLimit(TIMEOUT_MS, () => {
         late = true;
         controller.abort();
       });
-      Promise.all([`${folder}/${nation}/${code}.json`, `${SHAPES}/${nation}/${code}.json`].map((path) => readJson(path, controller.signal)))
-        .then(([table, shapes]) => {
-          const areas = councilAreas(code, table, shapes);
-          change((next) => next.areas.set(code, areas));
-        })
+      read(code, controller.signal)
+        .then((file) => change((next) => next.files.set(code, file)))
         .catch((error) => {
           const leftBeforeItCame = controller.signal.aborted && !late;
           if (leftBeforeItCame) return;
@@ -89,8 +91,8 @@ export function useUkAreas(index, wanted) {
           stop();
           if (loading.current.get(code) === controller) loading.current.delete(code);
         });
-      }
-  }, [index, list, store]);
+    }
+  }, [folder, list, store, read]);
 
   useEffect(() => {
     const requests = loading.current;
@@ -101,8 +103,39 @@ export function useUkAreas(index, wanted) {
   }, []);
 
   return {
-    areas: store.areas,
+    files: store.files,
     failed: wanted.some((code) => store.failed.has(code)),
     retry: () => setKept((before) => ({ ...before, failed: new Set() })),
+  };
+}
+
+/** The areas of the `wanted` councils, with their numbers and their shops. */
+export function useUkAreas(index, wanted) {
+  const read = useMemo(() => (index ? async (code, signal) => {
+    const file = `${index.councils.get(code).nation}/${code}.json`;
+    const [table, shapes, shops] = await Promise.all([index.folder, SHAPES, SHOPS].map((folder) => readJson(`${folder}/${file}`, signal)));
+    return councilAreas(code, table, shapes, shops);
+  } : NOTHING), [index]);
+  return useFilesByCode(index?.folder ?? null, wanted, read);
+}
+
+/** London's levels for single buildings: { manifest, files, failed, retry }, asked for once a borough is wanted. */
+export function useBoroughs(wanted) {
+  const current = useApiResource(wanted.length ? `${BUILDINGS}/current.json` : null, FAILED, EXTERNAL);
+  const [release, setRelease] = useState(null);
+  if (current.data?.release && current.data.release !== release) setRelease(current.data.release);
+  const folder = release && `${BUILDINGS}/${release}`;
+  const manifest = useApiResource(folder && `${folder}/manifest.json`, FAILED, EXTERNAL);
+  const read = useCallback(async (code, signal) => readBorough(await readJson(`${folder}/london/${code}.json`, signal)), [folder]);
+  const boroughs = useFilesByCode(folder, wanted, read);
+  const broken = [current, manifest].filter(({ status }) => status === 'error');
+  return {
+    manifest: manifest.data?.levels ? manifest.data : null,
+    files: boroughs.files,
+    failed: wanted.length > 0 && (boroughs.failed || broken.length > 0),
+    retry: () => {
+      broken.forEach((file) => file.retry());
+      boroughs.retry();
+    },
   };
 }

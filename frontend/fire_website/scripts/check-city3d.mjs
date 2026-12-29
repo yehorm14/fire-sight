@@ -53,6 +53,10 @@ const STREETS = {
 const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
 /** The middle of one such tile, in Manchester. */
 const STUB_BUILDING = '53.48151,-2.25220';
+/** The middle of another, in London, which lies inside a building with the level "High" (public/data/uk-risk-buildings). */
+const LISTED_BUILDING = '51.51558,0.01099';
+/** A small area in Leeds with shops that count, and a commercial score with room for more. */
+const SHOP_AREA = 'E08000035.E01011269';
 
 const failures = [];
 const report = (ok, label, detail = '') => {
@@ -1171,6 +1175,83 @@ try {
     await arrive(page);
     await page.waitForSelector('[data-testid="ward-figure"]');
     report(await page.evaluate(() => !window.cityMap.getPaintProperty('uk-area', 'fill-opacity') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /**
+   * 16c: shop points start switched off. Switched on, they change the commercial score of a picked area, which the page
+   * splits into the model's part and the reader's, and the map's colours. Each slider is large enough for a finger.
+   */
+  if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open(`/?place=${SHOP_AREA}&risk=buildings`, { viewport, hasTouch: viewport === PHONE });
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')));
+    const words = page.locator('.uk-words');
+    const number = page.getByTestId('uk-figure');
+    await words.getByText('expected in').waitFor();
+    await page.waitForFunction(() => window.cityMap.getLayer('uk-area'));
+    const [alone, plain, before] = [await number.textContent(), await words.textContent(), await colours()];
+    await menu(page);
+    await page.getByText('Shop points', { exact: true }).click();
+    const count = page.getByLabel('Count shops in the score');
+    const off = !await count.isChecked() && !/shop points/.test(plain) && !before.includes('shops_');
+    await count.check();
+    const sliders = page.locator('.uk-points input[type=range]');
+    await sliders.first().waitFor();
+    const heights = await sliders.evaluateAll((inputs) => inputs.map((input) => Math.round(input.getBoundingClientRect().height)));
+    for (const slot of await sliders.all()) await slot.fill('5');
+    await page.waitForFunction(() => new URLSearchParams(window.location.search).get('points') === '5,5,5,5');
+    const [, score, model, extra] = (await words.textContent()).match(/(\d+) = model (\d+), your shop points \+(\d+)/)?.map(Number) ?? [];
+    const after = await colours();
+    if (shots) await page.screenshot({ path: join(shots, `check-shop-points-${size}.png`) });
+    await count.uncheck();
+    await page.waitForFunction(() => !new URLSearchParams(window.location.search).has('points'));
+    const back = await number.textContent() === alone && await colours() === before;
+    report(off && extra > 0 && extra <= 15 && score === Math.min(100, model + extra) && alone.startsWith(`${model} `) && after.includes('shops_') && back,
+      `${size} shop points start off, add to the model's score where shops are, and go again`, `${alone} | ${score} = ${model} + ${extra} | off ${off}, back ${back}`);
+    report(heights.length === 4 && heights.every((height) => height >= 44), `${size} the four sliders are 44 pixels high or more`, heights.join(', '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /**
+   * 16d: London's listed buildings have the colour of their level on the street map's own building, up to its roof, for
+   * the commercial score only. Outside London no building has one.
+   */
+  if (inPart(4)) {
+    const listed = () => page.evaluate(() => (window.cityMap.getLayer('uk-levels')
+      ? window.cityMap.queryRenderedFeatures({ layers: ['uk-levels'] }).map(({ properties }) => [properties.level, properties.height]) : []));
+    const { page, context, seen } = await open(`/?at=${LISTED_BUILDING},16,50,0&risk=buildings`, { streetTile: STREET_TILE });
+    await page.waitForFunction(() => window.cityMap.getLayer('uk-levels') && window.cityMap.queryRenderedFeatures({ layers: ['uk-levels'] }).length);
+    await settle(page);
+    const [coloured, key] = [await listed(), await page.locator('.uk-levels').textContent()];
+    const withLevels = await page.locator('.city-map canvas').screenshot();
+    if (shots) await page.screenshot({ path: join(shots, 'check-london-levels.png') });
+    await page.evaluate(() => window.cityMap.setLayoutProperty('uk-levels', 'visibility', 'none'));
+    await settle(page);
+    const share = await changed(page, withLevels, await page.locator('.city-map canvas').screenshot());
+    await page.getByRole('button', { name: 'Homes' }).click();
+    await page.waitForFunction(() => !window.cityMap.getLayer('uk-levels'));
+    const homes = await page.locator('.uk-levels').count();
+    report(coloured.length > 0 && coloured.every(([level, height]) => level === 2 && height > 30) && /Highest\s*High\s*Raised/.test(key) && homes === 0 && share > 0.005,
+      'a listed London building has the colour of its level up to its roof, for commercial buildings only', `${JSON.stringify(coloured)}, ${key}, ${(share * 100).toFixed(1)}% of pixels differ`);
+    quiet.push(...seen.errors);
+    await context.close();
+    const away = await open(`/?at=${STUB_BUILDING},16,50,0&risk=buildings`, { streetTile: STREET_TILE });
+    await away.page.waitForFunction(() => window.cityMap.getLayer('uk-buildings') && window.cityMap.queryRenderedFeatures({ layers: ['uk-buildings'] }).length);
+    await away.page.waitForTimeout(1_000);
+    report(await away.page.evaluate(() => !window.cityMap.getLayer('uk-levels')) && await away.page.locator('.uk-levels').count() === 0, 'a building outside London has no level');
+    quiet.push(...away.seen.errors);
+    await away.context.close();
+  }
+
+  /** 16e: on a phone the tall cards push the whole city up, and the page must still be about Glasgow. */
+  if (inPart(4)) for (const shows of ['traffic=1&people=1', 'reach=now-first', 'reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
+    const { page, context, seen } = await open(`/?${shows}`, { viewport: PHONE });
+    await settle(page);
+    const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip'))]);
+    report(!about[0] && about[1], `a phone that opens on the whole city with ${shows} shows Glasgow's own card`);
     quiet.push(...seen.errors);
     await context.close();
   }

@@ -1,6 +1,7 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
 import { boxOf, inRing, polygonsOf } from '../shape';
+import { shopProperties } from './shopPoints';
 
 /** The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map. */
 export const NATIONS = [
@@ -35,10 +36,13 @@ export const COUNCIL_BANDS = bands([[20, '20% or more'], [10, '10–19%'], [5, '
 export const bandOf = (list, value) => list.find(({ min }) => value >= min) ?? null;
 export const keyOf = (list, nightMode) => list.map(({ id, label, band }) => ({ id, label, color: wardFill(band, nightMode) }));
 
-/** MapLibre's colour for a property, by the bands. */
-export function bandColor(list, property, nightMode) {
+/** The colour of a London building's level, 3 to 1: the ward map's three upper steps. */
+export const levelColor = (level, nightMode) => wardFill(REDS[3 - level], nightMode);
+
+/** MapLibre's colour for a property, or for an expression of its own, by the bands. */
+export function bandColor(list, value, nightMode) {
   const [first, ...rest] = keyOf(list, nightMode).map(({ color }, at) => [list[at].min, color]).reverse();
-  return ['step', ['get', property], first[1], ...rest.flat()];
+  return ['step', typeof value === 'string' ? ['get', value] : value, first[1], ...rest.flat()];
 }
 
 const share = (council, measure) => Math.round((council[`${measure}_top_tenth_areas`] / council.areas) * 100);
@@ -64,13 +68,13 @@ export function councilShapes(outlines, councils) {
   };
 }
 
-/** One council's numbers (`columns`, `rows`) joined to its outlines, which are in the same order. */
-export function councilAreas(council, table, shapes) {
+/** One council's numbers (`columns`, `rows`) joined to its outlines, which are in the same order, and its `shops` by area. */
+export function councilAreas(council, table, shapes, shops = {}) {
   if (table.rows.length !== shapes.features.length) throw new Error(`The areas of ${council} do not match their outlines.`);
   return table.rows.map((row, at) => {
     const { id, geometry } = shapes.features[at];
     if (row[0] !== id) throw new Error(`The areas of ${council} do not match their outlines.`);
-    return { type: 'Feature', geometry, properties: { council, ...Object.fromEntries(table.columns.map((name, i) => [name, row[i]])) } };
+    return { type: 'Feature', geometry, properties: { council, ...Object.fromEntries(table.columns.map((name, i) => [name, row[i]])), ...shopProperties(shops[id]) } };
   });
 }
 

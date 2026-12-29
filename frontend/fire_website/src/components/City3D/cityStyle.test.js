@@ -311,6 +311,15 @@ describe('away from Glasgow', () => {
     expect(cityStyle(elsewhere, null).layers.map(({ id }) => id)).not.toContain('uk-buildings');
   });
 
+  it("draws London's listed buildings over the street map's, and pales the ground under them", () => {
+    const layers = (levels) => cityStyle({ ...elsewhere, levels }, basemapFixture).layers;
+    const ids = layers('uk-risk://levels/1').map(({ id }) => id);
+    expect(ids.indexOf('uk-levels')).toBeGreaterThan(ids.indexOf('uk-buildings'));
+    expect(layers(null).map(({ id }) => id)).not.toContain('uk-levels');
+    const ground = (levels) => layers(levels).find(({ id }) => id === 'uk-area').paint['fill-opacity'].at(-1);
+    expect(ground('uk-risk://levels/1')).toBeLessThan(ground(null));
+  });
+
   it('keeps wards and areas both in the style, one of them unseen, so that each can fade into the other', () => {
     const opacity = (viewState, id) => cityStyle(viewState, null).layers.find((layer) => layer.id === id).paint['fill-opacity'];
     const glasgow = { ...elsewhere, elsewhere: false, uk: { ...uk, shown: false } };
