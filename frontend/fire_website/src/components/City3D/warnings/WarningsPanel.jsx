@@ -1,5 +1,6 @@
 import LayerStatus from '../LayerStatus';
 import { LEVELS } from './warnings';
+import '../sites/sites.css';
 import './warnings.css';
 
 const clock = (time) => time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -53,7 +54,7 @@ export function WarningsList({ warnings, onShow }) {
               return some.length > 0 && (
                 <section key={level} aria-label={many}>
                   <h3>{many}: {means}</h3>
-                  <ul className="warnings-list">
+                  <ul className="city-nearest">
                     {some.map((item) => (
                       <li key={item.code}>
                         {item.at ? <button type="button" className="city-link" disabled={!onShow} onClick={() => onShow(item)}>{item.name}</button> : item.name}

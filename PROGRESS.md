@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Scotland's burnt ground
+- **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
+- **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires. The list of flood warnings in the menu had plain buttons and now looks like the other lists.
+- **Known limits:** nothing in the data tells a wildfire from planned heather burning, except for the ones that a person mapped (92 of them), so only those are called wildfires. It is not complete, because clouds hide some fires. The file is replaced about once a year.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Tall blocks of flats across the UK
 - **Asked for:** the owner wants as much data as possible for the whole UK.
 - **Done:** the switch for care homes, schools and other key places also shows 5,958 tall blocks of flats, 7 floors or more or 18 m or more, with their floors where the map has them ([guide](docs/PLACES.md)).
