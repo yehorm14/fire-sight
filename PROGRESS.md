@@ -16,6 +16,17 @@
 - **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers on a street are typically 2 times out, up or down, at cameras kept out of the fit. Google's terms rule out its data on this map.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-28: UK risk model, part 3: the learning loop and shop points
+- **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
+- **Done:** `learn.py` writes forecasts down before the fires are known, checks the new figures, marks them, and lets a rival replace the live model only after three clear wins and the owner's yes ([ADR-011](docs/decisions/ADR-011-learning-loop.md)). It takes exactly the steps of the rules checked with TLA+. Forecasts for 2026/27 are frozen. Vape shops, phone shops, shopping centres and firework sellers are counted per area, with a points rule proved in Lean.
+- **Next:** England's small-area figures for 2026/27, expected in summer 2027, are the first to mark; London's can be marked from April 2027. The map still has to draw the points.
+
+### 2026-12-28: UK risk model, part 2: single buildings in London
+- **Asked for:** risk for a precise building where the data can carry it.
+- **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.
+- **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
+- **Not done yet:** drawing it on the map; the owner's yes to go live.
+
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
 - **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
 - **Done:** layers fade in and out instead of switching, and the ground stays sharp during a zoom. Two fingers slid sideways turn the map in Chrome; a twist does it in Safari and on a phone. 1,932 fire stations, 205 emergency hospitals and 90 power stations have signs. A pressed building anywhere in the UK opens a card with its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; 8,851 Glasgow blocks get a likely range of people too, which held 82% of the true counts in tests ([guide](docs/CITY3D.md#people-living-in-a-block)).
