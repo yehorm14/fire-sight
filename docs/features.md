@@ -72,6 +72,15 @@
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
 - Diagram: none, because it draws the pictures of two public map services
 
+### See the live flood warnings in England
+
+- Open: http://localhost:5173/?warnings=1&at=53.2,-1.8,6,0,0
+- Do: open the menu, then "Flood warnings in England", and press one in the list
+- Expect: a circle for each warning in force, yellow for an alert, orange for a warning, magenta for a severe one, with the count and the time of the last check. The pressed one shows its area in blue and the agency's message
+- Also try: a dry day (it says that none is in force), the switch off (nothing is asked for), no network (it says that it could not load)
+- Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
+- Diagram: none, because it reads one public list and draws it
+
 ### See the risk across the UK
 
 - Open: http://localhost:5173

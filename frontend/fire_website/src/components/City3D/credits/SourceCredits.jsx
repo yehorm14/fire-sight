@@ -13,6 +13,7 @@ const LAYERS = [
   ['london_buildings', 'Single buildings in London'],
   ['floods', 'Flood extents'],
   ['flood_zones', 'Flood zones of England and Wales'],
+  ['flood_warnings', 'Live flood warnings in England'],
   ['wards_text', 'Ward text (block lists and street names)'],
   ['sites', 'Fire stations and key sites'],
   ['water', 'Open water'],

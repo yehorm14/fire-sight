@@ -23,6 +23,7 @@ import { useSites } from './sites/useSites';
 import { useTraffic } from './traffic/useTraffic';
 import { formatPlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
+import { useWarnings } from './warnings/useWarnings';
 import { useWater } from './water/useWater';
 import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
@@ -31,6 +32,7 @@ import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 
 const NOTICES = {
+  'warning-area': 'The outline of this flood warning could not load.',
   openmaptiles: 'Streets and names could not load. Everything else works.',
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
   contours: 'The height lines could not load. Everything else works.',
@@ -44,11 +46,12 @@ const SITE_ZOOM = 15.5;
 const STREET_ZOOM = 15;
 /** Between a picked building and the card about it. */
 const PICK_ROOM_PX = { above: 60, beside: 130 };
+const WARNING_ZOOM = 10.5;
 const WATER_ZOOM = 14.5;
 /** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
 const ABOVE_CARD = 0.3;
 const WATER_CARDS = ['water', 'hydrant'];
-const CARDS = ['block', 'detector', 'site', 'street', 'essential', ...WATER_CARDS];
+const CARDS = ['block', 'detector', 'site', 'street', 'essential', 'warning', ...WATER_CARDS];
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -61,7 +64,7 @@ function describePick(hit, state) {
   if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
   if (hit.kind === 'street') return 'Selected a street.';
-  if (['site', 'essential'].includes(hit.kind)) return `Selected ${hit.properties.name}.`;
+  if (['site', 'essential', 'warning'].includes(hit.kind)) return `Selected ${hit.properties.name}.`;
   if (hit.kind === 'water') return `Selected ${waterName(hit.properties)}.`;
   if (hit.kind === 'hydrant') return 'Selected a hydrant.';
   if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
@@ -148,6 +151,7 @@ export default function CityView() {
   const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
   const zones = useZones({ entry, update, region: shownRegion, nation: uk.council?.nation });
+  const warnings = useWarnings({ entry, update, picked: pick?.kind === 'warning' ? pick.properties.code : null });
   const sources = useSources();
 
   // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
@@ -159,6 +163,9 @@ export default function CityView() {
 
   if (pick?.kind === 'site' && !sites.on) setPick(null);
   if (pick?.kind === 'essential' && !essentials.on) setPick(null);
+  /** The card goes with its warning, once a newer list no longer has it. */
+  const warning = pick?.kind === 'warning' ? warnings.list?.find(({ code }) => code === pick.properties.code) : null;
+  if (pick?.kind === 'warning' && !warning) setPick(null);
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
   const { year, wardId, pickWard } = fires;
@@ -168,8 +175,8 @@ export default function CityView() {
   const reachState = inGlasgow ? arrivals.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, traffic: trafficState, moving: movingState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, zones.drawn, trafficState, movingState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, warnings: warnings.mapState, traffic: trafficState, moving: movingState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, zones.drawn, warnings.mapState, trafficState, movingState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -324,12 +331,21 @@ export default function CityView() {
     announce(`Showing ${name} on the map.`);
   }
 
+  const aboveCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
+
+  function showWarning({ code, name, at }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind: 'warning', properties: { code, name, at }, wardId: null });
+    city.current?.fly({ center: at, zoom: WARNING_ZOOM, offset: aboveCard() });
+    announce(`Showing ${name} on the map.`);
+  }
+
   function showWater({ kind, properties, name, at }) {
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind, properties: { ...properties, at }, wardId: null, flown: true });
-    const offset = compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0];
-    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset });
+    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset: aboveCard() });
     announce(`Showing ${name} on the map.`);
   }
 
@@ -413,6 +429,9 @@ export default function CityView() {
         onSelectWard={chooseWard}
         flood={flood}
         zones={zones}
+        warnings={warnings}
+        warning={warning}
+        onShowWarning={usable && hasMap ? showWarning : null}
         traffic={traffic}
         moving={moving}
         arrivals={arrivals}
