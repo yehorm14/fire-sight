@@ -36,6 +36,38 @@
 - **Not live yet:** it waits for the owner.
 - **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
 
+### 2026-12-29: Cars that no longer drive into each other
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** cars change lane only where nobody is beside them, slot in from slip roads, give way where streets cross without a light, and see others that are part-way through a turn ([guide](docs/CITY3D.md)). One car that could not finish its turn no longer stops everyone further along the street.
+- **Checked:** around one spot in central Glasgow at 12:00, pairs of about 540 cars that overlap and drive the same way fell from 2.15 to 0.74 at any moment. In central Edinburgh pairs that meet at an angle fell from 0.14 to 0.07, of about 170 cars.
+- **Known limits:** most of what is left in Glasgow is streets over and under the motorway, which the map draws at one level. On some narrow streets the lines of the two directions lie so close that cars brush past each other.
+- **Not live:** it waits for the owner's yes.
+
+### 2026-12-29: People who wait to cross the road
+- **Asked for:** the owner wanted people who walk and cars that drive realistically.
+- **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
+- **Checked:** around one spot in Edinburgh at 12:00, moments with somebody inside a car fell from 121 to 79 in four and a half minutes, and on crossings from 59 to 24. In central Glasgow they hardly changed (41 to 39).
+- **Known limits:** what is left is mostly people beside slow cars in narrow streets, and lines that begin in a road. Real crossings are not used yet.
+- **Not live:** it waits for the owner's yes.
+
+### 2026-12-29: Cars that turn at junctions
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
+- **Known limits:** no open data says where cars turn, so the turns are made to fit the counts. Where those of neighbouring streets do not match, some cars still fade in or out. The high view of streaks is unchanged.
+- **Not live:** it waits for the owner's yes.
+
+### 2026-12-29: People walking in 12 more cities
+- **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
+- **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
+- **Known limits:** shoppers are fitted to Glasgow only, tourists are missing, and Belfast has no jobs.
+- **Not live:** it waits for the owner's yes.
+
+### 2026-12-29: Moving traffic across the UK
+- **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
+- **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
+- **Known limits:** nights outside Glasgow, Edinburgh and London are borrowed, Northern Ireland has no counts, and the ground outside Glasgow is flat.
+- **Not live:** it waits for the owner's yes. Not tested on a real phone, in Safari or in Firefox.
+
 ### 2026-12-29: England's care homes from the official register
 - **Asked for:** the owner wanted as much data as possible for all of the UK.
 - **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
@@ -80,7 +112,7 @@
 ### 2026-12-29: Traffic that is as quiet at night as it should be
 - **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
 - **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
-- **Next:** main roads of the rest of Great Britain.
+- **Next:** the ground outside Glasgow is flat, so hills and bridges are missing there.
 
 ### 2026-12-29: The colour key marks no step without an area
 
