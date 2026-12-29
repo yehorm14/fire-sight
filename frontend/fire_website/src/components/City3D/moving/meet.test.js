@@ -81,4 +81,16 @@ describe('cars that meet', () => {
     expect(slowest(1)).toBeGreaterThan(5);
     expect(slowest(0)).toBeLessThan(2);
   });
+
+  it('stops nobody who is already past a car that turns off behind them', () => {
+    const fleet = fleetOf(street([-800, 0, 0, 800, 0, 0, 800, 0, 0], [2, 9000, 1], [1, 4000, 1]), street([0, 0, 0, 0, 800, 0, 0, 800, 0], [3, 5000, 1]));
+    const [road, side] = fleet.tracks;
+    let [least, turners] = [Infinity, 0];
+    drive(fleet, 120, (driving) => {
+      turners = Math.max(turners, driving.on(side).filter((car) => car.curve).length);
+      for (const car of driving.on(road)) if (turners && car.wanted && car.s > 440 && car.s < 600) least = Math.min(least, car.v);
+    });
+    expect(turners).toBeGreaterThan(0);
+    expect(least).toBeGreaterThan(4);
+  });
 });
