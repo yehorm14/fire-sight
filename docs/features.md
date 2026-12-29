@@ -45,6 +45,15 @@
 - Code: `frontend/fire_website/src/components/City3D/sites/useSites.js#useSites`
 - Diagram: none, because it is one file and its signs
 
+### Find water for a fire engine
+
+- Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
+- Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
+- Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
+- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, England (nothing there)
+- Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
+- Diagram: none, because it reads fixed files and draws them
+
 ### See the risk across the UK
 
 - Open: http://localhost:5173
@@ -81,10 +90,37 @@
 - Code: `frontend/fire_website/src/components/City3D/flood/useFlood.js#useFlood`, `data-pipeline/city3d/floods.py#build_scenario`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
-### See live traffic
+### Watch the traffic and the people move
+
+- Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
+- Do: zoom in on a main street, then play the day or choose the weekend
+- Expect: a smooth flow of streaks along the streets from high up, cars, vans, lorries, buses and walking people from close by, more at 08:00 than at 03:00, and a line that says it is simulated
+- Also try: Night mode (headlights), reduced motion (everything stands still), zooming out of Glasgow, a phone
+- Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/people_flow.py#walking_share`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See how soon a fire engine arrives
+
+- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
+- Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
+- Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, a street outside Glasgow
+- Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See the riskiest hours
+
+- Open: http://localhost:5173, then Menu, then "The riskiest hours"
+- Do: move the hour, or press a bar
+- Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
+- Also try: the hours file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
+- Diagram: none, because it is one file that is loaded and drawn
+
+### See the council's live readings
 
 - Open: http://localhost:5173, then Menu
-- Do: switch traffic on
+- Do: switch "Moving traffic" on, then "Live council readings"
 - Expect: readings with their time, or a plain message that the council's service did not answer
 - Also try: switching it off while it loads, no internet
 - Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
