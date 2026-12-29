@@ -8,6 +8,7 @@ import Announcer from './Announcer';
 import { buildingTitle } from './building/facts';
 import { minutesText } from './arrivals/arrivals';
 import { useArrivals } from './arrivals/useArrivals';
+import { useCityArrivals } from './arrivals/useCityArrivals';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useEngines } from './engines/useEngines';
@@ -140,11 +141,14 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
-  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people && !entry.fire });
+  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people && !entry.fire && !entry.reach });
   const moving = useMoving({ entry, update, hours, view: shownRegion.box });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
   const [streetsWanted, setStreetsWanted] = useState(false);
-  const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
+  const cardPlace = pick?.kind === 'street' ? pick.properties.at : pick?.look?.at ?? null;
+  const cityArrivals = useCityArrivals({ entry, update, moment, region: shownRegion, place: cardPlace, hidden: inGlasgow });
+  const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street'), hidden: !inGlasgow });
+  const arrivals = inGlasgow ? glasgowArrivals : cityArrivals;
   const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
   const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
@@ -166,7 +170,7 @@ export default function CityView() {
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
-  const reachState = inGlasgow ? arrivals.mapState : null;
+  const reachState = arrivals.mapState;
   const mapState = useMemo(
     () => (wards && year
       ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),

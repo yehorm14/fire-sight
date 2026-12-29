@@ -97,7 +97,7 @@ export default function BlockCard({ block, look, at, london = null, sites, arriv
   const peopleFile = useApiResource(block.uid ? '/data/city3d/residents.json' : null, FAILED, EXTERNAL);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
   const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
-  const reached = Boolean(block.uid && arrivals.at(look.at));
+  const reached = Boolean(arrivals.at(look.at));
   const stations = reached ? [] : nearestSites(sites?.data, 'fire', look.at);
   const supplies = water?.on ? [...nearestHydrants(water.hydrants, look.at, 1), ...nearestWaters(water.access, look.at, 1)] : [];
   const inside = usesText(look.uses);
@@ -115,7 +115,7 @@ export default function BlockCard({ block, look, at, london = null, sites, arriv
           <NearestList sites={stations} onShow={onShow} />
         </>
       )}
-      {block.uid && <WhoComes arrivals={arrivals} place={look.at} />}
+      <WhoComes arrivals={arrivals} place={look.at} />
       <StartHere place={look.at} onStart={onStartFire} />
       {supplies.length > 0 && (
         <>
