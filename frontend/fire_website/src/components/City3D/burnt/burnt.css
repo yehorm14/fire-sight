@@ -1,0 +1,19 @@
+.city-view .burnt-key {
+  display: grid;
+  gap: 5px;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.city-view .burnt-key p {
+  margin: 0;
+}
+
+.city-view .burnt-patch {
+  width: 20px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  border-radius: 4px;
+  background: #dcc7b6;
+}

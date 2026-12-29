@@ -1,6 +1,7 @@
 import { ReachToggle, StreetSearch } from './arrivals/ArrivalsPanel';
 import RiskyHours from './arrivals/RiskyHours';
 import BlocksPanel from './BlocksPanel';
+import { BurntList, BurntToggle } from './burnt/BurntPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
@@ -20,7 +21,7 @@ import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
-  open, id, usable, places, hasMap, onFly, flood, zones, warnings, onShowWarning, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
+  open, id, usable, places, hasMap, onFly, flood, zones, warnings, onShowWarning, burnt, onShowBurnt, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
@@ -36,6 +37,7 @@ export default function CityMenu({
         {usable && <WaterToggle water={water} />}
         {!inGlasgow && usable && <ZonesToggle zones={zones} />}
         {usable && (warnings.on || !inGlasgow) && <WarningsToggle warnings={warnings} />}
+        {usable && (burnt.on || !inGlasgow) && <BurntToggle burnt={burnt} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {usable && <MovingToggles moving={moving} />}
         {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
@@ -55,6 +57,7 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
         {warnings.on && <WarningsList warnings={warnings} onShow={onShowWarning} />}
+        {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
         {sites.on && <NearestStations sites={sites} centre={centre} onShow={onShowSite} />}
         {essentials.on && <NearestEssentials essentials={essentials} centre={centre} onShow={onShowEssential} />}
         {water.on && <NearestWater water={water} centre={centre} onShow={onShowWater} />}
