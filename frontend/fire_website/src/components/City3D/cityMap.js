@@ -6,6 +6,7 @@ import { lookAt } from './building/look';
 import { CITY_LAYERS } from './cityLayers';
 import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
 import { keepGroundFresh } from './freshGround';
+import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
@@ -85,6 +86,7 @@ export async function createCityMap({
     cooperativeGestures: scrolls?.matches ?? false,
     canvasContextAttributes: { antialias: true },
   });
+  const moving = addMoving(map);
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -140,6 +142,7 @@ export async function createCityMap({
     for (const uid of next) mark(uid, { flooded: true });
     flagged = next;
     if (picked !== null) mark(picked, { picked: true });
+    moving.sync(state);
   }
 
   // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
@@ -450,6 +453,7 @@ export async function createCityMap({
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
       scrolls?.removeEventListener('change', gestures);
+      moving.remove();
       map.remove();
     },
   };

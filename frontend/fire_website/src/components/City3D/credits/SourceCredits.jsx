@@ -17,7 +17,9 @@ const LAYERS = [
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
   ['openfreemap', 'Street tile service'],
-  ['traffic', 'Live traffic'],
+  ['traffic_flow', 'Moving traffic'],
+  ['people_flow', 'People walking'],
+  ['traffic', 'Live council traffic readings'],
 ];
 const Link = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 

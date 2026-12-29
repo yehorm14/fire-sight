@@ -11,6 +11,8 @@ import { SourcesContext, useSources } from './credits/useSources';
 import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
+import { useHour } from './hour/useHour';
+import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
 import { useSites } from './sites/useSites';
@@ -119,6 +121,8 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
+  const hours = useHour({ entry, update, hidden: !inGlasgow });
+  const moving = useMoving({ entry, update, hours });
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
   const sources = useSources();
 
@@ -134,10 +138,11 @@ export default function CityView() {
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
+  const movingState = inGlasgow ? moving.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, sites: sites.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, sites.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: movingState, sites: sites.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, movingState, sites.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -360,6 +365,8 @@ export default function CityView() {
         onSelectWard={chooseWard}
         flood={flood}
         traffic={traffic}
+        moving={moving}
+        hours={hours}
         sites={sites}
         onShowSite={usable && hasMap ? showSite : null}
         centre={shownRegion.centre}

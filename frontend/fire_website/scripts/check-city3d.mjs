@@ -518,7 +518,7 @@ try {
     ['traffic', /api\.glasgow\.gov\.uk/, 'Live traffic could not load.'],
     ['the flood map', /\/data\/city3d\/floods\.json/, 'The flood map could not load.'],
   ]) {
-    const { page, context } = await open(layer === 'traffic' ? '/?traffic=1' : CENTRE, { block, ready: false });
+    const { page, context } = await open(layer === 'traffic' ? '/?traffic=live' : CENTRE, { block, ready: false });
     const shown = await page.getByText(notice).waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await slider(page).fill('0');
     report(shown && (await figure(page)).includes('2009/10'), `with ${layer} blocked the slider works and a notice names it`);
@@ -964,7 +964,7 @@ try {
       if (await moved(page) === start) faults.push('one finger does not move the map');
       if (await page.evaluate(() => window.scrollY)) faults.push('one finger on the map scrolled the page');
     }
-    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
+    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=live&at=55.8606,-4.2600,15,50,-24`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await page.getByText('Blue blocks:').waitFor();
     await menu(page);
@@ -1041,7 +1041,7 @@ try {
   // shrinks the map, and every stop of the keyboard, with the menu closed and open, shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
-    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=live', { viewport: { width, height } });
     await settle(page);
     const faults = [];
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
@@ -1146,7 +1146,7 @@ try {
 
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?traffic=1');
+    const { page, context, seen } = await open('/?traffic=live');
     await menu(page);
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');

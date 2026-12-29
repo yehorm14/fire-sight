@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: Moving traffic and people
+- **Asked for:** the owner asked for moving traffic, as a smooth flow or as cars that look like cars, and for the movement of people, from Google Maps where possible and from open data.
+- **Done:** two switches in the menu, both off at first. From high up a smooth flow of streaks, from close by 3D cars, vans, lorries, buses and walking people, with headlights in Night mode, for each hour of a weekday or a day of the weekend. Built from government counts, the census, the travel survey and the places of shops, with the shoppers fitted to the city's street camera counts ([guide](docs/CITY3D.md#moving-traffic-and-people)). The council's live readings are now a choice under "Moving traffic" (`traffic=live`).
+- **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers on a street are typically 2 times out, up or down, at cameras kept out of the fit. Google's terms rule out its data on this map.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
 - **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
 - **Done:** layers fade in and out instead of switching, and the ground stays sharp during a zoom. Two fingers slid sideways turn the map in Chrome; a twist does it in Safari and on a phone. 1,932 fire stations, 205 emergency hospitals and 90 power stations have signs. A pressed building anywhere in the UK opens a card with its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; 8,851 Glasgow blocks get a likely range of people too, which held 82% of the true counts in tests ([guide](docs/CITY3D.md#people-living-in-a-block)).
