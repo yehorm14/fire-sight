@@ -291,17 +291,39 @@ def city_drives(job) -> tuple[str, np.ndarray]:
     return name, np.array(rows)
 
 
-def test_cities(folder: Path, london: dict) -> dict:
-    """The model against the published averages of each city. Each is judged by what the others say, as Glasgow is."""
-    shapes = {}
-    for path in SHAPES.glob("*.json"):
-        shapes |= {feature["id"]: feature["geometry"] for feature in json.loads(path.read_text(encoding="utf-8"))["features"]}
+def average(parts: pd.DataFrame, service: str, column: str) -> float:
+    """Seconds, from the rows of the Home Office's response times, weighted by the number of fires."""
+    rows = parts[parts.LOCATION_CATEGORY == service]
+    weight = rows.INCIDENTS_INCLUDED.astype(float)
+    return float((pd.to_numeric(rows[column]) * weight).sum() / weight.sum() * 86400)
+
+
+def typical_seen(fires: pd.DataFrame, service: str) -> float:
+    """The middle response time to a service's home fires, in seconds, from bands of a minute or more."""
+    band = fires[fires.FRS_TERRITORY == service].RESPONSE_TIME.map(BANDS)
+    starts, widths = np.array(band.tolist()).T
+    start = np.sort(starts)[len(starts) // 2]
+    width = widths[starts == start][0]
+    return 60 * (start + width * (len(starts) / 2 - (starts < start).sum()) / (starts == start).sum())
+
+
+def shapes_by_area(folder: Path) -> dict:
+    return {feature["id"]: feature["geometry"] for path in folder.glob("*.json") for feature in json.loads(path.read_text(encoding="utf-8"))["features"]}
+
+
+def fires_by_area(folder: Path) -> Counter:
+    """Home fires by (service, small area)."""
     counts = Counter()
-    book = CalamineWorkbook.from_path(folder / "fires-by-area-england.ods")
-    for name in book.sheet_names[1:]:
+    for name in CalamineWorkbook.from_path(folder / "fires-by-area-england.ods").sheet_names[1:]:
         table = sheet(folder / "fires-by-area-england.ods", name)
         table = table[table.INCIDENT_TYPE == "Primary fire - dwelling"]
         counts.update(zip(table.FRS_TERRITORY, table.LSOA_CODE))
+    return counts
+
+
+def test_cities(folder: Path, london: dict) -> dict:
+    """The model against the published averages of each city. Each is judged by what the others say, as Glasgow is."""
+    shapes, counts = shapes_by_area(SHAPES), fires_by_area(folder)
     parts = sheet(folder / "response-times-england.xlsx", "Data - annual")
     parts = parts[parts.FINANCIAL_YEAR.isin(YEARS) & (parts.FIRE_TYPE == "Dwellings")]
     fires = sheet(folder / "home-fires-england.ods", "datasheet")
@@ -313,30 +335,18 @@ def test_cities(folder: Path, london: dict) -> dict:
     with ProcessPoolExecutor(2) as pool:
         drives = dict(pool.map(city_drives, jobs))
 
-    def average(service, column):
-        rows = parts[parts.LOCATION_CATEGORY == service]
-        weight = rows.INCIDENTS_INCLUDED.astype(float)
-        return float((pd.to_numeric(rows[column]) * weight).sum() / weight.sum() * 86400)
-
     turnout, slower, weight = (np.array(london[key]) for key in ("turnout_s", "slower", "home_fires_by_cell"))
     base, slope = london["lines"]["first"]["0.5"]
-    crew = {name: average(CITIES[name][0], "CREW_TURNOUT_TIME") for name in CITIES}
+    crew = {name: average(parts, CITIES[name][0], "CREW_TURNOUT_TIME") for name in CITIES}
 
     def typical(name, factor, crew_factor):
         rows = drives[name]
         guess = turnout[None] * crew_factor + factor * slower[None] * (london["lost_s"] + rows[:, 1:])
-        return average(CITIES[name][0], "CALL_HANDLING_TIME") + weighted_median((base + slope * guess).ravel(), (rows[:, :1] * weight[None]).ravel())
-
-    def seen(name):
-        band = fires[fires.FRS_TERRITORY == CITIES[name][0]].RESPONSE_TIME.map(BANDS)
-        starts, widths = np.array(band.tolist()).T
-        start = np.sort(starts)[len(starts) // 2]
-        width = widths[starts == start][0]
-        return 60 * (start + width * (len(starts) / 2 - (starts < start).sum()) / (starts == start).sum())
+        return average(parts, CITIES[name][0], "CALL_HANDLING_TIME") + weighted_median((base + slope * guess).ravel(), (rows[:, :1] * weight[None]).ravel())
 
     result = {}
     for name in CITIES:
-        crew_factor, target = crew[name] / crew["london"], seen(name)
+        crew_factor, target = crew[name] / crew["london"], typical_seen(fires, CITIES[name][0])
         factors = np.arange(0.5, 1.8, 0.005)
         fits = [abs(typical(name, factor, crew_factor) - target) for factor in factors]
         result[name] = {"service": CITIES[name][0], "home_fires": int(drives[name][:, 0].sum()), "typical_seen_s": round(target),
