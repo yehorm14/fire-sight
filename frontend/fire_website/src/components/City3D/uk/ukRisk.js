@@ -33,7 +33,7 @@ export const AREA_BANDS = bands([[TOP_TENTH, '90 or more'], [75, '75–89'], [50
 export const COUNCIL_BANDS = bands([[20, '20% or more'], [10, '10–19%'], [5, '5–9%'], [0, '0–4%']]);
 
 /** The band of a number, or null without one. */
-export const bandOf = (list, value) => list.find(({ min }) => value >= min) ?? null;
+export const bandOf = (list, value) => (Number.isFinite(value) && list.find(({ min }) => value >= min)) || null;
 export const keyOf = (list, nightMode) => list.map(({ id, label, band }) => ({ id, label, color: wardFill(band, nightMode) }));
 
 /** The colour of a London building's level, 3 to 1: the ward map's three upper steps. */
