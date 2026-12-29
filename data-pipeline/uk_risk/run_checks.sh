@@ -32,7 +32,7 @@ run_at_once() {
 if [ $# -gt 0 ]; then
   run_at_once "$@"
 else
-  run_at_once leak simulate learn strict release null scotland borrowed
+  run_at_once leak simulate learn strict release null scotland borrowed loop
   run_at_once london_past london_leak london_made_up london_release
 fi
 exit $failed
