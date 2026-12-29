@@ -10,6 +10,32 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: England's care homes from the official register
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
+- **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Open water and hydrants for the whole UK
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** the switch "Hydrants and open water" now covers 92,089 lakes, reservoirs and ponds and 16,600 mapped hydrants, where it had 25,341 and 791 in Scotland only ([guide](docs/WATER.md)). The page reads only the places and hydrants around the middle of the map.
+- **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Fires by year across England and Scotland
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the menu shows the fires counted in each year for the council in view or the area pressed, homes or other buildings: England from 2017/18, Scotland from 2009/10, 40,727 small areas ([files](docs/UK_RISK.md#files)). 2.4 MB in all, one file per council, read only when opened.
+- **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Flood zones across England and Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** a switch, off at first and only outside Glasgow, draws flood zones 2 and 3 for rivers and the sea. The pictures come straight from the Environment Agency (from zoom 10) and Natural Resources Wales (from zoom 12), so nothing is stored here. The security policy allows those two services by their paths ([deployment](docs/DEPLOY.md)).
+- **Known limits:** nothing shows while a service is down, and a notice then says so. A picture took 1 to 2 seconds when measured. England leaves flood defences out and Wales allows for climate change, so the two cannot be compared. Scotland outside Glasgow and Northern Ireland have none.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Care homes, schools and other key places
 - **Asked for:** the owner wanted all the essential facilities on the map.
 - **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).

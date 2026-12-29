@@ -1,32 +1,36 @@
 import { useMemo } from 'react';
-import { useApiResource } from '../../../useApiResource';
 import { hold } from '../uk/mapData';
-import { reachShapes } from './water';
+import { useCells } from '../useCells';
+import { hydrantShapes, joinAccess, reachShapes } from './water';
 
-const EXTERNAL = { external: true };
+const files = (name, join, failed) => ({
+  indexUrl: `/data/water/${name}/index.json`, cellUrl: (cell) => `/data/water/${name}/${cell}.json`, join, failed,
+});
+const ACCESS = files('access', joinAccess, 'The open water could not load.');
+const HYDRANTS = files('hydrants', hydrantShapes, 'The hydrants could not load.');
 
-/** Hydrants and open water, with ?water=1. Nothing is asked for while it is off. `picked` is the id of the water on the card. */
-export function useWater({ entry, update, picked }) {
+/**
+ * Hydrants and open water, with ?water=1. Nothing is asked for while it is off. The places on the shore and the hydrants are
+ * those around `centre`. `picked` is the id of the water on the card.
+ */
+export function useWater({ entry, update, centre, picked }) {
   const on = entry.water === '1';
-  const accessFile = useApiResource(on ? '/data/water/access.json' : null, 'The open water could not load.', EXTERNAL);
-  const hydrantFile = useApiResource(on ? '/data/water/hydrants.geojson' : null, 'The hydrants could not load.', EXTERNAL);
-  const access = accessFile.data?.places && accessFile.data.waters ? accessFile.data : null;
-  const hydrants = hydrantFile.data?.features ? hydrantFile.data : null;
+  const { data: access, status: accessStatus, retry: retryAccess } = useCells({ on, centre, ...ACCESS });
+  const { data: hydrants, status: hydrantStatus, retry: retryHydrants } = useCells({ on, centre, ...HYDRANTS });
   const reachesUrl = useMemo(() => access && hold('water-reaches', reachShapes(access)), [access]);
   const hydrantsUrl = useMemo(() => hydrants && hold('hydrants', hydrants), [hydrants]);
   const mapState = useMemo(
     () => (on ? { reaches: reachesUrl, hydrants: hydrantsUrl, picked } : null),
     [on, reachesUrl, hydrantsUrl, picked],
   );
-  const status = (file, data) => (file.status === 'ready' && !data ? 'error' : file.status);
   return {
     on,
     access,
-    accessStatus: status(accessFile, access),
-    retryAccess: accessFile.retry,
+    accessStatus,
+    retryAccess,
     hydrants,
-    hydrantStatus: status(hydrantFile, hydrants),
-    retryHydrants: hydrantFile.retry,
+    hydrantStatus,
+    retryHydrants,
     mapState,
     setOn: (shown) => update({ water: shown ? '1' : null }),
   };
