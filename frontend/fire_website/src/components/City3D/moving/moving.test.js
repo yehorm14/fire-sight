@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, VERTEX } from './models';
-import { LAYER, addMoving, hurry, matrixFrom } from './movingLayer';
+import { LAYER, addMoving, hurry, matrixFrom, shareThatFits } from './movingLayer';
 import { LANE_M, place } from './place';
+import { crowdText } from './crowd';
 import { SAMPLE, clockOf, createFleet, timetable, unpack } from './tracks';
 
 const flat = (value) => ({ weekday: Array(24).fill(value), weekend: Array(24).fill(value / 2) });
@@ -145,6 +146,39 @@ describe('the committed files', () => {
   });
 });
 
+describe('day and night', () => {
+  const load = (name) => JSON.parse(readFileSync(`public/data/city3d/${name}.json`, 'utf8'));
+  const cars = createFleet('cars', load('traffic'));
+  const people = createFleet('people', load('people'));
+
+  it('has far fewer out at 01:00 than at 12:00', () => {
+    for (const { crowd } of [cars, people]) {
+      expect(crowd.at('weekday', 12) / crowd.at('weekday', 1)).toBeGreaterThan(10);
+      expect(crowd.most).toBeGreaterThanOrEqual(crowd.at('weekday', 12));
+    }
+  });
+
+  it('counts the same crowd as the map draws', () => {
+    const fleet = createFleet('cars', STREET);
+    expect(fleet.crowd.at('weekday', 8)).toBeCloseTo(60, 0);
+    expect(picture(fleet).shapes.length / 60).toBeCloseTo(1, 1);
+  });
+
+  it('says it beside the key', () => {
+    const moving = { cars: { fleet: cars }, people: { fleet: null } };
+    expect(crowdText(moving, { hour: 1, day: 'weekday' })).toBe('At 01:00: 6% of the traffic of the busiest hour.');
+    expect(crowdText({ ...moving, people: { fleet: people } }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 79% of the traffic and \d+% of the walkers of the busiest hour\.$/);
+    expect(crowdText({ cars: { fleet: null }, people: { fleet: null } }, { hour: 1, day: 'weekday' })).toBeNull();
+  });
+
+  it('thins them by the same share at every hour, so that a full map does not hide the difference', () => {
+    const most = 100;
+    const shown = (day, hour) => shareThatFits(most, cars.crowd.at(day, hour), cars.crowd, (onMotorway) => cars.rates(day, hour, onMotorway)) * cars.crowd.at(day, hour);
+    expect(shown('weekday', 12) / shown('weekday', 1)).toBeGreaterThan(10);
+    expect(shown('weekday', 8)).toBeLessThanOrEqual(most);
+  });
+});
+
 describe('the shapes', () => {
   it('has a shape and a shadow for every sort, standing on the ground, with its faces outwards', () => {
     expect(CAR_MODELS).toHaveLength(6);
@@ -164,7 +198,8 @@ describe('the layer', () => {
     const handlers = {};
     const map = {
       zoom: 14, layers: ['ground', 'buildings', 'signs'], repaints: 0,
-      getZoom: () => map.zoom, getCenter: () => ({ lng: -4.25, lat: 55.86 }),
+      getZoom: () => map.zoom, getCenter: () => map.centre, centre: { lng: -4.25, lat: 55.86 },
+      getBounds: () => ({ toArray: () => [[map.centre.lng - 0.05, map.centre.lat - 0.02], [map.centre.lng + 0.05, map.centre.lat + 0.02]] }),
       on: (type, handler) => { handlers[type] = handler; }, off: (type) => { delete handlers[type]; },
       emit: (type) => handlers[type]?.(),
       getLayersOrder: () => map.layers, getLayer: (id) => (map.layers.includes(id) ? { id, type: id === 'buildings' ? 'fill-extrusion' : 'symbol' } : undefined),
@@ -202,17 +237,20 @@ describe('the layer', () => {
     expect(map.layers).toEqual(['ground', 'buildings', LAYER, 'signs']);
   });
 
-  it('draws while it moves, and stops when off, away from Glasgow, or too far out', () => {
+  it('draws while it moves, and stops when off, where it has no streets, or too far out', () => {
     const map = fakeMap();
     const moving = addMoving(map);
     moving.sync(state());
     run(1000, 2000);
     expect(map.repaints).toBeGreaterThan(30);
     expect(frames).toHaveLength(1);
-    moving.sync({ ...state(), elsewhere: true });
+    map.centre = { lng: -1.55, lat: 53.8 };
     run(2000, 2100);
     expect(frames).toHaveLength(0);
-    moving.sync(state());
+    map.centre = { lng: -4.25, lat: 55.86 };
+    map.emit('move');
+    run(2060, 2100);
+    expect(frames).toHaveLength(1);
     map.zoom = 9;
     run(2100, 2200);
     expect(frames).toHaveLength(0);
