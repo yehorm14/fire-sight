@@ -63,6 +63,15 @@
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
+### See the flood zones of England and Wales
+
+- Open: http://localhost:5173/?at=51.505,-0.09,11.5,0,0
+- Do: open the menu and switch on "Flood zones (England and Wales)"
+- Expect: dark blue for flood zone 3 and pale blue for zone 2 over the areas, and a key that says what they mean and who made them
+- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
+- Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
+- Diagram: none, because it draws the pictures of two public map services
+
 ### See the risk across the UK
 
 - Open: http://localhost:5173
