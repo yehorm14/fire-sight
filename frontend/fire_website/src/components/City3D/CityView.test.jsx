@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (url.startsWith('/data/uk-risk/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/uk-risk(-buildings)?\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -704,6 +704,59 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   go('/');
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
 });
+
+it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
+  const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
+  const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
+    && table('2026-27.1').rows.find(([id]) => id === code)[6] < 90);
+  const [, name, , , , , score] = table('2026-27.1').rows.find(([id]) => id === area);
+  expect(counts).toEqual([1, 0, 0, 0]);
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
+  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
+  openMenu();
+  const details = within(menu()).getByText('Shop points').closest('details');
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
+  expect(window.location.search).toContain('risk=buildings&points=2,2,2,2');
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 2} out of 100 in England`);
+  expect(screen.getByText(/your shop points/, { selector: '.uk-words p' })).toHaveTextContent(`${score + 2} = model ${score}, your shop points +2. Here: 1 vape shop.`);
+
+  fireEvent.change(await within(details).findByRole('slider', { name: /^Vape shops/ }), { target: { value: '5' } });
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 5} out of 100 in England`);
+  await vi.waitFor(() => expect(mapped().uk).toMatchObject({ measure: 'buildings', points: [5, 2, 2, 2] }));
+  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
+  expect(window.location.search).not.toContain('points');
+});
+
+it("shows London's building levels from close by, and the level of a building that is pressed", async () => {
+  window.history.replaceState(null, '', '/?risk=buildings');
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  const CITY_OF_LONDON = 'E09000001';
+  act(() => onRegion(around([-0.09, 51.514], 12)));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(CITY_OF_LONDON), { timeout: 5000 });
+  expect(asked('uk-risk-buildings')).toEqual([]);
+  expect(mapped().uk.levels).toBeNull();
+
+  act(() => onRegion({ ...around([-0.09, 51.514], 15), box: [-0.092, 51.513, -0.088, 51.515] }));
+  await vi.waitFor(() => expect(mapped().uk.levels).toMatch(/^uk-risk:/), { timeout: 5000 });
+  expect(screen.getByText(/Buildings with a risk level/)).toHaveTextContent('HighestHighRaised');
+
+  const { features } = JSON.parse(readFileSync(`public/data/uk-risk-buildings/2026-27.1/london/${CITY_OF_LONDON}.json`, 'utf8'));
+  const { geometry } = features.find(({ properties }) => properties.level === 3);
+  const corners = geometry.coordinates[0];
+  const [xs, ys] = [0, 1].map((axis) => corners.map((corner) => corner[axis]));
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  const look = { at: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], box, area: null, street: null, uses: {}, streets: true };
+  act(() => onPick({ kind: 'block', properties: { height: null }, look, wardId: null }));
+  const card = screen.getByRole('region', { name: 'Building' });
+  await vi.waitFor(() => expect(card).toHaveTextContent('Highest. In the years tested, about 1 in 13 buildings at this level had a fire in a year.'));
+}, 15_000);
 
 it('lists the riskiest areas and flies to the one chosen', async () => {
   render(<CityView />);

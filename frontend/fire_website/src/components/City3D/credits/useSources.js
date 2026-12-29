@@ -1,7 +1,7 @@
 import { createContext, useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { LIVE_SOURCES } from './liveSources';
-import { UK_SOURCE } from './ukSource';
+import { LONDON_SOURCE, UK_SOURCE } from './ukSource';
 
 export const SourcesContext = createContext(LIVE_SOURCES);
 
@@ -27,6 +27,7 @@ export function useSources() {
   return useMemo(() => ({
     ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, residents }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
+    london_buildings: LONDON_SOURCE,
     ...LIVE_SOURCES,
   }), [buildings, terrain, contours, fires, floods, wardsText, sites, residents]);
 }
