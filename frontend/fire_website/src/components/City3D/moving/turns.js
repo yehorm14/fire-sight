@@ -13,9 +13,12 @@ const MEETS_M = 4;
 const [SHARPEST, STRAIGHT] = [2.6, 0.4];
 const ROOM_M = 25;
 const [CORNER_M, SHORTEST_CORNER_M] = [4.5, 3];
-const ROADSIDE_LIGHT_M = 30;
+export const ROADSIDE_LIGHT_M = 30;
 /** Drivers take a corner harder than a bend of the road, in m/s², and no slower than this. */
 const [SIDEWAYS, SLOWEST_MPS] = [3.4, 5.5];
+
+/** A street that joins another beside it is left where it comes this close to the other's lanes, if the two are nearly parallel there. */
+const [BESIDE_LANES, NEARLY_PARALLEL, LOOKS_BACK_M] = [0.95, 0.3, 90];
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const between = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -125,6 +128,31 @@ export function exitsOf(junctions, shapeOf) {
   return exits;
 }
 
+/**
+ * Where a street that ends on another one, such as a slip road, comes alongside its lanes: { begins, ends, beside }, or
+ * null if it does not. `beside` counts in lanes of that street, and is outside those it has.
+ */
+function mergeOf(from, to, a, b) {
+  const [own, other] = [from.track, to.track];
+  for (let k = own.count - 1; k > 0 && from.s - a.along[k] < LOOKS_BACK_M; k -= 1) {
+    const [x, y] = spotOf(own, k);
+    let near = null;
+    for (let j = 0; j < other.count - 1; j += 1) {
+      if (Math.abs(b.along[j] - to.s) > 2 * LOOKS_BACK_M) continue;
+      const [[px, py], [qx, qy]] = [spotOf(other, j), spotOf(other, j + 1)];
+      const long = Math.hypot(qx - px, qy - py) || 1;
+      const t = clamp(((x - px) * (qx - px) + (y - py) * (qy - py)) / long ** 2, 0, 1);
+      const away = Math.hypot(px + (qx - px) * t - x, py + (qy - py) * t - y);
+      if (!near || away < near.away) near = { away, j, s: b.along[j] + long * t, left: ((qx - px) * (y - py) - (qy - py) * (x - px)) / long };
+    }
+    if (!near) return null;
+    const beside = (near.left - other.samples[near.j * SAMPLE + SIDE]) / LANE_M;
+    if (beside > -BESIDE_LANES && beside < b.lanes[near.j] - 1 + BESIDE_LANES) continue;
+    return Math.abs(between(headingAt(own, k), headingAt(other, near.j))) < NEARLY_PARALLEL && a.along[k] > 1 ? { begins: a.along[k], ends: near.s, beside } : null;
+  }
+  return null;
+}
+
 /** The turn from one member of a junction into another, or null: who has to be let by, and where it begins and ends. */
 function wayFrom({ members }, from, to, shapeOf) {
   if (to === from || to.kind === 'end') return null;
@@ -132,6 +160,8 @@ function wayFrom({ members }, from, to, shapeOf) {
   if (b.along[to.track.count - 1] - to.s < ROOM_M) return null;
   const angle = between(from.into, to.out);
   if (Math.abs(angle) > SHARPEST) return null;
+  const merge = from.kind === 'end' && to.kind === 'pass' && Math.abs(angle) < STRAIGHT ? mergeOf(from, to, a, b) : null;
+  if (merge) return { to, hasLight: false, angle, others: [], ...merge };
   const light = a.lights.findLast(({ at }) => at <= from.s + 1 && at > from.s - ROADSIDE_LIGHT_M);
   const width = (member, { lanes }) => LANE_M * lanes[Math.min(lanes.length - 1, Math.max(0, lanes.length >> 1))] + Math.abs(member.track.samples[SIDE]);
   const corner = CORNER_M + Math.max(width(from, a), width(to, b)) / 2;

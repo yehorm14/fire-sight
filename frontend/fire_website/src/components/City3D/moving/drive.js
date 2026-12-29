@@ -5,9 +5,10 @@
  * Treiber, Hennecke and Helbing, 2000). Where its road ends or carries fewer on, a car turns into another one (turns.js)
  * and lets those with the right of way go first. Only the stretch of each road around the view is driven.
  */
+import { WALK_MPS, crossingsOf } from './crossing';
 import { LANE_M, onScreen, smooth } from './place';
 import { FIRST, SAMPLE, SIDE, X, Y, Z } from './tracks';
-import { curveOf, exitsOf, junctionsOf } from './turns';
+import { ROADSIDE_LIGHT_M, curveOf, exitsOf, junctionsOf } from './turns';
 
 /** By sort: metres long, and how hard it speeds up in m/s². */
 const LENGTH = [4.1, 4.65, 4.5, 5.4, 8.3, 10.8];
@@ -37,6 +38,11 @@ const CREEPS = 1;
 /** Elsewhere it leaves this many seconds before the next one comes. After a while it takes any gap, and then gives up. */
 const [LEAVES_S, ANY_GAP_AFTER_S, GIVES_UP_AFTER_S] = [2, 8, 20];
 const QUEUE_M = 40;
+/**
+ * Where two streets cross, a driver waits while somebody is on the other one there, or can no longer stop before it. Without a light, the driver on the
+ * quieter street also lets those by who come within a few seconds. After a while a driver goes anyway, or a jam could last for ever.
+ */
+const [SEES_CROSSING_M, HALF_CAR_M, COMES_SOON_S, WAITS_AT_MOST_S] = [40, 1.6, 2.5, 12];
 /** A driver stops this far from somebody who is in the road. */
 const KEEPS_OFF_M = 2;
 /**
@@ -97,6 +103,7 @@ export function createDriving(fleet) {
   let exits = null;
   let known = null;
   let inTheRoad = new Map();
+  const met = new Map();
   let box = null;
 
   const shapeOf = (track) => {
@@ -125,7 +132,7 @@ export function createDriving(fleet) {
     const k = clamp(Math.floor(seconds / track.step), 0, track.count - 2);
     const s = road.metres(seconds);
     const lane = Math.min(side[i], road.lanes[k] - 1);
-    const car = { i, s, k, v: road.limit[k], lane, length: LENGTH[sort[i]], light: 0, stop: 0, wait: -1, seen: 0, brake: 0, room: 1, wanted: true, look: i, turn: null, asked: -1, waited: 0, curve: null, rest: 0, keep: 0, arrived: false, minds: false };
+    const car = { i, s, k, v: road.limit[k], lane, length: LENGTH[sort[i]], light: 0, stop: 0, wait: -1, seen: 0, brake: 0, room: 1, wanted: true, look: i, turn: null, asked: -1, waited: 0, curve: null, rest: 0, keep: 0, arrived: false, minds: false, held: 0 };
     while (car.stop < road.stops.length && road.stops[car.stop] < s + car.length) car.stop += 1;
     return car;
   }
@@ -243,12 +250,54 @@ export function createDriving(fleet) {
       if (i < 0 && leaves && to.kind === 'pass') i = placesAway(to.track, junction).pop() ?? extra(to, state, car, rates);
       if (i < 0) continue;
       if (spare && spare.length < MOST_AWAY) spare.push(car.i);
-      const lane = Math.min(Math.round(car.lane), road.lanes[sampleAt(to.track, road, way.ends)] - 1);
       const own = shapeOf(track);
+      if (way.beside !== undefined) {
+        const lane = way.beside + track.samples[sampleAt(track, own, way.begins) * SAMPLE + SIDE] / LANE_M + car.lane;
+        return { way, i, lane, curve: { length: 0, speed: Infinity } };
+      }
+      const lane = Math.min(Math.round(car.lane), road.lanes[sampleAt(to.track, road, way.ends)] - 1);
       const curve = curveOf(poseAt(track, way.begins, sampleAt(track, own, way.begins), Math.round(car.lane)), poseAt(to.track, way.ends, sampleAt(to.track, road, way.ends), lane));
       return { way, i, lane, curve };
     }
     return null;
+  }
+
+  /** The streets that cross `track`: { s, track, at, turn, slant, waits }, with the place on both and how that shifts for each metre to the left. */
+  function crossesOf(track) {
+    if (!met.has(track)) {
+      const road = shapeOf(track);
+      const lit = (shape, s) => shape.lights.some(({ at }) => Math.abs(at - s) < ROADSIDE_LIGHT_M);
+      met.set(track, track.motorway ? [] : crossingsOf(track, fleet.frame, [{ fleet, shapeOf }]).flatMap(({ roads }) => roads)
+        .filter(({ track: other }) => other !== track && !other.motorway)
+        .map(({ track: other, s: at, along, later, from, to }) => {
+          const s = road.metres((from + to) / 2);
+          const light = lit(road, s) || lit(shapeOf(other), at);
+          return { s, track: other, at, turn: along, slant: later * WALK_MPS, waits: !light && (track.full < other.full || (track.full === other.full && track.from > other.from)) };
+        })
+        .sort((a, b) => a.s - b.s));
+    }
+    return met.get(track);
+  }
+
+  /** The free metres before a street that crosses, if a driver has to wait there, or else Infinity. */
+  function crossingAhead(car, track) {
+    const front = car.s + car.length / 2;
+    const own = track.samples[car.k * SAMPLE + SIDE] + car.lane * LANE_M;
+    let free = Infinity;
+    for (const { s, track: other, at, turn, slant, waits } of crossesOf(track)) {
+      if (s < car.s - 10) continue;
+      if (s > front + SEES_CROSSING_M) break;
+      for (const comes of driven.get(other)?.cars ?? []) {
+        if (!comes.wanted || comes.curve) continue;
+        const off = other.samples[comes.k * SAMPLE + SIDE] + comes.lane * LANE_M;
+        const before = s + own * slant - off * turn - front - HALF_CAR_M * Math.abs(turn);
+        const left = at + own * turn - off * slant - comes.s;
+        const body = comes.length / 2 + HALF_CAR_M * Math.abs(turn);
+        const isThere = left > -body && left < body + comes.v ** 2 / (2 * TOO_LATE);
+        if (before > 0 && before < free && (isThere || (waits && left > 0 && comes.v > 1 && left / comes.v < COMES_SOON_S))) free = before;
+      }
+    }
+    return free;
   }
 
   /** Whether a car may set off on its turn: nobody it has to let by is about to come through. */
@@ -262,6 +311,7 @@ export function createDriving(fleet) {
       return patient && left > 0 && other.v > 1 && left / other.v < takes;
     };
     const onto = driven.get(way.to.track);
+    if (way.beside !== undefined) return !onto?.cars.some((other) => other.wanted && Math.abs(other.lane - lane) < 0.75 && Math.abs(other.s - way.ends) < (other.length + car.length) / 2 + 1);
     if (onto?.cars.some((other) => other.wanted && !other.curve && Math.abs(other.lane - lane) < 0.75 && comes(other, way.ends, 1.5))) return false;
     return way.others.every(({ track, s }) => !driven.get(track)?.cars.some((other) => other.wanted && !other.curve && !other.turn && comes(other, s, 1)));
   }
@@ -273,12 +323,12 @@ export function createDriving(fleet) {
     const road = shapeOf(track);
     const onto = driven.get(track);
     if (!onto) return false;
-    const next = { ...car, i, lane, turn: null, asked: -1, waited: 0, curve, rest: curve.length, s: way.ends, k: sampleAt(track, road, way.ends), light: 0, stop: 0, wait: -1, keep: way.ends + 2 * END_M, arrived: true };
+    const next = { ...car, i, lane, turn: null, asked: -1, waited: 0, curve: curve.length ? curve : null, rest: curve.length, s: way.ends, k: sampleAt(track, road, way.ends), light: 0, stop: 0, wait: -1, keep: way.ends + 2 * END_M, arrived: true, held: 0 };
     while (next.light < road.lights.length && road.lights[next.light].at < next.s + SAME_LIGHTS_M) next.light += 1;
     while (next.stop < road.stops.length && road.stops[next.stop] < next.s + next.length) next.stop += 1;
     const at = onto.cars.findIndex((other) => other.s < next.s && !other.curve);
     onto.cars.splice(at < 0 ? onto.cars.length : at, 0, next);
-    state.gone.push({ car: next, s: car.s, lane: car.lane });
+    if (next.curve) state.gone.push({ car: next, s: car.s, lane: car.lane });
     return true;
   }
 
@@ -323,6 +373,17 @@ export function createDriving(fleet) {
         const clear = s + other.curve.length - other.rest - car.s - (other.length + length) / 2;
         if (Math.abs(lane - car.lane) < 0.75 && clear < gap && !car.curve) [gap, ahead] = [clear, other];
       }
+      const lane = car.lane + clamp(Math.min(side[i], road.lanes[car.k] - 1) - car.lane, -1, 1);
+      const changes = Math.abs(lane - car.lane) > 0.01 && !car.curve;
+      let beside = false;
+      if (changes) {
+        for (const other of cars) {
+          if (other === car || !other.wanted || other.curve || Math.abs(other.lane - lane) >= 0.75 || Math.abs(other.lane - car.lane) < 0.25) continue;
+          const free = Math.abs(other.s - car.s) - (other.length + length) / 2;
+          if (free < Math.max(1, other.s < car.s ? 1.5 * (other.v - car.v) : 0)) beside = true;
+          if (other.s > car.s && free < gap) [gap, ahead] = [Math.max(free, 0.8), other];
+        }
+      }
       const own = 0.92 + 0.16 * tint[look];
       let allowed = road.limit[car.k] + (road.limit[car.k + 1] - road.limit[car.k]) * clamp((car.s - road.along[car.k]) / (road.along[car.k + 1] - road.along[car.k] || 1), 0, 1);
       if (car.curve) allowed = Math.min(allowed, car.curve.speed);
@@ -341,6 +402,12 @@ export function createDriving(fleet) {
         change = Math.min(change, pull(car, allowed * own, toTurn + 1.2, 0));
         if (car.v < 1) car.waited += seconds;
         if (car.waited > GIVES_UP_AFTER_S) car.turn = null;
+      }
+      const toCrossing = alone || car.curve || !car.wanted ? Infinity : crossingAhead(car, track);
+      if (toCrossing === Infinity) car.held = 0;
+      else if (car.held < WAITS_AT_MOST_S && car.v ** 2 < 2 * TOO_LATE * Math.max(0.4, toCrossing)) {
+        change = Math.min(change, pull(car, allowed * own, toCrossing + 1.2, 0));
+        if (car.v < 1) car.held += seconds;
       }
       while (car.light < road.lights.length && road.lights[car.light].at < front - 0.5) car.light += 1;
       const light = road.lights[car.light];
@@ -383,8 +450,7 @@ export function createDriving(fleet) {
       while (car.k < track.count - 2 && road.along[car.k + 1] <= car.s) car.k += 1;
       const braking = change < -0.7 || car.v < 0.2 ? 1 : 0;
       car.brake += (braking - car.brake) * Math.min(1, seconds * 8);
-      const lane = Math.min(side[i], road.lanes[car.k] - 1);
-      if (car.v > 1) car.lane += clamp(lane - car.lane, -seconds / CHANGES_LANE_S, seconds / CHANGES_LANE_S);
+      if (car.v > 1 && !beside) car.lane += clamp(lane - car.lane, -seconds / CHANGES_LANE_S, seconds / CHANGES_LANE_S);
       const next = ways?.[car.asked + 1]?.from.s ?? Infinity;
       const wanted = Boolean(car.curve || car.turn) || car.s < car.keep || (track.samples[car.k * SAMPLE + FIRST] * a) / track.full > rank[i]
         || (car.wanted && car.seen === 1 && next - car.s > 0 && next - car.s < ON_TO_NEXT_M);
