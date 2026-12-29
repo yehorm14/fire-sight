@@ -302,7 +302,7 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
-  const SIGNS = ['site', 'hydrant', 'essential'];
+  const SIGNS = ['warning', 'site', 'hydrant', 'essential'];
   /** What of `kinds` is at a point, with room around it for a finger. */
   function hitsAround({ x, y }, kinds) {
     const room = [[x - FINGER_ROOM_PX, y - FINGER_ROOM_PX], [x + FINGER_ROOM_PX, y + FINGER_ROOM_PX]];
