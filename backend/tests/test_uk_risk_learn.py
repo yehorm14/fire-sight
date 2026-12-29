@@ -4,8 +4,11 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy")
+for package in ("scipy", "sklearn", "shapely"):
+    pytest.importorskip(package)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-pipeline"))
 
