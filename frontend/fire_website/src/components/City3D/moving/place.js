@@ -10,7 +10,8 @@ export const LANE_M = 3.1;
 /** The first and last seconds of a line, over which a mover fades. */
 const FADE_S = 3;
 const MARGIN_M = 20;
-const NARROWEST_KERB_M = 4;
+/** From this far out the kerb is one of a street. Walkers' own numbers count from a kerb of 4 m. */
+const [NARROWEST_KERB_M, USUAL_KERB_M] = [2, 4];
 /** How often a walker takes two steps, at a usual pace. */
 const STRIDES_A_SECOND = 0.93;
 /** The points of a flow, from the end of its tail to its head. */
@@ -41,6 +42,16 @@ export function onScreen(m, x, y, z) {
   return m[15] / w;
 }
 
+/** How far to its own left something is that goes `way`. A walker keeps to one pavement, and crosses where that one ends. */
+export function leftOf({ kind, side, phase }, sample, i, way) {
+  if (kind === 'cars') return sample[SIDE] + side[i] * LANE_M;
+  const out = Math.abs(side[i]);
+  const only = sample[PAVEMENT];
+  const which = only + (Math.floor(phase[i] * 7) % 2 ? 1 : -1) * (1 - Math.abs(only));
+  const street = Math.min(1, sample[SIDE] / NARROWEST_KERB_M);
+  return street * way * which * (sample[SIDE] - USUAL_KERB_M + out) + (1 - street) * (out - 5.75) * 1.6;
+}
+
 const here = new Float64Array(SAMPLE);
 const before = new Float64Array(SAMPLE);
 const after = new Float64Array(SAMPLE);
@@ -54,9 +65,9 @@ export const NEAREST = 3;
  * metres around `centre` to the screen, `near` the box that is in view and `pixels` the size of a metre in the middle.
  * `draw.model(sort, x, y, z, scale, east, north, slope, tint, stride)` is called for what is close enough to have a
  * shape, unless it is left out, and `draw.flow(points, alpha, size, tint)` for the rest, whose points run from the tail to the head.
- * `share` thins the flow. Returns about how many of the flow would be in view without that.
+ * `share` thins the flow, and `lag` says how far each is behind its timetable, in seconds of it. Returns about how many of the flow would be in view without that.
  */
-export function place(fleet, { time, rates, view, share, tail }, draw) {
+export function place(fleet, { time, rates, view, share, tail, lag }, draw) {
   const { matrix: m, centre, hills, pixels, near, close, boost } = view;
   const { tracks, kind, phase, rank, side, sort, tint, pace } = fleet;
   const cars = kind === 'cars';
@@ -65,16 +76,6 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
   const [left, bottom, right, top] = near;
   const flat = pixels * NEAREST < close[0];
   let inView = 0;
-
-  /** How far to its own left something is. A walker keeps to one pavement, and crosses where that one ends. */
-  const leftOf = (sample, i, way) => {
-    if (cars) return sample[SIDE] + side[i] * LANE_M;
-    const out = Math.abs(side[i]);
-    const only = sample[PAVEMENT];
-    const which = only + (Math.floor(phase[i] * 7) % 2 ? 1 : -1) * (1 - Math.abs(only));
-    const street = Math.min(1, sample[SIDE] / NARROWEST_KERB_M);
-    return street * way * which * (sample[SIDE] - NARROWEST_KERB_M + out) + (1 - street) * (out - 5.75) * 1.6;
-  };
 
   function flow(track, i, gone, way, alpha, size) {
     const gap = (way * tail) / Math.max(size, 0.02) / metresPerSecond / (TAIL - 1);
@@ -85,7 +86,7 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
       along(track, gone - gap * (TAIL - 2 - k), next);
       const east = next[X] - last[X];
       const north = next[Y] - last[Y];
-      const off = leftOf(now, i, way) / (Math.sqrt(east * east + north * north) || 1);
+      const off = leftOf(fleet, now, i, way) / (Math.sqrt(east * east + north * north) || 1);
       points[k * 3] = now[X] - north * off - middleX;
       points[k * 3 + 1] = now[Y] + east * off - middleY;
       points[k * 3 + 2] = hills ? now[Z] : 0;
@@ -104,11 +105,11 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
     const length = (Math.hypot(after[X] - before[X], after[Y] - before[Y]) || 1) * way;
     const east = (after[X] - before[X]) / length;
     const north = (after[Y] - before[Y]) / length;
-    const off = leftOf(here, i, way);
+    const off = leftOf(fleet, here, i, way);
     const scale = Math.min(boost.most, Math.max(1, boost.pixels / size)) * grown * (cars ? 1 : 0.92 + 0.15 * tint[i]);
     draw.model(
       sort[i], here[X] - north * off - middleX, here[Y] + east * off - middleY, hills ? here[Z] : 0, scale,
-      east, north, hills ? (after[Z] - before[Z]) / length : 0, tint[i], time * pace[i] * STRIDES_A_SECOND + i * 0.37,
+      east, north, hills ? (after[Z] - before[Z]) / length : 0, tint[i], (time * pace[i] - (lag?.[i] ?? 0)) * STRIDES_A_SECOND + i * 0.37,
     );
   }
 
@@ -120,7 +121,7 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
     for (let i = from; i < from + movers; i += 1) {
       if (rank[i] >= busiest || (flat && tint[i] >= share)) continue;
       const way = cars || side[i] > 0 ? 1 : -1;
-      const gone = (((phase[i] + time * way * pace[i]) % seconds) + seconds) % seconds;
+      const gone = (((phase[i] + way * (time * pace[i] - (lag?.[i] ?? 0))) % seconds) + seconds) % seconds;
       along(track, gone, here);
       const x = here[X] - middleX;
       const y = here[Y] - middleY;

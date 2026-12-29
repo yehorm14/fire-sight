@@ -37,6 +37,8 @@ const CREEPS = 1;
 /** Elsewhere it leaves this many seconds before the next one comes. After a while it takes any gap, and then gives up. */
 const [LEAVES_S, ANY_GAP_AFTER_S, GIVES_UP_AFTER_S] = [2, 8, 20];
 const QUEUE_M = 40;
+/** A driver stops this far from somebody who is in the road. */
+const KEEPS_OFF_M = 2;
 /**
  * Where as many turn into a road as turn off it, those who come take the places of those who left. The counts do not
  * always match, so once this many places are free only this share of the cars that could turn off still do.
@@ -94,6 +96,7 @@ export function createDriving(fleet) {
   const away = new Map();
   let exits = null;
   let known = null;
+  let inTheRoad = new Map();
   let box = null;
 
   const shapeOf = (track) => {
@@ -122,7 +125,7 @@ export function createDriving(fleet) {
     const k = clamp(Math.floor(seconds / track.step), 0, track.count - 2);
     const s = road.metres(seconds);
     const lane = Math.min(side[i], road.lanes[k] - 1);
-    const car = { i, s, k, v: road.limit[k], lane, length: LENGTH[sort[i]], light: 0, stop: 0, wait: -1, seen: 0, brake: 0, room: 1, wanted: true, look: i, turn: null, asked: -1, waited: 0, curve: null, rest: 0, keep: 0, arrived: false };
+    const car = { i, s, k, v: road.limit[k], lane, length: LENGTH[sort[i]], light: 0, stop: 0, wait: -1, seen: 0, brake: 0, room: 1, wanted: true, look: i, turn: null, asked: -1, waited: 0, curve: null, rest: 0, keep: 0, arrived: false, minds: false };
     while (car.stop < road.stops.length && road.stops[car.stop] < s + car.length) car.stop += 1;
     return car;
   }
@@ -308,6 +311,7 @@ export function createDriving(fleet) {
     const ways = alone ? null : exits.get(track);
     state.gone = state.gone.filter(({ car, s }) => car.curve && s - road.along[track.count - 1] < 0 && car.curve.length - car.rest < car.length + GAP_M);
     const left = new Set();
+    const people = inTheRoad.get(track) ?? [];
     for (let at = 0; at < cars.length; at += 1) {
       const car = cars[at];
       const { i, look, length } = car;
@@ -358,6 +362,13 @@ export function createDriving(fleet) {
             if (car.wait < 0) car.stop += 1;
           }
         }
+      }
+      car.minds = false;
+      for (const at of people) {
+        const free = at - front - KEEPS_OFF_M;
+        if (car.curve || free < -KEEPS_OFF_M || free > 60 || car.v ** 2 >= 2 * TOO_LATE * Math.max(0.4, free)) continue;
+        const slows = pull(car, allowed * own, free + GAP_M, 0);
+        if (slows < change) [change, car.minds] = [slows, true];
       }
       const before = car.v;
       car.v = Math.max(0, car.v + change * seconds);
@@ -413,6 +424,14 @@ export function createDriving(fleet) {
   }
 
   return {
+    fleet,
+    shapeOf,
+    on: (track) => driven.get(track)?.cars ?? [],
+    /** Somebody walks over `track` at `s` metres along it. Holds until the cars have driven on once. */
+    mind(track, s) {
+      if (!inTheRoad.has(track)) inTheRoad.set(track, []);
+      inTheRoad.get(track).push(s);
+    },
     /** Takes up the roads around `near` and leaves the others. With `all` at once, else a few in each picture. */
     look(near, time, rates, all = false) {
       let spare = all ? Infinity : NEW_ROADS_A_FRAME;
@@ -442,6 +461,7 @@ export function createDriving(fleet) {
       for (let left = steps - 1; left >= 0; left -= 1) {
         for (const [track, state] of driven) advance(track, state, time - (left * seconds) / steps, seconds / steps, rates);
       }
+      inTheRoad = new Map();
     },
     forget() {
       driven.clear();

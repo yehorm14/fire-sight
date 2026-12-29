@@ -1,4 +1,5 @@
 import { boxesMeet } from '../uk/ukRisk';
+import { createCrossing } from './crossing';
 import { createDriving } from './drive';
 import { createPainter } from './painter';
 import { NARROW_PX, NEAREST, WALKERS_CLOSER, place, showsFrom, smooth } from './place';
@@ -67,7 +68,7 @@ function runner(kind) {
   let wanted = { fleets: null, hour: 0, day: 'weekday' };
   const target = (fleet) => Object.fromEntries(fleet.roads.map((road) => [road, fleet.rates(wanted.day, wanted.hour, road)]));
   function partOf(fleet) {
-    const part = { fleet, driving: kind === 'cars' ? createDriving(fleet) : null, now: target(fleet), amount: 0 };
+    const part = { fleet, driving: kind === 'cars' ? createDriving(fleet) : null, crossing: kind === 'people' ? createCrossing(fleet) : null, near: null, now: target(fleet), amount: 0 };
     part.rates = (road) => part.now[road];
     return part;
   }
@@ -87,7 +88,9 @@ function runner(kind) {
         part.amount = 1;
       }
     },
-    step(seconds, pixels) {
+    /** The cars that are driven one by one just now. */
+    drivings: () => (amount > 0 ? [...parts.values()].filter(({ near }) => near).map(({ driving }) => driving) : []),
+    step(seconds, pixels, drivings) {
       const passed = seconds * hurry(kind, pixels);
       time += passed;
       amount = Math.min(1, Math.max(0, amount + (wanted.fleets ? seconds : -seconds) / APPEAR_S));
@@ -96,10 +99,13 @@ function runner(kind) {
         part.amount = Math.min(1, part.amount + seconds / APPEAR_S);
         part.now = Object.fromEntries(Object.entries(target(part.fleet)).map(([road, values]) => [road, values.map((value, i) => towards(part.now[road][i], value, near))]));
         part.driving?.run(time, passed, part.rates);
+        if (part.crossing && part.near && amount > 0) part.crossing.run({ time, seconds: passed, near: part.near, rates: part.rates, drivings, haste: hurry(kind, pixels) / hurry('cars', pixels) });
+        else part.crossing?.forget();
       }
     },
     draw(gl, { main, centre, corners, box, zoom, hills, screen, nightMode, apart, slow }) {
       drawn = { flow: 0, shapes: 0 };
+      for (const part of parts.values()) part.near = null;
       if (!parts.size || amount <= 0) return;
       painter ??= createPainter(gl, kind);
       const look = LOOK[kind];
@@ -111,16 +117,18 @@ function runner(kind) {
         const near = [0, 1].map((axis) => Math.min(...spots.map((spot) => spot[axis])))
           .concat([0, 1].map((axis) => Math.max(...spots.map((spot) => spot[axis]))));
         const view = { matrix: matrixFrom(main, centre, metre), centre: metres(centre), hills, near, pixels: TILE_PX * 2 ** zoom * metre, close: look.close, boost: look.boost };
-        return { part, picture: { time, tail: look.tail, rates: part.rates, view } };
+        return { part, picture: { time, tail: look.tail, rates: part.rates, view, lag: part.crossing?.lag } };
       });
       const most = look.most[screen[0] < NARROW_PX ? 1 : 0] * (slow ? 0.5 : 1);
       const fitting = (count) => shareThatFits(most, inView.map(({ part, picture }) => ({ inView: count(part, picture), crowd: part.fleet.crowd, rates: part.rates })));
       if (share === null || wanted.still) share = fitting(({ fleet }, picture) => place(fleet, { ...picture, share: 1 }, COUNT_ONLY));
-      const goal = fitting(({ fleet, driving, amount: own }, picture) => {
+      const goal = fitting((part, picture) => {
+        const { fleet, driving, amount: own } = part;
         const { view } = picture;
+        part.near = view.pixels * NEAREST >= look.close[0] ? view.near : null;
         painter.clear();
         const count = place(fleet, { ...picture, share }, driving ? { flow: painter.draw.flow } : painter.draw);
-        if (driving && view.pixels * NEAREST >= look.close[0]) {
+        if (driving && part.near) {
           driving.look(view.near, time, picture.rates, wanted.still);
           driving.draw(view, painter.draw.model);
         } else driving?.forget();
@@ -192,7 +200,9 @@ export function addMoving(map) {
     skipped = false;
     last = at;
     const pixels = pixelsNow();
-    for (const kind of KINDS) runners[kind].step(Math.min(LONGEST_STEP_S, passed / 1000), pixels);
+    const seconds = Math.min(LONGEST_STEP_S, passed / 1000);
+    runners.cars.step(seconds, pixels);
+    runners.people.step(seconds, pixels, runners.cars.drivings());
     map.triggerRepaint();
   }
   const wake = () => {
