@@ -747,6 +747,29 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
 });
 
+it('shows the live flood warnings once they are switched on, and drops their card with them', async () => {
+  const flood = (code) => ({ floodAreaID: code, severityLevel: 3, description: `Area ${code}`, message: 'Be careful.' });
+  const others = fetch.getMockImplementation();
+  fetch.mockImplementation(async (url, ...rest) => (url.endsWith('/id/floods')
+    ? new Response(JSON.stringify({ items: [flood('011WAFDW'), flood('054WATBT1')] })) : others(url, ...rest)));
+  render(<CityView />);
+  const { onRegion, onPick, onReady } = await mapOptions();
+  act(onReady);
+  act(() => onRegion(overLeeds));
+  openMenu();
+  expect([...asked('flood-monitoring'), ...asked('flood-warnings')]).toEqual([]);
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Live flood warnings (England)' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('warnings=1');
+  expect(await screen.findByText('2 flood alerts in England')).toBeInTheDocument();
+  act(() => onPick({ kind: 'warning', properties: { code: '011WAFDW', name: 'Area 011WAFDW', at: [-3.1, 54.5] }, wardId: null }));
+  expect(screen.getByRole('region', { name: 'Area 011WAFDW' })).toHaveTextContent('Be careful.');
+  expect(mapped().warnings.picked).toBe('011WAFDW');
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('region', { name: 'Area 011WAFDW' })).not.toBeInTheDocument();
+  expect(mapped().warnings).toBeNull();
+});
+
 it('shows the fires counted in each year, for a council and for a picked area, once asked for', async () => {
   const { years, areas } = JSON.parse(readFileSync(`public/data/uk-risk/history-1/england/${LEEDS}.json`, 'utf8'));
   const total = (kind, at) => Object.values(areas).reduce((sum, counts) => sum + counts[kind][at], 0);

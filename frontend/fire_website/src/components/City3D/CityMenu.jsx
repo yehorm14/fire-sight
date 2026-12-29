@@ -14,12 +14,13 @@ import NightToggle from '../glass/NightToggle';
 import { NearestStations, SitesToggle } from './sites/SitesPanel';
 import TrafficPanel from './traffic/TrafficPanel';
 import UkDetails from './uk/UkDetails';
+import { WarningsList, WarningsToggle } from './warnings/WarningsPanel';
 import { NearestWater, WaterToggle } from './water/WaterPanel';
 import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
-  open, id, usable, places, hasMap, onFly, flood, zones, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
+  open, id, usable, places, hasMap, onFly, flood, zones, warnings, onShowWarning, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
@@ -34,6 +35,7 @@ export default function CityMenu({
         {usable && <EssentialsToggle essentials={essentials} />}
         {usable && <WaterToggle water={water} />}
         {!inGlasgow && usable && <ZonesToggle zones={zones} />}
+        {usable && (warnings.on || !inGlasgow) && <WarningsToggle warnings={warnings} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {usable && <MovingToggles moving={moving} />}
         {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
@@ -47,11 +49,12 @@ export default function CityMenu({
       {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
         {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
-        <RiskyHours hours={hours} />
+        <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
+        {warnings.on && <WarningsList warnings={warnings} onShow={onShowWarning} />}
         {sites.on && <NearestStations sites={sites} centre={centre} onShow={onShowSite} />}
         {essentials.on && <NearestEssentials essentials={essentials} centre={centre} onShow={onShowEssential} />}
         {water.on && <NearestWater water={water} centre={centre} onShow={onShowWater} />}

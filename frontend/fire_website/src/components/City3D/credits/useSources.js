@@ -1,7 +1,7 @@
 import { createContext, useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { LIVE_SOURCES } from './liveSources';
-import { LONDON_SOURCE, UK_SOURCE, ZONES_SOURCE } from './ukSource';
+import { LONDON_SOURCE, UK_SOURCE, WARNINGS_SOURCE, ZONES_SOURCE } from './ukSource';
 
 export const SourcesContext = createContext(LIVE_SOURCES);
 
@@ -39,6 +39,7 @@ export function useSources() {
     uk_risk: UK_SOURCE,
     london_buildings: LONDON_SOURCE,
     flood_zones: ZONES_SOURCE,
+    flood_warnings: WARNINGS_SOURCE,
     ...LIVE_SOURCES,
   }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants, places, residents, trafficFlow, ukCars, ukPeople, peopleFlow, arrivals, engines, hours]);
 }
