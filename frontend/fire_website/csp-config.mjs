@@ -1,6 +1,10 @@
 const openFreeMap = 'https://tiles.openfreemap.org';
 // The map's optional live traffic feed. Only the two paths under this one, and only for connections.
 const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
+/** The planning flood zones of England and Wales, asked for only while they are switched on. */
+const floodZones = [
+  'https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows',
+];
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
@@ -39,6 +43,7 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
     images.add(openFreeMap);
   }
   connections.add(councilTraffic);
+  for (const service of floodZones) connections.add(service);
 
   const policy = [
     "default-src 'self'",
