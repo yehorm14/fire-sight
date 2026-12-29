@@ -32,6 +32,12 @@
 - **Approved** by the owner to go live on 2026-12-29.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-28: A log of Glasgow's traffic
+- **Asked for:** the owner approved saving the council's traffic readings about every 15 minutes.
+- **Done:** a GitHub workflow saves them in the release `traffic-readings`, one file per day, and checks daily that it still does ([guide](docs/TRAFFIC_LOG.md), [ADR-012](docs/decisions/ADR-012-traffic-readings-in-a-release.md)). The page does not use them yet.
+- **Next:** see if an account on the council's developer site gives past readings. After about eight weeks, around 2027-02-22, work out a typical day from the log.
+- **Known limits:** GitHub starts some runs late and drops others.
+
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
 - **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
 - **Done:** layers fade in and out instead of switching, and the ground stays sharp during a zoom. Two fingers slid sideways turn the map in Chrome; a twist does it in Safari and on a phone. 1,932 fire stations, 205 emergency hospitals and 90 power stations have signs. A pressed building anywhere in the UK opens a card with its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; 8,851 Glasgow blocks get a likely range of people too, which held 82% of the true counts in tests ([guide](docs/CITY3D.md#people-living-in-a-block)).
