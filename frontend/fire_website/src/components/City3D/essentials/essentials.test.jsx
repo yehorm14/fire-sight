@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { cellsAround } from '../useCells';
 import EssentialCard from './EssentialCard';
 import { EssentialsToggle, NearestEssentials } from './EssentialsPanel';
 import { ESSENTIAL_SIGNS, essentialImage } from './essentialSigns';
-import { KINDS, cellsAround, describe as wordsFor, nearestOf, shapesOf } from './essentials';
+import { KINDS, describe as wordsFor, nearestOf, shapesOf } from './essentials';
 import { essentialsLayer } from './essentialsLayer';
 import { useEssentials } from './useEssentials';
 

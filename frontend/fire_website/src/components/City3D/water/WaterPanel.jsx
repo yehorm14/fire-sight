@@ -9,7 +9,7 @@ export function WaterToggle({ water }) {
   return (
     <label className="city-toggle">
       <input type="checkbox" checked={water.on} onChange={(event) => water.setOn(event.target.checked)} />
-      Hydrants and open water (Scotland)
+      Hydrants and open water
     </label>
   );
 }
@@ -27,7 +27,7 @@ export function NearestWater({ water, centre, onShow }) {
             <p>Open water that a road or track reaches, in a straight line from the middle of the map:</p>
             <NearestList sites={waters} onShow={onShow} />
           </>
-        ) : <p>None within 25 km of the middle of the map. This layer covers Scotland only.</p>}
+        ) : <p>None on the map within 25 km of the middle.</p>}
       </LayerStatus>
       <LayerStatus status={water.hydrantStatus} loading="Loading the hydrants…" error="The hydrants could not load." onRetry={water.retryHydrants}>
         {hydrants.length > 0 ? (
