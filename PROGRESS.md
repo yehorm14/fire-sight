@@ -10,6 +10,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Traffic that is as quiet at night as it should be
+- **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
+- **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
+- **Next:** main roads of the rest of Great Britain.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
