@@ -731,10 +731,11 @@ try {
     if (block) await page.mouse.click(block.x, block.y);
     const card = page.locator('.city-pick');
     await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText('First engine').waitFor().catch(() => {});
     const facts = block ? await card.innerText() : 'no block with a range in view';
     const [low, high] = residents[block?.uid] ?? [];
-    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /Nearest fire station/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
-      'a Glasgow building shows its people as a range, the nearest fire station and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
+    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /First engine/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
+      'a Glasgow building shows its people as a range, who comes to a fire and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
     await page.goto(`${origin}/?at=55.86843,-4.25551,15.5,0,0`);
     await page.waitForSelector('.city-map[data-map-state="ready"]');
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
@@ -743,6 +744,36 @@ try {
     if (sign) await page.mouse.click(sign.x, sign.y);
     const told = sign ? await card.innerText() : 'no sign in view';
     report(/Cowcaddens Fire Station/.test(told) && /1 fire engine/.test(told) && /Next nearest/.test(told), 'a fire station has a sign, which opens its engines, crew and neighbours', told.replace(/\s+/g, ' ').slice(0, 200));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=55.8655,-4.2965,16,0,0');
+    await page.waitForFunction(() => window.cityMap.getLayer('reach'));
+    await settle(page);
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')));
+    const before = await colours();
+    const street = await page.evaluate(() => {
+      const map = window.cityMap;
+      for (const { geometry, properties } of map.queryRenderedFeatures({ layers: ['reach'] })) {
+        const line = geometry.type === 'LineString' ? geometry.coordinates : [];
+        for (const { x, y } of line.map((at) => map.project(at))) {
+          const block = map.queryRenderedFeatures([[x - 15, y - 15], [x + 15, y + 15]], { layers: ['buildings', 'signs'].filter((name) => map.getLayer(name)) });
+          if (!block.length && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y, drive: properties.drive };
+        }
+      }
+      return null;
+    });
+    if (street) await page.mouse.click(street.x, street.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('First engine').waitFor().catch(() => {});
+    const told = street ? await card.innerText() : 'no street in view';
+    report(/Yorkhill, about \d+ minutes/.test(told) && /usually \d+ to \d+ minutes/.test(told) && /An engine may be out/.test(told),
+      'a pressed street says who comes, with a range and a caution', told.replace(/\s+/g, ' ').slice(0, 300));
+    await page.locator('.reach-strip input[type="range"]').fill('3');
+    await page.waitForFunction((was) => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')) !== was, before).catch(() => {});
+    report(before !== await colours() && /at 03:00/.test(await page.getByTestId('reach-figure').innerText()),
+      'another hour changes how far an engine gets', (await page.getByTestId('reach-figure').innerText()).replace(/\s+/g, ' '));
     quiet.push(...seen.errors);
     await context.close();
   }

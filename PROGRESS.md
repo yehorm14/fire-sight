@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-28: How soon fire engines arrive, and the riskiest hours
+- **Asked for:** the owner asked for who comes to a street, how far crews get at each hour, and the riskiest hours.
+- **Done:** a switch colours Glasgow's streets by how soon the first or second engine usually arrives, at any hour, now and after the station changes decided in June 2026. A pressed street or block, or a street found by name, says who comes, with a range. The menu has home fires and deaths by hour, counted over 17 years ([guide](docs/ARRIVALS.md)).
+- **Result:** 82% of streets see the first engine within 8 minutes of the call at 17:00 on a weekday, 81% after the changes; round Yorkhill it comes about 69 s later. On London fires the model had not seen, half of its times are within 45 s; in six other cities its usual time is 0 to 51 s off.
+- **Known limits:** worked out, not recorded: nobody publishes times by street in Glasgow. It takes every engine to be at its station, so changes may come out too large (Govan 2023: 91 s here, 57 s in truth). The hours are for all of Scotland.
+- **Not live:** waits for the owner's word.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-28: Moving traffic and people
 - **Asked for:** the owner asked for moving traffic, as a smooth flow or as cars that look like cars, and for the movement of people, from Google Maps where possible and from open data.
 - **Done:** two switches in the menu, both off at first. From high up a smooth flow of streaks, from close by 3D cars, vans, lorries, buses and walking people, with headlights in Night mode, for each hour of a weekday or a day of the weekend. Built from government counts, the census, the travel survey and the places of shops, with the shoppers fitted to the city's street camera counts ([guide](docs/CITY3D.md#moving-traffic-and-people)). The council's live readings are now a choice under "Moving traffic" (`traffic=live`).
