@@ -4,7 +4,7 @@ import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
-const NONE = { ward: null, year: null, flood: null, traffic: null, signs: null, place: null, risk: null, areas: null, at: null };
+const NONE = { people: null, hour: null, day: null, ward: null, year: null, flood: null, traffic: null, signs: null, place: null, risk: null, areas: null, at: null };
 
 it('reads every param and drops values in the wrong format', () => {
   expect(readCityLocation('?ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
@@ -66,4 +66,10 @@ it('undoes a ward change on Back, with the camera of an entry that has no ward, 
   expect(result.current.entry).toMatchObject({ ward: null, at: null });
   expect(window.location.search).toBe('');
   push.mockRestore();
+});
+
+it('reads the hour, the kind of day and the two kinds of traffic', () => {
+  expect(readCityLocation('?hour=0&day=weekend&traffic=live&people=1'))
+    .toEqual({ ...NONE, hour: '0', day: 'weekend', traffic: 'live', people: '1' });
+  expect(readCityLocation('?hour=24&day=monday&traffic=2&people=0')).toEqual(NONE);
 });
