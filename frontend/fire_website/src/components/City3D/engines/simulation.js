@@ -1,6 +1,6 @@
 import { ORDERS, timesFor } from '../arrivals/arrivals';
 import { driveAlong } from './drive';
-import { stationsNear, streetNear, waysTo } from './roads';
+import { onDuty, stationsNear, streetNear, waysTo } from './roads';
 
 /** Two engines on their way to a fire (docs/ARRIVALS.md). Nothing here fetches or knows the map. */
 const STATION_M = 600;
@@ -11,7 +11,7 @@ const QUICKEST_CREW_S = 20;
 function soonest(roads, stations, fire, speeds, model) {
   const from = waysTo(roads, fire, speeds);
   return stations.flatMap((station) => {
-    const start = streetNear(roads, station.at, STATION_M);
+    const start = streetNear(roads, station.door ?? station.at, STATION_M);
     const way = start && from(start);
     if (!way) return [];
     const extra = station.crew === 'full-time' ? 0 : model.on_call_s;
@@ -30,7 +30,7 @@ export function simulate({ index, region, roads, place, moment }) {
   const model = index.models[region.model];
   const speeds = index.speeds_kmh;
   const cell = moment.hour + (moment.day === 'weekend' ? 24 : 0);
-  const engines = soonest(roads, stationsNear(region, place), fire, speeds, model).map(({ station, way, extra }, i) => {
+  const engines = soonest(roads, stationsNear(onDuty(region, moment.hour), place), fire, speeds, model).map(({ station, way, extra }, i) => {
     const { low, usual, high } = timesFor(model, ORDERS[i].id, moment, way.seconds + extra);
     const onTheRoad = model.lines.first['0.5'][1] * model.slower[cell] * (model.lost_s + way.seconds);
     const drive = driveAlong(way.parts, speeds, Math.min(onTheRoad, usual - model.call_s - QUICKEST_CREW_S));

@@ -4,7 +4,7 @@ import { useMedia } from '../../glass/useMedia';
 import { hold } from '../uk/mapData';
 import { createClock } from './clock';
 import { formatFire, parseFire } from './fire';
-import { regionAt, stationsNear, tilesAround } from './roads';
+import { onDuty, regionAt, stationsNear, tilesAround } from './roads';
 import { simulate } from './simulation';
 import { useRoads } from './useRoads';
 
@@ -31,11 +31,11 @@ export function useEngines({ entry, update, moment, wanted: asked = false }) {
   const file = useApiResource(on || asked ? '/data/engines/index.json' : null, FAILED, { external: true });
   const index = file.data?.regions ? file.data : null;
   const region = useMemo(() => (index && place ? regionAt(index, place) : null), [index, place]);
-  const wanted = useMemo(() => region && {
-    region: region.id, size: index.tile, names: tilesAround(region, index.tile, [place, ...stationsNear(region, place).map(({ at }) => at)]),
-  }, [index, region, place]);
-  const { status, roads, retry } = useRoads(wanted);
   const { hour, day } = moment;
+  const wanted = useMemo(() => region && {
+    region: region.id, size: index.tile, names: tilesAround(region, index.tile, [place, ...stationsNear(onDuty(region, hour), place).map(({ at }) => at)]),
+  }, [index, region, place, hour]);
+  const { status, roads, retry } = useRoads(wanted);
   const result = useMemo(
     () => (roads && region ? simulate({ index, region, roads, place, moment: { hour, day } }) : null),
     [index, region, roads, place, hour, day],

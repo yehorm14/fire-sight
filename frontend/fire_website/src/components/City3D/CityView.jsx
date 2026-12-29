@@ -9,6 +9,7 @@ import { buildingTitle } from './building/facts';
 import { minutesText } from './arrivals/arrivals';
 import { useArrivals } from './arrivals/useArrivals';
 import { useCityArrivals } from './arrivals/useCityArrivals';
+import { outlineOf } from './cities';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useEngines } from './engines/useEngines';
@@ -474,7 +475,7 @@ export default function CityView() {
         }}
         onMiddleFire={() => startFire(city.current?.map.getCenter().toArray() ?? shownRegion.centre)}
         onStartFire={usable && hasMap ? startFire : null}
-        onShowRegion={({ name, outline }) => show(wardView({ geometry: { type: 'Polygon', coordinates: outline } }), `Showing ${name} on the map.`)}
+        onShowRegion={(region) => show(wardView({ geometry: { type: 'Polygon', coordinates: outlineOf(region) } }), `Showing ${region.name} on the map.`)}
         water={water}
         onShowWater={usable && hasMap ? showWater : null}
         centre={shownRegion.centre}

@@ -30,7 +30,7 @@ export default function ReachFigure({ arrivals, nightMode }) {
         <>
           <p className="city-figure" data-testid="reach-figure">
             <strong>{shares[SHOWN]}<small>%</small></strong>{' '}
-            <span>of {city ? `${city.name}'s ` : ''}streets usually see the {order} engine within <b>8 minutes</b> of a 999 call at {hourLabel(moment.hour)} on a {moment.day}</span>
+            <span>of {city ? `the streets in ${city.area ?? city.name}` : 'streets'} usually see the {order} engine within <b>8 minutes</b> of a 999 call at {hourLabel(moment.hour)} on a {moment.day}</span>
           </p>
           <ColourKey steps={steps} label="Colours: minutes from the call" caption="minutes" />
           <div className="reach-words">

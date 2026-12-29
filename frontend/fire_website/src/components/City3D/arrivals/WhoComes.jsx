@@ -54,12 +54,20 @@ export default function WhoComes({ arrivals, place }) {
       <details className="city-more">
         <summary>{answer.after ? 'What the changes do, and how sure' : 'How sure is this?'}</summary>
         {answer.after && <After answer={answer} stations={arrivals.data.stations} />}
-        {answer.own ? (
+        {answer.basis === 'london' && (
           <p>
             Worked out from the roads, with speeds learned from 120,000 trips of London&apos;s fire engines. On 700 home fires
             it had never seen, half of its times were within 47 seconds, and eight in ten fires fell in the range shown.
           </p>
-        ) : (
+        )}
+        {answer.basis === 'england' && (
+          <p>
+            Nobody publishes real times by street here. These are worked out from the roads, with speeds learned from London&apos;s
+            fire engines, and set so that home fires in the whole area get the average times the fire service publishes. How many engines a
+            station has comes from the service too. A crew that only works by day counts as away at night. Eight in ten fires should fall in the range shown.
+          </p>
+        )}
+        {answer.basis !== 'london' && answer.basis !== 'england' && (
           <p>
             Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
             fire engines, and tested on six other cities. Eight in ten fires should fall in the range shown.
