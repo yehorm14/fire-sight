@@ -10,6 +10,12 @@ const NOTES = {
   fuel: 'As its owner listed it in the government\'s fuel price scheme.',
   battery: 'From the national planning database, October 2026.',
 };
+/** What an official list says of a place, which open maps do not, tells which of the two it came from. */
+function noteOf({ kind, beds, type }) {
+  if (beds !== undefined) return 'From the register of the Care Quality Commission, 1 December 2026. The sign stands in the middle of its postcode, not at the door.';
+  if (type) return 'From the Scottish Government\'s list of publicly funded schools.';
+  return NOTES[kind] ?? FROM_OPEN_MAPS;
+}
 
 /** A care home, school, ambulance station, fuel station or battery site that was pressed. */
 export default function EssentialCard({ place, sites, onClose, onShow }) {
@@ -23,7 +29,7 @@ export default function EssentialCard({ place, sites, onClose, onShow }) {
           <NearestList sites={stations} onShow={onShow} />
         </>
       )}
-      <p className="city-muted">{NOTES[place.kind] ?? (place.type ? 'From the Scottish Government\'s list of publicly funded schools.' : FROM_OPEN_MAPS)}</p>
+      <p className="city-muted">{noteOf(place)}</p>
     </PickCard>
   );
 }
