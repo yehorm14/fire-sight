@@ -32,7 +32,7 @@ const [APPEARS_S, CHANGES_LANE_S, END_M] = [0.8, 2.5, 10];
 /** How far ahead a car makes up its mind to turn, and how early it may take the place of one that is due. */
 const [DECIDES_M, EARLY_S, SOON_S] = [70, 90, 20];
 /** Lights this soon after a turn are those of the junction that the car has just passed at green. */
-const SAME_LIGHTS_M = 15;
+const SAME_LIGHTS_M = 25;
 /** With a green light a turning car only minds those in its way that are slower than this, in m/s. */
 const CREEPS = 1;
 /** Elsewhere it leaves this many seconds before the next one comes. After a while it takes any gap, and then gives up. */
@@ -43,6 +43,8 @@ const QUEUE_M = 40;
  * quieter street also lets those by who come within a few seconds. After a while a driver goes anyway, or a jam could last for ever.
  */
 const [SEES_CROSSING_M, HALF_CAR_M, COMES_SOON_S, WAITS_AT_MOST_S] = [40, 1.6, 2.5, 12];
+/** Cars on a turn are not on any street, so others look for their bodies, this far ahead and this far to each side. */
+const [SEES_TURNING_M, HALF_LANE_M] = [16, 1.9];
 /** A driver stops this far from somebody who is in the road. */
 const KEEPS_OFF_M = 2;
 /**
@@ -104,6 +106,7 @@ export function createDriving(fleet) {
   let known = null;
   let inTheRoad = new Map();
   const met = new Map();
+  let turning = [];
   let box = null;
 
   const shapeOf = (track) => {
@@ -284,6 +287,8 @@ export function createDriving(fleet) {
     const front = car.s + car.length / 2;
     const own = track.samples[car.k * SAMPLE + SIDE] + car.lane * LANE_M;
     let free = Infinity;
+    /** Whoever still stands has not set off, even if the stop line is a little too close, and lets those by who move. */
+    const entered = car.v < CREEPS ? -2 * HALF_CAR_M : 0;
     for (const { s, track: other, at, turn, slant, waits } of crossesOf(track)) {
       if (s < car.s - 10) continue;
       if (s > front + SEES_CROSSING_M) break;
@@ -294,8 +299,39 @@ export function createDriving(fleet) {
         const left = at + own * turn - off * slant - comes.s;
         const body = comes.length / 2 + HALF_CAR_M * Math.abs(turn);
         const isThere = left > -body && left < body + comes.v ** 2 / (2 * TOO_LATE);
-        if (before > 0 && before < free && (isThere || (waits && left > 0 && comes.v > 1 && left / comes.v < COMES_SOON_S))) free = before;
+        if (before > (comes.v < CREEPS ? 0 : entered) && before < free && (isThere || (waits && left > 0 && comes.v > 1 && left / comes.v < COMES_SOON_S))) free = before;
       }
+    }
+    return free;
+  }
+
+  const poseOf = (car, track) => (car.curve ? car.curve.at(1 - car.rest / car.curve.length) : poseAt(track, car.s, car.k, car.lane));
+
+  /** The free metres from a car to the body of another one in its way, or Infinity. */
+  function freeTo(car, pose, other, there) {
+    let free = Infinity;
+    for (const part of [-0.45, 0, 0.45]) {
+      const x = there.x + there.east * part * other.length - pose.x;
+      const y = there.y + there.north * part * other.length - pose.y;
+      const on = x * pose.east + y * pose.north;
+      if (on > 0 && on < SEES_TURNING_M && Math.abs(y * pose.east - x * pose.north) < HALF_LANE_M) free = Math.min(free, on - car.length / 2);
+    }
+    return free;
+  }
+
+  /** The free metres to a car that is in the way while it or this one is on a turn. If each is in the way of the other, the nearer one goes. */
+  function turningAhead(car, track) {
+    let free = Infinity;
+    const at = car.k * SAMPLE;
+    let pose = null;
+    for (const { car: other, pose: there } of turning) {
+      if (other === car || !other.wanted) continue;
+      if (!car.curve && Math.abs(track.samples[at + X] - there.x) + Math.abs(track.samples[at + Y] - there.y) > 3 * SEES_TURNING_M) continue;
+      pose ??= poseOf(car, track);
+      const own = freeTo(car, pose, other, there);
+      if (own >= free) continue;
+      const theirs = freeTo(other, there, car, pose);
+      if (theirs === Infinity || theirs < own || (theirs === own && other.i < car.i)) free = own;
     }
     return free;
   }
@@ -371,7 +407,7 @@ export function createDriving(fleet) {
       let gap = ahead ? apart(ahead, car) : Infinity;
       for (const { car: other, s, lane } of state.gone) {
         const clear = s + other.curve.length - other.rest - car.s - (other.length + length) / 2;
-        if (Math.abs(lane - car.lane) < 0.75 && clear < gap && !car.curve) [gap, ahead] = [clear, other];
+        if (s > car.s && Math.abs(lane - car.lane) < 0.75 && clear < gap && !car.curve) [gap, ahead] = [clear, other];
       }
       const lane = car.lane + clamp(Math.min(side[i], road.lanes[car.k] - 1) - car.lane, -1, 1);
       const changes = Math.abs(lane - car.lane) > 0.01 && !car.curve;
@@ -403,7 +439,7 @@ export function createDriving(fleet) {
         if (car.v < 1) car.waited += seconds;
         if (car.waited > GIVES_UP_AFTER_S) car.turn = null;
       }
-      const toCrossing = alone || car.curve || !car.wanted ? Infinity : crossingAhead(car, track);
+      const toCrossing = alone || !car.wanted ? Infinity : Math.min(car.curve ? Infinity : crossingAhead(car, track), turningAhead(car, track));
       if (toCrossing === Infinity) car.held = 0;
       else if (car.held < WAITS_AT_MOST_S && car.v ** 2 < 2 * TOO_LATE * Math.max(0.4, toCrossing)) {
         change = Math.min(change, pull(car, allowed * own, toCrossing + 1.2, 0));
@@ -525,6 +561,7 @@ export function createDriving(fleet) {
     run(time, seconds, rates) {
       const steps = Math.ceil(seconds / LONGEST_S);
       for (let left = steps - 1; left >= 0; left -= 1) {
+        turning = [...driven].flatMap(([track, { cars }]) => cars.filter((car) => car.curve).map((car) => ({ car, pose: poseOf(car, track) })));
         for (const [track, state] of driven) advance(track, state, time - (left * seconds) / steps, seconds / steps, rates);
       }
       inTheRoad = new Map();
@@ -544,7 +581,7 @@ export function createDriving(fleet) {
           const shown = Math.min(car.seen, car.arrived ? 1 : car.s / END_M, car.turn ? 1 : (length - car.s) / END_M);
           if (shown <= 0.02) continue;
           const { look, k } = car;
-          const { x: worldX, y: worldY, z: height, east, north } = car.curve ? car.curve.at(1 - car.rest / car.curve.length) : poseAt(track, car.s, k, car.lane);
+          const { x: worldX, y: worldY, z: height, east, north } = poseOf(car, track);
           const [x, y, z] = [worldX - middleX, worldY - middleY, hills ? height : 0];
           const size = onScreen(matrix, x, y, z) * pixels;
           const shaped = smooth(close[0], close[1], size);
