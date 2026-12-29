@@ -5,6 +5,7 @@ import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
+import { EnginesSwitch } from './engines/EnginesCard';
 import { EssentialsToggle, NearestEssentials } from './essentials/EssentialsPanel';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import { MovingToggles } from './moving/MovingPanel';
@@ -19,11 +20,12 @@ import WardEvidence from './ward/WardEvidence';
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
-  water, onShowWater, essentials, onShowEssential,
+  water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
+      {usable && <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
         {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
