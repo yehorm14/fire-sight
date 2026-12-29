@@ -156,7 +156,7 @@ Two sets of files beside the releases, made by `python -m uk_risk.points` and `p
 | `shops-1/<nation>/<council>.json` | `{area: [shops per type]}`, only areas that have any |
 | `counts-1/<nation>/<council>.json` | `{area: [people, homes]}` |
 
-A program that shows points must give the answers in `uk_risk/rules/points-examples.json`.
+A program that shows points must give the answers in `uk_risk/rules/points-examples.json`. The map does, and applies them to the commercial score only ([guide](CITY3D.md#the-view)).
 
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.

@@ -17,6 +17,32 @@
 - **Waits for** the owner to see it before it goes live.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-29: Care homes, schools and other key places
+- **Asked for:** the owner wanted all the essential facilities on the map.
+- **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-29: Shop points and London's building levels on the map
+- **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
+- **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).
+- **Also fixed:** on a phone, opening the whole city with the moving traffic or the arrival times on showed the UK map instead of Glasgow's.
+- **Known limits:** London's outlines and the street map's buildings come from two maps, so a small part of a tower can stay pale. The levels need the street map. Buildings that come into view are coloured once the map rests.
+- **Approved** by the owner to go live on 2026-12-29, which accepts ADR-010.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: UK risk model, part 3: the learning loop and shop points
+- **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
+- **Done:** `learn.py` writes forecasts down before the fires are known, checks the new figures, marks them, and lets a rival replace the live model only after three clear wins and the owner's yes ([ADR-011](docs/decisions/ADR-011-learning-loop.md)). It takes exactly the steps of the rules checked with TLA+. Forecasts for 2026/27 are frozen. Vape shops, phone shops, shopping centres and firework sellers are counted per area, with a points rule proved in Lean.
+- **Next:** England's small-area figures for 2026/27, expected in summer 2027, are the first to mark; London's can be marked from April 2027. The map still has to draw the points.
+
+### 2026-12-28: UK risk model, part 2: single buildings in London
+- **Asked for:** risk for a precise building where the data can carry it.
+- **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.
+- **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
+- **Not done yet:** drawing it on the map; the owner's yes to go live.
+
 ### 2026-12-29: Hydrants and open water in Scotland
 - **Asked for:** the owner wanted every body of water to say how much it holds, and hydrants on the map, for fire crews.
 - **Done:** a switch, off at first, shows 25,341 lochs, reservoirs and ponds with their volume, whether it was measured or estimated, and where a road comes within 50 m of the shore. The 791 hydrants on OpenStreetMap show from street level. The menu and the card of a pressed building list the nearest of both ([guide](docs/WATER.md)).
@@ -44,17 +70,6 @@
 - **Done:** a GitHub workflow saves them in the release `traffic-readings`, one file per day, and checks daily that it still does ([guide](docs/TRAFFIC_LOG.md), [ADR-012](docs/decisions/ADR-012-traffic-readings-in-a-release.md)). The page does not use them yet.
 - **Next:** see if an account on the council's developer site gives past readings. After about eight weeks, around 2027-02-22, work out a typical day from the log.
 - **Known limits:** GitHub starts some runs late and drops others.
-
-### 2026-12-28: UK risk model, part 3: the learning loop and shop points
-- **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
-- **Done:** `learn.py` writes forecasts down before the fires are known, checks the new figures, marks them, and lets a rival replace the live model only after three clear wins and the owner's yes ([ADR-011](docs/decisions/ADR-011-learning-loop.md)). It takes exactly the steps of the rules checked with TLA+. Forecasts for 2026/27 are frozen. Vape shops, phone shops, shopping centres and firework sellers are counted per area, with a points rule proved in Lean.
-- **Next:** England's small-area figures for 2026/27, expected in summer 2027, are the first to mark; London's can be marked from April 2027. The map still has to draw the points.
-
-### 2026-12-28: UK risk model, part 2: single buildings in London
-- **Asked for:** risk for a precise building where the data can carry it.
-- **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.
-- **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
-- **Not done yet:** drawing it on the map; the owner's yes to go live.
 
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
 - **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
