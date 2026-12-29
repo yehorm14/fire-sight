@@ -53,6 +53,10 @@ const STREETS = {
 const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
 /** The middle of one such tile, in Manchester. */
 const STUB_BUILDING = '53.48151,-2.25220';
+/** The middle of another, in London, which lies inside a building with the level "High" (public/data/uk-risk-buildings). */
+const LISTED_BUILDING = '51.51558,0.01099';
+/** A small area in Leeds with shops that count, and a commercial score with room for more. */
+const SHOP_AREA = 'E08000035.E01011269';
 
 const failures = [];
 const report = (ok, label, detail = '') => {
@@ -518,7 +522,7 @@ try {
     ['traffic', /api\.glasgow\.gov\.uk/, 'Live traffic could not load.'],
     ['the flood map', /\/data\/city3d\/floods\.json/, 'The flood map could not load.'],
   ]) {
-    const { page, context } = await open(layer === 'traffic' ? '/?traffic=1' : CENTRE, { block, ready: false });
+    const { page, context } = await open(layer === 'traffic' ? '/?traffic=live' : CENTRE, { block, ready: false });
     const shown = await page.getByText(notice).waitFor({ timeout: 60_000 }).then(() => true, () => false);
     await slider(page).fill('0');
     report(shown && (await figure(page)).includes('2009/10'), `with ${layer} blocked the slider works and a notice names it`);
@@ -731,10 +735,11 @@ try {
     if (block) await page.mouse.click(block.x, block.y);
     const card = page.locator('.city-pick');
     await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText('First engine').waitFor().catch(() => {});
     const facts = block ? await card.innerText() : 'no block with a range in view';
     const [low, high] = residents[block?.uid] ?? [];
-    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /Nearest fire station/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
-      'a Glasgow building shows its people as a range, the nearest fire station and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
+    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /First engine/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
+      'a Glasgow building shows its people as a range, who comes to a fire and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
     await page.goto(`${origin}/?at=55.86843,-4.25551,15.5,0,0`);
     await page.waitForSelector('.city-map[data-map-state="ready"]');
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
@@ -743,6 +748,36 @@ try {
     if (sign) await page.mouse.click(sign.x, sign.y);
     const told = sign ? await card.innerText() : 'no sign in view';
     report(/Cowcaddens Fire Station/.test(told) && /1 fire engine/.test(told) && /Next nearest/.test(told), 'a fire station has a sign, which opens its engines, crew and neighbours', told.replace(/\s+/g, ' ').slice(0, 200));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=55.8655,-4.2965,16,0,0');
+    await page.waitForFunction(() => window.cityMap.getLayer('reach'));
+    await settle(page);
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')));
+    const before = await colours();
+    const street = await page.evaluate(() => {
+      const map = window.cityMap;
+      for (const { geometry, properties } of map.queryRenderedFeatures({ layers: ['reach'] })) {
+        const line = geometry.type === 'LineString' ? geometry.coordinates : [];
+        for (const { x, y } of line.map((at) => map.project(at))) {
+          const block = map.queryRenderedFeatures([[x - 15, y - 15], [x + 15, y + 15]], { layers: ['buildings', 'signs'].filter((name) => map.getLayer(name)) });
+          if (!block.length && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y, drive: properties.drive };
+        }
+      }
+      return null;
+    });
+    if (street) await page.mouse.click(street.x, street.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('First engine').waitFor().catch(() => {});
+    const told = street ? await card.innerText() : 'no street in view';
+    report(/Yorkhill, about \d+ minutes/.test(told) && /usually \d+ to \d+ minutes/.test(told) && /An engine may be out/.test(told),
+      'a pressed street says who comes, with a range and a caution', told.replace(/\s+/g, ' ').slice(0, 300));
+    await page.locator('.reach-strip input[type="range"]').fill('3');
+    await page.waitForFunction((was) => JSON.stringify(window.cityMap.getPaintProperty('reach', 'line-color')) !== was, before).catch(() => {});
+    report(before !== await colours() && /at 03:00/.test(await page.getByTestId('reach-figure').innerText()),
+      'another hour changes how far an engine gets', (await page.getByTestId('reach-figure').innerText()).replace(/\s+/g, ' '));
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -964,7 +999,7 @@ try {
       if (await moved(page) === start) faults.push('one finger does not move the map');
       if (await page.evaluate(() => window.scrollY)) faults.push('one finger on the map scrolled the page');
     }
-    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=1&at=55.8606,-4.2600,15,50,-24`);
+    await page.goto(`${origin}/?ward=S13002976&flood=river-medium&traffic=live&at=55.8606,-4.2600,15,50,-24`);
     await page.waitForSelector('.city-map[data-map-state="ready"]', { timeout: 90_000 });
     await page.getByText('Blue blocks:').waitFor();
     await menu(page);
@@ -1041,7 +1076,7 @@ try {
   // shrinks the map, and every stop of the keyboard, with the menu closed and open, shows its whole ring on screen.
   if (inPart(4)) for (const [width, height] of [[1440, 900], [1366, 650], [961, 600], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
     const size = `${width}x${height}`;
-    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=1', { viewport: { width, height } });
+    const { page, context, seen } = await open('/?ward=S13002976&flood=river-medium&traffic=live', { viewport: { width, height } });
     await settle(page);
     const faults = [];
     const heightOfMap = () => page.locator('.city-stage').evaluate((node) => node.getBoundingClientRect().height);
@@ -1144,9 +1179,86 @@ try {
     await context.close();
   }
 
+  /**
+   * 16c: shop points start switched off. Switched on, they change the commercial score of a picked area, which the page
+   * splits into the model's part and the reader's, and the map's colours. Each slider is large enough for a finger.
+   */
+  if (inPart(4)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open(`/?place=${SHOP_AREA}&risk=buildings`, { viewport, hasTouch: viewport === PHONE });
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')));
+    const words = page.locator('.uk-words');
+    const number = page.getByTestId('uk-figure');
+    await words.getByText('expected in').waitFor();
+    await page.waitForFunction(() => window.cityMap.getLayer('uk-area'));
+    const [alone, plain, before] = [await number.textContent(), await words.textContent(), await colours()];
+    await menu(page);
+    await page.getByText('Shop points', { exact: true }).click();
+    const count = page.getByLabel('Count shops in the score');
+    const off = !await count.isChecked() && !/shop points/.test(plain) && !before.includes('shops_');
+    await count.check();
+    const sliders = page.locator('.uk-points input[type=range]');
+    await sliders.first().waitFor();
+    const heights = await sliders.evaluateAll((inputs) => inputs.map((input) => Math.round(input.getBoundingClientRect().height)));
+    for (const slot of await sliders.all()) await slot.fill('5');
+    await page.waitForFunction(() => new URLSearchParams(window.location.search).get('points') === '5,5,5,5');
+    const [, score, model, extra] = (await words.textContent()).match(/(\d+) = model (\d+), your shop points \+(\d+)/)?.map(Number) ?? [];
+    const after = await colours();
+    if (shots) await page.screenshot({ path: join(shots, `check-shop-points-${size}.png`) });
+    await count.uncheck();
+    await page.waitForFunction(() => !new URLSearchParams(window.location.search).has('points'));
+    const back = await number.textContent() === alone && await colours() === before;
+    report(off && extra > 0 && extra <= 15 && score === Math.min(100, model + extra) && alone.startsWith(`${model} `) && after.includes('shops_') && back,
+      `${size} shop points start off, add to the model's score where shops are, and go again`, `${alone} | ${score} = ${model} + ${extra} | off ${off}, back ${back}`);
+    report(heights.length === 4 && heights.every((height) => height >= 44), `${size} the four sliders are 44 pixels high or more`, heights.join(', '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /**
+   * 16d: London's listed buildings have the colour of their level on the street map's own building, up to its roof, for
+   * the commercial score only. Outside London no building has one.
+   */
+  if (inPart(4)) {
+    const listed = () => page.evaluate(() => (window.cityMap.getLayer('uk-levels')
+      ? window.cityMap.queryRenderedFeatures({ layers: ['uk-levels'] }).map(({ properties }) => [properties.level, properties.height]) : []));
+    const { page, context, seen } = await open(`/?at=${LISTED_BUILDING},16,50,0&risk=buildings`, { streetTile: STREET_TILE });
+    await page.waitForFunction(() => window.cityMap.getLayer('uk-levels') && window.cityMap.queryRenderedFeatures({ layers: ['uk-levels'] }).length);
+    await settle(page);
+    const [coloured, key] = [await listed(), await page.locator('.uk-levels').textContent()];
+    const withLevels = await page.locator('.city-map canvas').screenshot();
+    if (shots) await page.screenshot({ path: join(shots, 'check-london-levels.png') });
+    await page.evaluate(() => window.cityMap.setLayoutProperty('uk-levels', 'visibility', 'none'));
+    await settle(page);
+    const share = await changed(page, withLevels, await page.locator('.city-map canvas').screenshot());
+    await page.getByRole('button', { name: 'Homes' }).click();
+    await page.waitForFunction(() => !window.cityMap.getLayer('uk-levels'));
+    const homes = await page.locator('.uk-levels').count();
+    report(coloured.length > 0 && coloured.every(([level, height]) => level === 2 && height > 30) && /Highest\s*High\s*Raised/.test(key) && homes === 0 && share > 0.005,
+      'a listed London building has the colour of its level up to its roof, for commercial buildings only', `${JSON.stringify(coloured)}, ${key}, ${(share * 100).toFixed(1)}% of pixels differ`);
+    quiet.push(...seen.errors);
+    await context.close();
+    const away = await open(`/?at=${STUB_BUILDING},16,50,0&risk=buildings`, { streetTile: STREET_TILE });
+    await away.page.waitForFunction(() => window.cityMap.getLayer('uk-buildings') && window.cityMap.queryRenderedFeatures({ layers: ['uk-buildings'] }).length);
+    await away.page.waitForTimeout(1_000);
+    report(await away.page.evaluate(() => !window.cityMap.getLayer('uk-levels')) && await away.page.locator('.uk-levels').count() === 0, 'a building outside London has no level');
+    quiet.push(...away.seen.errors);
+    await away.context.close();
+  }
+
+  /** 16e: on a phone the tall cards push the whole city up, and the page must still be about Glasgow. */
+  if (inPart(4)) for (const shows of ['traffic=1&people=1', 'reach=now-first', 'reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
+    const { page, context, seen } = await open(`/?${shows}`, { viewport: PHONE });
+    await settle(page);
+    const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip'))]);
+    report(!about[0] && about[1], `a phone that opens on the whole city with ${shows} shows Glasgow's own card`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
-    const { page, context, seen } = await open('/?traffic=1');
+    const { page, context, seen } = await open('/?traffic=live');
     await menu(page);
     await page.getByRole('button', { name: 'Load new readings' }).focus();
     await page.keyboard.press('Enter');

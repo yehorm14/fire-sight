@@ -72,7 +72,7 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
     }, {
       // The map's data files have no content hash in their names and refer to each other, so a
       // cached copy is checked with the server before each use: never old files beside new ones.
-      source: '/data/city3d/(.*)',
+      source: '/data/(city3d|water)/(.*)',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     }],
   };

@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-28
+- **As of:** 2026-12-29
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,21 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-29: Care homes, schools and other key places
+- **Asked for:** the owner wanted all the essential facilities on the map.
+- **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-29: Shop points and London's building levels on the map
+- **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
+- **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).
+- **Also fixed:** on a phone, opening the whole city with the moving traffic or the arrival times on showed the UK map instead of Glasgow's.
+- **Known limits:** London's outlines and the street map's buildings come from two maps, so a small part of a tower can stay pale. The levels need the street map. Buildings that come into view are coloured once the map rests.
+- **Approved** by the owner to go live on 2026-12-29, which accepts ADR-010.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: UK risk model, part 3: the learning loop and shop points
 - **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
@@ -20,6 +35,34 @@
 - **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.
 - **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
 - **Not done yet:** drawing it on the map; the owner's yes to go live.
+
+### 2026-12-29: Hydrants and open water in Scotland
+- **Asked for:** the owner wanted every body of water to say how much it holds, and hydrants on the map, for fire crews.
+- **Done:** a switch, off at first, shows 25,341 lochs, reservoirs and ponds with their volume, whether it was measured or estimated, and where a road comes within 50 m of the shore. The 791 hydrants on OpenStreetMap show from street level. The menu and the card of a pressed building list the nearest of both ([guide](docs/WATER.md)).
+- **Known limits:** most hydrants are missing: 450 of the 791 are in Aberdeen and 3 in Glasgow. All but 337 volumes are estimates; half of those tested were within a factor of 1.49. For planning only.
+- **Approved** by the owner to go live on 2026-12-29, in one release with the two below.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: How soon fire engines arrive, and the riskiest hours
+- **Asked for:** the owner asked for who comes to a street, how far crews get at each hour, and the riskiest hours.
+- **Done:** a switch colours Glasgow's streets by how soon the first or second engine usually arrives, at any hour, now and after the station changes decided in June 2026. A pressed street or block, or a street found by name, says who comes, with a range. The menu has home fires and deaths by hour, counted over 17 years ([guide](docs/ARRIVALS.md)).
+- **Result:** 82% of streets see the first engine within 8 minutes of the call at 17:00 on a weekday, 81% after the changes; round Yorkhill it comes about 69 s later. On London fires the model had not seen, half of its times are within 45 s; in six other cities its usual time is 0 to 51 s off.
+- **Known limits:** worked out, not recorded: nobody publishes times by street in Glasgow. It takes every engine to be at its station, so changes may come out too large (Govan 2023: 91 s here, 57 s in truth). The hours are for all of Scotland.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: Moving traffic and people
+- **Asked for:** the owner asked for moving traffic, as a smooth flow or as cars that look like cars, and for the movement of people, from Google Maps where possible and from open data.
+- **Done:** two switches in the menu, both off at first. From high up a smooth flow of streaks, from close by 3D cars, vans, lorries, buses and walking people, with headlights in Night mode, for each hour of a weekday or a day of the weekend. Built from government counts, the census, the travel survey and the places of shops, with the shoppers fitted to the city's street camera counts ([guide](docs/CITY3D.md#moving-traffic-and-people)). The council's live readings are now a choice under "Moving traffic" (`traffic=live`).
+- **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers on a street are typically 2 times out, up or down, at cameras kept out of the fit. Google's terms rule out its data on this map.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-28: A log of Glasgow's traffic
+- **Asked for:** the owner approved saving the council's traffic readings about every 15 minutes.
+- **Done:** a GitHub workflow saves them in the release `traffic-readings`, one file per day, and checks daily that it still does ([guide](docs/TRAFFIC_LOG.md), [ADR-012](docs/decisions/ADR-012-traffic-readings-in-a-release.md)). The page does not use them yet.
+- **Next:** see if an account on the council's developer site gives past readings. After about eight weeks, around 2027-02-22, work out a typical day from the log.
+- **Known limits:** GitHub starts some runs late and drops others.
 
 ### 2026-12-28: Smoother zoom, turning, fire stations and buildings
 - **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.

@@ -16,14 +16,14 @@ const entry = (name) => screen.getByText(name, { selector: 'strong' }).closest('
 
 it('gives source, licence, date and limits for every layer with a record', () => {
   show({ ...committed, ...LIVE_SOURCES });
-  for (const name of ['Buildings', 'Terrain', 'Height lines', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
+  for (const name of ['Buildings', 'Terrain', 'Height lines', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live council traffic readings']) {
     expect(entry(name)).toHaveTextContent(/Licence: .+\. Date: /);
   }
   expect(entry('Fires and ward shapes')).toHaveTextContent(/Licence: .+\. SFRS counts published: 2026-10-30\./);
   for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['contours', 'Height lines'], ['fires', 'Fires and ward shapes']]) {
     expect(within(entry(name)).getByText(committed[id].limits[0])).toBeInTheDocument();
   }
-  expect(entry('Live traffic')).toHaveTextContent('The feed states no unit');
+  expect(entry('Live council traffic readings')).toHaveTextContent('The feed states no unit');
 });
 
 it("carries SEPA's attribution statements for every flood source that was drawn, and for no other", () => {
@@ -75,8 +75,8 @@ it('says what the streets may be missing and that their age is not known', () =>
 
 it('says traffic is also fetched when a link opens with it on', () => {
   show(LIVE_SOURCES);
-  expect(entry('Live traffic'))
-    .toHaveTextContent('readings are fetched only while traffic is on, including when a link opens with it on');
+  expect(entry('Live council traffic readings'))
+    .toHaveTextContent('readings are fetched only while they are switched on, including when a link opens with it on');
 });
 
 it('names a layer with no source record instead of leaving it out', () => {

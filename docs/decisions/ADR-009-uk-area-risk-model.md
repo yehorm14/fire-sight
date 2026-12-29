@@ -1,6 +1,6 @@
 # ADR-009: A yearly fire risk model for the UK, released as static files
 
-- **Status:** proposed (the owner approved building it on 2026-12-28; going live needs the owner's separate yes)
+- **Status:** accepted (the owner approved building it and going live on 2026-12-28)
 - **Date:** 2026-12-28
 - **Advisor review:** pending
 - **Relation:** follows ADR-002 (pinned inputs) and ADR-008 (the map works without the API). Glasgow's released scores and ward forecasts (ADR-006) stay as they are.

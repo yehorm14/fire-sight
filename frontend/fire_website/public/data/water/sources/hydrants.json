@@ -1,0 +1,53 @@
+{
+  "id": "hydrants",
+  "retrieved_on": "2026-12-28",
+  "title": "Fire hydrants mapped in OpenStreetMap",
+  "publisher": "OpenStreetMap contributors",
+  "licence": "ODbL 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "© OpenStreetMap contributors, Overture Maps Foundation",
+  "source_url": "https://wiki.openstreetmap.org/wiki/Tag:emergency%3Dfire_hydrant",
+  "source_date": "OpenStreetMap of November 2026 (Overture release 2026-12-16.0)",
+  "counts": {
+    "hydrants": 791,
+    "councils": {
+      "Aberdeen City": 450,
+      "Aberdeenshire": 9,
+      "Angus": 8,
+      "Argyll and Bute": 1,
+      "City of Edinburgh": 205,
+      "Dumfries and Galloway": 8,
+      "East Ayrshire": 2,
+      "Falkirk": 2,
+      "Fife": 1,
+      "Glasgow City": 3,
+      "Highland": 47,
+      "Moray": 1,
+      "Na h-Eileanan Siar": 2,
+      "North Ayrshire": 3,
+      "Orkney Islands": 4,
+      "Perth and Kinross": 35,
+      "Scottish Borders": 5,
+      "South Lanarkshire": 2,
+      "West Lothian": 1,
+      "outside the council outlines": 2
+    }
+  },
+  "limits": [
+    "Most hydrants are missing. These are only the ones that volunteers have put on OpenStreetMap: 791 in all of Scotland, 450 of them in Aberdeen City and 205 in City of Edinburgh, and 3 in Glasgow.",
+    "An empty street on this map does not mean that there is no hydrant.",
+    "Nobody has checked that these work. The full list is held by the Scottish Fire and Rescue Service and Scottish Water."
+  ],
+  "inputs": [
+    {
+      "name": "hydrants.jsonl",
+      "url": "https://docs.overturemaps.org/",
+      "sha256": "b7fd35116a87010d5270242fada45d9686c432d7c0a5ad34eef78b7e76558e51"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 145974,
+    "sha256": "7af532eb7120cfda626ac2ec707a40b75c14891edea132d7f7592e0fc8a04bdf"
+  }
+}

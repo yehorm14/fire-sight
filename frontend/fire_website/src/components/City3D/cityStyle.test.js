@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { createExpression, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import { createExpression, featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORECAST_BANDS } from '../../forecastBands';
 import { wardFill } from './fires/wardAppearance';
@@ -47,6 +47,18 @@ it('draws ward fills under water and streets, and ward outlines over them', () =
 it('changes paint at once, so the ground draped on the terrain never keeps old colours', () => {
   expect(cityStyle(state, basemapFixture).transition).toEqual({ duration: 0, delay: 0 });
   expect(cityStyle({ ...state, nightMode: true }, null).transition).toEqual({ duration: 0, delay: 0 });
+});
+
+it('names each loch once: the street map leaves lochs to the open water layer while that is on', () => {
+  const water = { hydrants: null, reaches: null, picked: null };
+  const names = (viewState) => {
+    const style = cityStyle(viewState, basemapFixture);
+    expect(validateStyleMin(style).map(({ message }) => message)).toEqual([]);
+    const { filter } = style.layers.find(({ id }) => id === 'water_name_point_label');
+    return ['lake', 'bay'].filter((kind) => featureFilter(filter, 'layers[0].filter').filter({ zoom: 14 }, { type: 1, properties: { class: kind } }));
+  };
+  expect(names(state)).toEqual(['lake', 'bay']);
+  expect(names({ ...state, water })).toEqual(['bay']);
 });
 
 it('leaves the traffic source out when the layer is off', () => {
@@ -297,6 +309,15 @@ describe('away from Glasgow', () => {
     expect(ids).toEqual(expect.arrayContaining(['uk-council', 'uk-area', 'uk-buildings']));
     expect(ids).not.toContain('buildings');
     expect(cityStyle(elsewhere, null).layers.map(({ id }) => id)).not.toContain('uk-buildings');
+  });
+
+  it("draws London's listed buildings over the street map's, and pales the ground under them", () => {
+    const layers = (levels) => cityStyle({ ...elsewhere, levels }, basemapFixture).layers;
+    const ids = layers('uk-risk://levels/1').map(({ id }) => id);
+    expect(ids.indexOf('uk-levels')).toBeGreaterThan(ids.indexOf('uk-buildings'));
+    expect(layers(null).map(({ id }) => id)).not.toContain('uk-levels');
+    const ground = (levels) => layers(levels).find(({ id }) => id === 'uk-area').paint['fill-opacity'].at(-1);
+    expect(ground('uk-risk://levels/1')).toBeLessThan(ground(null));
   });
 
   it('keeps wards and areas both in the style, one of them unseen, so that each can fade into the other', () => {

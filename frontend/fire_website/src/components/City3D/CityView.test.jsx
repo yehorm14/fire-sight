@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (url.startsWith('/data/uk-risk/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -57,6 +57,44 @@ async function mapOptions() {
   await act(async () => {});
   return createCityMap.mock.calls[0][0];
 }
+
+it('asks for the hydrants and open water only once they are switched on, and drops their card with them', async () => {
+  render(<CityView />);
+  const { onPick, onReady } = await mapOptions();
+  act(onReady);
+  const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
+  expect(asked()).toEqual([]);
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('water=1');
+  await vi.waitFor(() => expect(asked()).toHaveLength(2));
+  act(() => onPick({ kind: 'water', properties: { id: 12, name: 'Loch Ness', area: 5e6, at: [-4.4, 57.3] }, wardId: null }));
+  expect(await screen.findByRole('heading', { name: 'Loch Ness' })).toBeInTheDocument();
+  expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('heading', { name: 'Loch Ness' })).not.toBeInTheDocument();
+});
+
+it('asks for the essential places only once they are switched on, and shows one of the list with its card', async () => {
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /places\/(index|cells)/.test(url));
+  expect(asked()).toEqual([]);
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Care homes, schools and other key places' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('essentials=1');
+  const list = await within(menu()).findByRole('region', { name: 'Schools', hidden: true });
+  const [school] = within(list).getAllByRole('button', { hidden: true });
+  fireEvent.click(school);
+  expect(await screen.findByRole('heading', { name: school.textContent })).toBeInTheDocument();
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5 }));
+  expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.any(String) }));
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('heading', { name: school.textContent })).not.toBeInTheDocument();
+});
 
 it('opens on the latest recorded year and marks forecast years as forecasts', async () => {
   render(<CityView />);
@@ -335,11 +373,12 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
-  fireEvent.click(screen.getByLabelText('Live traffic'));
+  fireEvent.click(screen.getByLabelText('Moving traffic'));
+  fireEvent.click(screen.getByLabelText('Live council readings'));
   // The feed is asked a second time, after a pause, before the message shows.
   expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
-  expect(screen.getByLabelText('Live traffic')).toBeChecked();
-  expect(window.location.search).toContain('traffic=1');
+  expect(screen.getByLabelText('Live council readings')).toBeChecked();
+  expect(window.location.search).toContain('traffic=live');
 });
 
 // A council feed with one detector for each flow given, and the pick the map would report for detector A.
@@ -357,7 +396,7 @@ const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', 
 
 async function pickDetector() {
   councilFeed({ A: 5, B: 1 });
-  window.history.replaceState(null, '', '/?traffic=1');
+  window.history.replaceState(null, '', '/?traffic=live');
   render(<CityView />);
   const { onPick } = await mapOptions();
   openMenu();
@@ -387,8 +426,8 @@ it('drops a detector pick that new readings no longer hold, also if the detector
 });
 
 it.each([
-  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live traffic')), () => fireEvent.click(screen.getByLabelText('Live traffic'))],
-  ['Back and Forward', () => go('/'), () => go('/?traffic=1')],
+  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live council readings')), () => fireEvent.click(screen.getByLabelText('Live council readings'))],
+  ['Back and Forward', () => go('/'), () => go('/?traffic=live')],
 ])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
   await pickDetector();
   off();
@@ -584,6 +623,7 @@ it('says that one finger scrolls the page only where it does', async () => {
 });
 
 it('has one page heading and the menu below it', async () => {
+  window.history.replaceState(null, '', '/?traffic=1');
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
@@ -705,13 +745,66 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
 });
 
+it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
+  const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
+  const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
+    && table('2026-27.1').rows.find(([id]) => id === code)[6] < 90);
+  const [, name, , , , , score] = table('2026-27.1').rows.find(([id]) => id === area);
+  expect(counts).toEqual([1, 0, 0, 0]);
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
+  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
+  openMenu();
+  const details = within(menu()).getByText('Shop points').closest('details');
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
+  expect(window.location.search).toContain('risk=buildings&points=2,2,2,2');
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 2} out of 100 in England`);
+  expect(screen.getByText(/your shop points/, { selector: '.uk-words p' })).toHaveTextContent(`${score + 2} = model ${score}, your shop points +2. Here: 1 vape shop.`);
+
+  fireEvent.change(await within(details).findByRole('slider', { name: /^Vape shops/ }), { target: { value: '5' } });
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 5} out of 100 in England`);
+  await vi.waitFor(() => expect(mapped().uk).toMatchObject({ measure: 'buildings', points: [5, 2, 2, 2] }));
+  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
+  expect(window.location.search).not.toContain('points');
+});
+
+it("shows London's building levels from close by, and the level of a building that is pressed", async () => {
+  window.history.replaceState(null, '', '/?risk=buildings');
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  const CITY_OF_LONDON = 'E09000001';
+  act(() => onRegion(around([-0.09, 51.514], 12)));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(CITY_OF_LONDON), { timeout: 5000 });
+  expect(asked('uk-risk-buildings')).toEqual([]);
+  expect(mapped().uk.listed).toBeNull();
+
+  act(() => onRegion({ ...around([-0.09, 51.514], 15), box: [-0.092, 51.513, -0.088, 51.515] }));
+  await vi.waitFor(() => expect(mapped().uk.listed).toHaveLength(1), { timeout: 5000 });
+  expect(screen.getByText(/Buildings with a risk level/)).toHaveTextContent('HighestHighRaised');
+
+  const { features } = JSON.parse(readFileSync(`public/data/uk-risk-buildings/2026-27.1/london/${CITY_OF_LONDON}.json`, 'utf8'));
+  const { geometry } = features.find(({ properties }) => properties.level === 3);
+  const corners = geometry.coordinates[0];
+  const [xs, ys] = [0, 1].map((axis) => corners.map((corner) => corner[axis]));
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  const look = { at: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], box, area: null, street: null, uses: {}, streets: true };
+  act(() => onPick({ kind: 'block', properties: { height: null }, look, wardId: null }));
+  const card = screen.getByRole('region', { name: 'Building' });
+  await vi.waitFor(() => expect(card).toHaveTextContent('Highest. In the years tested, about 1 in 13 buildings at this level had a fire in a year.'));
+}, 15_000);
+
 it('lists the riskiest areas and flies to the one chosen', async () => {
   render(<CityView />);
   const { onRegion } = await mapOptions();
   act(() => onRegion(overLeeds));
   await screen.findByTestId('uk-figure');
   openMenu();
-  expect(within(menu()).queryByLabelText('Live traffic')).not.toBeInTheDocument();
+  expect(within(menu()).queryByLabelText('Moving traffic')).not.toBeInTheDocument();
   const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
   details.open = true;
   fireEvent(details, new Event('toggle'));
@@ -761,4 +854,59 @@ it('says so when the scores cannot load, and tries again', async () => {
   broken = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry risk scores' }));
   expect(await screen.findByTestId('uk-figure')).toBeInTheDocument();
+});
+
+describe('moving traffic and people', () => {
+  const mapped = () => city.update.mock.calls.at(-1)?.[0].moving;
+
+  it('loads nothing and shows no hour until one of them is switched on', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(fetch.mock.calls.flat().filter((url) => /traffic\.json|people\.json|api\.glasgow/.test(url))).toEqual([]);
+    expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('puts both on the map at the chosen hour, says that they are simulated, and asks the council nothing', async () => {
+    window.history.replaceState(null, '', '/?hour=8&day=weekday');
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    fireEvent.click(screen.getByLabelText('Moving traffic'));
+    fireEvent.click(screen.getByLabelText('People walking'));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' }, people: { kind: 'people' }, hour: 8, day: 'weekday' }));
+    expect(screen.getByText(/A simulated typical day, not live/)).toBeInTheDocument();
+    expect(fetch.mock.calls.flat().filter((url) => /api\.glasgow/.test(url))).toEqual([]);
+    fireEvent.change(screen.getByRole('slider', { name: 'Hour' }), { target: { value: '3' } });
+    await vi.waitFor(() => expect(mapped().hour).toBe(3));
+    fireEvent.click(screen.getByLabelText('Moving traffic'));
+    fireEvent.click(screen.getByLabelText('People walking'));
+    await vi.waitFor(() => expect(mapped()).toBeNull());
+    expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('offers Retry when the traffic does not load', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => (/traffic\.json/.test(url) ? { ok: false, headers: new Headers() } : answer(url))));
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(await screen.findByText('The moving traffic could not load.')).toBeInTheDocument();
+    vi.stubGlobal('fetch', vi.fn(answer));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }));
+  });
+
+  it('asks again by itself when the traffic cannot be reached', async () => {
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (/traffic\.json/.test(url) && (asked += 1) === 1) throw new TypeError('Failed to fetch');
+      return answer(url);
+    }));
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    await mapOptions();
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }), { timeout: 4000 });
+    expect(asked).toBe(2);
+  });
 });

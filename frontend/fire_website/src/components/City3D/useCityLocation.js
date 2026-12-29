@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isPoints } from './uk/shopPoints';
 
 // View state in the URL (ADR-008). Only the format is checked here; each consumer
 // falls back when it does not know an id. Invalid values are dropped on the next write.
@@ -21,11 +22,18 @@ const PARAMS = {
   ward: (value) => /^S\d{8}$/.test(value),
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
-  traffic: (value) => value === '1',
+  traffic: (value) => ['1', 'live'].includes(value),
+  reach: (value) => /^(now|after)-(first|second)$/.test(value),
+  people: (value) => value === '1',
+  hour: (value) => /^(1?\d|2[0-3])$/.test(value),
+  day: (value) => ['weekday', 'weekend'].includes(value),
   signs: (value) => value === '0',
+  water: (value) => value === '1',
+  essentials: (value) => value === '1',
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
+  points: isPoints,
   at: (value) => parseCamera(value) !== null,
 };
 
