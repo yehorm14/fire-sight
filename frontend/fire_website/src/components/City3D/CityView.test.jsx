@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (/^\/data\/(uk-risk|uk-risk-buildings|water)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -74,6 +74,26 @@ it('asks for the hydrants and open water only once they are switched on, and dro
   expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));
   fireEvent.click(toggle);
   expect(screen.queryByRole('heading', { name: 'Loch Ness' })).not.toBeInTheDocument();
+});
+
+it('asks for the essential places only once they are switched on, and shows one of the list with its card', async () => {
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /places\/(index|cells)/.test(url));
+  expect(asked()).toEqual([]);
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Care homes, schools and other key places' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('essentials=1');
+  const list = await within(menu()).findByRole('region', { name: 'Schools', hidden: true });
+  const [school] = within(list).getAllByRole('button', { hidden: true });
+  fireEvent.click(school);
+  expect(await screen.findByRole('heading', { name: school.textContent })).toBeInTheDocument();
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5 }));
+  expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.any(String) }));
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('heading', { name: school.textContent })).not.toBeInTheDocument();
 });
 
 it('opens on the latest recorded year and marks forecast years as forecasts', async () => {

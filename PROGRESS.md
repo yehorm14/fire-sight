@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Care homes, schools and other key places
+- **Asked for:** the owner wanted all the essential facilities on the map.
+- **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-29: Shop points and London's building levels on the map
 - **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
 - **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).

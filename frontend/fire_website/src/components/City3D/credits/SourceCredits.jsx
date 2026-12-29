@@ -16,6 +16,7 @@ const LAYERS = [
   ['sites', 'Fire stations and key sites'],
   ['water', 'Open water'],
   ['hydrants', 'Hydrants'],
+  ['places', 'Care homes, schools and other key places'],
   ['residents', 'People living in a block'],
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
@@ -50,7 +51,7 @@ export default function SourceCredits() {
       <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
-        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, London Fire Brigade, Overture Maps and UKCEH.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps and UKCEH.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
       <details>

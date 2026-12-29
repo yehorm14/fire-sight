@@ -29,6 +29,7 @@ const PARAMS = {
   day: (value) => ['weekday', 'weekend'].includes(value),
   signs: (value) => value === '0',
   water: (value) => value === '1',
+  essentials: (value) => value === '1',
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',

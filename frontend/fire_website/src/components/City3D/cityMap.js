@@ -61,7 +61,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 /**
  * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills, building and levels.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
- * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
+ * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
@@ -298,7 +298,7 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
-  const SIGNS = ['site', 'hydrant'];
+  const SIGNS = ['site', 'hydrant', 'essential'];
   /** What of `kinds` is at a point, with room around it for a finger. */
   function hitsAround({ x, y }, kinds) {
     const room = [[x - FINGER_ROOM_PX, y - FINGER_ROOM_PX], [x + FINGER_ROOM_PX, y + FINGER_ROOM_PX]];
@@ -346,7 +346,7 @@ export async function createCityMap({
     /** Outside Glasgow MapLibre's own answer will do: it is quick, and only the arrow depends on it. */
     const onBuilding = () => (state.elsewhere
       ? map.getLayer(UK_BUILDINGS) && map.queryRenderedFeatures(point, { layers: [UK_BUILDINGS] }).length > 0 : blockAt(point, lngLat));
-    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site', 'street', 'hydrant', 'water']).length || onBuilding() ? 'pointer' : '';
+    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site', 'street', ...SIGNS.slice(1), 'water']).length || onBuilding() ? 'pointer' : '';
   });
 
   function cameraOf({ bounds, ...rest }) {
