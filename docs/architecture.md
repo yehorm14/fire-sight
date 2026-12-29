@@ -51,7 +51,7 @@ flowchart LR
 | `backend/ward_aggregation.py` | DataZone to ward aggregation, high-score concentration | stdlib csv | `test_ward_aggregation.py` |
 | `backend/response_headers.py` | Security and cache headers, plain-text 500 | | `test_response_headers.py` |
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
-| `data-pipeline/uk_risk/` | UK fire risk by small area (ADR-009): downloads, model, sealed checks, release into `public/data/uk-risk/`. Drawn by the map, not read by the API. London buildings go into `public/data/uk-risk-buildings/` (ADR-010) and are not drawn yet. [Guide](UK_RISK.md) | pandas, scikit-learn, shapely, pyogrio, pyproj | `test_uk_risk.py`, `uk_risk/run_checks.sh` |
+| `data-pipeline/uk_risk/` | UK fire risk by small area (ADR-009): downloads, model, sealed checks, release into `public/data/uk-risk/`. Drawn by the map, not read by the API. London buildings go into `public/data/uk-risk-buildings/` (ADR-010), drawn by the map from close by. [Guide](UK_RISK.md) | pandas, scikit-learn, shapely, pyogrio, pyproj | `test_uk_risk.py`, `uk_risk/run_checks.sh` |
 | `frontend/fire_website/src/components/City3D/` | The page (ADR-008): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/`. `tilt.js` leans the map back with the zoom; `ward/` holds "Why this ward" (the only part that asks the API) and the model of the wards for browsers without WebGL2 | maplibre | co-located tests, `npm run check:city3d` |
 | `src/components/glass/` | The glass and its colours, layout and breakpoints, the drop, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
@@ -71,11 +71,11 @@ flowchart LR
   B --> F["public/data/city3d/\ntiles, ward files, source records"]
   F --> V["components/City3D\nMapLibre map + text panels"]
   S["OpenFreeMap street style and tiles"] -.-> V
-  T["Glasgow council traffic feed\n(only while traffic is on)"] -.-> V
+  T["Glasgow council traffic feed\n(only while its readings are on)"] -.-> V
 ```
 
 - `CityView.jsx` owns the view state (URL query params) and the panels, which read the data files and never the map, so they work without WebGL2.
-- `cityMap.js` owns the MapLibre map; `cityStyle.js` builds the whole style from the state, with one pure layer module per folder (`fires/`, `flood/`, `traffic/`).
+- `cityMap.js` owns the MapLibre map; `cityStyle.js` builds the whole style from the state, with one pure layer module per folder (`fires/`, `flood/`, `traffic/`). What moves is not in the style: `moving/movingLayer.js` draws it in a layer of its own.
 - One failed layer never hides another. The map is made without the third-party street style and adds it when it arrives; a bad or missing one costs only the streets, with Retry.
 
 ## Data model
@@ -94,7 +94,8 @@ flowchart LR
 | API behaviour | Sample-only mode, API docs | `FIRE_SIGHT_MOCK_MODE`, `FIRE_SIGHT_ENABLE_API_DOCS`, `RENDER`, `ENVIRONMENT` |
 | Frontend | API base | `VITE_BACKEND_URL` |
 | OpenFreeMap | Streets and names (OpenStreetMap data) | `VITE_MAP_BASEMAP=boundaries` leaves them out |
-| Glasgow City Council traffic API | Optional live traffic | none (hard-coded, attributed) |
+| Glasgow City Council traffic API | Optional live traffic, and the [log of readings](TRAFFIC_LOG.md) | none (hard-coded, attributed) |
+| GitHub Actions | Runs the log of readings four times an hour | none (the token of the run) |
 
 ## Running and deploying
 Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn main:app --app-dir backend --reload --port 8000`; in `frontend/fire_website`, `npm ci` and `npm run dev`. Deploy: Render builds from `render.yaml`; Vercel builds `frontend/fire_website`; then set `CORS_ORIGINS` and run `python scripts/smoke_check.py --api ... --frontend ...`. See `docs/DEPLOY.md`.

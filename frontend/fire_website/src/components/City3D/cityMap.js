@@ -6,13 +6,15 @@ import { lookAt } from './building/look';
 import { CITY_LAYERS } from './cityLayers';
 import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
 import { keepGroundFresh } from './freshGround';
+import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
 import { WHOLE_CITY } from './places';
 import { turnWithTrackpad } from './turn';
-import { PROTOCOL, answer } from './uk/mapData';
+import { LEVELS_ZOOM, levelFinder } from './uk/london';
+import { PROTOCOL, answer, hold } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
@@ -31,10 +33,15 @@ const STREETS_WAIT_MS = 10_000;
 const MAX_OVERHANG_M = 200;
 const UK_AND_EUROPE = [[-75, 25], [65, 75]];
 /**
- * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
- * outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
+ * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or the city is not in
+ * its middle. It has to come some way back in to be about Glasgow again, so that it never flickers.
  */
 const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
+/**
+ * The middle reaches this much of the map's height upwards. On a phone the glass covers the lower part, and the whole
+ * city is framed above it, so that the point in the very middle lies south of the city.
+ */
+const MIDDLE_UP = 0.2;
 /**
  * Terrain only counts once the map leans back. While MapLibre drapes the ground on it, the ground is a picture that is
  * stretched during a zoom and drawn again afterwards, all at once; without it every frame is drawn afresh.
@@ -43,16 +50,18 @@ const [HILLS_FROM, HILLS_UNTIL] = [12, 11.7];
 const HILLS_REACH = 0.1;
 /** How often the page hears where the map is while it moves, so that what comes next is loading before it rests. */
 const REGION_MS = 300;
-const SIGN_ROOM_PX = 8;
+const FINGER_ROOM_PX = 8;
 const UK_BUILDINGS = 'uk-buildings';
 /** What the street map's tiles give a building whose height nobody has mapped. */
 const UNMAPPED_M = 5;
+/** So that street tiles that arrive together are coloured together. */
+const LEVELS_MS = 200;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills and building.
+ * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills, building and levels.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
- * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
+ * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
@@ -61,7 +70,7 @@ export async function createCityMap({
   container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
 }) {
   signal.throwIfAborted();
-  let state = { ...initial, hills: false, building: null };
+  let state = { ...initial, hills: false, building: null, levels: null };
   // The street style. It is another host's, so the map is made without it and takes it when it arrives.
   let basemap = null;
 
@@ -85,6 +94,7 @@ export async function createCityMap({
     cooperativeGestures: scrolls?.matches ?? false,
     canvasContextAttributes: { antialias: true },
   });
+  const moving = addMoving(map);
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -140,6 +150,7 @@ export async function createCityMap({
     for (const uid of next) mark(uid, { flooded: true });
     flagged = next;
     if (picked !== null) mark(picked, { picked: true });
+    moving.sync(state);
   }
 
   // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
@@ -287,10 +298,11 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
-  /** The sign at a point, with room around it for a finger. */
-  function signAt({ x, y }) {
-    const room = [[x - SIGN_ROOM_PX, y - SIGN_ROOM_PX], [x + SIGN_ROOM_PX, y + SIGN_ROOM_PX]];
-    return hitsAt([x, y], ['site'])[0] ?? hitsAt(room, ['site'])[0] ?? null;
+  const SIGNS = ['site', 'hydrant', 'essential'];
+  /** What of `kinds` is at a point, with room around it for a finger. */
+  function hitsAround({ x, y }, kinds) {
+    const room = [[x - FINGER_ROOM_PX, y - FINGER_ROOM_PX], [x + FINGER_ROOM_PX, y + FINGER_ROOM_PX]];
+    return hitsAt([x, y], kinds)[0] ?? hitsAt(room, kinds)[0] ?? null;
   }
 
   /** What a press on a building says: { mark, properties, look }, or null. */
@@ -314,13 +326,17 @@ export async function createCityMap({
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
     // Detectors are drawn over the blocks, wards on the ground.
     const detector = hits.find((hit) => pickable[hit.layer.id] === 'detector');
-    const site = detector ? null : signAt(point);
+    const site = detector ? null : hitsAround(point, SIGNS);
     const block = detector || site ? null : buildingAt(point, lngLat);
+    const street = block ? null : hitsAround(point, ['street']);
+    const water = detector || site || block || street ? null : hitsAt(point, ['water'])[0];
     const [place] = hits.filter((hit) => ['area', 'council'].includes(pickable[hit.layer.id]));
     setPicked(block?.properties.uid ?? null, block?.mark);
     if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
-    else if (site) onPick({ kind: 'site', properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
+    else if (site) onPick({ kind: pickable[site.layer.id], properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
     else if (block) onPick({ kind: 'block', properties: block.properties, look: block.look, wardId: block.properties.ward_id ?? null });
+    else if (street) onPick({ kind: 'street', properties: { at: [lngLat.lng, lngLat.lat], id: street.properties.id }, wardId: null });
+    else if (water) onPick({ kind: 'water', properties: { ...water.properties, id: water.id, at: lngLat.toArray() }, wardId: null });
     else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   });
@@ -330,7 +346,7 @@ export async function createCityMap({
     /** Outside Glasgow MapLibre's own answer will do: it is quick, and only the arrow depends on it. */
     const onBuilding = () => (state.elsewhere
       ? map.getLayer(UK_BUILDINGS) && map.queryRenderedFeatures(point, { layers: [UK_BUILDINGS] }).length > 0 : blockAt(point, lngLat));
-    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site']).length || onBuilding() ? 'pointer' : '';
+    map.getCanvas().style.cursor = hitsAt(point, ['detector', 'site', 'street', ...SIGNS.slice(1), 'water']).length || onBuilding() ? 'pointer' : '';
   });
 
   function cameraOf({ bounds, ...rest }) {
@@ -372,8 +388,12 @@ export async function createCityMap({
   }
   function isInGlasgow() {
     const { lng, lat } = map.getCenter();
+    const [zoom, turned] = [map.getZoom(), map.getBearing() * Math.PI / 180];
+    const up = MIDDLE_UP * map.getCanvas().clientHeight * 360 / (512 * 2 ** zoom);
+    const above = [lng + up * Math.sin(turned), lat + up * Math.cos(turned) * Math.cos(lat * Math.PI / 180)];
+    const holds = ([x, y]) => x >= west && x <= east && y >= south && y <= north;
     const out = inGlasgow === false ? ENTERS_CITY : LEAVES_CITY;
-    return map.getZoom() >= wholeCityZoom - out && lng >= west && lng <= east && lat >= south && lat <= north;
+    return zoom >= wholeCityZoom - out && (holds([lng, lat]) || holds(above));
   }
   function tellRegion() {
     inGlasgow = isInGlasgow();
@@ -408,6 +428,29 @@ export async function createCityMap({
   keepGroundFresh(map);
   turnWithTrackpad(map);
 
+  /**
+   * Colours the buildings of the street map that have a level, once the map rests or more of them have arrived. Not
+   * while it moves, which would make it stutter, and not at 'idle': a map with something moving on it never is.
+   */
+  const levelShapes = levelFinder();
+  let levelsTimer;
+  function colourLevels() {
+    levelsTimer = undefined;
+    if (!styleReady || map.isMoving()) return;
+    const listed = map.getZoom() >= LEVELS_ZOOM && map.getLayer(UK_BUILDINGS) ? state.uk?.listed : null;
+    if (!listed && !state.levels) return;
+    const shapes = listed && levelShapes(map.querySourceFeatures('openmaptiles', { sourceLayer: 'building', validate: false }), listed);
+    state = { ...state, levels: shapes && hold('levels', shapes) };
+    apply();
+  }
+  const colourSoon = () => {
+    if (state.uk?.listed || state.levels) levelsTimer ??= setTimeout(colourLevels, LEVELS_MS);
+  };
+  map.on('moveend', colourSoon);
+  map.on('data', ({ sourceId, tile }) => {
+    if (tile && sourceId === 'openmaptiles') colourSoon();
+  });
+
   let lostTimer;
   map.on('webglcontextlost', () => {
     styleReady = false;
@@ -441,15 +484,18 @@ export async function createCityMap({
     setPicked,
     retryStreets,
     update(next) {
-      state = { ...next, hills: state.hills, building: state.building };
+      state = { ...next, hills: state.hills, building: state.building, levels: next.uk?.listed ? state.levels : null };
       if (styleReady) apply();
+      colourSoon();
     },
     remove() {
       streetsRequest?.abort();
       clearTimeout(cameraTimer);
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
+      clearTimeout(levelsTimer);
       scrolls?.removeEventListener('change', gestures);
+      moving.remove();
       map.remove();
     },
   };

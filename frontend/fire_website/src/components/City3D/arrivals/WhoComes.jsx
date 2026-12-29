@@ -1,0 +1,69 @@
+import { hourLabel } from '../hour/useHour';
+import LayerStatus from '../LayerStatus';
+import PickCard from '../PickCard';
+import { ORDERS, changeText, minutesText } from './arrivals';
+import './arrivals.css';
+
+const range = ({ low, high }) => `usually ${Math.max(1, Math.round(low / 60))} to ${minutesText(high)}`;
+
+function After({ answer: { now, after, changes }, stations }) {
+  const altered = ORDERS.filter(({ id }) => changes[id] || now[id].station !== after[id].station);
+  const reasons = [...new Set([now, after].flatMap((plan) => ORDERS.map(({ id }) => plan[id].station)))]
+    .map((name) => stations.find((station) => station.name === name)).filter(({ change }) => change);
+  if (!altered.length) return <p>The station changes decided in June 2026 make no real difference here.</p>;
+  return (
+    <>
+      <p>After the station changes decided in June 2026:</p>
+      <ul>
+        {altered.map(({ id, label }) => (
+          <li key={id}>{label} {after[id].station === now[id].station ? 'still from' : 'from'} <b>{after[id].station}</b>, {changeText(changes[id])}.</li>
+        ))}
+      </ul>
+      {reasons.map(({ name, change }) => <p key={name} className="city-muted">{name} {change}.</p>)}
+      <p className="city-muted">The true change may be smaller. When Govan lost an engine in 2023, second engines came 57 seconds later; these sums say 91.</p>
+    </>
+  );
+}
+
+/** Who comes to one place, for a card. `place` is [lon, lat]. Nothing where the file does not reach. */
+export default function WhoComes({ arrivals, place }) {
+  const answer = arrivals.at(place);
+  if (!answer) {
+    if (arrivals.status === 'ready' || arrivals.status === 'idle') return null;
+    return <LayerStatus status={arrivals.status} loading="Working out who comes…" error="The arrival times could not load." onRetry={arrivals.retry} />;
+  }
+  const { hour, day } = arrivals.moment;
+  return (
+    <div className="reach-who">
+      <h3>Who comes to a fire here</h3>
+      <dl>
+        {ORDERS.map(({ id, label }) => (
+          <div key={id}>
+            <dt>{label}</dt>
+            <dd>{answer.now[id].station}, about {minutesText(answer.now[id].usual)}<small>{range(answer.now[id])}</small></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="city-muted">From the 999 call, at {hourLabel(hour)} on a {day}. An engine may be out, and another comes instead.</p>
+      <details className="city-more">
+        <summary>After the changes, and how sure</summary>
+        <After answer={answer} stations={arrivals.data.stations} />
+        <p>
+          Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
+          fire engines, and tested on six other cities. Eight in ten fires should fall in the range shown.
+        </p>
+        <p>For learning and planning. It does not know where engines are. In an emergency call 999.</p>
+      </details>
+    </div>
+  );
+}
+
+/** A street pressed on the map or found by name. */
+export function StreetCard({ arrivals, street, onClose }) {
+  const name = street.name ?? arrivals.data?.stretches[street.id]?.name;
+  return (
+    <PickCard title={name ?? 'Street without a name'} onClose={onClose}>
+      <WhoComes arrivals={arrivals} place={street.at} />
+    </PickCard>
+  );
+}

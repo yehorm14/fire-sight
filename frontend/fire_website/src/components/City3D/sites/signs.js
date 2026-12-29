@@ -16,7 +16,12 @@ export const SIGN_IDS = Object.keys(PICTURES).map(signId);
 /** The ImageData of a sign, or null for an image that is not one. */
 export function signImage(id) {
   const picture = PICTURES[id.replace(/^sign-/, '')];
-  if (!picture || !id.startsWith('sign-')) return null;
+  return picture && id.startsWith('sign-') ? drawSign(picture) : null;
+}
+
+/** A square sign with `picture`, { fill, holes? }: white on blue, or `inverse`, blue on white. */
+export function drawSign(picture, { inverse = false } = {}) {
+  const [ground, ink] = inverse ? ['#fff', BLUE] : [BLUE, '#fff'];
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
@@ -27,14 +32,14 @@ export function signImage(id) {
     context.roundRect(inset, inset, SIZE - 2 * inset, SIZE - 2 * inset, radius);
     context.fill();
   };
-  square(1, 16, '#fff');
-  square(1 + EDGE, 12, BLUE);
+  square(1, 16, ink);
+  square(1 + EDGE, 12, ground);
   context.translate(9, 9);
   context.scale(46 / 24, 46 / 24);
-  context.fillStyle = '#fff';
+  context.fillStyle = ink;
   context.fill(new Path2D(picture.fill));
   if (picture.holes) {
-    context.fillStyle = BLUE;
+    context.fillStyle = ground;
     context.fill(new Path2D(picture.holes));
   }
   return context.getImageData(0, 0, SIZE, SIZE);

@@ -1,0 +1,65 @@
+name: Traffic recorder
+
+# Saves Glasgow's traffic readings, whose open feed only holds the current ones. Guide: docs/TRAFFIC_LOG.md.
+# GitHub runs a schedule from the default branch only, often late, and sometimes skips it.
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/traffic-recorder.yml
+      - data-pipeline/traffic_log/**
+
+permissions: {}
+
+jobs:
+  save:
+    if: github.repository == 'yehorm14/fire-sight' && github.event_name != 'pull_request' && github.event.schedule != '41 5 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: traffic-recorder
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py save
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # Fails, and so sends one email, only when half of yesterday is missing.
+  check:
+    if: github.repository == 'yehorm14/fire-sight' && github.event.schedule == '41 5 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  try:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py try

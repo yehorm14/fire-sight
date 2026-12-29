@@ -1,6 +1,6 @@
 # ADR-010: Risk levels for single buildings in London, from a small neural network
 
-- **Status:** proposed (the owner approved building it on 2026-12-28; going live needs the owner's separate yes)
+- **Status:** accepted (the owner approved building it on 2026-12-28 and going live on 2026-12-29)
 - **Date:** 2026-12-28
 - **Advisor review:** pending
 - **Relation:** adds a finer layer to ADR-009 and uses its area scores as an input

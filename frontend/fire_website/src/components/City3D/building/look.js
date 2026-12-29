@@ -77,7 +77,7 @@ const near = (at, metres) => ({ geometry }) => {
 };
 
 /**
- * What the map's own tiles say about a building: { at, area, street, uses, streets }. `area` is null where a tile may
+ * What the map's own tiles say about a building: { at, box, area, street, uses, streets }. `area` is null where a tile may
  * have cut the outline, and `streets` is false without the street map, when nothing is known about the last two.
  */
 export function lookAt(map, geometry, { whole }) {
@@ -87,7 +87,7 @@ export function lookAt(map, geometry, { whole }) {
   const read = (sourceLayer) => (streets ? map.querySourceFeatures('openmaptiles', { sourceLayer }) : []);
   const reach = metresBetween([box[0], box[1]], [box[2], box[3]]) / 2 + STREET_M;
   return {
-    at, streets,
+    at, box, streets,
     area: whole || isWhole(box) ? Math.round(areaM2(geometry)) : null,
     street: nearestStreet(read('transportation_name').filter(near(at, reach)), geometry),
     uses: usesInside(read('poi'), geometry),

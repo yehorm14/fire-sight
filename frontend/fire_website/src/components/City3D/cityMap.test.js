@@ -2,12 +2,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCityMap } from './cityMap';
 import { loadBasemap } from './cityStyle';
 import { TILT, tiltAt } from './tilt';
+import { readBorough } from './uk/london';
+import { answer } from './uk/mapData';
 import { PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());
 const ukBuildingAt = vi.hoisted(() => vi.fn(() => null));
 vi.mock('./pickRay', () => ({ blockPicker: (_, [id]) => (id === 'uk-buildings' ? ukBuildingAt : blockAt), mercator: vi.fn() }));
+const moving = vi.hoisted(() => ({ sync: vi.fn(), remove: vi.fn() }));
+vi.mock('./moving/movingLayer', () => ({ addMoving: () => moving }));
 vi.mock('./building/look', () => ({ lookAt: () => 'look' }));
 const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
@@ -71,7 +75,7 @@ vi.mock('maplibre-gl', () => ({
     images = new Set();
     hasImage(id) { return this.images.has(id); }
     addImage(id) { this.images.add(id); }
-    canvas = { setAttribute: () => {}, addEventListener: () => {}, style: {} };
+    canvas = { clientHeight: 800, setAttribute: () => {}, addEventListener: () => {}, style: {} };
     getCanvas() { return this.canvas; }
     getCanvasContainer() { return this.canvas; }
     moving = false;
@@ -81,6 +85,8 @@ vi.mock('maplibre-gl', () => ({
     isSourceLoaded(id) { return !this.unanswered.has(id); }
     hits = [];
     queryRenderedFeatures(point, { layers }) { return this.hits.filter(({ layer }) => layers.includes(layer.id)); }
+    drawn = [];
+    querySourceFeatures() { return this.drawn; }
     centre = { lng: -4.25, lat: 55.86 };
     zoom = 16;
     getCenter() { return this.centre; }
@@ -88,7 +94,8 @@ vi.mock('maplibre-gl', () => ({
     getBounds() { return { toArray: () => [[-5, 55], [-4, 56]] }; }
     pitch = 60;
     getPitch() { return this.pitch; }
-    getBearing() { return 0; }
+    bearing = 0;
+    getBearing() { return this.bearing; }
     remove() {}
   },
 }));
@@ -97,10 +104,10 @@ vi.mock('./cityStyle', () => ({
   TERRAIN_SOURCE: { bounds: [-4.5, 55.7, -4, 56] },
   BUILDING_LAYERS: ['buildings', 'buildings-wide'],
   WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
-  cityStyle: ({ hills, building, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
+  cityStyle: ({ hills, building, levels, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(levels ? { levels } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', 'uk-area': 'area', 'uk-council': 'council' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', hydrants: 'hydrant', lochs: 'water', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -248,6 +255,22 @@ it('picks a sign over the block it stands on, and near enough for a finger', asy
   map.emit('click', { point: { x: 100, y: 50 } });
   expect(query).toHaveBeenCalledWith([[92, 42], [108, 58]], expect.anything());
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'site', properties: { ...sign.properties, at: [-4.22, 55.85] }, wardId: null });
+});
+
+it('picks a hydrant like a sign, and open water only where nothing stands on it', async () => {
+  const { map, onPick } = await start();
+  const hydrant = { layer: { id: 'hydrants' }, properties: { type: 'pillar' }, geometry: { coordinates: [-2.1, 57.1] } };
+  const loch = { layer: { id: 'lochs' }, id: 12, properties: { name: 'Loch Ness' }, geometry: { type: 'Polygon' } };
+  const area = { layer: { id: 'uk-area' }, properties: { area: 'S01' } };
+  let shown = [hydrant, loch, area];
+  vi.spyOn(map, 'queryRenderedFeatures').mockImplementation((_, { layers }) => shown.filter(({ layer }) => layers.includes(layer.id)));
+  const click = () => map.emit('click', { point: { x: 100, y: 50 }, lngLat: { toArray: () => [-4.4, 57.3] } });
+  blockAt.mockReturnValue(null);
+  click();
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'hydrant', properties: { type: 'pillar', at: [-2.1, 57.1] }, wardId: null });
+  shown = [loch, area];
+  click();
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'water', properties: { name: 'Loch Ness', id: 12, at: [-4.4, 57.3] }, wardId: null });
 });
 
 it('shows a hand over a block, but looks for none while the map moves', async () => {
@@ -540,6 +563,30 @@ it('picks a building of the street map away from Glasgow, marks it, and says so 
   expect(map.sheet.building).toBeUndefined();
 });
 
+it("colours the street map's buildings that have a level, as their tiles arrive, and stops far out", async () => {
+  const { city, map } = await start();
+  const square = { type: 'Polygon', coordinates: [[[0, 0], [0.001, 0], [0.001, 0.001], [0, 0.001], [0, 0]]] };
+  const listed = [readBorough({ features: [{ geometry: square, properties: { level: 2 } }] })];
+  const coloured = async () => (await answer({ url: map.sheet.levels })).data.features.map(({ properties }) => properties.level);
+  city.update({ flooded: [], uk: { listed } });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([]);
+  map.drawn = [{ geometry: square, properties: { render_height: 20 } }];
+  map.emit('data', { sourceId: 'openmaptiles', tile: {} });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([2]);
+  map.drawn = [];
+  map.moving = true;
+  map.emit('data', { sourceId: 'openmaptiles', tile: {} });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([2]);
+  map.moving = false;
+  map.zoom = 13;
+  map.emit('moveend');
+  vi.advanceTimersByTime(1000);
+  expect(map.sheet.levels).toBeUndefined();
+});
+
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
   const { map, onRegion } = await start();
   /** The whole city fits at zoom 13 here. */
@@ -559,6 +606,21 @@ it('is about Glasgow until it is well out or its middle is elsewhere, and says s
   expect(onRegion).toHaveBeenCalledTimes(4);
   map.emit('moveend');
   expect(onRegion).toHaveBeenCalledTimes(5);
+});
+
+it('is about Glasgow while the city stands over what covers the lower part of a phone', async () => {
+  const { map, onRegion } = await start();
+  const go = (lat, bearing = 0, zoom = 13) => {
+    Object.assign(map, { zoom, bearing, centre: { lng: -4.25, lat } });
+    map.emit('move');
+    return onRegion.mock.lastCall[0].inGlasgow;
+  };
+  /** The city ends at 55.78127, and 160 pixels are 0.0077 degrees here. */
+  expect(go(55.775)).toBe(true);
+  expect(go(55.772)).toBe(false);
+  expect(go(55.775, 180)).toBe(false);
+  expect(go(55.935, 180)).toBe(true);
+  expect(go(55.775, 0, 16)).toBe(false);
 });
 
 it('goes a little closer than a council needs when its areas would only just be missing', async () => {
@@ -594,4 +656,13 @@ it('tells the page where it is now and then on the way, once it is away from Gla
   vi.advanceTimersByTime(400);
   map.emit('move');
   expect(onRegion).toHaveBeenCalledTimes(3);
+});
+
+it('gives the moving layer every state, and takes it away with the map', async () => {
+  const { city } = await start();
+  expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ flooded: ['a'] }));
+  city.update({ flooded: ['a'], moving: { hour: 8 } });
+  expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ moving: { hour: 8 } }));
+  city.remove();
+  expect(moving.remove).toHaveBeenCalled();
 });

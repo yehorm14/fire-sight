@@ -5,6 +5,8 @@ import BlockCard from './BlockCard';
 import { areaFires, averageBlock, comparison, floorsText, metresText, usesText } from './facts';
 import { lookAt } from './look';
 
+const NO_ARRIVALS = { status: 'idle', at: () => null };
+
 const [LON, LAT] = [-4.25, 55.86];
 const METRE = 1 / 111_195;
 const place = (east, north) => [LON + (east * METRE) / Math.cos((LAT * Math.PI) / 180), LAT + north * METRE];
@@ -63,7 +65,7 @@ it('gives an average for blocks of ten homes or more, and nothing for fewer', ()
 
 it('tells what a block is, who may live there and what fires its area has', async () => {
   serve(FILES);
-  render(<BlockCard block={block} look={look} at={at} sites={null} onClose={() => {}} />);
+  render(<BlockCard block={block} look={look} at={at} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   const card = screen.getByRole('region', { name: 'Building near High Street' });
   expect(await screen.findByText(/About 35 to 55/)).toHaveTextContent('Not a count of who is inside now.');
   expect(card).toHaveTextContent('33 m, about 9 to 11 floorsOver 18 m');
@@ -73,12 +75,29 @@ it('tells what a block is, who may live there and what fires its area has', asyn
   expect(card).toHaveTextContent('Scotland\'s numbers rest on its own fires. They do not say that a building will burn.');
 });
 
+it("says what a London building's level means, and what no level means", () => {
+  serve(FILES);
+  const manifest = { levels: { 2: { name: 'high', one_in_this_many_has_a_fire_in_a_year: 45 } } };
+  const show = (level) => <BlockCard block={{ height: 20 }} look={look} at={null} london={{ level, manifest }} sites={null} onClose={() => {}} />;
+  const { rerender } = render(show(2));
+  const card = screen.getByRole('region', { name: 'Building near High Street' });
+  expect(card).toHaveTextContent('Risk level, if it is not a homeHigh. In the years tested, about 1 in 45 buildings at this level had a fire in a year.');
+  rerender(show(0));
+  expect(card).toHaveTextContent("None. It is not among the 5% of London's buildings with a raised level.");
+});
+
+it("shows the reader's shop points apart from the model's score", () => {
+  serve(FILES);
+  render(<BlockCard block={block} look={look} at={{ ...at, area: { ...area, shops_vape: 1 }, points: [2, 2, 2, 2] }} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
+  expect(screen.getByText(/Risk rank in Scotland/)).toHaveTextContent('commercial buildings 90, out of 100. Of the 90, the model gives 88 and your shop points +2.');
+});
+
 it('says so where there is no estimate or no mapped height', async () => {
   serve(FILES);
-  const { rerender } = render(<BlockCard block={{ ...block, uid: 'other' }} look={look} at={at} sites={null} onClose={() => {}} />);
+  const { rerender } = render(<BlockCard block={{ ...block, uid: 'other' }} look={look} at={at} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(await screen.findByText('No estimate for this building')).toBeInTheDocument();
   expect(screen.queryByText(/An average block/)).toBeNull();
-  rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} onClose={() => {}} />);
+  rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(screen.getByRole('region', { name: 'Building' })).toHaveTextContent('HeightNot on the open map');
   expect(screen.queryByText('People living here')).toBeNull();
 });

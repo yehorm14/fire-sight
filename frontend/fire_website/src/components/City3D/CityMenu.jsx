@@ -1,28 +1,38 @@
+import { ReachToggle, StreetSearch } from './arrivals/ArrivalsPanel';
+import RiskyHours from './arrivals/RiskyHours';
 import BlocksPanel from './BlocksPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
+import { EssentialsToggle, NearestEssentials } from './essentials/EssentialsPanel';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
+import { MovingToggles } from './moving/MovingPanel';
 import NightToggle from '../glass/NightToggle';
 import { NearestStations, SitesToggle } from './sites/SitesPanel';
 import TrafficPanel from './traffic/TrafficPanel';
 import UkDetails from './uk/UkDetails';
+import { NearestWater, WaterToggle } from './water/WaterPanel';
 import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
+  water, onShowWater, essentials, onShowEssential,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
+        {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
         {usable && <SitesToggle sites={sites} />}
+        {usable && <EssentialsToggle essentials={essentials} />}
+        {usable && <WaterToggle water={water} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
-        {inGlasgow && <TrafficPanel traffic={traffic} />}
+        {inGlasgow && usable && <MovingToggles moving={moving} />}
+        {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
         {inGlasgow && usable && (
           <label className="city-toggle">
             <input type="checkbox" checked={uk.active} onChange={(event) => uk.showInGlasgow(event.target.checked)} />
@@ -32,11 +42,15 @@ export default function CityMenu({
       </div>
       {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
+        {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
+        <RiskyHours hours={hours} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
         {sites.on && <NearestStations sites={sites} centre={centre} onShow={onShowSite} />}
+        {essentials.on && <NearestEssentials essentials={essentials} centre={centre} onShow={onShowEssential} />}
+        {water.on && <NearestWater water={water} centre={centre} onShow={onShowWater} />}
         {usable && <MapHelp pageScrolls={pageScrolls} />}
       </div>
       <SourceCredits />
