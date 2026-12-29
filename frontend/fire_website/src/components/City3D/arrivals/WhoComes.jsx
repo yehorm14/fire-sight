@@ -25,7 +25,10 @@ function After({ answer: { now, after, changes }, stations }) {
   );
 }
 
-/** Who comes to one place, for a card. `place` is [lon, lat]. Nothing where the file does not reach. */
+/**
+ * Who comes to one place, for a card. `place` is [lon, lat]. Nothing where the file does not reach.
+ * It leads with the plan that colours the streets, and with today's while they carry no colour.
+ */
 export default function WhoComes({ arrivals, place }) {
   const answer = arrivals.at(place);
   if (!answer) {
@@ -33,20 +36,22 @@ export default function WhoComes({ arrivals, place }) {
     return <LayerStatus status={arrivals.status} loading="Working out who comes…" error="The arrival times could not load." onRetry={arrivals.retry} />;
   }
   const { hour, day } = arrivals.moment;
+  const later = arrivals.on && arrivals.plan === 'after';
+  const engines = later ? answer.after : answer.now;
   return (
     <div className="reach-who">
-      <h3>Who comes to a fire here</h3>
+      <h3>Who comes to a fire here{later && ', after the changes'}</h3>
       <dl>
         {ORDERS.map(({ id, label }) => (
           <div key={id}>
             <dt>{label}</dt>
-            <dd>{answer.now[id].station}, about {minutesText(answer.now[id].usual)}<small>{range(answer.now[id])}</small></dd>
+            <dd>{engines[id].station}, about {minutesText(engines[id].usual)}<small>{range(engines[id])}</small></dd>
           </div>
         ))}
       </dl>
       <p className="city-muted">From the 999 call, at {hourLabel(hour)} on a {day}. An engine may be out, and another comes instead.</p>
       <details className="city-more">
-        <summary>After the changes, and how sure</summary>
+        <summary>What the changes do, and how sure</summary>
         <After answer={answer} stations={arrivals.data.stations} />
         <p>
           Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
