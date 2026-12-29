@@ -10,6 +10,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: A shorter key for the flood zones
+- **Why:** with the flood zones on, the card took two thirds of a laptop's height.
+- **Done:** the key keeps the two blues, the warning about single homes and the credit. What else a reader needs (the sea, defences, climate change) stands under the switch in the menu while it is on.
+- **Not live yet:** it waits for the owner.
+
 ### 2026-12-29: England's care homes from the official register
 - **Asked for:** the owner wanted as much data as possible for all of the UK.
 - **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
