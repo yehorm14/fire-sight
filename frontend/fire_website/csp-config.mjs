@@ -5,6 +5,8 @@ const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 const floodZones = [
   'https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows',
 ];
+/** The Environment Agency's live flood warnings and their areas, asked for only while they are switched on. */
+const floodWarnings = 'https://environment.data.gov.uk/flood-monitoring/id/';
 const loopbackHosts = new Set(['localhost', '127.0.0.1']);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
@@ -44,6 +46,7 @@ export function createVercelConfig(values, { allowLoopbackHttp = false } = {}) {
   }
   connections.add(councilTraffic);
   for (const service of floodZones) connections.add(service);
+  connections.add(floodWarnings);
 
   const policy = [
     "default-src 'self'",
