@@ -1,10 +1,10 @@
 {
   "id": "hours",
-  "title": "Home fires and deaths by hour of the day, Scotland",
-  "publisher": "Scottish Fire and Rescue Service",
+  "title": "Home fires and deaths by hour of the day, Scotland and England",
+  "publisher": "Scottish Fire and Rescue Service; Ministry of Housing, Communities and Local Government",
   "licence": "Open Government Licence v3.0",
   "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
-  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © Scottish Fire and Rescue Service, 2026.",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © Scottish Fire and Rescue Service, 2026. England: Ministry of Housing, Communities and Local Government, table FIRE0801.",
   "source_url": "https://www.firescotland.gov.uk/publications/document/?id=9989",
   "source_date": "2026-11-11",
   "retrieved_on": "2026-12-28",
@@ -13,20 +13,33 @@
       "name": "FRIS2025-2026TablesCharts.xlsx, sheets Time of Call and Time of Call Casualty",
       "url": "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FRIS2025-2026TablesCharts.xlsx",
       "sha256": "5c3bbd46c941a4095275cd887d05874bbb9ac9834dab39c82eb3c53e0a64c0b4"
+    },
+    {
+      "name": "FIRE0801.xlsx, sheets Data - adf and Data - adf fatalities, 19 August 2026",
+      "url": "https://assets.publishing.service.gov.uk/media/6a7c3ae0114277b327805c74/FIRE0801.xlsx",
+      "sha256": "ed3f7a9630e46b3d4ead8ed3200bd8193b0b406268b4fb9e31be3bb4c6121aec"
     }
   ],
   "outputs": {
-    "files": 1,
-    "bytes": 626,
-    "sha256": "6644cd67ba1e03923435ac1e6c8f30cd9e4242d66632a17dc2a5d519e11e52eb"
+    "files": 2,
+    "bytes": 1295,
+    "sha256": "1e5eac77dcaa64863b844047a984bc5144b1ec45f292f39d2e11432cce784b2d"
   },
   "counts": {
-    "years": 17,
-    "fires": 88241,
-    "deaths": 614
+    "scotland": {
+      "years": 17,
+      "fires": 88241,
+      "deaths": 614
+    },
+    "england": {
+      "years": 16,
+      "fires": 427133,
+      "deaths": 2890
+    }
   },
   "limits": [
-    "For all of Scotland: the service publishes no hours for Glasgow alone.",
+    "For a whole nation: no hours are published for Glasgow or any other council alone, and none for Wales or Northern Ireland were found.",
+    "England counts accidental home fires and the deaths in them, Scotland all home fires. The two cannot be compared.",
     "The hour is when the service was first told. A fire may have started earlier, most of all at night.",
     "Deaths are few, so an hour's rate can be high or low by chance. The range shown holds the true rate 19 times in 20."
   ]
