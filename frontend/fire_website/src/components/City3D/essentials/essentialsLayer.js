@@ -1,9 +1,11 @@
 import { over } from '../fade';
+import { KINDS } from './essentials';
 import { ESSENTIAL_SIGNS, essentialImage } from './essentialSigns';
 
 /** From further out there are too many to tell apart. */
 const FROM = 12;
 const NAMES_FROM = 14.5;
+const UNNAMED_BLOCK = KINDS.find(({ id }) => id === 'flats').label;
 
 /** `state.essentials` is the address of the places, or null while they are off or not loaded. */
 export const essentialsLayer = {
@@ -19,9 +21,9 @@ export const essentialsLayer = {
           'icon-size': over(FROM, 0.5, 15, 0.74, 17, 0.95),
           'icon-overlap': ['step', ['zoom'], 'never', 14, 'always'],
           'icon-padding': 5,
-          'symbol-sort-key': ['match', ['get', 'kind'], 'ambulance', 0, 'battery', 1, 'care', 2, 'fuel', 3, 4],
+          'symbol-sort-key': ['match', ['get', 'kind'], 'ambulance', 0, 'battery', 1, 'care', 2, 'fuel', 3, 'flats', 5, 4],
           ...(hasStreets ? {
-            'text-field': ['step', ['zoom'], '', NAMES_FROM, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5,
+            'text-field': ['step', ['zoom'], '', NAMES_FROM, ['case', ['==', ['get', 'name'], UNNAMED_BLOCK], '', ['get', 'name']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5,
             'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 9, 'text-optional': true,
           } : {}),
         },
