@@ -22,6 +22,7 @@ const PARAMS = {
   ward: (value) => /^S\d{8}$/.test(value),
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
+  zones: (value) => value === '1',
   traffic: (value) => ['1', 'live'].includes(value),
   reach: (value) => /^(now|after)-(first|second)$/.test(value),
   people: (value) => value === '1',

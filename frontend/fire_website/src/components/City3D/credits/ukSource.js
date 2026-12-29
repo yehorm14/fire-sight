@@ -43,3 +43,22 @@ export const LONDON_SOURCE = {
     'In a trial in Washington DC, lists of the riskiest buildings did not lead inspectors to more violations than usual.',
   ],
 };
+
+/** The flood zones are drawn by the two agencies' own services (flood/zones.js), so their date is that of the day. */
+export const ZONES_SOURCE = {
+  id: 'flood_zones', title: 'Flood Map for Planning', publisher: 'Environment Agency and Natural Resources Wales',
+  licence: 'Open Government Licence v3.0', licence_url: OGL,
+  attribution: '© Environment Agency copyright and/or database right 2025. All rights reserved. '
+    + 'Contains Natural Resources Wales information © Natural Resources Wales and database right. All rights reserved. '
+    + 'Some features of this information are based on digital spatial data licensed from the UK Centre for Ecology & Hydrology © UKCEH. '
+    + 'Defra, Met Office and DARD Rivers Agency © Crown copyright. © Cranfield University. © James Hutton Institute. '
+    + 'Contains OS data © Crown copyright and database right.',
+  source_url: 'https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47', source_date: 'live, as the agencies show it',
+  documents: [{ name: 'Wales', url: 'https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_RIVERS_SEAS_MERGED' }],
+  limits: [
+    'Made for planning. It gives an indication for an area of land and is not suitable for showing whether an individual property is at risk.',
+    'Rivers and the sea only: flooding from heavy rain, sewers and groundwater is not shown.',
+    'England\'s zones are for the present day and leave flood defences out. Those of Wales allow for climate change, so the two cannot be compared.',
+    'The pictures come from the agencies\' services while you look, so nothing shows when those are down.',
+  ],
+};
