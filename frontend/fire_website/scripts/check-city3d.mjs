@@ -781,6 +781,37 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
+  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+    const { page, context, seen } = await open('/?hour=17&day=weekday&at=55.8606,-4.2508,15,0,0', { viewport });
+    await page.locator('.city-menu-button').click();
+    await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
+    await page.getByText('Where is the fire?').first().waitFor();
+    if (size === 'laptop') await page.locator('.city-menu-button').click();
+    await page.mouse.click(viewport.width / 2, viewport.height / 5);
+    const card = page.locator('.city-pick');
+    await card.locator('.engines-list').waitFor().catch(() => {});
+    await arrive(page);
+    const slide = card.getByRole('slider', { name: 'Time since the call' });
+    await slide.fill('250');
+    await settle(page);
+    const spot = () => page.evaluate(() => [...document.querySelectorAll('.engines-sign')].map((sign) => {
+      const { x, y, width, height } = sign.getBoundingClientRect();
+      return { fire: sign.matches('.engines-sign-fire'), x: x + width / 2, y: y + height, onMap: document.elementFromPoint(x + width / 2, y + height)?.tagName === 'CANVAS' };
+    }));
+    const before = await spot();
+    const told = (await card.innerText()).replace(/\s+/g, ' ');
+    report(/Fire on /.test(told) && /First engine, /.test(told) && /km\/h/.test(told) && /emergency call 999/.test(told), `${size}: a fire started on the map brings two engines, with their speed and a caution`, told.slice(0, 260));
+    report(before.length === 3 && before.every(({ onMap }) => onMap), `${size}: the fire and both engines are in view, clear of the glass`, JSON.stringify(before));
+    if (shots) await page.screenshot({ path: join(shots, `engines-${size}.png`) });
+    await slide.fill('300');
+    await settle(page);
+    const after = await spot();
+    report(after.some(({ x, y }, i) => Math.hypot(x - before[i].x, y - before[i].y) > 5), `${size}: an engine moves on as time goes by`);
+    await card.getByRole('button', { name: 'Close' }).click();
+    await page.waitForFunction(() => !window.cityMap.getLayer('engines') && !document.querySelector('.engines-sign'));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
   if (inPart(2)) {
     const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
     await settle(page);

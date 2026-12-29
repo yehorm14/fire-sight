@@ -26,6 +26,7 @@ const LAYERS = [
   ['people_flow', 'People walking in Glasgow'],
   ['uk_people', 'People walking in other cities'],
   ['arrivals', 'How soon fire engines arrive'],
+  ['engines', 'Fire engine simulation'],
   ['hours', 'Fires by hour of the day'],
   ['traffic', 'Live council traffic readings'],
 ];

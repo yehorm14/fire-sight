@@ -1,4 +1,4 @@
-import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, PEOPLE_SHADOWS, VERTEX } from './models';
+import { CAR_MODELS, CAR_SHADOWS, ENGINE_MODELS, ENGINE_SHADOWS, PEOPLE_MODELS, PEOPLE_SHADOWS, VERTEX } from './models';
 import { TAIL } from './place';
 import { FLOW_FRAGMENT, FLOW_VERTEX, MODEL_FRAGMENT, MODEL_VERTEX, PATCH_FRAGMENT, PATCH_VERTEX } from './shaders';
 
@@ -6,22 +6,28 @@ const RIBBON = TAIL * 3 + 3;
 const INSTANCE = 9;
 const FLOAT = 4;
 const RIM_PX = 1.1;
-const LIFT_M = { cars: 1.2, people: 1 };
+const LIFT_M = { cars: 1.2, people: 1, engines: 1.2 };
+const MODELS = { cars: [CAR_MODELS, CAR_SHADOWS], people: [PEOPLE_MODELS, PEOPLE_SHADOWS], engines: [ENGINE_MODELS, ENGINE_SHADOWS] };
 /** Things on the ground count as this much higher when compared with it, since the ground is drawn more coarsely. */
 const BIAS_M = 3;
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
 const flat = (...colours) => colours.flatMap(rgb);
-/** No red: on this map red means fires. */
+/** No red but for the fire engines, which are red: on this map red means fires. */
 const PAINTS = {
   cars: flat('#f1f1f0', '#24262a', '#8b9097', '#c4c8cc', '#33517a', '#e9e7e2', '#4b4f56', '#17181b', '#5f7f9c', '#a9adb2'),
   people: flat('#2f4858', '#c9a227', '#6b7a8f', '#e4ddd3', '#33658a', '#3c3f45', '#5b8e7d', '#8c6a5d', '#d6d9dd', '#4a4e69'),
+  engines: flat(...Array(10).fill('#c8102e')),
 };
 /** In the order of the materials in models.js; the first, the paint, is chosen for each. */
 const MATERIALS = flat('#ffffff', '#1c2830', '#1a1a1c', '#fff3d1', '#8f3b2e', '#8d9196', '#ffffff', '#ffffff');
 const SKINS = flat('#f0cdb0', '#d9a883', '#a06f4d', '#5f4030');
 const TROUSERS = flat('#2b3444', '#3f4147', '#77705f', '#1f2023');
 const BOX_BODY = flat('#eceae4', '#d9dcde', '#eceae4', '#5b7d95');
+/** Of an engine: its stripe, and its lamps, which are lit in every second of the four tints. */
+const STRIPE = flat(...Array(4).fill('#e8f000'));
+const LAMPS = flat('#4fa3ff', '#1a2c55', '#4fa3ff', '#1a2c55');
+const SECOND_PAINTS = { cars: BOX_BODY, people: TROUSERS, engines: STRIPE };
 const SUN = [-0.42, -0.55, 0.72];
 const FLOWS = {
   cars: { day: ['#ffc21a', '#ffe06a'], rim: '#2a1040', night: ['#f6b04a', '#ffe9b0'], pixels: [1.8, 4] },
@@ -77,7 +83,8 @@ function growing(width) {
 
 /** Draws what place.js gives it, for one fleet. */
 export function createPainter(gl, kind) {
-  const cars = kind === 'cars';
+  const people = kind === 'people';
+  const [models, shadows] = MODELS[kind];
   const programs = {
     flow: link(gl, FLOW_VERTEX, FLOW_FRAGMENT), model: link(gl, MODEL_VERTEX, MODEL_FRAGMENT), patch: link(gl, PATCH_VERTEX, PATCH_FRAGMENT),
   };
@@ -112,8 +119,7 @@ export function createPainter(gl, kind) {
     gl.bindBuffer(gl.ARRAY_BUFFER, ribbonBuffer);
     attributes(0, Array(TAIL + 1).fill(3), RIBBON, 1);
   });
-  const shadows = cars ? CAR_SHADOWS : PEOPLE_SHADOWS;
-  const sorts = (cars ? CAR_MODELS : PEOPLE_MODELS).map((model, i) => {
+  const sorts = models.map((model, i) => {
     const [points, instances] = [buffer(), buffer()];
     gl.bindBuffer(gl.ARRAY_BUFFER, points);
     gl.bufferData(gl.ARRAY_BUFFER, model, gl.STATIC_DRAW);
@@ -131,13 +137,13 @@ export function createPainter(gl, kind) {
     };
   });
 
-  const { pixels: [thin, thick] } = FLOWS[kind];
+  const { pixels: [thin, thick] } = FLOWS[kind] ?? FLOWS.cars;
   const draw = {
     flow(points, alpha, size, tint) {
       const at = ribbons.room();
       ribbons.values.set(points, at);
       ribbons.values[at + RIBBON - 3] = alpha;
-      ribbons.values[at + RIBBON - 2] = Math.min(thick, thin + size * (cars ? 2.4 : 1.1));
+      ribbons.values[at + RIBBON - 2] = Math.min(thick, thin + size * (people ? 1.1 : 2.4));
       ribbons.values[at + RIBBON - 1] = tint;
     },
     model(sort, ...values) {
@@ -175,16 +181,16 @@ export function createPainter(gl, kind) {
     gl.depthMask(false);
     if (full.length) {
       patches([0.05, 0.04, 0.08, nightMode ? 0.55 : 0.4], 0, ([length, width]) => [length * 1.12, width * 1.25, 0]);
-      if (nightMode && cars) patches([1, 0.88, 0.62, 0.5], 1, ([length]) => [11, 6, length / 2 + 5.2]);
+      if (nightMode && !people) patches([1, 0.88, 0.62, 0.5], 1, ([length]) => [11, 6, length / 2 + 5.2]);
       const { model } = programs;
       model.use();
       gl.uniformMatrix4fv(model.at('matrix'), false, matrix);
       gl.uniform1f(model.at('bias'), BIAS_M);
       gl.uniform1f(model.at('night'), night);
-      gl.uniform1i(model.at('walks'), cars ? 0 : 1);
+      gl.uniform1i(model.at('walks'), people ? 1 : 0);
       gl.uniform3fv(model.at('paints'), PAINTS[kind]);
-      gl.uniform3fv(model.at('trousers'), cars ? BOX_BODY : TROUSERS);
-      gl.uniform3fv(model.at('skins'), SKINS);
+      gl.uniform3fv(model.at('trousers'), SECOND_PAINTS[kind]);
+      gl.uniform3fv(model.at('skins'), kind === 'engines' ? LAMPS : SKINS);
       gl.uniform3fv(model.at('materials'), MATERIALS);
       gl.uniform3f(model.at('sun'), ...SUN);
       gl.depthMask(true);
@@ -203,7 +209,7 @@ export function createPainter(gl, kind) {
       gl.uniform2f(flow.at('screen'), ...screen);
       gl.uniform1f(flow.at('lift'), LIFT_M[kind]);
       gl.uniform1f(flow.at('bias'), BIAS_M);
-      const { day, rim, night: dark } = FLOWS[apart && !cars ? 'apart' : kind];
+      const { day, rim, night: dark } = FLOWS[apart && people ? 'apart' : kind];
       const [tail, head] = nightMode ? dark : day;
       gl.uniform4f(flow.at('tail_colour'), ...rgb(tail), amount);
       gl.uniform4f(flow.at('head_colour'), ...rgb(head), amount);

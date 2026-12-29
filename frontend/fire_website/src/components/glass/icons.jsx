@@ -6,6 +6,7 @@ const LINES = {
   plus: 'M12 6v12M6 12h12',
   minus: 'M6 12h12',
   fit: 'M14 5h5v5M19 5l-5 5M10 19H5v-5M5 19l5-5',
+  again: 'M5 12a7 7 0 1 0 2.2-5.1M7 3v4.2h4.2',
   next: 'M7 6v12l8.5-6zM18 6v12',
 };
 const SOLID = new Set(['play', 'next']);
