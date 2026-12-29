@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: People walking in 12 more cities
+- **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
+- **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
+- **Known limits:** shoppers are fitted to Glasgow only, tourists are missing, and Belfast has no jobs.
+- **Not live:** it waits for the owner's yes.
+
 ### 2026-12-29: Moving traffic across the UK
 - **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
 - **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
@@ -19,7 +25,7 @@
 ### 2026-12-29: Traffic that is as quiet at night as it should be
 - **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
 - **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
-- **Next:** people walking outside Glasgow.
+- **Next:** the ground outside Glasgow is flat, so hills and bridges are missing there.
 
 ### 2026-12-29: The colour key marks no step without an area
 

@@ -865,7 +865,7 @@ describe('moving traffic and people', () => {
     render(<CityView />);
     await mapOptions();
     openMenu();
-    expect(fetch.mock.calls.flat().filter((url) => /traffic\.json|people\.json|api\.glasgow/.test(url))).toEqual([]);
+    expect(fetch.mock.calls.flat().filter((url) => /traffic\.json|city3d\/people\.json|moving\/(index|cars|people)|api\.glasgow/.test(url))).toEqual([]);
     expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
   });
 

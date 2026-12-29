@@ -25,7 +25,6 @@ import hashlib
 import json
 import logging
 import math
-import re
 import shutil
 import sqlite3
 import sys
@@ -43,7 +42,7 @@ import shapely.ops
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "data-pipeline"), str(ROOT / "data-pipeline/city3d")]
-from fetch import CACHE, RELEASE, SEGMENTS, SIGNS  # noqa: E402
+from fetch import CACHE, RELEASE, SEGMENTS, SIGNS, read_cities  # noqa: E402
 from moving_streets import EARTH_M, NOT_STREETS, REACH_M, TO_GRID, WARDS, closed_to_cars, join, one_way, pinned, speed_limit  # noqa: E402
 from pipeline_io import atomic_text_writer, configure_logging  # noqa: E402
 from traffic_flow import (LIKE, LIMIT_KMH, OF_LIMIT, OF_LIMIT_STREET, OTHER_SIDE_M, SAME_PLACE_M, SHORTEST_M,  # noqa: E402
@@ -54,7 +53,6 @@ from traffic_lights import CROSSING_LIGHTS, CYCLE_S, add_lights  # noqa: E402
 logger = logging.getLogger("moving_uk.build")
 
 OUT = ROOT / "frontend/fire_website/public/data/moving"
-CITIES = ROOT / "frontend/fire_website/src/components/City3D/cities.js"
 COUNCILS = ROOT / "frontend/fire_website/public/data/uk-risk/shapes-1/councils.json"
 CITY_HOURS = Path(__file__).resolve().parent / "city_hours.json"
 PATTERN = ROOT / "data-pipeline/city3d/glasgow_hourly_profile.json"
@@ -103,11 +101,6 @@ def metres_from(lonlat, origin):
 
 def to_grid(geometry):
     return shapely.transform(geometry, lambda lonlat: np.column_stack(TO_GRID.transform(lonlat[:, 0], lonlat[:, 1])))
-
-
-def read_cities() -> dict[str, list[float]]:
-    found = re.findall(r"\['(\w+)', '[^']+', \[([^\]]+)\]", CITIES.read_text(encoding="utf-8"))
-    return {name: [float(value) for value in box.split(",")] for name, box in found}
 
 
 def read_councils():

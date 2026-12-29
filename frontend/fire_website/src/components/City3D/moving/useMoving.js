@@ -2,14 +2,13 @@ import { useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { boxesMeet } from '../uk/ukRisk';
 import { useFilesByCode } from '../uk/useUkFiles';
-import { showsFrom } from './place';
+import { WALKERS_CLOSER, showsFrom } from './place';
 import { createFleet, crowdOfAll } from './tracks';
 
 const FAILED = { cars: 'The moving traffic could not load.', people: 'The moving people could not load.' };
 const EXTERNAL = { external: true };
 /** Glasgow has a file of its own, with the height of its streets. */
 const GLASGOW = { code: 'glasgow', box: [-4.41, 55.77, -4.05, 55.94] };
-const PEOPLE = '/data/city3d/people.json';
 const ROOT = '/data/moving';
 /** The files for a wide screen at the furthest zoom that shows traffic, and how many stay in memory after a journey. */
 const [MOST_AT_ONCE, MOST_KEPT] = [14, 24];
@@ -29,12 +28,13 @@ async function ask(path, signal) {
   }
 }
 
-async function readCars(code, signal) {
-  const path = code === GLASGOW.code ? '/data/city3d/traffic.json' : `${ROOT}/cars/${code}.json`;
+const reader = (kind, glasgow) => async (code, signal) => {
+  const path = code === GLASGOW.code ? glasgow : `${ROOT}/${kind}/${code}.json`;
   const response = await ask(path, signal);
   if (!response.ok) throw new Error(`${path} could not load.`);
-  return createFleet('cars', await response.json());
-}
+  return createFleet(kind, await response.json());
+};
+const READ = { cars: reader('cars', '/data/city3d/traffic.json'), people: reader('people', '/data/city3d/people.json') };
 
 /** The codes of the files of `index` in `box`, the nearest to its middle first. */
 export function filesIn(index, box, most = MOST_AT_ONCE) {
@@ -49,43 +49,29 @@ export function filesIn(index, box, most = MOST_AT_ONCE) {
 
 const together = (fleets) => ({ fleets, crowd: fleets?.length ? crowdOfAll(fleets) : null });
 
-/** The cars in `view`, from one file or several, as they arrive. */
-function useCars(on, { box, near }) {
-  const file = useApiResource(on ? `${ROOT}/index.json` : null, FAILED.cars, EXTERNAL);
-  const index = Array.isArray(file.data?.cars) ? file.data.cars : null;
+/** All of `kind` in `box`, from one file or several, as they arrive. The files outside Glasgow are asked for once `near`. */
+function useFleets(kind, on, { box, near }) {
+  const file = useApiResource(on ? `${ROOT}/index.json` : null, FAILED[kind], EXTERNAL);
+  const index = Array.isArray(file.data?.[kind]) ? file.data[kind] : null;
   const wanted = useMemo(() => {
     if (!on) return [];
     return [...(boxesMeet(GLASGOW.box, box) ? [GLASGOW.code] : []), ...(near && index ? filesIn(index, box) : [])];
   }, [on, near, index, box]);
-  const { files, failed, retry } = useFilesByCode(on ? ROOT : null, wanted, readCars, MOST_KEPT);
+  const { files, failed, retry } = useFilesByCode(on ? ROOT : null, wanted, READ[kind], MOST_KEPT);
   const list = wanted.filter((code) => files.has(code)).sort().join();
-  const cars = useMemo(() => together(on ? list.split(',').filter(Boolean).map((code) => files.get(code)) : null), [on, list, files]);
+  const found = useMemo(() => together(on ? list.split(',').filter(Boolean).map((code) => files.get(code)) : null), [on, list, files]);
   const lost = file.status === 'error' || (file.status === 'ready' && !index);
   const waiting = file.status === 'loading' || wanted.some((code) => !files.has(code));
   return {
     on,
-    ...cars,
+    ...found,
     status: !on ? 'idle' : lost || failed ? 'error' : waiting ? 'loading' : 'ready',
-    error: FAILED.cars,
+    error: FAILED[kind],
     retry: () => {
       if (lost) file.retry();
       retry();
     },
   };
-}
-
-function usePeople(on) {
-  const file = useApiResource(on ? PEOPLE : null, FAILED.people, { external: true, wakeWindowMs: KEEP_TRYING_MS });
-  const fleet = useMemo(() => {
-    try {
-      return file.data && createFleet('people', file.data);
-    } catch (error) {
-      console.warn(error);
-      return null;
-    }
-  }, [file.data]);
-  const people = useMemo(() => together(on && fleet ? [fleet] : null), [on, fleet]);
-  return { on, ...people, status: file.status === 'ready' && !fleet ? 'error' : file.status, error: FAILED.people, retry: file.retry };
 }
 
 /**
@@ -95,20 +81,22 @@ function usePeople(on) {
  */
 export function useMoving({ entry, update, hours, region }) {
   const { box, zoom } = region;
-  const near = zoom >= showsFrom(window.innerWidth);
-  const view = useMemo(() => ({ box, near }), [box, near]);
-  const cars = useCars(entry.traffic !== null, view);
-  const people = usePeople(entry.people !== null);
+  const from = showsFrom(window.innerWidth);
+  const cars = useFleets('cars', entry.traffic !== null, { box, near: zoom >= from });
+  const people = useFleets('people', entry.people !== null, { box, near: zoom >= from + WALKERS_CLOSER });
   const { hour, day, reducedMotion: still } = hours;
   const mapState = useMemo(
     () => (cars.fleets || people.fleets ? { cars: cars.fleets, people: people.fleets, hour, day, still } : null),
     [cars.fleets, people.fleets, hour, day, still],
   );
+  const here = [cars, people].some(({ fleets }) => fleets?.some(({ within }) => boxesMeet(within, box)));
   return {
     on: cars.on || people.on,
     still,
-    far: !near,
-    here: [cars, people].some(({ fleets }) => fleets?.some(({ within }) => boxesMeet(within, box))),
+    far: zoom < from,
+    here,
+    /** Outside Glasgow the walkers come later than the cars. */
+    walkersFar: people.on && !boxesMeet(GLASGOW.box, box) && zoom < from + WALKERS_CLOSER,
     cars: { ...cars, setOn: (on) => update({ traffic: on ? '1' : null }) },
     people: { ...people, setOn: (on) => update({ people: on ? '1' : null }) },
     mapState,

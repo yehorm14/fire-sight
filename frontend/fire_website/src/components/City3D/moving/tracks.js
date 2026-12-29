@@ -262,6 +262,7 @@ export function createFleet(kind, data) {
   const frame = frameOf(data.origin);
   return {
     kind,
+    closer: !cars && data.axes === 2,
     frame,
     within: degreesOf(tracks, frame),
     roads: Object.keys(sums),
