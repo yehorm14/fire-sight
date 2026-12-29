@@ -741,10 +741,10 @@ it("shows London's building levels from close by, and the level of a building th
   act(() => onRegion(around([-0.09, 51.514], 12)));
   await vi.waitFor(() => expect(mapped().uk?.bare).toContain(CITY_OF_LONDON), { timeout: 5000 });
   expect(asked('uk-risk-buildings')).toEqual([]);
-  expect(mapped().uk.levels).toBeNull();
+  expect(mapped().uk.listed).toBeNull();
 
   act(() => onRegion({ ...around([-0.09, 51.514], 15), box: [-0.092, 51.513, -0.088, 51.515] }));
-  await vi.waitFor(() => expect(mapped().uk.levels).toMatch(/^uk-risk:/), { timeout: 5000 });
+  await vi.waitFor(() => expect(mapped().uk.listed).toHaveLength(1), { timeout: 5000 });
   expect(screen.getByText(/Buildings with a risk level/)).toHaveTextContent('HighestHighRaised');
 
   const { features } = JSON.parse(readFileSync(`public/data/uk-risk-buildings/2026-27.1/london/${CITY_OF_LONDON}.json`, 'utf8'));

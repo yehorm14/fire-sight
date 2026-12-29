@@ -12,7 +12,8 @@ import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
 import { WHOLE_CITY } from './places';
 import { turnWithTrackpad } from './turn';
-import { PROTOCOL, answer } from './uk/mapData';
+import { LEVELS_ZOOM, levelShapes } from './uk/london';
+import { PROTOCOL, answer, hold } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
@@ -47,10 +48,12 @@ const SIGN_ROOM_PX = 8;
 const UK_BUILDINGS = 'uk-buildings';
 /** What the street map's tiles give a building whose height nobody has mapped. */
 const UNMAPPED_M = 5;
+/** So that street tiles that arrive together are coloured together. */
+const LEVELS_MS = 200;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills and building.
+ * Owns the WebGL map. `state` is described in cityLayers.js, without hasStreets, hills, building and levels.
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
  * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
@@ -61,7 +64,7 @@ export async function createCityMap({
   container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
 }) {
   signal.throwIfAborted();
-  let state = { ...initial, hills: false, building: null };
+  let state = { ...initial, hills: false, building: null, levels: null };
   // The street style. It is another host's, so the map is made without it and takes it when it arrives.
   let basemap = null;
 
@@ -408,6 +411,28 @@ export async function createCityMap({
   keepGroundFresh(map);
   turnWithTrackpad(map);
 
+  /**
+   * Colours the buildings of the street map that have a level, once the map rests or more of them have arrived. Not at
+   * 'idle': a map with something moving on it never is.
+   */
+  let levelsTimer;
+  function colourLevels() {
+    levelsTimer = undefined;
+    if (!styleReady) return;
+    const listed = map.getZoom() >= LEVELS_ZOOM && map.getLayer(UK_BUILDINGS) ? state.uk?.listed : null;
+    if (!listed && !state.levels) return;
+    const shapes = listed && levelShapes(map.querySourceFeatures('openmaptiles', { sourceLayer: 'building', validate: false }), listed);
+    state = { ...state, levels: shapes && hold('levels', shapes) };
+    apply();
+  }
+  const colourSoon = () => {
+    if (state.uk?.listed || state.levels) levelsTimer ??= setTimeout(colourLevels, LEVELS_MS);
+  };
+  map.on('moveend', colourSoon);
+  map.on('data', ({ sourceId, tile }) => {
+    if (tile && sourceId === 'openmaptiles') colourSoon();
+  });
+
   let lostTimer;
   map.on('webglcontextlost', () => {
     styleReady = false;
@@ -441,14 +466,16 @@ export async function createCityMap({
     setPicked,
     retryStreets,
     update(next) {
-      state = { ...next, hills: state.hills, building: state.building };
+      state = { ...next, hills: state.hills, building: state.building, levels: next.uk?.listed ? state.levels : null };
       if (styleReady) apply();
+      colourSoon();
     },
     remove() {
       streetsRequest?.abort();
       clearTimeout(cameraTimer);
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
+      clearTimeout(levelsTimer);
       scrolls?.removeEventListener('change', gestures);
       map.remove();
     },

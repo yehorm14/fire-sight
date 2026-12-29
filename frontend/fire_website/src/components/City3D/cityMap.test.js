@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCityMap } from './cityMap';
 import { loadBasemap } from './cityStyle';
 import { TILT, tiltAt } from './tilt';
+import { readBorough } from './uk/london';
+import { answer } from './uk/mapData';
 import { PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
@@ -81,6 +83,8 @@ vi.mock('maplibre-gl', () => ({
     isSourceLoaded(id) { return !this.unanswered.has(id); }
     hits = [];
     queryRenderedFeatures(point, { layers }) { return this.hits.filter(({ layer }) => layers.includes(layer.id)); }
+    drawn = [];
+    querySourceFeatures() { return this.drawn; }
     centre = { lng: -4.25, lat: 55.86 };
     zoom = 16;
     getCenter() { return this.centre; }
@@ -97,7 +101,7 @@ vi.mock('./cityStyle', () => ({
   TERRAIN_SOURCE: { bounds: [-4.5, 55.7, -4, 56] },
   BUILDING_LAYERS: ['buildings', 'buildings-wide'],
   WIDE_BUILDINGS_SOURCES: { 'buildings-wide': { minzoom: 12 } },
-  cityStyle: ({ hills, building, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
+  cityStyle: ({ hills, building, levels, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(levels ? { levels } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
   flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', 'uk-area': 'area', 'uk-council': 'council' },
@@ -538,6 +542,24 @@ it('picks a building of the street map away from Glasgow, marks it, and says so 
   expect(onPick.mock.lastCall[0].properties).toEqual({ height: null });
   city.setPicked(null);
   expect(map.sheet.building).toBeUndefined();
+});
+
+it("colours the street map's buildings that have a level, as their tiles arrive, and stops far out", async () => {
+  const { city, map } = await start();
+  const square = { type: 'Polygon', coordinates: [[[0, 0], [0.001, 0], [0.001, 0.001], [0, 0.001], [0, 0]]] };
+  const listed = [readBorough({ features: [{ geometry: square, properties: { level: 2 } }] })];
+  const coloured = async () => (await answer({ url: map.sheet.levels })).data.features.map(({ properties }) => properties.level);
+  city.update({ flooded: [], uk: { listed } });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([]);
+  map.drawn = [{ geometry: square, properties: { render_height: 20 } }];
+  map.emit('data', { sourceId: 'openmaptiles', tile: {} });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([2]);
+  map.zoom = 13;
+  map.emit('moveend');
+  vi.advanceTimersByTime(1000);
+  expect(map.sheet.levels).toBeUndefined();
 });
 
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {

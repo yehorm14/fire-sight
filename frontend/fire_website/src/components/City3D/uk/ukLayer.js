@@ -17,19 +17,20 @@ const COUNCILS_GONE = AREAS_ZOOM + 0.2;
 const GROUND_UNDER_LEVELS = 0.35;
 
 /**
- * `state.uk` is null until the councils have loaded, else { shown, measure, points, councils, areas, levels, bare, council, area }.
+ * `state.uk` is null until the councils have loaded, else { shown, measure, points, councils, areas, listed, bare, council, area }.
  * While the wards' fires are shown it stays in the style, unseen: MapLibre then has it ready, and it can fade in.
- * `levels` is the address of London's listed buildings, or null where none show.
+ * `listed` holds London's buildings with a level (london.js), or null where none show. `state.levels` is the address of
+ * their shapes, which cityMap.js makes out of the street map's.
  * `bare` lists the councils that need no colour of their own, because their areas are drawn.
  */
 export const ukLayer = {
   id: 'uk',
-  sources: ({ uk }) => (uk ? {
+  sources: ({ uk, levels }) => (uk ? {
     'uk-councils': { type: 'geojson', data: uk.councils, tolerance: 0.6 },
     'uk-areas': { type: 'geojson', data: uk.areas ?? NO_AREAS },
-    ...(uk.levels ? { 'uk-levels': { type: 'geojson', data: uk.levels } } : {}),
+    ...(levels ? { 'uk-levels': { type: 'geojson', data: levels } } : {}),
   } : {}),
-  layers: ({ uk, nightMode, hasStreets, elsewhere, hills }) => {
+  layers: ({ uk, levels, nightMode, hasStreets, elsewhere, hills }) => {
     if (!uk) return {};
     const color = colors(nightMode);
     const near = { minzoom: AREAS_FROM };
@@ -40,7 +41,7 @@ export const ukLayer = {
       { id: `${id}-edge`, type: 'line', source, filter, ...zooms, layout: rounded, paint: { 'line-color': color.halo, 'line-width': 6, ...fade('line', ...stops) } },
       { id, type: 'line', source, filter, ...zooms, layout: rounded, paint: { 'line-color': color.selected, 'line-width': 3, ...fade('line', ...stops) } },
     ];
-    const closeBy = uk.levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75;
+    const closeBy = levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75;
     const councilColor = bandColor(COUNCIL_BANDS, uk.measure, nightMode);
     return {
       ground: [
@@ -83,10 +84,11 @@ export const ukLayer = {
           'fill-extrusion-base': rising(14, 0, 15, ['get', 'render_min_height']),
           'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'render_height'], 4, color.low, 45, color.tall],
         },
-      }, ...(uk.levels ? [{
+      }, ...(levels ? [{
         id: 'uk-levels', type: 'fill-extrusion', source: 'uk-levels', minzoom: LEVELS_ZOOM,
         paint: {
           'fill-extrusion-height': rising(14, 0, 15, ['get', 'height']),
+          'fill-extrusion-base': rising(14, 0, 15, ['get', 'base']),
           'fill-extrusion-color': ['match', ['get', 'level'], ...LEVELS.slice(0, -1).flatMap(({ level }) => [level, levelColor(level, nightMode)]), levelColor(1, nightMode)],
         },
       }] : [])] : [],
