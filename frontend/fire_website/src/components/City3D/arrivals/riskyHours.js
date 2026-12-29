@@ -1,4 +1,4 @@
-/** hours.json of docs/ARRIVALS.md: Scotland's home fires and the deaths in them, by the hour of the call. */
+/** hours.json and hours-england.json of docs/ARRIVALS.md: a nation's home fires and the deaths in them, by the hour. */
 const BUSY_HOURS = 4;
 /** While most people sleep. */
 export const NIGHT = [0, 8];

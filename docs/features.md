@@ -167,7 +167,7 @@
 - Open: http://localhost:5173, then Menu, then "The riskiest hours"
 - Do: move the hour, or press a bar
 - Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
-- Also try: the hours file failing to load (it offers Retry)
+- Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)
 - Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
 - Diagram: none, because it is one file that is loaded and drawn
 
