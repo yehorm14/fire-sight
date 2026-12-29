@@ -1,4 +1,4 @@
-"""Care homes, schools, ambulance stations, fuel stations and battery sites: the choices and the committed files (docs/PLACES.md)."""
+"""Care homes, schools, ambulance stations, fuel stations, battery sites and tall flats: the choices and the committed files (docs/PLACES.md)."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ sys.path[:0] = [str(ROOT / "data-pipeline/places")]
 import build  # noqa: E402
 
 OUT = ROOT / "frontend/fire_website/public/data/places"
-TOTAL_BYTES, FILE_BYTES = 4_000_000, 200_000
+TOTAL_BYTES, FILE_BYTES = 4_000_000, 250_000
 
 
 def load(name):
@@ -115,6 +115,29 @@ def test_a_battery_far_from_its_own_postcode_is_left_out():
     assert "mw" not in without
 
 
+def block(name="", floors=None, height=None, use="apartments", size=400, **place):
+    return {**home(name, **place), "floors": floors, "height": height, "use": use, "size": size}
+
+
+def test_a_block_of_flats_is_tall_from_seven_floors_or_18_metres():
+    blocks = [block("Seven", floors=7), block("Six", floors=6, lon=-4.1), block("High", height=18.0, lon=-4.2), block("Low", height=17.9, lon=-4.3)]
+    assert [(place["name"], place.get("floors")) for place in build.tall_flats(blocks)] == [("Seven", 7), ("High", None)]
+
+
+def test_offices_houses_and_lift_shafts_are_no_tall_flats():
+    assert build.tall_flats([block("Office", floors=20, use="office"), block("House", floors=9, use="house", lon=-4.1), block("Shaft", floors=20, size=30, lon=-4.2)]) == []
+
+
+def test_one_block_drawn_in_two_parts_gets_one_sign_with_the_most_floors():
+    [one] = build.tall_flats([block("North Point", floors=8), block("North Point", floors=22, lat=55.8601)])
+    assert one == {"kind": "flats", "name": "North Point", "lon": -4.25, "lat": 55.8601, "floors": 22}
+    assert len(build.tall_flats([block(floors=8), block(floors=22, lat=55.861)])) == 2
+
+
+def test_a_block_without_a_name_says_what_it_is():
+    assert names(build.tall_flats([block(floors=8)])) == ["Tall block of flats"]
+
+
 def test_the_record_matches_the_files_and_the_budgets_hold(cells):
     record, index = load("sources/places.json"), load("index.json")
     listing = "".join(f"{name} {hashlib.sha256(data).hexdigest()}\n" for name, data in sorted(cells.items()))
@@ -132,8 +155,8 @@ def test_every_place_has_a_name_and_is_in_its_own_file(cells):
 
 
 def test_only_the_agreed_kinds_and_details_are_published(cells):
-    assert build.KINDS == ("care", "school", "ambulance", "fuel", "battery")
-    shapes = {"care": (int, int), "ambulance": (), "school": (str, int), "fuel": (str, bool), "battery": (bool, int)}
+    assert build.KINDS == ("care", "school", "ambulance", "fuel", "battery", "flats")
+    shapes = {"care": (int, int), "ambulance": (), "school": (str, int), "fuel": (str, bool), "battery": (bool, int), "flats": (int,)}
     for data in cells.values():
         for kind, _, _, _, *details in json.loads(data):
             wanted = shapes[build.KINDS[kind]]

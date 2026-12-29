@@ -9,6 +9,7 @@ const NOTES = {
   ambulance: FROM_OPEN_MAPS,
   fuel: 'As its owner listed it in the government\'s fuel price scheme.',
   battery: 'From the national planning database, October 2026.',
+  flats: 'From open maps, where many tall blocks are missing. It says nothing about its walls or how safe it is.',
 };
 /** What an official list says of a place, which open maps do not, tells which of the two it came from. */
 function noteOf({ kind, beds, type }) {
@@ -17,7 +18,7 @@ function noteOf({ kind, beds, type }) {
   return NOTES[kind] ?? FROM_OPEN_MAPS;
 }
 
-/** A care home, school, ambulance station, fuel station or battery site that was pressed. */
+/** A care home, school, ambulance station, fuel station, battery site or tall block of flats that was pressed. */
 export default function EssentialCard({ place, sites, onClose, onShow }) {
   const stations = nearestSites(sites.data, 'fire', place.at);
   return (
