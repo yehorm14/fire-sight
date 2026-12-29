@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: People who wait to cross the road
+- **Asked for:** the owner wanted people who walk and cars that drive realistically.
+- **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
+- **Checked:** around one spot in Edinburgh at 12:00, moments with somebody inside a car fell from 121 to 79 in four and a half minutes, and on crossings from 59 to 24. In central Glasgow they hardly changed (41 to 39).
+- **Known limits:** what is left is mostly people beside slow cars in narrow streets, and lines that begin in a road. Real crossings are not used yet.
+- **Not live:** it waits for the owner's yes.
+
 ### 2026-12-29: Cars that turn at junctions
 - **Asked for:** the owner wanted cars that drive realistically.
 - **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
