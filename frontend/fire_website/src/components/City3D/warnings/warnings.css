@@ -1,0 +1,29 @@
+.city-view .warnings-key {
+  display: grid;
+  gap: 5px;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.city-view .warnings-key p {
+  margin: 0;
+}
+
+.city-view .warnings-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2.5px solid #10295e;
+  border-radius: 50%;
+  vertical-align: -2px;
+}
+
+.city-view .warnings-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.city-view .warnings-help a {
+  color: inherit;
+}

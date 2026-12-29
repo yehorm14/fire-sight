@@ -59,7 +59,7 @@
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
 - Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
-- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds, the open sea (nothing listed), the switch off (nothing downloaded)
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds and a tall block of flats its floors, the open sea (nothing listed), the switch off (nothing downloaded)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
@@ -71,6 +71,15 @@
 - Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
 - Diagram: none, because it draws the pictures of two public map services
+
+### See the live flood warnings in England
+
+- Open: http://localhost:5173/?warnings=1&at=53.2,-1.8,6,0,0
+- Do: open the menu, then "Flood warnings in England", and press one in the list
+- Expect: a circle for each warning in force, yellow for an alert, orange for a warning, magenta for a severe one, with the count and the time of the last check. The pressed one shows its area in blue and the agency's message
+- Also try: a dry day (it says that none is in force), the switch off (nothing is asked for), no network (it says that it could not load)
+- Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
+- Diagram: none, because it reads one public list and draws it
 
 ### See the risk across the UK
 
@@ -158,7 +167,7 @@
 - Open: http://localhost:5173, then Menu, then "The riskiest hours"
 - Do: move the hour, or press a bar
 - Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
-- Also try: the hours file failing to load (it offers Retry)
+- Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)
 - Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
 - Diagram: none, because it is one file that is loaded and drawn
 
