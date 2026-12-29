@@ -11,6 +11,7 @@ import EssentialCard from './essentials/EssentialCard';
 import WardFigure from './fires/WardFigure';
 import YearStrip from './fires/YearStrip';
 import FloodKey from './flood/FloodKey';
+import { ZonesKey } from './flood/Zones';
 import { MovingKey } from './moving/MovingPanel';
 import Brand from '../glass/Brand';
 import { useLiquidGlass } from '../glass/liquidGlass';
@@ -30,7 +31,7 @@ const MENU = 'city-menu';
 export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
-  onClosePick, fires, onSelectWard, flood, traffic, wardText, mapErrors, onShow, announcer,
+  onClosePick, fires, onSelectWard, flood, zones, traffic, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
@@ -40,7 +41,8 @@ export default function CityLayout({
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
-  const reaching = usable && inGlasgow && !uk.active && arrivals.on;
+  const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
+  const risk = uk.active && !reaching;
   const thenMap = (action) => action && ((...args) => {
     if (compact) {
       setOpen(false);
@@ -93,10 +95,10 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential'].includes(pick?.kind) || detector || zones.drawn || notices.length > 0 || !basemapEnabled
     || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
-  const pieces = ['city-pieces', uk.active && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -113,7 +115,7 @@ export default function CityLayout({
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}
-          aria-label={uk.active ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
+          aria-label={risk ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
           className={pieces}
         >
           <div ref={drop} className="city-glass city-drop">
@@ -121,6 +123,7 @@ export default function CityLayout({
             <div className="city-notes">
               {compact && cards}
               {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
+              {usable && zones.drawn && <ZonesKey zones={zones} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
               {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
@@ -146,11 +149,11 @@ export default function CityLayout({
                 </p>
               ))}
             </div>
-            {uk.active ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
+            {risk ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
               : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
                 : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
           </div>
-          {uk.active ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
+          {risk ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
         </section>
         <button
           ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
@@ -171,7 +174,7 @@ export default function CityLayout({
             {!compact && cards}
             <CityMenu
               open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
-              flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
+              flood={flood} zones={zones} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
