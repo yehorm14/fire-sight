@@ -1,14 +1,21 @@
 import { useSyncExternalStore } from 'react';
 import { Icon } from '../../glass/icons';
 import { minutesText, timesFor } from '../arrivals/arrivals';
+import { basisOf } from '../arrivals/cityArrivals';
 import HourControl from '../hour/HourControl';
 import { hourLabel } from '../hour/useHour';
 import LayerStatus from '../LayerStatus';
 import PickCard from '../PickCard';
 import { RATES } from './clock';
+import { stationsNear } from './roads';
 import { clock as timeText, engineAt } from './simulation';
 import './engines.css';
 
+const BASES = {
+  london: '',
+  scotland: ' and corrected on six other cities, as the Scottish service publishes no times by street',
+  england: ', and set to the average times that the fire service here publishes',
+};
 const NAMES = { first: 'First engine', second: 'Second engine' };
 
 export function EnginesSwitch({ engines, disabled, onBegin }) {
@@ -33,8 +40,9 @@ function doing(result, engine, time) {
   return [`${Math.round(kmh)} km/h${road.name ? ` on ${road.name}` : ''}`, `${far} to go, there after ${timeText(engine.arrives)}`];
 }
 
-/** The hours of this kind of day at which the first engine needs least and most. */
-function acrossTheDay(model, { drive, order, arrives }, day) {
+/** The hours of this kind of day at which the first engine needs least and most. Unknown where another could be first once a day crew comes or goes. */
+function acrossTheDay(model, { drive, order, arrives }, day, { region, place }) {
+  if (stationsNear(region, place).some(({ crew }) => crew.startsWith('day'))) return null;
   const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, usual: timesFor(model, order, { hour, day }, drive.way).usual }));
   hours.sort((a, b) => a.usual - b.usual);
   return hours.at(-1).usual - hours[0].usual < 10 || !arrives ? null : [hours[0], hours.at(-1)];
@@ -47,7 +55,7 @@ function Running({ engines, model, moment, follow, onFollow }) {
   const next = () => clock.seek(events.find((event) => event > time + 0.5) ?? 0);
   const over = time >= clock.length;
   const label = still ? 'Next event' : playing ? 'Pause' : over ? 'Play again' : 'Play';
-  const span = acrossTheDay(model, result.engines[0], moment.day);
+  const span = acrossTheDay(model, result.engines[0], moment.day, engines);
   return (
     <>
       <div className="engines-clock">
@@ -128,7 +136,7 @@ export default function EnginesCard({ engines, hours, showHours, follow, onFollo
             <summary>A simulation. How real is it?</summary>
             <p>
               The way is the quickest on the map of the streets. The time is what engines usually need at this hour, learned from
-              120,000 trips of London&apos;s fire engines{engines.region.id === 'london' ? '' : ' and corrected on six other cities, as the Scottish service publishes no times by street'}.
+              120,000 trips of London&apos;s fire engines{BASES[basisOf(engines.region)]}.
               The speed on each street is worked out to fit it, with braking for bends and busy junctions.
             </p>
             <p>It does not know where engines really are, today&apos;s traffic or roadworks, or which engine would be sent.</p>

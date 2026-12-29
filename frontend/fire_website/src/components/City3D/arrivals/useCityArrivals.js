@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useApiResource } from '../../../useApiResource';
+import { atNight } from '../engines/roads';
 import { hold } from '../uk/mapData';
 import { useFilesByCode } from '../uk/useUkFiles';
 import { LIMITS, driveWithin, stretchFinder } from './arrivals';
-import { FAR, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
+import { FAR, basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
 
 const FAILED = 'The arrival times could not load.';
 const FOLDER = '/data/engines';
@@ -46,7 +47,8 @@ export function useCityArrivals({ entry, update, moment, region, place, hidden }
   const loaded = shown.filter((code) => files.has(code)).join();
   const model = city && index.models[city.model];
   const { hour, day } = moment;
-  const shapes = useMemo(() => (loaded ? cityShapes(loaded.split(',').flatMap((code) => files.get(code)), order) : null), [loaded, files, order]);
+  const night = Boolean(city) && atNight(city, hour);
+  const shapes = useMemo(() => (loaded ? cityShapes(loaded.split(',').flatMap((code) => files.get(code)), order, night) : null), [loaded, files, order, night]);
   const mapState = useMemo(() => shapes && model && {
     shapes: hold('reach', shapes), limits: LIMITS.map((minutes) => driveWithin(model, order, { hour, day }, minutes)),
   }, [shapes, model, order, hour, day]);
@@ -69,10 +71,10 @@ export function useCityArrivals({ entry, update, moment, region, place, hidden }
     },
     setOn: (value) => update({ reach: value ? `now-${order}` : null }),
     chooseOrder: (id) => update({ reach: `${plan}-${id}` }),
-    /** { stretch, now, own } for the `place` of the card, where `own` says that the times are learned in this very city. */
+    /** { stretch, now, basis } for the `place` of the card, where `basis` is the model behind it: 'london', 'scotland' or 'england'. */
     at: (asked) => {
       const stretch = asked && nearest?.(asked);
-      return stretch ? { stretch, now: cityEngines(placed, index.models[placed.model], stretch, moment), own: placed.model === placed.id } : null;
+      return stretch ? { stretch, now: cityEngines(placed, index.models[placed.model], stretch, moment), basis: basisOf(placed) } : null;
     },
   };
 }

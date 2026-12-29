@@ -101,3 +101,17 @@ it('says so where there is no estimate or no mapped height', async () => {
   expect(screen.getByRole('region', { name: 'Building' })).toHaveTextContent('HeightNot on the open map');
   expect(screen.queryByText('People living here')).toBeNull();
 });
+
+it('names the nearest fire station only where it is not known who comes', () => {
+  serve(FILES);
+  const sites = { data: { features: [{ properties: { kind: 'fire', name: 'Calton Fire Station' }, geometry: { type: 'Point', coordinates: place(900, 0) } }] } };
+  const engine = (station) => ({ station, usual: 360, low: 300, high: 480 });
+  const known = { status: 'ready', moment: { hour: 17, day: 'weekday' }, at: () => ({ now: { first: engine('Salford'), second: engine('Agecroft') }, basis: 'england' }) };
+  const card = (arrivals) => <BlockCard block={block} look={look} at={null} sites={sites} arrivals={arrivals} onClose={() => {}} />;
+  const { rerender } = render(card(NO_ARRIVALS));
+  expect(screen.getByText('Nearest fire station')).toBeInTheDocument();
+  expect(screen.getByText(/Calton Fire Station/)).toBeInTheDocument();
+  rerender(card(known));
+  expect(screen.queryByText('Nearest fire station')).toBeNull();
+  expect(screen.getByText(/Salford, about 6 minutes/)).toBeInTheDocument();
+});
