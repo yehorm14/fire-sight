@@ -434,24 +434,15 @@
 
 /** The places: one pill, in as many parts as there are. */
 .city-view .city-places {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .city-view .city-places .city-button {
-  padding-inline: 6px;
-  border-radius: 6px;
+  flex: 1 1 auto;
+  padding-inline: 10px;
   font-size: 1rem;
-}
-
-.city-view .city-places .city-button:first-of-type {
-  border-radius: 22px 6px 6px 22px;
-}
-
-.city-view .city-places .city-button:last-of-type {
-  border-radius: 6px 22px 22px 6px;
 }
 
 .city-view .city-toggle {

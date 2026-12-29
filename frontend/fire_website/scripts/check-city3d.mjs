@@ -1191,6 +1191,21 @@ try {
     await context.close();
   }
 
+  /** 16a: away from Glasgow the menu holds many more places to fly to, and every one lies whole inside it. */
+  if (inPart(4)) for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
+    const { page, context, seen } = await open('/?place=E08000035', { viewport: { width, height } });
+    await menu(page);
+    const { count, cut } = await page.locator('.city-places').evaluate((group) => {
+      const edge = group.closest('.city-panels-scroll').getBoundingClientRect();
+      const buttons = [...group.children].map((node) => ({ name: node.innerText, box: node.getBoundingClientRect() }));
+      return { count: buttons.length,
+        cut: buttons.filter(({ box }) => box.left - 5 < edge.left || box.right + 5 > edge.right || box.height < 44).map(({ name }) => name) };
+    });
+    report(count > 10 && cut.length === 0, `${width}x${height} all ${count} places to fly to lie whole inside the menu`, cut.join(', '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
   /**
    * 16b: a link to a council opens on its small areas, one of them can be picked, and from high up the councils show.
    * Going back to Glasgow brings the wards back. The shapes pass the Content Security Policy.
