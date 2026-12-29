@@ -6,6 +6,7 @@ import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
 import SourceCredits from './credits/SourceCredits';
+import EssentialCard from './essentials/EssentialCard';
 import WardFigure from './fires/WardFigure';
 import YearStrip from './fires/YearStrip';
 import FloodKey from './flood/FloodKey';
@@ -30,7 +31,7 @@ export default function CityLayout({
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, traffic, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
-  water, onShowWater,
+  water, onShowWater, essentials, onShowEssential,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -50,6 +51,7 @@ export default function CityLayout({
       {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
       {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
       {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}
       {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
@@ -83,7 +85,7 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential'].includes(pick?.kind) || detector || notices.length > 0 || !basemapEnabled
     || traffic.data || moving.on || [traffic.status, flood.status].includes('error');
   const reaching = usable && inGlasgow && !uk.active && arrivals.on;
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
@@ -168,6 +170,7 @@ export default function CityLayout({
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
               arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
               water={water} onShowWater={thenMap(onShowWater)}
+              essentials={essentials} onShowEssential={thenMap(onShowEssential)}
             />
           </div>
         </aside>

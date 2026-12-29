@@ -5,6 +5,7 @@ import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
+import { EssentialsToggle, NearestEssentials } from './essentials/EssentialsPanel';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import { MovingToggles } from './moving/MovingPanel';
 import NightToggle from '../glass/NightToggle';
@@ -18,7 +19,7 @@ import WardEvidence from './ward/WardEvidence';
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
-  water, onShowWater,
+  water, onShowWater, essentials, onShowEssential,
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
@@ -27,6 +28,7 @@ export default function CityMenu({
         {inGlasgow && <FloodChoices flood={flood} />}
         {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
         {usable && <SitesToggle sites={sites} />}
+        {usable && <EssentialsToggle essentials={essentials} />}
         {usable && <WaterToggle water={water} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {inGlasgow && usable && <MovingToggles moving={moving} />}
@@ -47,6 +49,7 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
         {sites.on && <NearestStations sites={sites} centre={centre} onShow={onShowSite} />}
+        {essentials.on && <NearestEssentials essentials={essentials} centre={centre} onShow={onShowEssential} />}
         {water.on && <NearestWater water={water} centre={centre} onShow={onShowWater} />}
         {usable && <MapHelp pageScrolls={pageScrolls} />}
       </div>
