@@ -109,7 +109,7 @@ vi.mock('./cityStyle', () => ({
   cityStyle: ({ hills, building, levels, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(levels ? { levels } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', hydrants: 'hydrant', lochs: 'water', 'uk-area': 'area', 'uk-council': 'council' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', hydrants: 'hydrant', lochs: 'water', heather: 'burnt', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -270,6 +270,9 @@ it('picks a hydrant like a sign, and open water only where nothing stands on it'
   blockAt.mockReturnValue(null);
   click();
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'hydrant', properties: { type: 'pillar', at: [-2.1, 57.1] }, wardId: null });
+  shown = [{ layer: { id: 'heather' }, id: 0, properties: { by: 'hand' }, geometry: { type: 'Polygon' } }, area];
+  click();
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'burnt', properties: { by: 'hand', id: 0, at: [-4.4, 57.3] }, wardId: null });
   shown = [loch, area];
   click();
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'water', properties: { name: 'Loch Ness', id: 12, at: [-4.4, 57.3] }, wardId: null });

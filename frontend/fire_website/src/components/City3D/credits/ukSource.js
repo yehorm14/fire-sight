@@ -75,3 +75,17 @@ export const WARNINGS_SOURCE = {
     'A circle stands in the middle of the area warned, which can be many kilometres long.',
   ],
 };
+
+/** The file is made by data-pipeline/burnt_ground/build.py. */
+export const BURNT_SOURCE = {
+  id: 'burnt_ground', title: 'Scottish wildfire and muirburn extents', publisher: 'NatureScot',
+  licence: 'Open Government Licence v3.0', licence_url: OGL,
+  attribution: '© NatureScot, licensed under the Open Government Licence. © European Union, 2000-2018, European Forest Fire Information System',
+  source_url: 'https://gis-downloads.nature.scot/WILDFIRE_SCOTLAND_GEOJSON_4326.zip', source_date: 'from 2018 on, revised 2026-10-14',
+  limits: [
+    'Not complete: clouds hide the ground from satellites, and NatureScot\'s staff cannot map every fire.',
+    'Burnt ground under 5 hectares is left out, and the outlines are simplified.',
+    'Only those that a person mapped are known to be wildfires. The others may be planned burning of heather.',
+    'The same ground can have burnt more than once, so the areas must not be added up.',
+  ],
+};
