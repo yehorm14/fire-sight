@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places|burnt-ground)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -743,6 +743,26 @@ it('describes a small area once it is pressed, for homes and for commercial buil
 
   go('/');
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
+});
+
+it('shows the burnt ground of Scotland once it is switched on, and drops its card with it', async () => {
+  render(<CityView />);
+  const { onRegion, onPick, onReady } = await mapOptions();
+  act(onReady);
+  act(() => onRegion(overLeeds));
+  openMenu();
+  expect(asked('burnt-ground')).toEqual([]);
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Burnt ground (Scotland)' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('burnt=1');
+  fireEvent.click(await within(menu()).findByRole('button', { name: 'Dava-Carrbridge' }));
+  expect(screen.getByRole('region', { name: 'Wildfire: Dava-Carrbridge' })).toHaveTextContent('9,679 hectares');
+  expect(mapped().burnt.picked).toBe(0);
+  act(() => onPick({ kind: 'burnt', properties: { id: 5, by: 'program', date: '2025-04-03', area: 40 }, wardId: null }));
+  expect(screen.getByRole('region', { name: 'Burnt ground' })).toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('region', { name: 'Burnt ground' })).not.toBeInTheDocument();
+  expect(mapped().burnt).toBeNull();
 });
 
 it('shows the fires counted in each year, for a council and for a picked area, once asked for', async () => {
