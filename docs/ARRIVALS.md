@@ -1,0 +1,62 @@
+# How soon fire engines arrive, and the riskiest hours
+
+Three things on the map: how much of Glasgow an engine usually reaches in 5, 8 or 10 minutes at each hour, who comes to one street, now and after the station changes of June 2026, and at which hours homes burn and people die. The first two are worked out, because the Scottish Fire and Rescue Service publishes no times by street or by hour. The third is counted.
+
+This is for learning and planning. It does not know where engines are, and it must never look like a tool that sends them. Every place that shows a time says so, with "In an emergency call 999".
+
+## What a time means
+From the 999 call to the first (or second) engine at the street, if every engine is in its station and free to leave:
+
+`75 s + line(leave[hour] + slower[hour] x (lost + drive))`
+
+- **75 s** from the call to sending an engine: the Scottish service's own median.
+- **leave** is the time a crew needs to set off. It is longest at night. **slower** is how much the traffic of that hour slows an engine.
+- **lost** (74.8 s) is what every trip loses however short it is. **drive** is the quickest way by road at the speeds below.
+- **line** is one of three straight lines: one in ten is quicker than the low one, half are quicker than the usual one, nine in ten are quicker than the high one. The page always shows the usual time with the range.
+- An on-call crew gets 240 s more. That is an assumption.
+
+## Where the numbers come from
+`data-pipeline/arrivals/learn.py` writes `speeds.json`, with every result quoted here.
+
+1. **London.** The London Fire Brigade publishes each engine it sends, with station and times. Speeds were fitted to 120,000 trips of 2022 to 2024 (km/h): trunk 65, primary 60, secondary 55, tertiary 56, residential 44. The hour's effect is London's too.
+2. **Six more cities.** Greater Manchester, West Midlands, Merseyside, West Yorkshire, South Yorkshire and Tyne and Wear publish averages and one-minute bands. The mean of their corrections is what Glasgow gets: drives 1.05 times as long, crews out in 0.84 of London's time.
+3. **Glasgow.** `data-pipeline/city3d/arrivals.py` measures the drive from 20 stations to 24,368 stretches of street, on Overture Maps' roads.
+
+## How sure it is
+| Tested on | Result |
+|---|---|
+| London's 8,990 home fires of 2025 and 2026, first engine, never seen by the model | Half of the times within 45 s; 79% inside the range (80% intended) |
+| The same, second engine (7,373 fires) | Half within 70 s; 79% inside |
+| The usual time in each of the six cities, from London and the other five | Manchester exact, West Midlands 14 s long, Merseyside 19 s short, Tyne and Wear 28 s long, South Yorkshire 35 s long, West Yorkshire 51 s short |
+| Govan, whose second engine was withdrawn in 2023 | The model says second engines come 91 s later there. The service [found 57 s](https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/ServiceDeliveryReviewTemporaryApplianceReview2023.pdf) |
+
+So the sizes of the changes below may be too large. A likely reason is that in truth an engine is often away already, so losing it matters less. Nothing here has been checked against times in Glasgow, because none are published. A freedom of information request for times by station and hour would settle it.
+
+## The station changes
+[The board decided them on 22 June 2026](https://www.firescotland.gov.uk/news/sfrs-board-approve-changes-to-more-than-30-fire-stations/), to happen within five years: Yorkhill closes, Cowcaddens is rebuilt next door with a second engine, Maryhill gets its second engine back, Springburn loses one of two, Milngavie is full-time on weekdays from 8 am to 6 pm and on call otherwise. They are `CHANGES` in `arrivals.py`.
+
+At 17:00 on a weekday, by length of street:
+
+| Usually within | 5 min | 8 min | 10 min |
+|---|---|---|---|
+| First engine, now | 8% | 82% | 99% |
+| First engine, after | 8% | 81% | 99% |
+| Second engine, now | 0% | 51% | 98% |
+| Second engine, after | 0% | 51% | 98% |
+
+The city as a whole hardly changes, single areas do. On the streets that Yorkhill serves first, the first engine comes about 69 s later. The second engine comes about 63 s later round Springburn, 64 s sooner round Maryhill and 39 s sooner round Cowcaddens.
+
+## The riskiest hours
+`data-pipeline/city3d/risky_hours.py` adds up the 17 years from 2009-10 to 2025-26 for all of Scotland; no hours are published for Glasgow alone. 29% of home fires are reported between 16:00 and 20:00. From midnight to 08:00 there are 18% of the fires and 35% of the deaths, so a fire then is 2.5 times as likely to kill. Deaths are few, so each hour's rate has a 95% range. The hour is when the service was told, not when the fire began. The page never turns these numbers into lives lost for each minute of delay: nothing here supports that.
+
+## The files
+`arrivals.json` holds columns of whole numbers. For stretch `i`: `name[i]` (0 is no name, otherwise `names[name[i] - 1]`), `set[i]` (which stations, as numbers into `stations`), then one of `times` for each of those stations (drives in units of `unit_s`), and `sizes[i]` pairs of `points`, steps of 0.00001 degrees that go on from the line before. A stretch keeps only the stations that can send one of its first two engines in any plan and shift. The build reads its own file back and stops if any answer is more than 4 s off the full calculation. `model` holds the formula above, and `components/City3D/arrivals/arrivals.js` works out the rest in the browser.
+
+`hours.json` has `fires`, `deaths` and `rate` (per 1,000 fires: rate, low, high) for each hour.
+
+## Rebuild
+With `PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'`:
+
+1. `uv run $PINS data-pipeline/arrivals/learn.py` (about 5 minutes and 1 GB of downloads; London replaces two of its files every month, so their pins need a look)
+2. `uv run $PINS data-pipeline/city3d/arrivals.py` (after every run of step 1 or of `sites.py`)
+3. `uv run $PINS data-pipeline/city3d/risky_hours.py` (a new workbook each autumn)

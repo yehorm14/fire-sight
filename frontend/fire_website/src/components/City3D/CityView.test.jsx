@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (url.startsWith('/data/uk-risk/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (url.startsWith('/data/uk-risk/') || url.startsWith('/data/water/')) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -57,6 +57,24 @@ async function mapOptions() {
   await act(async () => {});
   return createCityMap.mock.calls[0][0];
 }
+
+it('asks for the hydrants and open water only once they are switched on, and drops their card with them', async () => {
+  render(<CityView />);
+  const { onPick, onReady } = await mapOptions();
+  act(onReady);
+  const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
+  expect(asked()).toEqual([]);
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' });
+  fireEvent.click(toggle);
+  expect(window.location.search).toContain('water=1');
+  await vi.waitFor(() => expect(asked()).toHaveLength(2));
+  act(() => onPick({ kind: 'water', properties: { id: 12, name: 'Loch Ness', area: 5e6, at: [-4.4, 57.3] }, wardId: null }));
+  expect(await screen.findByRole('heading', { name: 'Loch Ness' })).toBeInTheDocument();
+  expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('heading', { name: 'Loch Ness' })).not.toBeInTheDocument();
+});
 
 it('opens on the latest recorded year and marks forecast years as forecasts', async () => {
   render(<CityView />);
@@ -335,11 +353,12 @@ it('says so when the traffic feed is down and leaves the toggle on', async () =>
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
-  fireEvent.click(screen.getByLabelText('Live traffic'));
+  fireEvent.click(screen.getByLabelText('Moving traffic'));
+  fireEvent.click(screen.getByLabelText('Live council readings'));
   // The feed is asked a second time, after a pause, before the message shows.
   expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
-  expect(screen.getByLabelText('Live traffic')).toBeChecked();
-  expect(window.location.search).toContain('traffic=1');
+  expect(screen.getByLabelText('Live council readings')).toBeChecked();
+  expect(window.location.search).toContain('traffic=live');
 });
 
 // A council feed with one detector for each flow given, and the pick the map would report for detector A.
@@ -357,7 +376,7 @@ const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', 
 
 async function pickDetector() {
   councilFeed({ A: 5, B: 1 });
-  window.history.replaceState(null, '', '/?traffic=1');
+  window.history.replaceState(null, '', '/?traffic=live');
   render(<CityView />);
   const { onPick } = await mapOptions();
   openMenu();
@@ -387,8 +406,8 @@ it('drops a detector pick that new readings no longer hold, also if the detector
 });
 
 it.each([
-  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live traffic')), () => fireEvent.click(screen.getByLabelText('Live traffic'))],
-  ['Back and Forward', () => go('/'), () => go('/?traffic=1')],
+  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live council readings')), () => fireEvent.click(screen.getByLabelText('Live council readings'))],
+  ['Back and Forward', () => go('/'), () => go('/?traffic=live')],
 ])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
   await pickDetector();
   off();
@@ -584,6 +603,7 @@ it('says that one finger scrolls the page only where it does', async () => {
 });
 
 it('has one page heading and the menu below it', async () => {
+  window.history.replaceState(null, '', '/?traffic=1');
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
@@ -711,7 +731,7 @@ it('lists the riskiest areas and flies to the one chosen', async () => {
   act(() => onRegion(overLeeds));
   await screen.findByTestId('uk-figure');
   openMenu();
-  expect(within(menu()).queryByLabelText('Live traffic')).not.toBeInTheDocument();
+  expect(within(menu()).queryByLabelText('Moving traffic')).not.toBeInTheDocument();
   const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
   details.open = true;
   fireEvent(details, new Event('toggle'));
@@ -761,4 +781,59 @@ it('says so when the scores cannot load, and tries again', async () => {
   broken = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry risk scores' }));
   expect(await screen.findByTestId('uk-figure')).toBeInTheDocument();
+});
+
+describe('moving traffic and people', () => {
+  const mapped = () => city.update.mock.calls.at(-1)?.[0].moving;
+
+  it('loads nothing and shows no hour until one of them is switched on', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(fetch.mock.calls.flat().filter((url) => /traffic\.json|people\.json|api\.glasgow/.test(url))).toEqual([]);
+    expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('puts both on the map at the chosen hour, says that they are simulated, and asks the council nothing', async () => {
+    window.history.replaceState(null, '', '/?hour=8&day=weekday');
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    fireEvent.click(screen.getByLabelText('Moving traffic'));
+    fireEvent.click(screen.getByLabelText('People walking'));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' }, people: { kind: 'people' }, hour: 8, day: 'weekday' }));
+    expect(screen.getByText(/A simulated typical day, not live/)).toBeInTheDocument();
+    expect(fetch.mock.calls.flat().filter((url) => /api\.glasgow/.test(url))).toEqual([]);
+    fireEvent.change(screen.getByRole('slider', { name: 'Hour' }), { target: { value: '3' } });
+    await vi.waitFor(() => expect(mapped().hour).toBe(3));
+    fireEvent.click(screen.getByLabelText('Moving traffic'));
+    fireEvent.click(screen.getByLabelText('People walking'));
+    await vi.waitFor(() => expect(mapped()).toBeNull());
+    expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('offers Retry when the traffic does not load', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => (/traffic\.json/.test(url) ? { ok: false, headers: new Headers() } : answer(url))));
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(await screen.findByText('The moving traffic could not load.')).toBeInTheDocument();
+    vi.stubGlobal('fetch', vi.fn(answer));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }));
+  });
+
+  it('asks again by itself when the traffic cannot be reached', async () => {
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (/traffic\.json/.test(url) && (asked += 1) === 1) throw new TypeError('Failed to fetch');
+      return answer(url);
+    }));
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    await mapOptions();
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }), { timeout: 4000 });
+    expect(asked).toBe(2);
+  });
 });

@@ -71,11 +71,11 @@ flowchart LR
   B --> F["public/data/city3d/\ntiles, ward files, source records"]
   F --> V["components/City3D\nMapLibre map + text panels"]
   S["OpenFreeMap street style and tiles"] -.-> V
-  T["Glasgow council traffic feed\n(only while traffic is on)"] -.-> V
+  T["Glasgow council traffic feed\n(only while its readings are on)"] -.-> V
 ```
 
 - `CityView.jsx` owns the view state (URL query params) and the panels, which read the data files and never the map, so they work without WebGL2.
-- `cityMap.js` owns the MapLibre map; `cityStyle.js` builds the whole style from the state, with one pure layer module per folder (`fires/`, `flood/`, `traffic/`).
+- `cityMap.js` owns the MapLibre map; `cityStyle.js` builds the whole style from the state, with one pure layer module per folder (`fires/`, `flood/`, `traffic/`). What moves is not in the style: `moving/movingLayer.js` draws it in a layer of its own.
 - One failed layer never hides another. The map is made without the third-party street style and adds it when it arrives; a bad or missing one costs only the streets, with Retry.
 
 ## Data model
