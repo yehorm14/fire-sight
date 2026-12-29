@@ -142,7 +142,7 @@ export default function CityView() {
   const [streetsWanted, setStreetsWanted] = useState(false);
   const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
-  const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
+  const water = useWater({ entry, update, centre: shownRegion.centre, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
   const sources = useSources();
 

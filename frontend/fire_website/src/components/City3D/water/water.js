@@ -57,3 +57,24 @@ export const reachShapes = (access) => ({
     type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { public: isPublic === 1 },
   })),
 });
+
+/** The places of several files as one, each still leading to its own water. */
+export function joinAccess(files) {
+  const waters = files.flatMap((file) => file.waters);
+  let before = 0;
+  const places = files.flatMap((file) => {
+    const start = before;
+    before += file.waters.length;
+    return file.places.map(([lon, lat, index, isPublic]) => [lon, lat, start + index, isPublic]);
+  });
+  return { waters, places };
+}
+
+/** The hydrants of several files as shapes. What nobody noted is an empty text in the files, and left out here. */
+export const hydrantShapes = (files) => ({
+  type: 'FeatureCollection',
+  features: files.flat().map(([lon, lat, type, surveyed, edited]) => ({
+    type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: Object.fromEntries(Object.entries({ type, surveyed, edited }).filter(([, value]) => value)),
+  })),
+});
