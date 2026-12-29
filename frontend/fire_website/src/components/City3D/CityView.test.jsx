@@ -841,7 +841,7 @@ it('lists the riskiest areas and flies to the one chosen', async () => {
   act(() => onRegion(overLeeds));
   await screen.findByTestId('uk-figure');
   openMenu();
-  expect(within(menu()).queryByLabelText('Moving traffic')).not.toBeInTheDocument();
+  expect(within(menu()).getByLabelText('Moving traffic')).not.toBeChecked();
   const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
   details.open = true;
   fireEvent(details, new Event('toggle'));
