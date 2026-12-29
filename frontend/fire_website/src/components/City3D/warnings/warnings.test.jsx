@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import WarningCard from './WarningCard';
 import { WarningsList, WarningsToggle } from './WarningsPanel';
@@ -26,19 +26,22 @@ it('drops an entry that is not as documented, and refuses an answer that is no l
   expect(warningsOf({}, AREAS)).toBeNull();
 });
 
-it('draws the area of the picked warning from the service, and nothing while off', () => {
+it('draws the area of the picked warning, and nothing while off', () => {
   expect(warningsLayer.sources({ warnings: null })).toEqual({});
   expect(warningsLayer.layers({ warnings: null })).toEqual({});
-  const state = { warnings: { url: 'blob:list', picked: '011WAFDW' } };
-  expect(warningsLayer.sources(state)['warning-area'].data).toBe('https://environment.data.gov.uk/flood-monitoring/id/floodAreas/011WAFDW/polygon');
-  expect(Object.keys(warningsLayer.sources({ warnings: { url: 'blob:list', picked: null } }))).toEqual(['warnings']);
+  const state = { warnings: { url: 'blob:list', area: 'blob:area' } };
+  expect(warningsLayer.sources(state)['warning-area'].data).toBe('blob:area');
+  expect(Object.keys(warningsLayer.sources({ warnings: { url: 'blob:list', area: null } }))).toEqual(['warnings']);
 });
 
 let answers;
+let outline;
 beforeEach(() => {
+  outline = () => new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }));
   answers = { items };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url.startsWith('/')) return new Response(JSON.stringify(AREAS));
+    if (url.endsWith('/polygon')) return outline();
     return answers ? new Response(JSON.stringify(answers)) : new Response('', { status: 503 });
   }));
 });
@@ -46,7 +49,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-const hook = (entry) => renderHook(() => useWarnings({ entry, update: () => {}, picked: null }));
+const hook = (entry, picked = null) => renderHook(() => useWarnings({ entry, update: () => {}, picked }));
 
 it('asks for nothing while off, and asks again every quarter of an hour while on, keeping the last list if that fails', async () => {
   hook({ warnings: null });
@@ -64,6 +67,28 @@ it('asks for nothing while off, and asks again every quarter of an hour while on
   expect(result.current.list).toHaveLength(1);
   expect(result.current.stale).toBe(true);
 });
+
+/** The map's worker keeps the content policy of the release it was first loaded with, so it must never ask another site. */
+it('asks for the area on the page, and gives the map no address of another site', async () => {
+  const { result } = hook({ warnings: '1' }, '011WAFDW');
+  await waitFor(() => expect(result.current.mapState?.area).toBeTruthy());
+  expect(fetch.mock.calls.map(([url]) => url)).toContain('https://environment.data.gov.uk/flood-monitoring/id/floodAreas/011WAFDW/polygon');
+  const sources = Object.values(warningsLayer.sources({ warnings: result.current.mapState }));
+  expect(sources).toHaveLength(2);
+  for (const { data } of sources) expect(data).toMatch(/^uk-risk:/);
+  expect(result.current.areaFailed).toBe(false);
+});
+
+it.each([['no answer', () => new Response('', { status: 503 })], ['no shapes', () => new Response('{}')]])(
+  'says on the card that the area is missing (%s)', async (_, wrong) => {
+    outline = wrong;
+    const { result } = hook({ warnings: '1' }, '011WAFDW');
+    await waitFor(() => expect(result.current.areaFailed).toBe(true));
+    render(<WarningCard warning={warningsOf({ items }, AREAS)[2]} areaFailed onClose={() => {}} />);
+    expect(screen.getByRole('region')).toHaveTextContent('The outline of where it applies could not load.');
+    expect(screen.getByRole('region')).not.toHaveTextContent('blue area');
+  },
+);
 
 const ready = (list, more) => ({ on: true, status: 'ready', list, checked: new Date(2026, 11, 29, 12, 10), stale: false, retry: () => {}, ...more });
 
