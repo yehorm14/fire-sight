@@ -1,8 +1,10 @@
-// `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..4]`: serve dist/ with the Vercel header
-// policy and check the map in headless Chromium (software WebGL). OpenFreeMap and the council
-// traffic feed are stubbed, so the run is repeatable and needs no network.
-// --part runs one of four groups of checks, of about equal length, so that CI can run them side by
-// side. Without it, all of them run.
+/**
+ * `npm run build && npm run check:city3d [-- --shots DIR] [--part 1..5]`: serve dist/ with the Vercel header
+ * policy and check the map in headless Chromium (software WebGL). OpenFreeMap and the council
+ * traffic feed are stubbed, so the run is repeatable and needs no network.
+ * --part runs one of five groups of checks, of about equal length, so that CI can run them side by
+ * side. Without it, all of them run.
+ */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { argv, env, exit } from 'node:process';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -16,7 +18,7 @@ import { createDistServer } from './serve-dist.mjs';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const shots = argv.includes('--shots') ? resolve(argv[argv.indexOf('--shots') + 1]) : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const PARTS = [1, 2, 3, 4];
+const PARTS = [1, 2, 3, 4, 5];
 const part = argv.includes('--part') ? Number(argv[argv.indexOf('--part') + 1]) : null;
 if (part !== null && !PARTS.includes(part)) throw new Error(`--part takes one of ${PARTS.join(', ')}`);
 const inPart = (number) => part === null || part === number;
@@ -44,6 +46,14 @@ const STREETS = {
   ],
 };
 
+/**
+ * One street tile, the same for every place, as the street map makes them: in its middle a building 30 m high and about
+ * 145 m wide at Manchester with a restaurant inside, "Stub Street" south of it, and a motorway junction, which is a point.
+ */
+const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
+/** The middle of one such tile, in Manchester. */
+const STUB_BUILDING = '53.48151,-2.25220';
+
 const failures = [];
 const report = (ok, label, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `: ${detail}` : ''}`);
@@ -56,7 +66,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 /** A fresh browser context that records what the page requests and complains about. */
-async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false, init } = {}) {
+async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, ready = true, hasTouch = false, init, streetTile = '' } = {}) {
   const context = await browser.newContext({ viewport, hasTouch, colorScheme: 'light' });
   context.setDefaultTimeout(SLOW_MS);
   const seen = { requests: [], bytes: [], bad: [], errors: [] };
@@ -75,6 +85,7 @@ async function open(path, { viewport = DESKTOP, block, style, noWebGL = false, r
     const url = route.request().url();
     const headers = { 'access-control-allow-origin': '*' };
     if (url.includes('/styles/')) return route.fulfill({ json: STREETS, headers });
+    if (url.startsWith('https://tiles.openfreemap.org/stub/')) return route.fulfill({ body: streetTile, contentType: 'application/x-protobuf', headers });
     if (url.startsWith('https://tiles.openfreemap.org/')) return route.fulfill({ body: '', contentType: 'application/x-protobuf', headers });
     if (url.endsWith('/sites')) return route.fulfill({ json: [{ siteId: 'A', from: { description: 'Test street', long: '-4.25', lat: '55.86' } }], headers });
     return route.fulfill({ json: [{ groupKey: 'A', time: '2026-01-01T12:00:00', measurements: { flow: [{ value: 9 }] } }], headers });
@@ -134,6 +145,8 @@ const setNight = async (page, on) => {
   await menu(page, false);
 };
 /** Clicks around the middle of the map, where no glass lies over it, until a block is picked, and returns its uid. */
+/** The block that a card's last lines name. */
+const uidOf = (text) => text.match(/One outline \((\S+)\)/)[1];
 async function pickBlock(page) {
   const box = await page.locator('.city-map canvas').boundingBox();
   for (const [dx, dy] of [[0.5, 0.6], [0.45, 0.55], [0.55, 0.65], [0.5, 0.75], [0.35, 0.6], [0.65, 0.5], [0.7, 0.45], [0.5, 0.35], [0.6, 0.3], [0.4, 0.3], [0.6, 0.22]]) {
@@ -141,7 +154,7 @@ async function pickBlock(page) {
     if (!await page.evaluate((at) => document.elementFromPoint(...at)?.tagName === 'CANVAS', [x, y])) continue;
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
-    if (await card.count()) return (await card.textContent()).match(/Footprint (\S+)\./)[1];
+    if (await card.count()) return uidOf(await card.textContent());
   }
   return null;
 }
@@ -627,10 +640,10 @@ try {
         const spot = await canvas.boundingBox();
         await view.page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
         const card = view.page.locator('.city-pick');
-        const uid = await card.count() ? (await card.textContent()).match(/Footprint (\S+)\./)[1] : null;
+        const uid = await card.count() ? uidOf(await card.textContent()) : null;
         await settle(view.page);
         const drawn = await changed(view.page, plain, await canvas.screenshot()) > 0;
-        if (uid) await card.getByRole('button').click();
+        if (uid) await card.getByRole('button', { name: 'Close' }).click();
         return uid === 'NS66NW_8442' && drawn;
       };
       const results = [await picks()];
@@ -647,6 +660,104 @@ try {
       report(results.every(Boolean), `with the street style ${what}, an overhanging block stays drawn and picked through Retry and a context loss`, results.join(', '));
       await view.context.close();
     }
+  }
+
+  if (inPart(2)) {
+    const { page, context, seen } = await open(CENTRE);
+    const camera = () => page.evaluate(() => ({ bearing: window.cityMap.getBearing(), zoom: window.cityMap.getZoom() }));
+    const canvas = await page.locator('.city-map canvas').boundingBox();
+    await page.mouse.move(canvas.x + canvas.width * 0.5, canvas.y + canvas.height * 0.5);
+    const start = await camera();
+    let [turned, last] = [0, start.bearing];
+    for (let slide = 0; slide < 30 && turned < 360; slide += 1) {
+      for (let step = 0; step < 4; step += 1) await page.mouse.wheel(60, 2);
+      await arrive(page);
+      const { bearing } = await camera();
+      turned += (bearing - last + 540) % 360 - 180;
+      last = bearing;
+    }
+    const round = await camera();
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, 400);
+    await arrive(page);
+    const zoomed = await camera();
+    report(turned >= 360 && Math.abs(round.zoom - start.zoom) < 0.01 && zoomed.zoom < round.zoom - 0.1 && Math.abs(zoomed.bearing - round.bearing) < 0.01,
+      'two fingers slid sideways turn the map all the way round, and the wheel still zooms', JSON.stringify({ turned: Math.round(turned), start, round, zoomed }));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(CENTRE, { viewport: PHONE, hasTouch: true });
+    const client = await context.newCDPSession(page);
+    const fingers = (type, degrees) => {
+      const [x, y, reach] = [195, 330, 90];
+      const [across, down] = [Math.cos((degrees * Math.PI) / 180) * reach, Math.sin((degrees * Math.PI) / 180) * reach];
+      return client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + across, y: y + down, id: 1 }, { x: x - across, y: y - down, id: 2 }] });
+    };
+    const before = await page.evaluate(() => window.cityMap.getBearing());
+    await fingers('touchStart', 0);
+    for (let degrees = 5; degrees <= 120; degrees += 5) {
+      await fingers('touchMove', degrees);
+      await pause(20);
+    }
+    await fingers('touchEnd');
+    await arrive(page);
+    const after = await page.evaluate(() => window.cityMap.getBearing());
+    const twist = Math.abs((after - before + 540) % 360 - 180);
+    report(twist > 80, 'on a phone two fingers twisted turn the map', `${Math.round(twist)} degrees for a twist of 120`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  if (inPart(2)) {
+    const residents = readData('residents.json');
+    const { page, context, seen } = await open(CENTRE);
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    await settle(page);
+    const middleOf = (layer, wanted) => page.evaluate(([id, uids]) => {
+      const map = window.cityMap;
+      for (const { properties, geometry } of map.queryRenderedFeatures({ layers: [id] })) {
+        if (uids && !uids.includes(properties.uid)) continue;
+        const ring = { Point: () => [geometry.coordinates], Polygon: () => geometry.coordinates[0] }[geometry.type]?.();
+        if (!ring) continue;
+        const { x, y } = map.project([0, 1].map((axis) => ring.reduce((sum, point) => sum + point[axis], 0) / ring.length));
+        const top = map.queryRenderedFeatures([x, y], { layers: ['signs', 'buildings'].filter((name) => map.getLayer(name)) })[0];
+        if (document.elementFromPoint(x, y)?.tagName !== 'CANVAS' || top?.layer.id !== id || (uids && top.properties.uid !== properties.uid)) continue;
+        return { x, y, ...properties };
+      }
+      return null;
+    }, [layer, wanted]);
+    const block = await middleOf('buildings', Object.keys(residents));
+    if (block) await page.mouse.click(block.x, block.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('home fires').waitFor().catch(() => {});
+    const facts = block ? await card.innerText() : 'no block with a range in view';
+    const [low, high] = residents[block?.uid] ?? [];
+    report(facts.includes(`About ${low} to ${high}`) && /Not a count of who is inside now/.test(facts) && /Nearest fire station/.test(facts) && /home fires a year for every 1,000 homes/.test(facts),
+      'a Glasgow building shows its people as a range, the nearest fire station and the fires around it', facts.replace(/\s+/g, ' ').slice(0, 300));
+    await page.goto(`${origin}/?at=55.86843,-4.25551,15.5,0,0`);
+    await page.waitForSelector('.city-map[data-map-state="ready"]');
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    await settle(page);
+    const sign = await middleOf('signs');
+    if (sign) await page.mouse.click(sign.x, sign.y);
+    const told = sign ? await card.innerText() : 'no sign in view';
+    report(/Cowcaddens Fire Station/.test(told) && /1 fire engine/.test(told) && /Next nearest/.test(told), 'a fire station has a sign, which opens its engines, crew and neighbours', told.replace(/\s+/g, ' ').slice(0, 200));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
+    await settle(page);
+    const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
+    await page.mouse.click(x, y);
+    const card = page.locator('.city-pick');
+    await card.getByText('home fires').waitFor().catch(() => {});
+    const facts = await card.count() ? await card.innerText() : 'no card';
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /Fire Station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
+      'a building outside Glasgow shows its street, height, what is inside, the nearest station and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    quiet.push(...seen.errors);
+    await context.close();
   }
 
   // 9b: with streets, terrain and buildings all failing, every notice can be read in full, scrolling the notes at most.
@@ -748,7 +859,7 @@ try {
 
   // 13: at short and small sizes the colours can be read in full, with floods on the whole key with SEPA's credit
   // is in sight, and an opened block card is whole and leaves the ward, its number and the colours clear.
-  if (inPart(3)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [844, 390], [375, 667], [360, 640], [350, 550], [320, 568]]) {
+  if (inPart(5)) for (const [width, height] of [[1366, 650], [1366, 633], [1280, 650], [1280, 720], [1536, 730], [961, 600], [1024, 600], [1100, 700], [844, 390], [375, 667], [360, 640], [350, 550], [320, 568]]) {
     const faults = [];
     const { page, context, seen } = await open('/?ward=S13002976&at=55.8606,-4.2600,15,50,-24', { viewport: { width, height } });
     const layout = () => page.evaluate(() => {
@@ -758,7 +869,7 @@ try {
       // Every line of a piece of text can be seen where it stands: on screen, and not cut or covered.
       // In a card that is longer than its place, only the part that shows can cover anything.
       const inSight = (part) => {
-        const [a, b] = [part.getBoundingClientRect(), (part.closest('.city-notes') ?? part).getBoundingClientRect()];
+        const [a, b] = [part.getBoundingClientRect(), (part.closest('.city-notes, .city-panels') ?? part).getBoundingClientRect()];
         return { left: a.left, right: a.right, top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) };
       };
       const seen = (part) => [...part.getClientRects()].every((line) => [line.left + 2, line.right - 2]
@@ -782,6 +893,7 @@ try {
     };
     check('opened', await layout());
     if (!await pickBlock(page)) faults.push('no block picked with floods off');
+    await page.locator('.city-pick').getByText('home fires').waitFor();
     check('a card', await layout());
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
       await page.goto(`${origin}/?ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
@@ -792,6 +904,7 @@ try {
       check(flood, before);
       if (before.key.length) faults.push(`${flood} key not in sight: ${before.key.join(' | ')}`);
       if (!await pickBlock(page)) faults.push(`${flood} no block picked`);
+      await page.locator('.city-pick').getByText('home fires').waitFor();
       check(`${flood} with a card`, await layout());
       if (shots) await page.screenshot({ path: join(shots, `check-key-${flood}-${width}x${height}.png`) });
     }
@@ -1000,11 +1113,22 @@ try {
     await arrive(page);
     await drawn('uk-area');
     const council = await number.textContent();
+    await page.waitForFunction((point) => window.cityMap.queryRenderedFeatures(point, { layers: ['uk-area'] }).length, [viewport.width * 0.6, viewport.height * 0.3]);
     await page.mouse.click(viewport.width * 0.6, viewport.height * 0.3);
     await page.waitForFunction(() => /[?&]place=E\d{8}\.E\d{8}/.test(window.location.search));
     const area = await number.textContent();
     report(/% of its areas/.test(council) && /^\d+ out of 100 in England$/.test(area), `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area}`);
     if (shots) await page.screenshot({ path: join(shots, `check-uk-area-${size}.png`) });
+    const commercial = page.getByRole('button', { name: 'Commercial buildings' });
+    await commercial.click();
+    await page.waitForTimeout(500);
+    const [chosen, ink] = await commercial.evaluate((button) => {
+      const pressed = getComputedStyle(button).backgroundColor;
+      button.style.background = 'var(--city-ink)';
+      button.style.transition = 'none';
+      return [pressed, getComputedStyle(button).backgroundColor];
+    });
+    report(chosen === ink, `${size} the chosen score stays readable while the pointer rests on it`, `its glass is ${chosen}, chosen buttons have ${ink}`);
     await fly(page, 'UK');
     await arrive(page);
     await drawn('uk-council');
@@ -1015,7 +1139,7 @@ try {
     await fly(page, 'Glasgow');
     await arrive(page);
     await page.waitForSelector('[data-testid="ward-figure"]');
-    report(await page.evaluate(() => !window.cityMap.getLayer('uk-area') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
+    report(await page.evaluate(() => !window.cityMap.getPaintProperty('uk-area', 'fill-opacity') && Boolean(window.cityMap.getLayer('buildings'))), `${size} back over Glasgow the wards and blocks show again`);
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1057,8 +1181,8 @@ try {
 
   // 19: relief from the terrain tiles, with the ground itself at exaggeration 1, and the height lines, in
   // light and Night mode.
-  if (inPart(4)) {
-    const { page, context, seen } = await open('/?at=55.8600,-4.1900,11.4,55,10');
+  if (inPart(5)) {
+    const { page, context, seen } = await open('/?at=55.8600,-4.1900,12.2,55,10');
     for (const night of [false, true]) {
       await setNight(page, night);
       await settle(page);
@@ -1071,7 +1195,7 @@ try {
       const without = await page.locator('.city-map canvas').screenshot();
       await page.evaluate(() => window.cityMap.setLayoutProperty('relief', 'visibility', 'visible'));
       const share = await changed(page, withRelief, without);
-      report(state.layer === 'hillshade' && state.terrain.exaggeration === 1 && share > 0.01,
+      report(state.layer === 'hillshade' && state.terrain?.exaggeration === 1 && share > 0.01,
         `${night ? 'Night' : 'day'} the hills show as relief and the terrain stays at exaggeration 1`, `${(share * 100).toFixed(1)}% of pixels differ`);
       // The help and the credits name the height lines, so they must be on the map too.
       const lines = (visibility) => page.evaluate((value) => ['contours', 'contours-bold'].forEach((id) => window.cityMap.setLayoutProperty(id, 'visibility', value)), visibility);
@@ -1091,7 +1215,7 @@ try {
    * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
    * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
    */
-  if (inPart(4)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
     await page.getByText('High buildings in this ward').click();
@@ -1187,6 +1311,10 @@ try {
     // colour that any block is painted. A block drawn there would have its own colour, and still fails.
     const mixed = (colour) => colour.some((value) => value < 253) && colour.some((value) => Math.abs(((value - 7.65) % 5) - 2.5) < 1.5);
     const { page, context, seen } = await open(CENTRE);
+    await page.waitForFunction(() => window.cityMap.getLayer('signs'));
+    const keepStill = () => { window.cityMap.panBy = () => window.cityMap; };
+    await page.evaluate(keepStill);
+    await settle(page);
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
     for (const at of views) {
@@ -1229,7 +1357,7 @@ try {
         await page.mouse.click(px, py);
         await page.waitForTimeout(50);
         const card = page.locator('.city-pick');
-        const uid = await card.count() ? (await card.textContent()).match(/Footprint (\S+)\./)[1] : null;
+        const uid = await card.count() ? uidOf(await card.textContent()) : null;
         if (!uid && mixed(colours[i][0])) continue;
         const wants = uid ? [uid, twins[uid]].filter(Boolean).map(paints) : [[255, 255, 255]];
         count.clicks += 1;
@@ -1323,7 +1451,6 @@ try {
     await context.close();
   }
 
-  // 24: the map is flat from high up, leans back as the reader zooms in, and is flat again on the way out.
   if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
     const { page, context, seen } = await open('/', { viewport });
