@@ -32,7 +32,8 @@ import shapely
 from moving_streets import (CACHE, ORIGIN, OUT, RELEASE, TO_GRID, Ground, join, outputs, packed, pinned,
                             read_pieces)
 from moving_streets import EARTH_M, metres
-from traffic_flow import SEGMENTS
+from traffic_flow import CLASSES as TRAFFIC
+from traffic_flow import COUNTS, SEGMENTS, add_flow, kerb_of, read_counts
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline_io import atomic_text_writer, configure_logging  # noqa: E402
@@ -53,6 +54,7 @@ WALKING_KMH = 4.8
 CLASSES = {"primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "footway", "path"}
 DRAW = {"pedestrian": 6, "living_street": 1, "primary": 1.5, "secondary": 1.5, "footway": 0.5, "path": 0.3}
 NOT_WALKS = {"sidewalk", "crosswalk", "cycle_crossing"}
+KERB_M = 4
 PATHS = {"pedestrian", "footway", "path"}
 SHORTEST_PATH_M = 90
 SHORTEST_M = 40
@@ -183,10 +185,20 @@ def walkers_a_metre(piece, walking, out, shoppers, day, hour):
     return walking[day][hour] * (piece["night"] + (piece["day"] - piece["night"]) * out[day][hour]) + shoppers[day][hour] * piece["shops"]
 
 
+def add_kerbs(pieces, counts):
+    """Where the pavements are: how far from the middle, and on which side, 1 left of the line or -1 right, where only one is."""
+    add_flow([piece for piece in pieces if piece["class"] in TRAFFIC], counts)
+    for piece in pieces:
+        main = piece["class"] in TRAFFIC
+        piece["kerb"] = 0 if piece["class"] in PATHS else kerb_of(piece) if main else KERB_M
+        piece["pavement"] = piece["one_way"] if main and piece["twin"] else 0
+
+
 def lines(pieces, ground, busiest):
     edges = [{"from": piece["from"], "to": piece["to"], "points": np.array(piece["line"].coords), "night": piece["night"], "day": piece["day"], "shops": piece["shops"],
-              "path": piece["class"] in PATHS, "key": (piece["class"] in PATHS, piece["name"])} for piece in pieces]
+              "kerb": round(piece["kerb"] * 10), "pavement": piece["pavement"], "key": (piece["class"] in PATHS, piece["name"])} for piece in pieces]
     result, drawn = [], 0
+    sorts = sorted({(edge["kerb"], sign * edge["pavement"]) for edge in edges for sign in (1, -1)})
     for chain in join(edges, undirected=True):
         parts = [(edges[index], turned) for index, turned in chain]
         lengths = [shapely.LineString(part["points"]).length for part, _ in parts]
@@ -196,7 +208,7 @@ def lines(pieces, ground, busiest):
         points, runs = [], []
         for part, turned in parts:
             fresh = ground.follow(part["points"][::-1] if turned else part["points"], 3.0, 1.5)
-            run = [round(part["night"] * 1000), round(part["day"] * 1000), round(part["shops"] * 1000), int(part["path"])]
+            run = [round(part["night"] * 1000), round(part["day"] * 1000), round(part["shops"] * 1000), sorts.index((part["kerb"], -part["pavement"] if turned else part["pavement"]))]
             fresh = fresh if not points else fresh[1:]
             if runs and runs[-1][1:] == run:
                 runs[-1][0] += len(fresh)
@@ -205,7 +217,7 @@ def lines(pieces, ground, busiest):
             points.extend(fresh)
         result.append({"p": packed(points, STEP_M), "r": [value for run in runs for value in run]})
         drawn += sum(lengths)
-    return result, drawn
+    return result, drawn, sorts
 
 
 def read_city(cache):
@@ -231,11 +243,13 @@ def main():
     walking = {day: share * scale for day, share in walking.items()}
     shoppers = {day: np.array(SHOPPERS[day]) * scale for day in SHOPPERS}
     busiest = (max(walking["weekday"]), max(walking["weekday"] * out["weekday"]), max(map(max, shoppers.values())))
-    result, drawn = lines(pieces, Ground(), busiest)
+    add_kerbs(pieces, read_counts(pinned(*COUNTS, args.cache)))
+    result, drawn, sorts = lines(pieces, Ground(), busiest)
     walkers = {day: {f"{hour:02d}:00": round(sum(piece["line"].length * walkers_a_metre(piece, walking, out, shoppers, day, hour) for piece in pieces))
                      for hour in (3, 8, 13, 17)} for day in SHOPPERS}
     rounded = {name: {day: [round(float(value), 5) for value in values] for day, values in share.items()} for name, share in (("walking", walking), ("out", out), ("shoppers", shoppers))}
-    data = {"origin": ORIGIN, "step": STEP_M, "km_h": WALKING_KMH, "run": ["points", "night_people_a_km", "day_people_a_km", "shops_a_km", "path"], **rounded, "lines": result}
+    data = {"origin": ORIGIN, "step": STEP_M, "km_h": WALKING_KMH, "run": ["points", "night_people_a_km", "day_people_a_km", "shops_a_km", "pavement"],
+            "pavement": ["kerb_dm", "only_side"], "pavements": sorts, **rounded, "lines": result}
     text = json.dumps(data, separators=(",", ":")) + "\n"
     ogl = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
     record = {
@@ -247,13 +261,14 @@ def main():
                      {"for": "Shops and places to eat", "name": "CDLA Permissive 2.0, Apache 2.0 and CC0", "url": "https://docs.overturemaps.org/attribution/"},
                      {"for": "Streets, and this file", "name": "ODbL 1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/"}],
         "source_url": PEOPLE[2], "source_date": f"census of 2022, travel survey of {YEAR}, streets of {RELEASE[:10]}", "retrieved_on": "2026-12-28",
-        "inputs": [{"name": name, "url": url, "sha256": sha} for name, sha, url in (SEGMENTS, SHOPS, PEOPLE, AREAS, IN_PROGRESS, STARTS, BY_DAY)],
+        "inputs": [{"name": name, "url": url, "sha256": sha} for name, sha, url in (SEGMENTS, COUNTS, SHOPS, PEOPLE, AREAS, IN_PROGRESS, STARTS, BY_DAY)],
         "outputs": outputs("people.json", text),
         "counts": {"lines": len(result), "km": round(drawn / 1000), **facts, "walkers": walkers},
         "limits": [
             "Simulated from the census, a travel survey and the places of shops. No figure on the map is a real person, and no phone or Google data is used.",
             "Shoppers were fitted to pedestrian counts from 70 street cameras in two weeks of November 2025. Only the fitted numbers are used, no picture and no count.",
             "On cameras kept out of the fit the middle spot is about 2 times out. Most cameras watch busy streets, so quiet streets are the least certain.",
+            "Pavements are placed by the number of lanes that the traffic needs. Where walkers cross a street is not known, so some cross between the cars.",
             "Each shop and place to eat draws the same number of people, whatever its size. Offices, stations and stadiums have no visitors of their own.",
             "How far and when people walk is England's average for 2025, used for Glasgow.",
             "How an area's people spread over its streets is assumed: by length, with more on pedestrian streets.",
