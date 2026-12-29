@@ -782,6 +782,31 @@ try {
     await context.close();
   }
   if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+    const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,0,0', { viewport });
+    await page.waitForFunction(() => window.cityMap.getLayer('reach') && window.cityMap.queryRenderedFeatures({ layers: ['reach'] }).length > 20).catch(() => {});
+    await settle(page);
+    const figure = (await page.getByTestId('reach-figure').innerText().catch(() => 'no figure')).replace(/\s+/g, ' ');
+    report(/% of London's streets usually see the first engine within 8 minutes/.test(figure), `${size}: London shows how soon engines arrive`, figure);
+    const street = await page.evaluate(() => {
+      const map = window.cityMap;
+      for (const { geometry } of map.queryRenderedFeatures({ layers: ['reach'] })) {
+        for (const { x, y } of (geometry.type === 'LineString' ? geometry.coordinates : []).map((at) => map.project(at))) {
+          const other = map.queryRenderedFeatures([[x - 15, y - 15], [x + 15, y + 15]], { layers: ['uk-buildings', 'signs'].filter((name) => map.getLayer(name)) });
+          if (!other.length && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y };
+        }
+      }
+      return null;
+    });
+    if (street) await page.mouse.click(street.x, street.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('First engine').waitFor().catch(() => {});
+    const told = street ? (await card.innerText()).replace(/\s+/g, ' ') : 'no street in view';
+    report(/First engine [A-Z].*, about \d+ minutes usually \d+ to \d+ minutes/.test(told) && !/June 2026/.test(told), `${size}: a pressed street in London says who comes`, told.slice(0, 300));
+    if (shots) await page.screenshot({ path: join(shots, `reach-london-${size}.png`) });
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
     const { page, context, seen } = await open('/?hour=17&day=weekday&at=55.8606,-4.2508,15,0,0', { viewport });
     await page.locator('.city-menu-button').click();
     await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
