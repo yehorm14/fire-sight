@@ -1,12 +1,12 @@
 {
   "id": "places",
   "title": "Care homes, schools, ambulance stations, fuel stations and battery sites",
-  "publisher": "Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
+  "publisher": "Care Quality Commission; Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
   "licence": "Open Government Licence v3.0 and Open Database License 1.0",
   "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
   "licences": [
     {
-      "for": "Schools in Scotland, fuel stations, battery sites, and care homes on the food register",
+      "for": "Schools in Scotland, fuel stations, battery sites, and care homes on the registers of the Care Quality Commission and the Food Standards Agency",
       "name": "Open Government Licence v3.0",
       "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
     },
@@ -16,7 +16,7 @@
       "url": "https://opendatacommons.org/licenses/odbl/1-0/"
     }
   ],
-  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © OpenStreetMap contributors, Overture Maps Foundation. Some care homes and ambulance stations: Meta, Microsoft and Foursquare, through Overture Maps.",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Care homes in England: Care Quality Commission. © OpenStreetMap contributors, Overture Maps Foundation. Some care homes and ambulance stations: Meta, Microsoft and Foursquare, through Overture Maps.",
   "source_url": "https://ratings.food.gov.uk/open-data",
   "source_date": "2026-12-28",
   "retrieved_on": "2026-12-29",
@@ -30,6 +30,11 @@
       "name": "Food Standards Agency hygiene ratings: caring premises named as a care home",
       "url": "https://ratings.food.gov.uk/open-data",
       "sha256": "5c151e68c3042b65130485ee05fcff2f5eb716c2a8bca1e288d51bae1ff0e24b"
+    },
+    {
+      "name": "Care Quality Commission: active locations, 1 December 2026, the care homes in use",
+      "url": "https://www.cqc.org.uk/system/files/2026-12/01%20December%202026%20HSCA%20Active%20Locations.ods",
+      "sha256": "a45020fe95354d929b166de18ae1168d9f99219261f5aaf1ac0d6638e268bc70"
     },
     {
       "name": "Fuel Finder forecourts, through the public archive fuelfinder-archive",
@@ -49,12 +54,12 @@
   ],
   "outputs": {
     "files": 593,
-    "bytes": 2551381,
-    "sha256": "311d4f50330a91d58d6ceef149b09cd47a95faead80b2fe273afd32c6b475bcf"
+    "bytes": 2758288,
+    "sha256": "8f4ca4a689f6a9eff635a0cea6f0c5e0076cb3533ae7fc092086b0f279e10cea"
   },
   "counts": {
     "care": {
-      "England": 8630,
+      "England": 13199,
       "Scotland": 698,
       "Wales": 577,
       "Northern Ireland": 313
@@ -85,7 +90,8 @@
     }
   },
   "limits": [
-    "Care homes are those whose name says so, on the food hygiene register or the open map. Many are missing, and some may have closed.",
+    "Care homes in England are those in use on the regulator's register of 1 December 2026. Each sign stands in the middle of its postcode, and homes that share a postcode share a sign. A home whose address the register keeps back is not shown.",
+    "Care homes elsewhere are those whose name says so, on the food hygiene register or the open map. Many are missing, and some may have closed.",
     "Schools in Scotland are the government's list of publicly funded schools. Elsewhere they are school grounds with a name on OpenStreetMap.",
     "Ambulance stations come from open maps, so some are missing and some may have closed.",
     "Battery sites are those of the national planning database that run or are being built. Small ones may be missing.",
