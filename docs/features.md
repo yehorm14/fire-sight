@@ -59,7 +59,7 @@
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
 - Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
-- Also try: London (`&at=51.5,-0.12,13,0,0`), the open sea (nothing listed), the switch off (nothing downloaded)
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds, the open sea (nothing listed), the switch off (nothing downloaded)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
