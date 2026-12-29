@@ -876,7 +876,7 @@ describe('moving traffic and people', () => {
     openMenu();
     fireEvent.click(screen.getByLabelText('Moving traffic'));
     fireEvent.click(screen.getByLabelText('People walking'));
-    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' }, people: { kind: 'people' }, hour: 8, day: 'weekday' }));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }], people: [{ kind: 'people' }], hour: 8, day: 'weekday' }));
     expect(screen.getByText(/A simulated typical day, not live/)).toBeInTheDocument();
     expect(fetch.mock.calls.flat().filter((url) => /api\.glasgow/.test(url))).toEqual([]);
     fireEvent.change(screen.getByRole('slider', { name: 'Hour' }), { target: { value: '3' } });
@@ -896,7 +896,7 @@ describe('moving traffic and people', () => {
     expect(await screen.findByText('The moving traffic could not load.')).toBeInTheDocument();
     vi.stubGlobal('fetch', vi.fn(answer));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }));
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }] }));
   });
 
   it('asks again by itself when the traffic cannot be reached', async () => {
@@ -908,7 +908,7 @@ describe('moving traffic and people', () => {
     window.history.replaceState(null, '', '/?traffic=1');
     render(<CityView />);
     await mapOptions();
-    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: { kind: 'cars' } }), { timeout: 4000 });
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }] }), { timeout: 4000 });
     expect(asked).toBe(2);
   });
 });

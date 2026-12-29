@@ -52,12 +52,14 @@ const NOTHING = async () => null;
 
 /**
  * What `read(code, signal)` gives for the `wanted` codes, as it arrives. What has been read stays read while the page is
- * open and `folder` is the same. `read` must be the same function until then.
+ * open and `folder` is the same, but for the oldest that are not wanted now when there are more than `most`. `read` must
+ * be the same function until then.
  */
-function useFilesByCode(folder, wanted, read) {
+export function useFilesByCode(folder, wanted, read, most = Infinity) {
   const [kept, setKept] = useState(NONE);
   const store = kept.folder === folder ? kept : NONE;
   const loading = useRef(new Map());
+  const latest = useRef(new Set());
   const list = wanted.join();
 
   useEffect(() => {
@@ -69,6 +71,7 @@ function useFilesByCode(folder, wanted, read) {
       return next;
     });
     const now = new Set(list ? list.split(',') : []);
+    latest.current = now;
     for (const [code, controller] of loading.current) if (!now.has(code)) controller.abort();
     for (const code of now) {
       if (store.files.has(code) || store.failed.has(code) || loading.current.has(code)) continue;
@@ -80,7 +83,10 @@ function useFilesByCode(folder, wanted, read) {
         controller.abort();
       });
       read(code, controller.signal)
-        .then((file) => change((next) => next.files.set(code, file)))
+        .then((file) => change((next) => {
+          next.files.set(code, file);
+          for (const old of [...next.files.keys()].filter((key) => !latest.current.has(key)).slice(0, Math.max(0, next.files.size - most))) next.files.delete(old);
+        }))
         .catch((error) => {
           const leftBeforeItCame = controller.signal.aborted && !late;
           if (leftBeforeItCame) return;
@@ -92,7 +98,7 @@ function useFilesByCode(folder, wanted, read) {
           if (loading.current.get(code) === controller) loading.current.delete(code);
         });
     }
-  }, [folder, list, store, read]);
+  }, [folder, list, store, read, most]);
 
   useEffect(() => {
     const requests = loading.current;

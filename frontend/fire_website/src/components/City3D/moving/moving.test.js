@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CITIES } from '../cities';
 import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, VERTEX } from './models';
 import { LAYER, addMoving, hurry, matrixFrom, shareThatFits } from './movingLayer';
 import { LANE_M, place } from './place';
 import { crowdText } from './crowd';
+import { filesIn } from './useMoving';
 import { SAMPLE, clockOf, createFleet, timetable, unpack } from './tracks';
 
 const flat = (value) => ({ weekday: Array(24).fill(value), weekend: Array(24).fill(value / 2) });
@@ -22,7 +24,7 @@ const WIDE = { matrix: new Float64Array([0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0
 
 function picture(fleet, { hour = 8, day = 'weekday', time = 0, pixels = 2, share = 1 } = {}) {
   const [flows, shapes] = [[], []];
-  const inView = place(fleet, { time, share, tail: 40, rates: (motorway) => fleet.rates(day, hour, motorway), view: { ...WIDE, pixels, near: [-1000, -1000, 3000, 1000] } }, {
+  const inView = place(fleet, { time, share, tail: 40, rates: (road) => fleet.rates(day, hour, road), view: { ...WIDE, pixels, near: [-1000, -1000, 3000, 1000] } }, {
     flow: (points, alpha) => flows.push({ points: [...points], alpha }),
     model: (sort, x, y, z, scale, east, north) => shapes.push({ sort, x, y, z, scale, east, north }),
   });
@@ -49,6 +51,44 @@ describe('the timetable', () => {
   it('refuses a file that is not in this form', () => {
     expect(() => createFleet('cars', { ...STREET, lines: [{ p: [1, 2], r: [] }] })).toThrow('not as expected');
     expect(() => createFleet('cars', { ...STREET, hours: { street: { weekday: [1], weekend: [1] } } })).toThrow('not as expected');
+  });
+});
+
+describe('a file from elsewhere in the UK', () => {
+  const FLAT = {
+    ...STREET, axes: 2, hours: { town: quietNight, Central: flat(0.05) },
+    lines: [{ h: 'town', p: [0, 0, 1200, 0, 1200, 0], r: [3, 36_000, 36, 150, 2, 0] }, { h: 'Central', p: [0, 80, 2400, 0], r: [2, 36_000, 36, 150, 2, 0] }],
+  };
+
+  it('is of flat ground, and each street keeps the hours of its own place', () => {
+    const fleet = createFleet('cars', FLAT);
+    expect(unpack(FLAT)[0].points).toEqual([[0, 0, 0], [600, 0, 0], [1200, 0, 0]]);
+    expect(fleet.tracks.map(({ road }) => road)).toEqual(['town', 'Central']);
+    const at = (hour) => picture(fleet, { hour }).shapes.length;
+    expect(at(8) / 60).toBeCloseTo(2, 0);
+    expect(at(1) / 60).toBeCloseTo(1.2, 0);
+  });
+
+  it('must hold the hours that its streets name', () => {
+    expect(() => createFleet('cars', { ...FLAT, hours: { town: quietNight } })).toThrow('hours');
+  });
+
+  it('is asked for when its streets are in view, the nearest first', () => {
+    const index = [[10, 1, 1, 0, 50, 1, 51], [10, 2, 1, 1, 50, 2, 51], [11, 9, 9, 5, 50, 6, 51]];
+    expect(filesIn(index, [0.9, 50.1, 1.6, 50.9])).toEqual(['10-2-1', '10-1-1']);
+    expect(filesIn(index, [0.9, 50.1, 1.6, 50.9], 1)).toEqual(['10-2-1']);
+    expect(filesIn(index, [3, 50, 4, 51])).toEqual([]);
+  });
+
+  it('is in the index, and quieter at 01:00 than at 12:00 in every city', () => {
+    const { cars } = JSON.parse(readFileSync('public/data/moving/index.json', 'utf8'));
+    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => city.id !== 'glasgow')) {
+      const codes = filesIn(cars, [lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01]);
+      expect(codes, id).not.toEqual([]);
+      const { crowd } = createFleet('cars', JSON.parse(readFileSync(`public/data/moving/cars/${codes[0]}.json`, 'utf8')));
+      expect(crowd.at('weekday', 12) / crowd.at('weekday', 1), id).toBeGreaterThan(3);
+      expect(crowd.at('weekday', 12), id).toBeGreaterThan(1000);
+    }
   });
 });
 
@@ -165,15 +205,15 @@ describe('day and night', () => {
   });
 
   it('says it beside the key', () => {
-    const moving = { cars: { fleet: cars }, people: { fleet: null } };
+    const moving = { cars, people: { crowd: null } };
     expect(crowdText(moving, { hour: 1, day: 'weekday' })).toBe('At 01:00: 6% of the traffic of the busiest hour.');
-    expect(crowdText({ ...moving, people: { fleet: people } }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 79% of the traffic and \d+% of the walkers of the busiest hour\.$/);
-    expect(crowdText({ cars: { fleet: null }, people: { fleet: null } }, { hour: 1, day: 'weekday' })).toBeNull();
+    expect(crowdText({ ...moving, people }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 79% of the traffic and \d+% of the walkers of the busiest hour\.$/);
+    expect(crowdText({ cars: { crowd: null }, people: { crowd: null } }, { hour: 1, day: 'weekday' })).toBeNull();
   });
 
   it('thins them by the same share at every hour, so that a full map does not hide the difference', () => {
     const most = 100;
-    const shown = (day, hour) => shareThatFits(most, cars.crowd.at(day, hour), cars.crowd, (onMotorway) => cars.rates(day, hour, onMotorway)) * cars.crowd.at(day, hour);
+    const shown = (day, hour) => shareThatFits(most, [{ inView: cars.crowd.at(day, hour), crowd: cars.crowd, rates: (road) => cars.rates(day, hour, road) }]) * cars.crowd.at(day, hour);
     expect(shown('weekday', 12) / shown('weekday', 1)).toBeGreaterThan(10);
     expect(shown('weekday', 8)).toBeLessThanOrEqual(most);
   });
@@ -193,12 +233,13 @@ describe('the shapes', () => {
 });
 
 describe('the layer', () => {
+  const FLEET = createFleet('cars', STREET);
   let frames;
   function fakeMap() {
     const handlers = {};
     const map = {
       zoom: 14, layers: ['ground', 'buildings', 'signs'], repaints: 0,
-      getZoom: () => map.zoom, getCenter: () => map.centre, centre: { lng: -4.25, lat: 55.86 },
+      getZoom: () => map.zoom, getCanvas: () => ({ clientWidth: 1200, clientHeight: 800 }), getCenter: () => map.centre, centre: { lng: -4.25, lat: 55.86 },
       getBounds: () => ({ toArray: () => [[map.centre.lng - 0.05, map.centre.lat - 0.02], [map.centre.lng + 0.05, map.centre.lat + 0.02]] }),
       on: (type, handler) => { handlers[type] = handler; }, off: (type) => { delete handlers[type]; },
       emit: (type) => handlers[type]?.(),
@@ -216,7 +257,7 @@ describe('the layer', () => {
   const run = (from, to) => {
     for (let at = from; at < to; at += 16) for (const frame of frames.splice(0)) frame(at);
   };
-  const state = (change = {}) => ({ nightMode: false, elsewhere: false, moving: { cars: createFleet('cars', STREET), people: null, hour: 8, day: 'weekday', still: false, ...change } });
+  const state = (change = {}) => ({ nightMode: false, elsewhere: false, moving: { cars: [FLEET], people: null, hour: 8, day: 'weekday', still: false, ...change } });
 
   beforeEach(() => {
     frames = [];

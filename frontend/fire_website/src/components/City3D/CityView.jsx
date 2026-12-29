@@ -137,7 +137,7 @@ export default function CityView() {
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
   const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people });
-  const moving = useMoving({ entry, update, hours, view: shownRegion.box });
+  const moving = useMoving({ entry, update, hours, region: shownRegion });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
   const [streetsWanted, setStreetsWanted] = useState(false);
   const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
@@ -396,7 +396,7 @@ export default function CityView() {
         skipMap={skipMap}
         controlsRef={controls}
         panelsRef={panels}
-        places={inGlasgow ? PLACES : PLACES_ELSEWHERE}
+        places={inGlasgow ? [...PLACES, ...PLACES_ELSEWHERE.slice(2, 4)] : PLACES_ELSEWHERE}
         onFly={flyTo}
         notices={notices}
         onRetryStreets={retryStreets}

@@ -10,10 +10,16 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Moving traffic across the UK
+- **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
+- **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
+- **Known limits:** nights outside Glasgow, Edinburgh and London are borrowed, Northern Ireland has no counts, and the ground outside Glasgow is flat.
+- **Not live:** it waits for the owner's yes. Not tested on a real phone, in Safari or in Firefox.
+
 ### 2026-12-29: Traffic that is as quiet at night as it should be
 - **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
 - **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
-- **Next:** main roads of the rest of Great Britain.
+- **Next:** people walking outside Glasgow.
 
 ### 2026-12-29: The colour key marks no step without an area
 

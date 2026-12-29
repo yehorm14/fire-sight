@@ -124,15 +124,16 @@ def bearing(points, end: bool) -> float:
 
 
 def join(edges: list[dict], undirected: bool = False) -> list[list[tuple[int, bool]]]:
-    """Edges ({from, to, points, key}) joined end to end, straightest first: lists of (edge, turned round).
+    """Edges ({from, to, points, key}, and `ways`, their bearings, if known) joined end to end, straightest first: lists of (edge, turned round).
 
     Lines with an end come first, then the rings that are left. One that was entered from its far end is turned back,
     unless the edges are `undirected`.
     """
     ends = defaultdict(list)
     for index, edge in enumerate(edges):
-        ends[edge["from"]].append((index, False, bearing(edge["points"], False)))
-        ends[edge["to"]].append((index, True, bearing(edge["points"], True) + math.pi))
+        starts, stops = edge.get("ways") or (bearing(edge["points"], False), bearing(edge["points"], True))
+        ends[edge["from"]].append((index, False, starts))
+        ends[edge["to"]].append((index, True, stops + math.pi))
     pairs = []
     for node in sorted(ends):
         here = ends[node]
