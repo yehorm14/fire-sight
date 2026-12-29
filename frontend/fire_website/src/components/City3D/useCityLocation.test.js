@@ -4,7 +4,7 @@ import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
-const NONE = { reach: null, people: null, hour: null, day: null, ward: null, year: null, flood: null, zones: null, warnings: null, traffic: null, signs: null, water: null, essentials: null, place: null, risk: null, areas: null, points: null, at: null };
+const NONE = { reach: null, people: null, hour: null, day: null, ward: null, year: null, flood: null, zones: null, warnings: null, burnt: null, traffic: null, signs: null, water: null, essentials: null, place: null, risk: null, areas: null, points: null, at: null };
 
 it('reads every param and drops values in the wrong format', () => {
   expect(readCityLocation('?ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
