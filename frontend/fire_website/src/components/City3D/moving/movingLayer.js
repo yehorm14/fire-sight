@@ -1,3 +1,4 @@
+import { boxesMeet } from '../uk/ukRisk';
 import { createDriving } from './drive';
 import { createPainter } from './painter';
 import { NEAREST, place, smooth } from './place';
@@ -26,6 +27,14 @@ export const hurry = (kind, pixels) => {
   const { pixels: target, metres, most } = HURRY[kind];
   return Math.min(most, Math.max(1, target / (metres * pixels)));
 };
+
+/**
+ * The share of a fleet to draw when `inView` of it would be in view at the `rates` of this hour. It is the share that
+ * fits the busiest hour, at every hour: with one of its own, the night would look as full as the day.
+ */
+export const shareThatFits = (most, inView, crowd, rates) => (
+  Math.min(1, most / Math.max(1, (inView * crowd.most) / Math.max(1e-9, crowd.now(rates))))
+);
 
 const towards = (from, to, share) => from + (to - from) * share;
 
@@ -59,6 +68,7 @@ function runner(kind) {
     street: fleet.rates(wanted.day, wanted.hour, false), motorway: fleet.rates(wanted.day, wanted.hour, true),
   });
   return {
+    within: (view) => Boolean(fleet) && boxesMeet(fleet.within, view),
     get busy() { return Boolean(fleet) && (wanted.on || amount > 0); },
     set(next) {
       if (next.fleet && next.fleet !== fleet) {
@@ -102,7 +112,7 @@ function runner(kind) {
         view: { matrix, centre: middle, hills, near, pixels: TILE_PX * 2 ** zoom * metre, close: look.close, boost: look.boost },
       };
       const most = look.most[screen[0] < NARROW_PX ? 1 : 0] * (slow ? 0.5 : 1);
-      const fitting = (inView) => Math.min(1, most / Math.max(1, inView));
+      const fitting = (inView) => shareThatFits(most, inView, fleet.crowd, rates);
       if (share === null || wanted.still) share = fitting(place(fleet, { ...picture, share: 1 }, COUNT_ONLY));
       const inView = place(fleet, { ...picture, share }, driving ? { flow: painter.draw.flow } : painter.draw);
       if (driving && picture.view.pixels * NEAREST >= look.close[0]) {
@@ -124,15 +134,15 @@ function runner(kind) {
 /**
  * Cars and people that move along the streets, drawn by a layer of our own over the blocks and under the names.
  * MapLibre's styles do not hold such a layer, so `sync(state)` puts it back wherever it belongs after each of them.
- * It draws only while something moves: not when off, hidden, away from Glasgow or far out. With `still`, for readers
+ * It draws only while something moves: not when off, hidden, far out or where there are no streets of it. With `still`, for readers
  * who want less motion, everything stands where it is.
  */
 export function addMoving(map) {
   const runners = Object.fromEntries(KINDS.map((kind) => [kind, runner(kind)]));
-  let [nightMode, still, away, apart] = [false, false, false, false];
+  let [nightMode, still, apart] = [false, false, false];
   let [frame, last, lateness, skipped] = [0, 0, 0, false];
 
-  const visible = () => !away && map.getZoom() >= SHOWS_FROM;
+  const visible = () => map.getZoom() >= SHOWS_FROM && KINDS.some((kind) => runners[kind].within(map.getBounds().toArray().flat()));
   const busy = () => KINDS.some((kind) => runners[kind].busy);
   const pixelsNow = () => (TILE_PX * 2 ** map.getZoom()) / (40_075_017 * Math.cos((map.getCenter().lat * Math.PI) / 180));
 
@@ -192,7 +202,6 @@ export function addMoving(map) {
   return {
     sync(state) {
       ({ nightMode } = state);
-      away = Boolean(state.elsewhere);
       apart = Boolean(state.reach);
       still = Boolean(state.moving?.still);
       for (const kind of KINDS) {
