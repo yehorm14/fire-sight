@@ -54,7 +54,7 @@ const NOTHING = async () => null;
  * What `read(code, signal)` gives for the `wanted` codes, as it arrives. What has been read stays read while the page is
  * open and `folder` is the same. `read` must be the same function until then.
  */
-function useFilesByCode(folder, wanted, read) {
+export function useFilesByCode(folder, wanted, read) {
   const [kept, setKept] = useState(NONE);
   const store = kept.folder === folder ? kept : NONE;
   const loading = useRef(new Map());

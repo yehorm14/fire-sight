@@ -15,6 +15,8 @@ const COUNCILS_GONE = AREAS_ZOOM + 0.2;
 
 /** From close by the ground steps back where the buildings carry the colours. */
 const GROUND_UNDER_LEVELS = 0.35;
+/** Where the streets carry the colours of the arrival times, whose key stands in for the risk's, the ground is only a tint. */
+const GROUND_UNDER_REACH = 0.22;
 
 /**
  * `state.uk` is null until the councils have loaded, else { shown, measure, points, councils, areas, listed, bare, council, area }.
@@ -30,7 +32,7 @@ export const ukLayer = {
     'uk-areas': { type: 'geojson', data: uk.areas ?? NO_AREAS },
     ...(levels ? { 'uk-levels': { type: 'geojson', data: levels } } : {}),
   } : {}),
-  layers: ({ uk, levels, nightMode, hasStreets, elsewhere, hills }) => {
+  layers: ({ uk, levels, nightMode, hasStreets, elsewhere, hills, reach }) => {
     if (!uk) return {};
     const color = colors(nightMode);
     const near = { minzoom: AREAS_FROM };
@@ -41,24 +43,25 @@ export const ukLayer = {
       { id: `${id}-edge`, type: 'line', source, filter, ...zooms, layout: rounded, paint: { 'line-color': color.halo, 'line-width': 6, ...fade('line', ...stops) } },
       { id, type: 'line', source, filter, ...zooms, layout: rounded, paint: { 'line-color': color.selected, 'line-width': 3, ...fade('line', ...stops) } },
     ];
-    const closeBy = levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75;
+    const ground = reach && elsewhere ? GROUND_UNDER_REACH : 0.85;
+    const closeBy = ground < 0.85 ? ground : levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75;
     const councilColor = bandColor(COUNCIL_BANDS, uk.measure, nightMode);
     return {
       ground: [
         {
           id: 'uk-council', type: 'fill', source: 'uk-councils', maxzoom: COUNCILS_GONE,
-          paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, 0.85, COUNCILS_GONE, 0) },
+          paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, ground, COUNCILS_GONE, 0) },
         },
         {
           id: 'uk-council-near', type: 'fill', source: 'uk-councils', minzoom: AREAS_ZOOM,
           filter: ['!', ['in', ['get', 'council'], ['literal', uk.bare]]],
-          paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, 0, COUNCILS_GONE, 0.85) },
+          paint: { 'fill-color': councilColor, ...fade('fill', AREAS_ZOOM, 0, COUNCILS_GONE, ground) },
         },
         {
           id: 'uk-area', type: 'fill', source: 'uk-areas', ...near,
           paint: {
             'fill-color': bandColor(AREA_BANDS, scoreExpression(uk.measure, uk.points), nightMode),
-            ...fadeTo('fill', uk.shown && uk.areas && over(AREAS_FROM, 0, AREAS_ZOOM, 0.85, 13, 0.85, 16, closeBy), hills),
+            ...fadeTo('fill', uk.shown && uk.areas && over(AREAS_FROM, 0, AREAS_ZOOM, ground, 13, ground, 16, closeBy), hills),
           },
         },
       ],
@@ -71,7 +74,7 @@ export const ukLayer = {
           id: 'uk-area-line', type: 'line', source: 'uk-areas', ...near,
           paint: {
             'line-color': color.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.2, 13, 1.2],
-            ...fade('line', AREAS_FROM, 0, AREAS_ZOOM, 0.3, 12, 0.8),
+            ...fade('line', AREAS_FROM, 0, AREAS_ZOOM, 0.3 * ground, 12, ground),
           },
         },
         ...outline('uk-council-selected', 'uk-councils', ['==', ['get', 'council'], uk.council ?? ''], { maxzoom: AREAS_ZOOM }, leaves),
