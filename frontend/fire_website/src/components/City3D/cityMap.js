@@ -12,7 +12,7 @@ import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
 import { WHOLE_CITY } from './places';
 import { turnWithTrackpad } from './turn';
-import { LEVELS_ZOOM, levelShapes } from './uk/london';
+import { LEVELS_ZOOM, levelFinder } from './uk/london';
 import { PROTOCOL, answer, hold } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
@@ -412,13 +412,14 @@ export async function createCityMap({
   turnWithTrackpad(map);
 
   /**
-   * Colours the buildings of the street map that have a level, once the map rests or more of them have arrived. Not at
-   * 'idle': a map with something moving on it never is.
+   * Colours the buildings of the street map that have a level, once the map rests or more of them have arrived. Not
+   * while it moves, which would make it stutter, and not at 'idle': a map with something moving on it never is.
    */
+  const levelShapes = levelFinder();
   let levelsTimer;
   function colourLevels() {
     levelsTimer = undefined;
-    if (!styleReady) return;
+    if (!styleReady || map.isMoving()) return;
     const listed = map.getZoom() >= LEVELS_ZOOM && map.getLayer(UK_BUILDINGS) ? state.uk?.listed : null;
     if (!listed && !state.levels) return;
     const shapes = listed && levelShapes(map.querySourceFeatures('openmaptiles', { sourceLayer: 'building', validate: false }), listed);

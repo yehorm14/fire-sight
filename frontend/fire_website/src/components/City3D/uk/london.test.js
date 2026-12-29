@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { boxOf } from '../shape';
-import { LEVELS, LEVEL_SKIN_M, isLondon, levelOf, levelShapes, readBorough } from './london';
+import { LEVELS, LEVEL_SKIN_M, isLondon, levelOf, levelFinder, readBorough } from './london';
 
 const ROOT = 'public/data/uk-risk-buildings';
 const read = (path) => JSON.parse(readFileSync(`${ROOT}/${path}`, 'utf8'));
@@ -25,9 +25,14 @@ it("draws the street map's own shapes of listed buildings, a little larger, and 
   const tower = { geometry: { type: 'MultiPolygon', coordinates: [box(0, 0, 0.001, 0.001), box(0.005, 0, 0.006, 0.001)].map(({ coordinates }) => coordinates) },
     properties: { render_height: 90, render_min_height: 5 } };
   const part = { geometry: box(0.0021, 0.0001, 0.0022, 0.0002), properties: { render_height: 12 } };
-  const { features } = levelShapes([tower, part], [listed]);
+  const [find, boroughs] = [levelFinder(), [listed]];
+  const first = find([tower, part], boroughs);
+  const { features } = first;
   expect(features.map(({ properties }) => properties)).toEqual([{ level: 3, height: 90 + LEVEL_SKIN_M, base: 5 }, { level: 1, height: 12 + LEVEL_SKIN_M, base: 0 }]);
   expect(boxOf(features[0].geometry)[0]).toBeLessThan(0);
+  expect(find([tower, part], boroughs)).toBe(first);
+  expect(find([part], boroughs).features).toEqual([features[1]]);
+  expect(find([part], []).features).toEqual([]);
 });
 
 it('finds the level of the same building, or of the whole that a picked part belongs to', () => {
