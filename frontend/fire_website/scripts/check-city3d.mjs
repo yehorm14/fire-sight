@@ -844,9 +844,10 @@ try {
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
     await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
-    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /Fire Station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
-      'a building outside Glasgow shows its street, height, what is inside, the nearest station and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
+      'a building outside Glasgow shows its street, height, what is inside, who comes to a fire and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
     quiet.push(...seen.errors);
     await context.close();
   }
