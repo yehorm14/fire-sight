@@ -33,10 +33,15 @@ const STREETS_WAIT_MS = 10_000;
 const MAX_OVERHANG_M = 200;
 const UK_AND_EUROPE = [[-75, 25], [65, 75]];
 /**
- * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or its middle is
- * outside. It has to come some way back in to be about Glasgow again, so that it never flickers.
+ * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or the city is not in
+ * its middle. It has to come some way back in to be about Glasgow again, so that it never flickers.
  */
 const [LEAVES_CITY, ENTERS_CITY] = [0.7, 0.4];
+/**
+ * The middle reaches this much of the map's height upwards. On a phone the glass covers the lower part, and the whole
+ * city is framed above it, so that the point in the very middle lies south of the city.
+ */
+const MIDDLE_UP = 0.2;
 /**
  * Terrain only counts once the map leans back. While MapLibre drapes the ground on it, the ground is a picture that is
  * stretched during a zoom and drawn again afterwards, all at once; without it every frame is drawn afresh.
@@ -383,8 +388,12 @@ export async function createCityMap({
   }
   function isInGlasgow() {
     const { lng, lat } = map.getCenter();
+    const [zoom, turned] = [map.getZoom(), map.getBearing() * Math.PI / 180];
+    const up = MIDDLE_UP * map.getCanvas().clientHeight * 360 / (512 * 2 ** zoom);
+    const above = [lng + up * Math.sin(turned), lat + up * Math.cos(turned) * Math.cos(lat * Math.PI / 180)];
+    const holds = ([x, y]) => x >= west && x <= east && y >= south && y <= north;
     const out = inGlasgow === false ? ENTERS_CITY : LEAVES_CITY;
-    return map.getZoom() >= wholeCityZoom - out && lng >= west && lng <= east && lat >= south && lat <= north;
+    return zoom >= wholeCityZoom - out && (holds([lng, lat]) || holds(above));
   }
   function tellRegion() {
     inGlasgow = isInGlasgow();

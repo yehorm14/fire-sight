@@ -75,7 +75,7 @@ vi.mock('maplibre-gl', () => ({
     images = new Set();
     hasImage(id) { return this.images.has(id); }
     addImage(id) { this.images.add(id); }
-    canvas = { setAttribute: () => {}, addEventListener: () => {}, style: {} };
+    canvas = { clientHeight: 800, setAttribute: () => {}, addEventListener: () => {}, style: {} };
     getCanvas() { return this.canvas; }
     getCanvasContainer() { return this.canvas; }
     moving = false;
@@ -94,7 +94,8 @@ vi.mock('maplibre-gl', () => ({
     getBounds() { return { toArray: () => [[-5, 55], [-4, 56]] }; }
     pitch = 60;
     getPitch() { return this.pitch; }
-    getBearing() { return 0; }
+    bearing = 0;
+    getBearing() { return this.bearing; }
     remove() {}
   },
 }));
@@ -605,6 +606,21 @@ it('is about Glasgow until it is well out or its middle is elsewhere, and says s
   expect(onRegion).toHaveBeenCalledTimes(4);
   map.emit('moveend');
   expect(onRegion).toHaveBeenCalledTimes(5);
+});
+
+it('is about Glasgow while the city stands over what covers the lower part of a phone', async () => {
+  const { map, onRegion } = await start();
+  const go = (lat, bearing = 0, zoom = 13) => {
+    Object.assign(map, { zoom, bearing, centre: { lng: -4.25, lat } });
+    map.emit('move');
+    return onRegion.mock.lastCall[0].inGlasgow;
+  };
+  /** The city ends at 55.78127, and 160 pixels are 0.0077 degrees here. */
+  expect(go(55.775)).toBe(true);
+  expect(go(55.772)).toBe(false);
+  expect(go(55.775, 180)).toBe(false);
+  expect(go(55.935, 180)).toBe(true);
+  expect(go(55.775, 0, 16)).toBe(false);
 });
 
 it('goes a little closer than a council needs when its areas would only just be missing', async () => {

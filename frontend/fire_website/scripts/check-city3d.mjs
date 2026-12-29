@@ -1246,6 +1246,16 @@ try {
     await away.context.close();
   }
 
+  /** 16e: on a phone the tall cards push the whole city up, and the page must still be about Glasgow. */
+  if (inPart(4)) for (const shows of ['traffic=1&people=1', 'reach=now-first', 'reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
+    const { page, context, seen } = await open(`/?${shows}`, { viewport: PHONE });
+    await settle(page);
+    const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip'))]);
+    report(!about[0] && about[1], `a phone that opens on the whole city with ${shows} shows Glasgow's own card`);
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
   // 17: "Load new readings" keeps keyboard focus and the readings while it loads.
   if (inPart(4)) {
     const { page, context, seen } = await open('/?traffic=live');

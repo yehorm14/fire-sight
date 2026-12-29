@@ -13,6 +13,7 @@
 ### 2026-12-29: Shop points and London's building levels on the map
 - **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
 - **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).
+- **Also fixed:** on a phone, opening the whole city with the moving traffic or the arrival times on showed the UK map instead of Glasgow's.
 - **Known limits:** London's outlines and the street map's buildings come from two maps, so a small part of a tower can stay pale. The levels need the street map. Buildings that come into view are coloured once the map rests.
 - **Approved** by the owner to go live on 2026-12-29, which accepts ADR-010.
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
