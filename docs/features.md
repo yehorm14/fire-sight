@@ -50,7 +50,7 @@
 - Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
 - Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
 - Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
-- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, England (nothing there)
+- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
@@ -59,7 +59,7 @@
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
 - Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
-- Also try: London (`&at=51.5,-0.12,13,0,0`), the open sea (nothing listed), the switch off (nothing downloaded)
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds, the open sea (nothing listed), the switch off (nothing downloaded)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
@@ -89,6 +89,15 @@
 - Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### See the fires of past years in England and Scotland
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: open the menu, then "Fires by year in Leeds", and move the slider under the bars. Then zoom in and press a small area
+- Expect: one bar for each year, the count of the chosen year in words, and the same for the area once one is pressed
+- Also try: "Commercial buildings", Edinburgh (`?place=S12000036`, 16 years), Cardiff (`?place=W06000015`, no such line, because Wales publishes no fires by small area)
+- Code: `frontend/fire_website/src/components/City3D/uk/FiresByYear.jsx#FiresByYear`, `data-pipeline/uk_risk/history.py#main`
+- Diagram: none, because it reads one file and draws it
 
 ### Give areas with certain shops your own points
 
@@ -149,8 +158,17 @@
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, a street outside Glasgow
-- Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### Start a fire and watch the engines come
+
+- Open: http://localhost:5173, then Menu, then "Start a fire, and watch the engines come"
+- Do: press a street, let it run, change the speed, press "Follow", then change the hour
+- Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
+- Also try: London, Edinburgh, Aberdeen and Dundee, a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/engines/useEngines.js#useEngines`, `frontend/fire_website/src/components/City3D/engines/simulation.js#simulate`, `frontend/fire_website/src/components/City3D/engines/enginesOnMap.js#addEngines`, `data-pipeline/arrivals/road_tiles.py#main`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
 ### See the riskiest hours

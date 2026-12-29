@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { parseFire } from './engines/fire';
 import { isPoints } from './uk/shopPoints';
 
 // View state in the URL (ADR-008). Only the format is checked here; each consumer
@@ -27,6 +28,7 @@ const PARAMS = {
   traffic: (value) => ['1', 'live'].includes(value),
   reach: (value) => /^(now|after)-(first|second)$/.test(value),
   people: (value) => value === '1',
+  fire: (value) => parseFire(value) !== null,
   hour: (value) => /^(1?\d|2[0-3])$/.test(value),
   day: (value) => ['weekday', 'weekend'].includes(value),
   signs: (value) => value === '0',

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useApiResource } from '../../../useApiResource';
 import { hold } from '../uk/mapData';
 import { LIMITS, driveWithin, reachShapes, readArrivals, shareWithin, shiftOf, stretchFinder, whoComes } from './arrivals';
@@ -7,10 +7,12 @@ const FAILED = 'The arrival times could not load.';
 
 /**
  * How far fire engines get, off until ?reach=now-first and the like. The file is asked for once it is on, or once
- * `wanted` for one street. `mapState` is { shapes, limits }, the limits being drives in seconds.
+ * `wanted` for one street, and never while the map has been `hidden` from Glasgow since the page opened. `mapState` is { shapes, limits }, the limits being drives in seconds.
  */
-export function useArrivals({ entry, update, moment, wanted }) {
-  const on = Boolean(entry.reach);
+export function useArrivals({ entry, update, moment, wanted, hidden = false }) {
+  const [met, setMet] = useState(!hidden);
+  if (!hidden && !met) setMet(true);
+  const on = Boolean(entry.reach) && met;
   const [plan, order] = (entry.reach ?? 'now-first').split('-');
   const file = useApiResource(on || wanted ? '/data/city3d/arrivals.json' : null, FAILED, { external: true });
   const data = useMemo(() => (file.data?.stretches || !file.data?.stations ? null : readArrivals(file.data)), [file.data]);

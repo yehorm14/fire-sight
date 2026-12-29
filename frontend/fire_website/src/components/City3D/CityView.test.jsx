@@ -65,10 +65,10 @@ it('asks for the hydrants and open water only once they are switched on, and dro
   const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
   expect(asked()).toEqual([]);
   openMenu();
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' });
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
   fireEvent.click(toggle);
   expect(window.location.search).toContain('water=1');
-  await vi.waitFor(() => expect(asked()).toHaveLength(2));
+  await vi.waitFor(() => expect(asked().filter((url) => url.endsWith('index.json'))).toHaveLength(2));
   act(() => onPick({ kind: 'water', properties: { id: 12, name: 'Loch Ness', area: 5e6, at: [-4.4, 57.3] }, wardId: null }));
   expect(await screen.findByRole('heading', { name: 'Loch Ness' })).toBeInTheDocument();
   expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));
@@ -768,6 +768,41 @@ it('shows the live flood warnings once they are switched on, and drops their car
   fireEvent.click(toggle);
   expect(screen.queryByRole('region', { name: 'Area 011WAFDW' })).not.toBeInTheDocument();
   expect(mapped().warnings).toBeNull();
+});
+
+it('shows the fires counted in each year, for a council and for a picked area, once asked for', async () => {
+  const { years, areas } = JSON.parse(readFileSync(`public/data/uk-risk/history-1/england/${LEEDS}.json`, 'utf8'));
+  const total = (kind, at) => Object.values(areas).reduce((sum, counts) => sum + counts[kind][at], 0);
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
+  openMenu();
+  const details = within(menu()).getByText('Fires by year in Leeds').closest('details');
+  expect(asked('history-1')).toEqual([]);
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  const last = years.length - 1;
+  const slider = await within(details).findByRole('slider', { name: 'Year of the chart' });
+  const words = () => within(details).getByTestId('fires-of-year').textContent;
+  expect(words()).toBe(`2025/26: ${total(0, last).toLocaleString('en-GB')} home fires.`);
+  fireEvent.change(slider, { target: { value: '0' } });
+  expect(words()).toBe(`2017/18: ${total(0, 0).toLocaleString('en-GB')} home fires.`);
+
+  const [area, counts] = Object.entries(areas)[0];
+  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name: 'x' }, wardId: null }));
+  await vi.waitFor(() => expect(words()).toBe(`2017/18: ${counts[0][0]} home fire${counts[0][0] === 1 ? '' : 's'}.`));
+  expect(asked('history-1')).toHaveLength(1);
+});
+
+it('offers no fires by year in Wales, which publishes none by small area', async () => {
+  window.history.replaceState(null, '', '/?place=W06000015');
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(around([-3.18, 51.48], 10)));
+  expect(await screen.findByLabelText('Council')).toHaveValue('W06000015');
+  openMenu();
+  expect(within(menu()).queryByText(/^Fires by year/)).not.toBeInTheDocument();
 });
 
 it('draws the flood zones outside Glasgow once they are switched on, with their key', async () => {

@@ -1,5 +1,6 @@
 import { useApiResource } from '../../../useApiResource';
 import WhoComes from '../arrivals/WhoComes';
+import { StartHere } from '../engines/EnginesCard';
 import PickCard from '../PickCard';
 import { NearestList } from '../sites/SiteCard';
 import { nearestSites } from '../sites/sites';
@@ -92,11 +93,11 @@ function Sources({ block, look }) {
  * A building pressed on the map: what it is, who may live there, and the fires of the area it stands in.
  * `look` is of building/look.js, `at` and `london` of useUk.js.
  */
-export default function BlockCard({ block, look, at, london = null, sites, arrivals, water, onClose, onShow, onShowWater }) {
+export default function BlockCard({ block, look, at, london = null, sites, arrivals, water, onStartFire, onClose, onShow, onShowWater }) {
   const peopleFile = useApiResource(block.uid ? '/data/city3d/residents.json' : null, FAILED, EXTERNAL);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
   const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
-  const reached = Boolean(block.uid && arrivals.at(look.at));
+  const reached = Boolean(arrivals.at(look.at));
   const stations = reached ? [] : nearestSites(sites?.data, 'fire', look.at);
   const supplies = water?.on ? [...nearestHydrants(water.hydrants, look.at, 1), ...nearestWaters(water.access, look.at, 1)] : [];
   const inside = usesText(look.uses);
@@ -114,7 +115,8 @@ export default function BlockCard({ block, look, at, london = null, sites, arriv
           <NearestList sites={stations} onShow={onShow} />
         </>
       )}
-      {block.uid && <WhoComes arrivals={arrivals} place={look.at} />}
+      <WhoComes arrivals={arrivals} place={look.at} />
+      <StartHere place={look.at} onStart={onStartFire} />
       {supplies.length > 0 && (
         <>
           <h3>Nearest mapped water</h3>
