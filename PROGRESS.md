@@ -41,6 +41,13 @@
 - **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-29: Arrival times by street in London and three more cities
+- **Asked for:** the owner wanted more of London and the UK.
+- **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
+- **Checked:** the times agree with the simulation of a fire on the same streets to within seconds.
+- **Known limits:** as for the simulation. Streets can be pressed there but not yet found by name.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-29: Start a fire and watch the engines come
 - **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
 - **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
