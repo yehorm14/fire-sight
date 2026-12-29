@@ -21,14 +21,14 @@ const routesOf = ({ engines }) => ({
 
 /**
  * A fire that somebody starts (?fire=lat,lon), and the two engines that drive to it at the hour of `moment`.
- * `mapState` is { placing, fire, result, clock, routes, still } or null while there is none and none is being placed.
+ * With `wanted` it is made ready to say which places it `reaches`. `mapState` is { placing, fire, result, clock, routes, still } or null while there is none and none is being placed.
  */
-export function useEngines({ entry, update, moment }) {
+export function useEngines({ entry, update, moment, wanted: asked = false }) {
   const [placing, setPlacing] = useState(false);
   const place = useMemo(() => parseFire(entry.fire), [entry.fire]);
   const on = placing || place !== null;
   const still = useMedia('(prefers-reduced-motion: reduce)');
-  const file = useApiResource(on ? '/data/engines/index.json' : null, FAILED, { external: true });
+  const file = useApiResource(on || asked ? '/data/engines/index.json' : null, FAILED, { external: true });
   const index = file.data?.regions ? file.data : null;
   const region = useMemo(() => (index && place ? regionAt(index, place) : null), [index, place]);
   const wanted = useMemo(() => region && {
@@ -60,6 +60,8 @@ export function useEngines({ entry, update, moment }) {
     retry: indexStatus === 'error' ? file.retry : retry,
     regions: index?.regions ?? null,
     model: region ? index.models[region.model] : null,
+    /** Whether a fire can be simulated at a place, once that is known. */
+    reaches: (at) => Boolean(index && regionAt(index, at)),
     begin: () => setPlacing(true),
     start: (at) => {
       setPlacing(false);

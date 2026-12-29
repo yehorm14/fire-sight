@@ -56,8 +56,8 @@ export default function CityLayout({
           onBegin={onBeginFire} onMiddle={onMiddleFire} onFly={onShowRegion}
         />
       )}
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onStartFire={onStartFire} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
-      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={onStartFire} onClose={onClosePick} />}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onStartFire={engines.reaches(pick.look.at) ? onStartFire : null} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
+      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
@@ -122,7 +122,7 @@ export default function CityLayout({
               {compact && cards}
               {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
-              {usable && inGlasgow && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} apart={reaching} />}
+              {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
