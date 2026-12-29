@@ -63,7 +63,7 @@ void main() {
 const INSTANCE = `
 layout(location = 4) in vec4 place; // x, y, z, size
 layout(location = 5) in vec4 heading; // east, north, slope, tint
-layout(location = 6) in float stride;
+layout(location = 6) in float stride; // a walker's steps, or how far a car's brake lights are on
 uniform mat4 matrix;
 uniform float bias;
 vec3 turned(vec3 p) {
@@ -87,17 +87,22 @@ uniform vec3 skins[4];
 uniform vec3 materials[8];
 uniform vec3 sun;
 uniform float night;
+uniform bool walks;
 out vec3 lit;
+vec3 bent(vec3 p, float pivot, float angle) {
+  float down = pivot - p.z;
+  return vec3(p.x * cos(angle) + down * sin(angle), p.y, pivot - down * cos(angle) + p.x * sin(angle));
+}
 void main() {
   vec3 p = point;
   int part = int(kind.y + 0.5);
+  float turn = stride * 6.28318;
   if (part > 0) {
-    float swing = sin(stride * 6.28318) * (part == 1 || part == 4 ? 0.5 : -0.5) * (part > 2 ? 0.8 : 1.0);
-    float pivot = part > 2 ? 1.36 : 0.84;
-    float down = pivot - p.z;
-    p.x += sin(swing) * down;
-    p.z += (1.0 - cos(swing)) * down;
+    float to = part == 1 || part == 4 || part == 5 ? 1.0 : -1.0;
+    if (part > 4) p = bent(p, 0.46, -1.05 * pow(max(0.0, to * cos(turn)), 1.5));
+    p = part == 3 || part == 4 ? bent(p, 1.36, 0.42 * to * sin(turn)) : bent(p, 0.84, 0.5 * to * sin(turn));
   }
+  if (walks) p.z -= 0.84 * (1.0 - cos(0.5 * sin(turn)));
   gl_Position = seen_at(p);
   int material = int(kind.x + 0.5);
   vec3 base = materials[material];
@@ -109,6 +114,7 @@ void main() {
   bool lamp = material == 3 || material == 4;
   lit = base * (lamp ? 1.0 : light * mix(1.0, 0.62, night));
   if (lamp) lit *= mix(0.85, 1.25, night);
+  if (material == 4) lit = mix(lit, vec3(1.0, 0.2, 0.1), stride);
 }`;
 
 export const MODEL_FRAGMENT = `${HEAD}

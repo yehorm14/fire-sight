@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, VERTEX } from './models';
 import { LAYER, addMoving, hurry, matrixFrom } from './movingLayer';
 import { LANE_M, place } from './place';
-import { SAMPLE, createFleet, timetable, unpack } from './tracks';
+import { SAMPLE, clockOf, createFleet, timetable, unpack } from './tracks';
 
 const flat = (value) => ({ weekday: Array(24).fill(value), weekend: Array(24).fill(value / 2) });
 const quietNight = { weekday: Array.from({ length: 24 }, (_, hour) => (hour < 6 ? 0.01 : 0.05)), weekend: Array(24).fill(0.04) };
@@ -14,8 +14,8 @@ const STREET = {
   lines: [{ m: 0, p: [0, 0, 20, 1200, 0, 0, 1200, 0, 0], r: [3, 36_000, 36, 150, 2, 0] }],
 };
 const PEOPLE = {
-  origin: STREET.origin, step: 0.5, km_h: 4.8, run: ['points', 'night_people_a_km', 'day_people_a_km', 'shops_a_km', 'path'],
-  walking: flat(0.02), out: flat(0.5), shoppers: flat(0), lines: [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 50, 0] }],
+  origin: STREET.origin, step: 0.5, km_h: 4.8, run: ['points', 'night_people_a_km', 'day_people_a_km', 'shops_a_km', 'pavement'], pavements: [[0, 0], [40, 0], [71, 1]],
+  walking: flat(0.02), out: flat(0.5), shoppers: flat(0), lines: [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 50, 1] }],
 };
 const WIDE = { matrix: new Float64Array([0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), centre: [600, 0], near: [-1000, -1000, 1000, 1000], hills: true, close: [0.75, 1.15], boost: { pixels: 2.7, most: 2.2 } };
 
@@ -34,7 +34,15 @@ describe('the timetable', () => {
     expect(line.points).toEqual([[0, 0, 10], [600, 0, 10], [1200, 0, 10]]);
     const samples = timetable(line, 1, () => ({ speed: 10, side: 1.5, first: 5, second: 0, third: 2 }));
     expect(samples.length / SAMPLE).toBe(120);
-    expect([...samples.slice(70 * SAMPLE, 71 * SAMPLE)]).toEqual([700, 0, 10, 1.5, 5, 0, 2]);
+    expect([...samples.slice(70 * SAMPLE, 71 * SAMPLE)]).toEqual([700, 0, 10, 1.5, 5, 0, 2, 0]);
+  });
+
+  it('knows when it passes a light, over runs of different speeds', () => {
+    const [line] = unpack({ ...STREET, lines: [{ p: [0, 0, 0, 1200, 0, 0, 1200, 0, 0], r: [2, 1, 36, 0, 1, 0, 1, 1, 72, 0, 1, 0], s: [300, 5, 40, 800, 9, 30], b: [100] }] });
+    expect([line.lights, line.stops]).toEqual([[[300, 5, 40], [800, 9, 30]], [100]]);
+    const { passed, ends } = clockOf(line, [300, 800], (run) => ({ speed: run[2] / 3.6 }));
+    expect(passed.map(Math.round)).toEqual([30, 70]);
+    expect(ends.map(Math.round)).toEqual([60, 90]);
   });
 
   it('refuses a file that is not in this form', () => {
@@ -99,6 +107,24 @@ describe('where they are', () => {
   it('has more walkers where the shops are, when shoppers come', () => {
     const come = createFleet('people', { ...PEOPLE, shoppers: flat(1) });
     expect(picture(come, { pixels: 0.5 }).inView).toBeGreaterThan(picture(createFleet('people', PEOPLE), { pixels: 0.5 }).inView);
+  });
+
+  it('has walkers go at their own pace, and some side by side', () => {
+    const { pace, phase, side, size } = createFleet('people', PEOPLE);
+    const average = pace.reduce((sum, value) => sum + value, 0) / size;
+    expect(average).toBeGreaterThan(0.9);
+    expect(average).toBeLessThan(1.1);
+    expect(Math.max(...pace) - Math.min(...pace)).toBeGreaterThan(0.2);
+    const beside = [...phase].map((value, i) => i).filter((i) => i && phase[i] === phase[i - 1]);
+    expect(beside.length).toBeGreaterThan(size * 0.1);
+    for (const i of beside) expect([Math.abs(side[i] - side[i - 1]).toFixed(2), pace[i]]).toEqual(['0.65', pace[i - 1]]);
+  });
+
+  it('keeps walkers off the lanes of a wide road, and off the strip between its two halves', () => {
+    const lines = [{ p: [0, 0, 0, 2000, 0, 0], r: [2, 1000, 3000, 50, 2] }];
+    const { shapes } = picture(createFleet('people', { ...PEOPLE, lines }), { pixels: 3 });
+    for (const { y } of shapes) expect(y).toBeGreaterThan(7.5);
+    expect(new Set(shapes.map(({ east }) => Math.round(east)))).toEqual(new Set([-1, 1]));
   });
 
   it('has people walk both ways, on both sides', () => {

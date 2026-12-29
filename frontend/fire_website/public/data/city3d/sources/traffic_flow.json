@@ -44,8 +44,8 @@
   ],
   "outputs": {
     "files": 1,
-    "bytes": 514424,
-    "sha256": "cda3a238fd277537e4344fd1d72c006a800291ab97a3559371091d2fde5c716b"
+    "bytes": 514137,
+    "sha256": "13b2557b78c9fe28a1704e8992ae1bd1f45fb79c5054d21a42f9c5c25133795a"
   },
   "counts": {
     "lines": 1175,
@@ -54,7 +54,7 @@
     "middle_error_of_the_next_count_on_a_road": 0.28,
     "counts_tested": 117,
     "junctions_with_lights": 561,
-    "crossings_with_lights": 336,
+    "crossings_with_lights": 335,
     "bus_stops": 2396
   },
   "limits": [

@@ -7,7 +7,11 @@
 const EARTH_M = 40_075_016.68557849;
 const KMH = 1 / 3.6;
 const STEP = { cars: 1, people: 8 };
-/** How a sample is laid out. SIDE is metres to the left of the line, and `ratesOf` says what FIRST, SECOND and THIRD are. */
+/**
+ * How a sample is laid out. `ratesOf` says what FIRST, SECOND and THIRD are.
+ * SIDE is how many metres to the left of the line cars drive, or how far from it the kerb is for walkers, 0 on a path.
+ * PAVEMENT is 1 where a street has one only to the left of the line, -1 only to the right, and 0 with both.
+ */
 export const X = 0;
 export const Y = 1;
 export const Z = 2;
@@ -15,7 +19,8 @@ export const SIDE = 3;
 export const FIRST = 4;
 export const SECOND = 5;
 export const THIRD = 6;
-export const SAMPLE = 7;
+export const PAVEMENT = 7;
+export const SAMPLE = 8;
 
 /** Numbers between 0 and 1, the same ones each time. */
 export function randomFrom(seed) {
@@ -43,10 +48,10 @@ const list = (value, check, name) => {
   return value;
 };
 
-/** Every line as { points: [[x, y, z]], runs: [[count, ...facts]] }, in metres. */
+/** Every line as { points: [[x, y, z]], runs: [[count, ...facts]], lights: [[along, from, green]], stops: [along] }, in metres. */
 export function unpack({ step, run, lines }) {
   return list(lines, (line) => Array.isArray(line?.p) && Array.isArray(line.r) && line.p.length % 3 === 0 && line.r.length % run.length === 0, 'lines')
-    .map(({ p, r, m }) => {
+    .map(({ p, r, m, s = [], b = [] }) => {
       const points = [];
       let [x, y, z] = [0, 0, 0];
       for (let i = 0; i < p.length; i += 3) {
@@ -55,7 +60,9 @@ export function unpack({ step, run, lines }) {
       }
       const runs = [];
       for (let i = 0; i < r.length; i += run.length) runs.push(r.slice(i, i + run.length));
-      return { points, runs, motorway: m === 1 };
+      const lights = [];
+      for (let i = 0; i < s.length; i += 3) lights.push(s.slice(i, i + 3));
+      return { points, runs, motorway: m === 1, lights, stops: b };
     });
 }
 
@@ -66,7 +73,7 @@ export function timetable({ points, runs }, step, factsOf) {
   let facts = factsOf(runs[0]);
   let untilNext = 0;
   const push = (a, b, share) => out.push(
-    a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share, facts.side, facts.first, facts.second, facts.third,
+    a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share, facts.side, facts.first, facts.second, facts.third, facts.pavement ?? 0,
   );
   for (let i = 1; i < points.length; i += 1) {
     while (i >= until && at + 1 < runs.length) {
@@ -81,6 +88,27 @@ export function timetable({ points, runs }, step, factsOf) {
     untilNext = t - takes;
   }
   return Float32Array.from(out);
+}
+
+/** When the timetable of a line passes each of `places`, in rising metres along it, and when each of its runs ends. */
+export function clockOf({ points, runs }, places, factsOf) {
+  const [passed, ends] = [[], []];
+  let [at, until, metres, seconds, next] = [0, runs[0][0], 0, 0, 0];
+  for (let i = 1; i < points.length; i += 1) {
+    while (i >= until && at + 1 < runs.length) {
+      ends.push(seconds);
+      at += 1;
+      until += runs[at][0];
+    }
+    const length = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    const { speed } = factsOf(runs[at]);
+    for (; next < places.length && places[next] <= metres + length; next += 1) passed.push(seconds + (places[next] - metres) / speed);
+    metres += length;
+    seconds += length / speed;
+  }
+  while (passed.length < places.length) passed.push(seconds);
+  while (ends.length < runs.length) ends.push(seconds);
+  return { passed, ends };
 }
 
 function boxOf(samples) {
@@ -125,6 +153,20 @@ function sortOf(mix, draw, pick) {
   return Math.floor(pick * 3);
 }
 
+/** What cars need besides the timetable to be driven along it by drive.js. */
+function rulesOf(line, factsOf) {
+  const { ends, passed } = clockOf(line, line.lights.map(([along]) => along), factsOf);
+  return {
+    runs: line.runs.map((run, i) => ({ until: ends[i], lanes: run[4], speed: factsOf(run).speed })),
+    lights: line.lights.map(([, from, green], i) => ({ at: passed[i], from, green })),
+    stops: clockOf(line, line.stops, factsOf).passed,
+  };
+}
+
+/** Walkers: how many of them set off beside somebody, and how much faster or slower than usual they go. Assumed. */
+const [PAIRS, PAIR_PACE, BESIDE_M] = [0.28, 0.92, 0.65];
+const paceOf = (a, b) => Math.min(1.4, Math.max(0.65, 1.04 + (a + b - 1) * 0.4));
+
 /**
  * Everything that can move: `tracks` with their timetables, and one entry per mover in flat arrays. There are as
  * many as the busiest hour needs. Each shows where the rate is above its `rank` times the track's `full`.
@@ -136,9 +178,9 @@ export function createFleet(kind, data) {
   const walk = cars ? 0 : data.km_h * KMH;
   const factsOf = cars
     ? ([, flow, speed, side]) => ({ speed: speed * KMH, side: side / 100, first: flow, second: 0, third: 0 })
-    : ([, night, day, shops, path]) => ({ speed: walk, side: path ? 0 : 1, first: (night / 1000) * walk, second: (day / 1000) * walk, third: (shops / 1000) * walk });
+    : ([, night, day, shops, sort]) => ({ speed: walk, side: data.pavements[sort][0] / 10, pavement: data.pavements[sort][1], first: (night / 1000) * walk, second: (day / 1000) * walk, third: (shops / 1000) * walk });
   const tracks = [];
-  const movers = { phase: [], rank: [], side: [], sort: [], tint: [] };
+  const movers = { phase: [], rank: [], side: [], sort: [], tint: [], pace: [] };
   const random = randomFrom(cars ? 1 : 2);
   for (const line of unpack(data)) {
     const samples = timetable(line, step, factsOf);
@@ -158,13 +200,28 @@ export function createFleet(kind, data) {
     if (!needed) continue;
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
-    tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed });
+    tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
+    let beside = false;
     for (let i = 0; i < needed; i += 1) {
+      if (beside) {
+        const other = movers.phase.length - 1;
+        const side = movers.side[other];
+        movers.phase.push(movers.phase[other]);
+        movers.rank.push(movers.rank[other]);
+        movers.pace.push(movers.pace[other]);
+        movers.side.push(side + Math.sign(side) * BESIDE_M);
+        movers.sort.push(Number(random() < 0.5));
+        movers.tint.push(random());
+        beside = false;
+        continue;
+      }
+      beside = !cars && i + 1 < needed && random() < PAIRS;
       /** Evenly along the line but for a little, so that no car drives inside the one ahead. */
       movers.phase.push(((i + 0.5 + (random() - 0.5) * (cars ? 0.6 : 1)) / needed) * seconds);
       movers.rank.push((start + i * 0.6180339887) % 1);
-      /** Cars: the lane. People: which way they walk, and which side of the street they keep to. */
-      movers.side.push(cars ? i % lanes : (random() < 0.5 ? -1 : 1) * (4.5 + random() * 2.5));
+      /** Cars: the lane. People: which way they walk, and how far from the middle of a narrow street. */
+      movers.side.push(cars ? i % lanes : (random() < 0.5 ? -1 : 1) * (4.5 + random() * (beside ? 1.85 : 2.5)));
+      movers.pace.push(cars ? 1 : beside ? PAIR_PACE : paceOf(random(), random()));
       movers.sort.push(cars ? sortOf(data.mix[line.motorway ? 'motorway' : 'street'], random(), random()) : Number(random() < 0.5));
       movers.tint.push(random());
     }
@@ -173,9 +230,10 @@ export function createFleet(kind, data) {
     kind,
     frame: frameOf(data.origin),
     rates,
+    cycle: data.cycle_s ?? 1,
     tracks,
     size: movers.phase.length,
-    ...Object.fromEntries(['phase', 'rank', 'side', 'tint'].map((name) => [name, Float32Array.from(movers[name])])),
+    ...Object.fromEntries(['phase', 'rank', 'side', 'tint', 'pace'].map((name) => [name, Float32Array.from(movers[name])])),
     sort: Uint8Array.from(movers.sort),
   };
 }

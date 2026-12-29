@@ -11,7 +11,7 @@ counted roads of its kind, marked as estimated), halve it by direction, join the
 them where cars stop (traffic_lights.py).
 
 A count is believed for SAME_ROAD_M along its own road, and within SAME_PLACE_M where the street map has no road
-number. A one-way street with its twin within OTHER_SIDE_M is half of a road. LIKE names DfT's road categories that
+number. A one-way street with its twin within OTHER_SIDE_M is half of a road, and within TWIN_M nobody walks between them. LIKE names DfT's road categories that
 stand in for a kind of street. Two things are assumed, since no open source has them for Glasgow: that slip roads carry
 SLIP_ROAD_SHARE of the road, and that traffic moves at OF_LIMIT of the speed limit.
 """
@@ -49,6 +49,8 @@ LIKE = {"motorway": {"TM"}, "trunk": {"PA", "TA"}, "primary": {"PA", "TA"}, "sec
 SAME_ROAD_M = 2_500
 SAME_PLACE_M = 300
 OTHER_SIDE_M = 70
+TWIN_M = 30
+KERB_M = 0.9
 SLIP_ROAD_SHARE = 0.15
 OF_LIMIT = {"motorway": 0.85, "trunk": 0.8}
 OF_LIMIT_STREET, LIMIT_KMH = 0.65, {"motorway": 80, "trunk": 64}
@@ -103,7 +105,7 @@ def error_of_nearest(counts):
 
 
 def add_flow(pieces, counts):
-    """Vehicles a day in each direction of travel, and whether they rest on a count of that road."""
+    """Vehicles a day in each direction of travel, whether they rest on a count of that road, and whether a `twin` runs beside it."""
     single = [piece for piece in pieces if piece["one_way"]]
     tree = shapely.STRtree([piece["line"] for piece in single])
     middles = {name: middle(counts, name) for name in LIKE}
@@ -120,10 +122,24 @@ def add_flow(pieces, counts):
             along = (d - c) * other["one_way"]
             return (other["refs"] == piece["refs"] and other["name"] == piece["name"] or other["class"] == piece["class"] == "motorway") \
                 and float(along @ heading) < -0.7 * np.hypot(*along) * np.hypot(*heading)
-        alone = piece["one_way"] and not slip and not any(
-            is_twin(single[i]) for i in tree.query(point, predicate="dwithin", distance=OTHER_SIDE_M))
+
+        def has_twin(reach):
+            return bool(piece["one_way"]) and any(is_twin(single[i]) for i in tree.query(point, predicate="dwithin", distance=reach))
+        alone = piece["one_way"] and not slip and not has_twin(OTHER_SIDE_M)
+        piece["twin"] = has_twin(TWIN_M)
         piece["flow"] = both if alone else both / 2
         piece["estimated"] = count is None
+
+
+def lanes_of(piece):
+    """In each direction."""
+    lanes = round(piece["flow"] * BUSIEST_HOUR / VEHICLES_PER_LANE_HOUR.get(piece["class"], 800) + 0.3)
+    return min(3 if piece["class"] == "motorway" else 2, max(1, lanes))
+
+
+def kerb_of(piece):
+    """How far its kerbs are from the middle of its line."""
+    return LANE_M * lanes_of(piece) / (2 if piece["one_way"] else 1) + KERB_M
 
 
 def directed(pieces):
@@ -131,8 +147,7 @@ def directed(pieces):
     edges = []
     for piece in pieces:
         limit = piece["limit"] or LIMIT_KMH.get(piece["class"], 48.3)
-        busiest = piece["flow"] * BUSIEST_HOUR
-        lanes = min(3 if piece["class"] == "motorway" else 2, max(1, round(busiest / VEHICLES_PER_LANE_HOUR.get(piece["class"], 800) + 0.3)))
+        lanes = lanes_of(piece)
         side = -LANE_M * (lanes - 1) / 2 if piece["one_way"] else LANE_M / 2
         facts = {"flow": round(piece["flow"]), "speed": round(limit * OF_LIMIT.get(piece["class"], OF_LIMIT_STREET)),
                  "side": round(side * 100), "lanes": lanes, "estimated": int(piece["estimated"]),
@@ -172,7 +187,7 @@ def lines(edges, ground, places):
             points.extend(fresh)
         motorway = sum(part["motorway"] for part in parts) * 2 > len(parts)
         result.append({"m": int(motorway), "p": packed(points, STEP_M), "r": [value for run in runs for value in run]})
-        shapes.append({"line": shapely.LineString(np.array(points)[:, :2]), "need": busiest_a_lane(points, runs)})
+        shapes.append({"line": shapely.LineString(np.array(points)[:, :2]), "motorway": motorway, "need": busiest_a_lane(points, runs)})
     counts = add_lights(shapes, places)
     for line, shape in zip(result, shapes):
         line |= {"s": [value for light in shape["lights"] for value in light]} if shape["lights"] else {}
