@@ -8,6 +8,7 @@ import WardTable from './fires/WardTable';
 import { EnginesSwitch } from './engines/EnginesCard';
 import { EssentialsToggle, NearestEssentials } from './essentials/EssentialsPanel';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
+import { ZonesToggle } from './flood/Zones';
 import { MovingToggles } from './moving/MovingPanel';
 import NightToggle from '../glass/NightToggle';
 import { NearestStations, SitesToggle } from './sites/SitesPanel';
@@ -18,7 +19,7 @@ import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
-  open, id, usable, places, hasMap, onFly, flood, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
+  open, id, usable, places, hasMap, onFly, flood, zones, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
@@ -28,10 +29,11 @@ export default function CityMenu({
       {usable && <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
-        {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
+        {usable && <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />}
         {usable && <SitesToggle sites={sites} />}
         {usable && <EssentialsToggle essentials={essentials} />}
         {usable && <WaterToggle water={water} />}
+        {!inGlasgow && usable && <ZonesToggle zones={zones} />}
         <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
         {usable && <MovingToggles moving={moving} />}
         {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}

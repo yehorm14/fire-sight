@@ -53,6 +53,10 @@ INPUTS = {
         "name": "care.jsonl", "title": "Food Standards Agency hygiene ratings: caring premises named as a care home",
         "url": f"{FOOD}/open-data", "sha256": "5c151e68c3042b65130485ee05fcff2f5eb716c2a8bca1e288d51bae1ff0e24b",
     },
+    "england": {
+        "name": "england.jsonl", "title": "Care Quality Commission: active locations, 1 December 2026, the care homes in use",
+        "url": "https://www.cqc.org.uk/system/files/2026-12/01%20December%202026%20HSCA%20Active%20Locations.ods", "sha256": "a45020fe95354d929b166de18ae1168d9f99219261f5aaf1ac0d6638e268bc70",
+    },
     "fuel": {
         "name": "fuel.jsonl", "title": "Fuel Finder forecourts, through the public archive fuelfinder-archive",
         "url": "https://raw.githubusercontent.com/matthewgall/fuelfinder-archive/main/data.csv", "sha256": "4748765439d66ed38566c05a376912db770a59a09d9d81ac65be004bd357ce03",
@@ -82,6 +86,9 @@ NOT_A_SCHOOL = re.compile(r"driving|riding|\bformer\b|\bold school\b|disused|clo
 LEAST_CONFIDENCE = {"care": 0.6, "ambulance": 0.6}
 SAME_M, NEXT_DOOR_M, NAMESAKE_M, SAME_SCHOOL_M = 120, 400, 5_000, 400
 FROM_POSTCODE_M = 30_000
+REGISTER_SHEET = "HSCA_Active_Locations"
+REGULATORS_OFFICE = "NE1 4PA"
+PERSON = re.compile(r"^(Mrs?|Ms|Miss) (&|and|[A-Z][a-z]*\b)")
 
 
 def get(url: str, data: bytes | None = None) -> bytes:
@@ -121,6 +128,26 @@ def read_care() -> list[dict]:
     addresses = sorted(set(re.findall(r"/api/open-data-files/FHRS\w+en-GB\.xml", get(INPUTS["care"]["url"]).decode())))
     with ThreadPoolExecutor(4) as pool:
         return [row for rows in pool.map(one, addresses) for row in rows]
+
+
+def registered_homes(table: list[list]) -> list[dict]:
+    """The care homes in use of the register of England, each once.
+
+    A home run by two firms is in it twice, with one row marked as the first. A home whose address is kept back is
+    listed at the regulator's own office: it stays out, name and all.
+    """
+    rows = (dict(zip(table[0], row)) for row in table[1:])
+    return [{"id": row["Location ID"], "name": row["Location Name"].strip(), "beds": int(row["Care homes beds"] or 0),
+             "lon": float(row["Location Longitude"]), "lat": float(row["Location Latitude"])} for row in rows
+            if row["Care home?"] == "Y" and row["Dormant (Y/N)"] == "N" and row["Primary ID (Dual registration locations)"] != "N"
+            and row["Location Latitude"] and sites.postcode(row["Location Postal Code"]) != REGULATORS_OFFICE]
+
+
+def read_england() -> list[dict]:
+    import python_calamine
+
+    book = python_calamine.CalamineWorkbook.from_filelike(io.BytesIO(get(INPUTS["england"]["url"])))
+    return registered_homes(book.get_sheet_by_name(REGISTER_SHEET, load_merged_cells=False).to_python())
 
 
 def read_fuel() -> list[dict]:
@@ -191,7 +218,7 @@ def read_overture() -> list[dict]:
     return rows
 
 
-READERS = {"schools": read_schools, "care": read_care, "fuel": read_fuel, "battery": read_battery, "overture": read_overture}
+READERS = {"schools": read_schools, "care": read_care, "england": read_england, "fuel": read_fuel, "battery": read_battery, "overture": read_overture}
 
 
 def fetch(folder: Path, only: list[str]) -> None:
@@ -255,9 +282,36 @@ def same_home(one, other) -> bool:
     return short == long or (len(short) >= 5 and long.startswith(short) and sites.metres(one, other) <= NEXT_DOOR_M)
 
 
-def care_homes(official, open_places) -> list[dict]:
-    """The premises of the food register first, then what only the open map has."""
+def public_name(name: str) -> str:
+    """The register names some homes after the person who runs them. Their address is name enough."""
+    if not PERSON.match(name):
+        return tidy(name)
+    return name.partition(" - ")[2] or "Care home"
+
+
+def homes_of_england(rows) -> list[dict]:
+    """One place for each spot: the register's are the middles of postcodes, so neighbours would hide each other's signs.
+
+    Two rows of one spot with the same name, house number and beds are one home that changed hands.
+    """
+    spots = defaultdict(dict)
+    for row in rows:
+        same = bare(row["name"]), *re.findall(r"\d+", row["name"]), row["beds"]
+        spots[row["lon"], row["lat"]].setdefault(same, (-row["beds"], public_name(row["name"])))
+    kept = []
+    for (lon, lat), found in spots.items():
+        (_, first), *others = homes = sorted(found.values())
+        rest = f"{len(others)} more" if len(others) > 1 else "".join(name for _, name in others)
+        kept.append({"kind": "care", "name": f"{first} and {rest}" if rest else first, "lon": lon, "lat": lat,
+                     "beds": -sum(beds for beds, _ in homes), **({"homes": len(homes)} if others else {})})
+    return kept
+
+
+def care_homes(official, open_places, register=()) -> list[dict]:
+    """The premises of the food register first, then what only the open map has. None that is on England's `register`."""
     kept, known = [], Known()
+    for row in register:
+        known.add(row)
     surest_first = sorted(open_places, key=lambda row: (-row["confidence"], row["id"]))
     for row in [*official, *surest_first]:
         if not CARE.search(row["name"]) or NOT_CARE.search(row["name"]):
@@ -319,7 +373,8 @@ def batteries(rows) -> list[dict]:
 
 
 def everything(folder: Path) -> dict[str, list[dict]]:
-    """Every place by nation. Scotland's schools are the government's own list only."""
+    """Every place by nation. Scotland's schools and England's care homes are the official lists only."""
+    register = read("england", folder)
     overture = read("overture", folder)
     places = [row for row in overture if row["from"] == "place"]
     ambulances = [row for row in places if AMBULANCE.search(row["name"]) and not NOT_AMBULANCE.search(row["name"])
@@ -330,10 +385,11 @@ def everything(folder: Path) -> dict[str, list[dict]]:
     fuel = [{"kind": "fuel", "name": tidy(row["name"]), "lon": row["lon"], "lat": row["lat"], "brand": tidy(row["brand"]),
              **({"motorway": True} if row["motorway"] else {})} for row in read("fuel", folder)]
     nations = sites.in_nations([
-        *care_homes(read("care", folder), homes), *apart(grounds, "school", SAME_SCHOOL_M), *ambulance_stations(ambulances), *fuel,
+        *care_homes(read("care", folder), homes, register), *apart(grounds, "school", SAME_SCHOOL_M), *ambulance_stations(ambulances), *fuel,
         *batteries(read("battery", folder)),
     ])
     nations["Scotland"] = [place for place in nations["Scotland"] if place["kind"] != "school"] + schools_of_scotland(read("schools", folder))
+    nations["England"] = [place for place in nations["England"] if place["kind"] != "care"] + homes_of_england(register)
     return nations
 
 
@@ -345,7 +401,7 @@ def cell_of(place) -> str:
 
 def details(place) -> list:
     """What stands behind the name in a row: nothing, or the few words of the kind."""
-    wanted = {"school": ("type", "roll"), "fuel": ("brand", "motorway"), "battery": ("runs", "mw")}.get(place["kind"], ())
+    wanted = {"care": ("beds", "homes"), "school": ("type", "roll"), "fuel": ("brand", "motorway"), "battery": ("runs", "mw")}.get(place["kind"], ())
     values = [place.get(key) for key in wanted]
     while values and values[-1] is None:
         values.pop()
@@ -367,14 +423,14 @@ def build_record(nations, files) -> dict:
     return {
         "id": "places",
         "title": "Care homes, schools, ambulance stations, fuel stations and battery sites",
-        "publisher": "Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
+        "publisher": "Care Quality Commission; Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
         "licence": "Open Government Licence v3.0 and Open Database License 1.0",
         "licence_url": ogl,
         "licences": [
-            {"for": "Schools in Scotland, fuel stations, battery sites, and care homes on the food register", "name": "Open Government Licence v3.0", "url": ogl},
+            {"for": "Schools in Scotland, fuel stations, battery sites, and care homes on the registers of the Care Quality Commission and the Food Standards Agency", "name": "Open Government Licence v3.0", "url": ogl},
             {"for": "Everything else", "name": "Open Database License 1.0", "url": odbl},
         ],
-        "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © OpenStreetMap contributors, "
+        "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Care homes in England: Care Quality Commission. © OpenStreetMap contributors, "
                        "Overture Maps Foundation. Some care homes and ambulance stations: Meta, Microsoft and Foursquare, through Overture Maps.",
         "source_url": "https://ratings.food.gov.uk/open-data",
         "source_date": "2026-12-28",
@@ -383,7 +439,9 @@ def build_record(nations, files) -> dict:
         "outputs": {"files": len(files), "bytes": sum(len(text.encode()) for text in files.values()), "sha256": hashlib.sha256(listing.encode()).hexdigest()},
         "counts": {kind: {name: sum(place["kind"] == kind for place in places) for name, places in nations.items()} for kind in KINDS},
         "limits": [
-            "Care homes are those whose name says so, on the food hygiene register or the open map. Many are missing, and some may have closed.",
+            "Care homes in England are those in use on the regulator's register of 1 December 2026. Each sign stands in the middle of its postcode, "
+            "and homes that share a postcode share a sign. A home whose address the register keeps back is not shown.",
+            "Care homes elsewhere are those whose name says so, on the food hygiene register or the open map. Many are missing, and some may have closed.",
             "Schools in Scotland are the government's list of publicly funded schools. Elsewhere they are school grounds with a name on OpenStreetMap.",
             "Ambulance stations come from open maps, so some are missing and some may have closed.",
             "Battery sites are those of the national planning database that run or are being built. Small ones may be missing.",

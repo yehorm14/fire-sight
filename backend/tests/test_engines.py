@@ -9,7 +9,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "frontend/fire_website/public/data/engines"
-TOTAL_BYTES, FILE_BYTES = 12_000_000, 200_000
+TOTAL_BYTES, FILE_BYTES = 17_000_000, 300_000
+FAR_BYTES = 2_100_000
 DEGREES = 1e5
 
 
@@ -37,8 +38,9 @@ def test_the_record_matches_the_files_and_the_budgets_hold(index):
     record = json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))
     listing = "".join(f"{name}\n{hashlib.sha256(data).hexdigest()}\n" for name, data in sorted(files.items()))
     assert record["outputs"] == {"files": len(files), "bytes": sum(map(len, files.values())), "sha256": hashlib.sha256(listing.encode()).hexdigest()}
-    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in region["tiles"]}
-    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(map(len, files.values())) <= FILE_BYTES
+    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in [*region["tiles"], *(["far"] if "within" in region else [])]}
+    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(len(data) for name, data in files.items() if not name.endswith("far.json")) <= FILE_BYTES
+    assert len(files["london/far.json"]) <= FAR_BYTES
     assert record["counts"] == {region["id"]: len(region["stations"]) for region in index["regions"]}
 
 
@@ -86,6 +88,44 @@ def test_the_stations_have_engines_and_stand_near_their_city(index):
     assert counts["london"] == (102, 142)
     [glasgow] = [region for region in index["regions"] if region["id"] == "glasgow"]
     assert {"Calton", "Yorkhill", "Cowcaddens", "Govan"} <= {station["name"] for station in glasgow["stations"]}
+
+
+def test_every_street_outside_glasgow_says_which_two_engines_are_soonest(index):
+    assert [region["id"] for region in index["regions"] if "within" not in region] == ["glasgow"]
+    for region in index["regions"]:
+        if "within" not in region:
+            continue
+        engines = [station["engines"] for station in region["stations"]]
+        waits = [0 if station["crew"] == "full-time" else index["models"][region["model"]]["on_call_s"] for station in region["stations"]]
+        for name in [*region["tiles"], "far"]:
+            data = json.loads((OUT / region["id"] / f"{name}.json").read_text(encoding="utf-8"))
+            assert len(data["set"]) == len(data["kind"]) and len(data["times"]) == 2 * sum(number > 0 for number in data["set"])
+            assert all(kind // 2 > 0 for kind, number in zip(data["kind"], data["set"]) if number), "a fire on a motorway"
+            for number, first, second in zip([n for n in data["set"] if n], data["times"][::2], data["times"][1::2]):
+                a, b = data["sets"][number - 1]
+                assert waits[a] <= first <= second and second >= waits[b] and (a != b or engines[a] > 1)
+        first, second = region["within"]["first"], region["within"]["second"]
+        assert abs(sum(first) - sum(second)) < 200
+        assert all(sum(first[:until]) >= sum(second[:until]) - 200 for until in range(len(first)))
+
+
+def test_the_soonest_engines_come_along_the_streets_and_not_against_a_one_way_street():
+    for module in ("numpy", "shapely", "pyproj", "scipy", "pandas", "python_calamine"):
+        pytest.importorskip(module)
+    import numpy as np
+    import shapely
+
+    sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
+    import road_tiles
+
+    line = shapely.LineString
+    found = [(1, "High Street", line([(0, 0), (1000, 0)]), True, (0, 1)), (1, "Mill Road", line([(1000, 0), (2000, 0)]), True, (1, 2)),
+             (1, "Way Out", line([(1000, 0), (1000, 500)]), False, (1, 3)), (1, "Way Back", line([(1000, 500), (0, 0)]), False, (3, 0))]
+    stations = [{"engines": 1, "crew": "full-time"}, {"engines": 2, "crew": "on-call"}]
+    numbers, seconds = road_tiles.soonest_engines(found, 4, stations, np.array([(100, 5), (2000, 5)], float), [36] * 8)
+    assert numbers.tolist() == [[0, 1]] * 4
+    back = 0.5 * found[3][2].length / 10
+    assert np.allclose(seconds, [[40, 240 + 150], [140, 240 + 50], [115, 240 + 125], [140 + back, 240 + 150 + back]], atol=0.1)
 
 
 def test_scotland_gets_the_same_times_as_the_arrival_times(index):
