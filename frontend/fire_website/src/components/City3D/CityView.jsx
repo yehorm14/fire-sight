@@ -5,6 +5,7 @@ import { MAP_BASEMAP_ENABLED } from '../../config';
 import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import Announcer from './Announcer';
+import { buildingTitle } from './building/facts';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
 import { useFires } from './fires/useFires';
@@ -12,6 +13,7 @@ import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
 import { yearLabel } from './fires/firesLayer';
 import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
+import { useSites } from './sites/useSites';
 import { useTraffic } from './traffic/useTraffic';
 import { formatPlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
@@ -27,6 +29,9 @@ const NOTICES = {
   buildings: 'Some buildings could not load. The counts and lists are not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
+const SITE_ZOOM = 15.5;
+/** Between a picked building and the card about it. */
+const PICK_ROOM_PX = { above: 60, beside: 130 };
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -36,8 +41,9 @@ const NO_MAP = ['unsupported', 'failed'];
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
   if (!hit) return 'Nothing selected.';
-  if (hit.kind === 'block') return `Selected a block, ${hit.properties.height} m average height.`;
+  if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
+  if (hit.kind === 'site') return `Selected ${hit.properties.name}.`;
   if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
   const ward = state?.wards.features.find(({ properties }) => properties.ward_id === hit.wardId);
   return ward ? `Selected ward ${ward.properties.ward_name}.` : '';
@@ -76,7 +82,7 @@ export default function CityView() {
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const uk = useUk({ region: shownRegion, entry, update });
+  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', place: pick?.look?.at ?? null });
   const { inGlasgow } = shownRegion;
   const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
@@ -113,6 +119,7 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
+  const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
   const sources = useSources();
 
   // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
@@ -122,13 +129,15 @@ export default function CityView() {
     : null;
   if (pick?.kind === 'detector' && !detector) setPick(null);
 
+  if (pick?.kind === 'site' && !sites.on) setPick(null);
+
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, sites: sites.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, sites.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -139,7 +148,13 @@ export default function CityView() {
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
-  }, [pick]);
+    if (!pick?.look) return;
+    const box = (element) => element.getBoundingClientRect();
+    const map = box(container.current);
+    city.current?.reveal(pick.look.at, compact
+      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX.above }
+      : { right: box(panels.current).left - map.left - PICK_ROOM_PX.beside });
+  }, [pick, compact]);
 
   useEffect(() => {
     latestState.current = mapState;
@@ -199,7 +214,7 @@ export default function CityView() {
         fail('lost');
       },
       onPick: (hit) => {
-        setPick(hit && ['block', 'detector'].includes(hit.kind) ? hit : null);
+        setPick(hit && ['block', 'detector', 'site'].includes(hit.kind) ? hit : null);
         if (hit?.properties.council) latestPickPlace.current(hit.properties.council, hit.properties.area);
         if (hit?.wardId) latestPickWard.current(hit.wardId);
         latestAnnounce.current(describePick(hit, latestState.current));
@@ -254,6 +269,15 @@ export default function CityView() {
     city.current?.fly({ center: [lon, lat], zoom: 17 });
     container.current.scrollIntoView?.({ block: 'nearest' });
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
+  }
+
+  function showSite({ name, at }) {
+    const found = sites.data.features.find(({ properties, geometry }) => properties.name === name && geometry.coordinates.join() === at.join());
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind: 'site', properties: { ...found.properties, at }, wardId: null });
+    city.current?.fly({ center: at, zoom: SITE_ZOOM });
+    announce(`Showing ${name} on the map.`);
   }
 
   /** For a link that names a place and no camera, once the place is known. */
@@ -336,6 +360,9 @@ export default function CityView() {
         onSelectWard={chooseWard}
         flood={flood}
         traffic={traffic}
+        sites={sites}
+        onShowSite={usable && hasMap ? showSite : null}
+        centre={shownRegion.centre}
         wardText={wardText}
         mapErrors={mapErrors}
         uk={uk}
