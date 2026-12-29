@@ -37,7 +37,7 @@ export default function WhoComes({ arrivals, place }) {
     return <LayerStatus status={arrivals.status} loading="Working out who comes…" error="The arrival times could not load." onRetry={arrivals.retry} />;
   }
   const { hour, day } = arrivals.moment;
-  const later = arrivals.on && arrivals.plan === 'after';
+  const later = Boolean(answer.after) && arrivals.on && arrivals.plan === 'after';
   const engines = later ? answer.after : answer.now;
   return (
     <div className="reach-who">
@@ -52,12 +52,19 @@ export default function WhoComes({ arrivals, place }) {
       </dl>
       <p className="city-muted">From the 999 call, at {hourLabel(hour)} on a {day}. An engine may be out, and another comes instead.</p>
       <details className="city-more">
-        <summary>What the changes do, and how sure</summary>
-        <After answer={answer} stations={arrivals.data.stations} />
-        <p>
-          Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
-          fire engines, and tested on six other cities. Eight in ten fires should fall in the range shown.
-        </p>
+        <summary>{answer.after ? 'What the changes do, and how sure' : 'How sure is this?'}</summary>
+        {answer.after && <After answer={answer} stations={arrivals.data.stations} />}
+        {answer.own ? (
+          <p>
+            Worked out from the roads, with speeds learned from 120,000 trips of London&apos;s fire engines. On 700 home fires
+            it had never seen, half of its times were within 47 seconds, and eight in ten fires fell in the range shown.
+          </p>
+        ) : (
+          <p>
+            Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
+            fire engines, and tested on six other cities. Eight in ten fires should fall in the range shown.
+          </p>
+        )}
         <p>For learning and planning. It does not know where engines are. In an emergency call 999.</p>
       </details>
     </div>
@@ -66,7 +73,7 @@ export default function WhoComes({ arrivals, place }) {
 
 /** A street pressed on the map or found by name. */
 export function StreetCard({ arrivals, street, onStartFire, onClose }) {
-  const name = street.name ?? arrivals.data?.stretches[street.id]?.name;
+  const name = street.name ?? arrivals.data?.stretches[street.id]?.name ?? arrivals.at(street.at)?.stretch.name;
   return (
     <PickCard title={name ?? 'Street without a name'} onClose={onClose}>
       <WhoComes arrivals={arrivals} place={street.at} />

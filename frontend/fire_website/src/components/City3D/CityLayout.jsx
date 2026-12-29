@@ -41,7 +41,8 @@ export default function CityLayout({
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
-  const reaching = usable && inGlasgow && !uk.active && arrivals.on;
+  const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
+  const risk = uk.active && !reaching;
   const thenMap = (action) => action && ((...args) => {
     if (compact) {
       setOpen(false);
@@ -97,7 +98,7 @@ export default function CityLayout({
   const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential'].includes(pick?.kind) || detector || zones.drawn || notices.length > 0 || !basemapEnabled
     || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
-  const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', risk ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -114,7 +115,7 @@ export default function CityLayout({
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}
-          aria-label={uk.active ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
+          aria-label={risk ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
           className={pieces}
         >
           <div ref={drop} className="city-glass city-drop">
@@ -148,11 +149,11 @@ export default function CityLayout({
                 </p>
               ))}
             </div>
-            {uk.active ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
+            {risk ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
               : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
                 : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
           </div>
-          {uk.active ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
+          {risk ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
         </section>
         <button
           ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
