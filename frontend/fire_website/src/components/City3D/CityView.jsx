@@ -300,13 +300,15 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
+  const clearOfCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
+
   /** Shows a sign of a list on the map, with its card. `kind` is the kind of pick and `data` what the signs are drawn from. */
   function showSign(kind, data, { name, at, kind: only }) {
     const found = data.features.find(({ properties, geometry }) => properties.name === name && (!only || properties.kind === only) && geometry.coordinates.join() === at.join());
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind, properties: { ...found.properties, at }, wardId: null });
-    city.current?.fly({ center: at, zoom: SITE_ZOOM });
+    city.current?.fly({ center: at, zoom: SITE_ZOOM, offset: clearOfCard() });
     announce(`Showing ${name} on the map.`);
   }
 
@@ -316,7 +318,7 @@ export default function CityView() {
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind: 'street', properties: { name, at }, wardId: null });
-    city.current?.fly({ center: at, zoom: STREET_ZOOM });
+    city.current?.fly({ center: at, zoom: STREET_ZOOM, offset: clearOfCard() });
     announce(`Showing ${name} on the map.`);
   }
 
@@ -324,8 +326,7 @@ export default function CityView() {
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind, properties: { ...properties, at }, wardId: null, flown: true });
-    const offset = compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0];
-    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset });
+    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset: clearOfCard() });
     announce(`Showing ${name} on the map.`);
   }
 

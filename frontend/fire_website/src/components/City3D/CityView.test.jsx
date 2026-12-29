@@ -609,6 +609,19 @@ it('describes how to move the map without a mouse, and ties the description to t
   expect(screen.getByText(/^Mouse: drag to move, scroll to zoom/)).toBeInTheDocument();
 });
 
+it('brings a station picked from the list to rest above its card on a narrow screen', async () => {
+  narrow(COMPACT);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
+  fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
+  vi.restoreAllMocks();
+});
+
 it('says that one finger scrolls the page only where it does', async () => {
   narrow(COMPACT);
   const { unmount } = render(<CityView />);
