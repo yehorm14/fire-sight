@@ -3,6 +3,8 @@ import { FIRST, PAVEMENT, SAMPLE, SECOND, SIDE, THIRD, X, Y, Z } from './tracks'
 /** From further out the streets are too close together to tell apart. A narrow screen holds less of them. */
 export const showsFrom = (width) => (width < NARROW_PX ? 9.5 : 10.2);
 export const NARROW_PX = 700;
+/** Walkers fill every street of a city, so their files outside Glasgow are read, and shown, this much closer. */
+export const WALKERS_CLOSER = 1.8;
 
 export const LANE_M = 3.1;
 /** The first and last seconds of a line, over which a mover fades. */

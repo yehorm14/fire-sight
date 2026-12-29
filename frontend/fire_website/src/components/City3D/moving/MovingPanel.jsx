@@ -21,8 +21,8 @@ export function MovingToggles({ moving }) {
 /** What moves on the map, and that none of it is real. With `hours`, also the control for the hour; without, `moment` says which hour it is. `apart`: see painter.js. */
 export function MovingKey({ moving, hours, moment = hours, apart }) {
   const loaded = [moving.cars, moving.people].every(({ status }) => status !== 'loading');
-  if (loaded && !moving.far && !moving.here) return <p className="city-muted">There is no simulated traffic for this place yet.</p>;
-  const crowd = moving.far ? 'Zoom in to see them move.' : crowdText(moving, moment);
+  if (loaded && !moving.far && !moving.walkersFar && !moving.here) return <p className="city-muted">Nothing is simulated for this place yet.</p>;
+  const crowd = moving.far ? 'Zoom in to see them move.' : [crowdText(moving, moment), moving.walkersFar && 'Zoom in to see people walking.'].filter(Boolean).join(' ');
   return (
     <div className="city-moving">
       {hours && <HourControl hours={hours} />}

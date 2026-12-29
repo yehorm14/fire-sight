@@ -22,9 +22,13 @@ import importlib.util  # noqa: E402
 spec = importlib.util.spec_from_file_location("moving_uk_build", ROOT / "data-pipeline/moving_uk/build.py")
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
+sys.modules.setdefault("build", build)
+people_spec = importlib.util.spec_from_file_location("moving_uk_people", ROOT / "data-pipeline/moving_uk/people.py")
+people = importlib.util.module_from_spec(people_spec)
+people_spec.loader.exec_module(people)
 
-INDEX = json.loads((OUT / "index.json").read_text(encoding="utf-8"))["cars"]
-RECORD = json.loads((OUT / "sources/cars.json").read_text(encoding="utf-8"))
+INDEXES = json.loads((OUT / "index.json").read_text(encoding="utf-8"))
+INDEX = INDEXES["cars"]
 
 
 def piece(points, **facts):
@@ -105,12 +109,14 @@ def test_shares_add_up_to_a_day_and_the_weekend_is_the_mean_of_its_days():
     assert sum(result["weekend"]) == pytest.approx(0.5, abs=0.001)
 
 
-def test_the_index_names_every_file_and_the_record_pins_them():
-    names = sorted(f"{zoom}-{x}-{y}.json" for zoom, x, y, *_ in INDEX)
-    assert names == sorted(path.name for path in (OUT / "cars").iterdir())
-    texts = {name: (OUT / "cars" / name).read_bytes() for name in names}
+@pytest.mark.parametrize("kind", ["cars", "people"])
+def test_the_index_names_every_file_and_the_record_pins_them(kind):
+    record = json.loads((OUT / f"sources/{kind}.json").read_text(encoding="utf-8"))
+    names = sorted(f"{zoom}-{x}-{y}.json" for zoom, x, y, *_ in INDEXES[kind])
+    assert names == sorted(path.name for path in (OUT / kind).iterdir())
+    texts = {name: (OUT / kind / name).read_bytes() for name in names}
     listing = "".join(f"{name}\n{hashlib.sha256(texts[name]).hexdigest()}\n" for name in names)
-    assert RECORD["outputs"] == {"files": len(names), "bytes": sum(map(len, texts.values())), "sha256": hashlib.sha256(listing.encode()).hexdigest()}
+    assert record["outputs"] == {"files": len(names), "bytes": sum(map(len, texts.values())), "sha256": hashlib.sha256(listing.encode()).hexdigest()}
     assert max(map(len, texts.values())) < 1_000_000
 
 
@@ -143,3 +149,33 @@ def test_committed_lines_have_facts_for_every_point_and_lights_in_order(tile):
         length = np.hypot(*np.diff(points, axis=0).T).sum()
         lights = np.array(line.get("s", [])).reshape(-1, 3)
         assert (np.diff(lights[:, 0]) >= 0).all() and (lights[:, 0] <= length + 1).all()
+
+
+def test_an_areas_people_are_spread_over_its_own_streets_by_length():
+    areas = np.array([shapely.box(0, 0, 100, 100), shapely.box(100, 0, 200, 100)])
+    streets = [piece([(0, 10), (60, 10)], **{"class": "residential"}), piece([(0, 50), (30, 50)], **{"class": "residential"}), piece([(110, 10), (150, 10)], **{"class": "residential"})]
+    people.add_people(streets, areas, np.array([[90.0, 180.0], [40.0, 0.0]]))
+    assert [one["night"] for one in streets] == pytest.approx([1, 1, 1])
+    assert [one["day"] for one in streets] == pytest.approx([2, 2, 0])
+
+
+def test_offices_and_schools_fill_an_area_by_day_and_belfast_keeps_its_residents():
+    assert people.by_day(1500, (100, 0)) < 1500 < people.by_day(1500, (20000, 0))
+    assert people.by_day(1500, (500, 400)) > people.by_day(1500, (500, 0))
+    assert people.by_day(1500, None) == 1500
+
+
+def test_a_street_walked_backwards_keeps_its_pavement_on_the_same_side():
+    facts = {"night": 1.0, "day": 1.0, "shops": 0.0, "kerb": 7.0}
+    there, back = piece([(0, 0), (100, 0)], pavement=1, **facts), piece([(200, 0), (100, 0)], pavement=1, **facts) | {"from": "c", "to": "b"}
+    [line] = people.lines_of([there, back], (1, 1, 1))
+    assert sorted(run[-1] for run in line["runs"]) == [(70, -1), (70, 1)]
+
+
+@pytest.mark.parametrize("tile", [INDEXES["people"][0][:3], INDEXES["people"][len(INDEXES["people"]) // 2][:3]])
+def test_committed_walkers_have_facts_for_every_point(tile):
+    data = json.loads((OUT / "people" / "{}-{}-{}.json".format(*tile)).read_text(encoding="utf-8"))
+    for line in data["lines"]:
+        runs = np.array(line["r"]).reshape(-1, len(data["run"]))
+        assert runs[:, 0].sum() == len(line["p"]) / 2 >= 2
+        assert (runs >= 0).all() and runs[:, 4].max() < len(data["pavements"])

@@ -1,7 +1,7 @@
 import { boxesMeet } from '../uk/ukRisk';
 import { createDriving } from './drive';
 import { createPainter } from './painter';
-import { NARROW_PX, NEAREST, place, showsFrom, smooth } from './place';
+import { NARROW_PX, NEAREST, WALKERS_CLOSER, place, showsFrom, smooth } from './place';
 
 export const LAYER = 'moving';
 const KINDS = ['people', 'cars'];
@@ -104,7 +104,6 @@ function runner(kind) {
       painter ??= createPainter(gl, kind);
       const look = LOOK[kind];
       const from = showsFrom(screen[0]);
-      const seen = smooth(from, from + SHOWS_FULLY_AFTER, zoom) * amount * (nightMode ? 0.95 : 0.9);
       const inView = [...parts.values()].filter(({ fleet }) => boxesMeet(fleet.within, box)).map((part) => {
         const { x, y, metre } = part.fleet.frame;
         const metres = ([east, south]) => [(east - x) / metre, (y - south) / metre];
@@ -125,6 +124,8 @@ function runner(kind) {
           driving.look(view.near, time, picture.rates, wanted.still);
           driving.draw(view, painter.draw.model);
         } else driving?.forget();
+        const starts = from + (fleet.closer ? WALKERS_CLOSER : 0);
+        const seen = smooth(starts, starts + SHOWS_FULLY_AFTER, zoom) * amount * (nightMode ? 0.95 : 0.9);
         painter.paint({ matrix: view.matrix, screen, nightMode, apart, amount: seen * own });
         const { flow, shapes } = painter.counts();
         drawn = { flow: drawn.flow + flow, shapes: drawn.shapes + shapes };

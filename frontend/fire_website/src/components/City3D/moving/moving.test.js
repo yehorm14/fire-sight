@@ -80,6 +80,17 @@ describe('a file from elsewhere in the UK', () => {
     expect(filesIn(index, [3, 50, 4, 51])).toEqual([]);
   });
 
+  it('has walkers in every city, fewer at 01:00 than at 12:00', () => {
+    const { people } = JSON.parse(readFileSync('public/data/moving/index.json', 'utf8'));
+    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => city.id !== 'glasgow')) {
+      const codes = filesIn(people, [lon - 0.01, lat - 0.005, lon + 0.01, lat + 0.005]);
+      expect(codes, id).not.toEqual([]);
+      const { closer, crowd } = createFleet('people', JSON.parse(readFileSync(`public/data/moving/people/${codes[0]}.json`, 'utf8')));
+      expect(closer).toBe(true);
+      expect(crowd.at('weekday', 12) / crowd.at('weekday', 1), id).toBeGreaterThan(5);
+    }
+  });
+
   it('is in the index, and quieter at 01:00 than at 12:00 in every city', () => {
     const { cars } = JSON.parse(readFileSync('public/data/moving/index.json', 'utf8'));
     for (const { id, centre: [lon, lat] } of CITIES.filter((city) => city.id !== 'glasgow')) {

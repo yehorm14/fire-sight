@@ -25,6 +25,7 @@ export function useSources() {
   const sites = useRecord('sites');
   const trafficFlow = useRecord('traffic_flow');
   const ukCars = useRecord('cars', 'moving');
+  const ukPeople = useRecord('people', 'moving');
   const peopleFlow = useRecord('people_flow');
   const arrivals = useRecord('arrivals');
   const hours = useRecord('hours');
@@ -33,9 +34,9 @@ export function useSources() {
   const places = useRecord('places', 'places');
   const residents = useRecord('residents');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, water, hydrants, places, residents, traffic_flow: trafficFlow, uk_cars: ukCars, people_flow: peopleFlow, arrivals, hours }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, water, hydrants, places, residents, traffic_flow: trafficFlow, uk_cars: ukCars, uk_people: ukPeople, people_flow: peopleFlow, arrivals, hours }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
     london_buildings: LONDON_SOURCE,
     ...LIVE_SOURCES,
-  }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants, places, residents, trafficFlow, ukCars, peopleFlow, arrivals, hours]);
+  }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants, places, residents, trafficFlow, ukCars, ukPeople, peopleFlow, arrivals, hours]);
 }
