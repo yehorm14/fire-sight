@@ -6,6 +6,13 @@ import { hourFacts } from './riskyHours';
 import './arrivals.css';
 
 const FAILED = 'The fires by hour could not load.';
+const NATIONS = {
+  scotland: { url: '/data/city3d/hours.json', name: 'Scotland', fires: 'home fires', told: ', by when the fire service was told. No count by hour is published for Glasgow alone.' },
+  england: {
+    url: '/data/city3d/hours-england.json', name: 'England', fires: 'accidental home fires',
+    told: '. Only accidental fires in homes and the deaths in them. Scotland counts all home fires, so the two cannot be compared.',
+  },
+};
 const AXIS = [0, 6, 12, 18];
 const number = (value) => value.toLocaleString('en-GB');
 
@@ -29,7 +36,7 @@ function Bars({ title, values, ranges, top, topLabel, hour, onSelect }) {
   );
 }
 
-function Charts({ data, hours }) {
+function Charts({ data, hours, nation }) {
   const { hour, select } = hours;
   const facts = hourFacts(data);
   const rates = data.rate.map(([rate]) => rate);
@@ -37,14 +44,14 @@ function Charts({ data, hours }) {
   const mostFires = Math.max(...data.fires);
   return (
     <>
-      <p><b>Most home fires are reported between {hourLabel(facts.busiest[0])} and {hourLabel(facts.busiest[1])}</b>: {facts.busiestShare}% of the day’s total.</p>
+      <p><b>Most {nation.fires} are reported between {hourLabel(facts.busiest[0])} and {hourLabel(facts.busiest[1])}</b>: {facts.busiestShare}% of the day’s total.</p>
       <p>
         <b>The deadliest come at night.</b> From midnight to 08:00 there are {facts.nightFires}% of the fires and {facts.nightDeaths}% of
         the deaths, so a fire then is {facts.nightTimes.toFixed(1)} times as likely to kill.
       </p>
-      <Bars title="Home fires" values={data.fires} top={mostFires} topLabel={number(mostFires)} hour={hour} onSelect={select} />
+      <Bars title={`${nation.fires[0].toUpperCase()}${nation.fires.slice(1)}`} values={data.fires} top={mostFires} topLabel={number(mostFires)} hour={hour} onSelect={select} />
       <Bars
-        title="Deaths in every 1,000 home fires, with the range chance allows" values={rates} ranges={data.rate.map(([, ...range]) => range)}
+        title={`Deaths in every 1,000 ${nation.fires}, with the range chance allows`} values={rates} ranges={data.rate.map(([, ...range]) => range)}
         top={Math.max(...data.rate.flat())} topLabel={Math.round(Math.max(...data.rate.flat()))} hour={hour} onSelect={select}
       />
       <input
@@ -56,7 +63,7 @@ function Charts({ data, hours }) {
         in every 1,000 fires (likely {low} to {high}).
       </p>
       <p className="city-muted">
-        All of Scotland, {data.from} to {data.to}, by when the fire service was told. No count by hour is published for Glasgow alone.
+        All of {nation.name}, {data.from} to {data.to}{nation.told}
       </p>
       <details className="city-more">
         <summary>The numbers as a table</summary>
@@ -73,15 +80,17 @@ function Charts({ data, hours }) {
   );
 }
 
-/** When home fires happen and when they kill. Closed, and its file not asked for, until opened. */
-export default function RiskyHours({ hours }) {
+/** When home fires happen and when they kill. Closed, and its file not asked for, until opened. Nothing for a nation without counts by hour. */
+export default function RiskyHours({ hours, nation = 'scotland' }) {
   const [opened, setOpened] = useState(false);
-  const { data, status, retry } = useApiResource(opened ? '/data/city3d/hours.json' : null, FAILED, { external: true });
+  const counted = NATIONS[nation];
+  const { data, status, retry } = useApiResource((opened && counted?.url) || null, FAILED, { external: true });
+  if (!counted) return null;
   return (
     <details className="city-more" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>The riskiest hours</summary>
       <LayerStatus status={status} loading="Loading the hours…" error={FAILED} onRetry={retry}>
-        {data?.fires && <Charts data={data} hours={hours} />}
+        {data?.fires && <Charts data={data} hours={hours} nation={counted} />}
       </LayerStatus>
     </details>
   );

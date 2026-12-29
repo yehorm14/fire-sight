@@ -47,16 +47,20 @@ At 17:00 on a weekday, by length of street:
 The city as a whole hardly changes, single areas do. On the streets that Yorkhill serves first, the first engine comes about 69 s later. The second engine comes about 63 s later round Springburn, 64 s sooner round Maryhill and 39 s sooner round Cowcaddens.
 
 ## The riskiest hours
-`data-pipeline/city3d/risky_hours.py` adds up the 17 years from 2009-10 to 2025-26 for all of Scotland; no hours are published for Glasgow alone. 29% of home fires are reported between 16:00 and 20:00. From midnight to 08:00 there are 18% of the fires and 35% of the deaths, so a fire then is 2.5 times as likely to kill. Deaths are few, so each hour's rate has a 95% range. The hour is when the service was told, not when the fire began. The page never turns these numbers into lives lost for each minute of delay: nothing here supports that.
+`data-pipeline/city3d/risky_hours.py` adds up the 17 years from 2009-10 to 2025-26 for all of Scotland; no hours are published for Glasgow alone. 29% of home fires are reported between 16:00 and 20:00. From midnight to 08:00 there are 18% of the fires and 35% of the deaths, so a fire then is 2.5 times as likely to kill. Deaths are few, so each hour's rate has a 95% range. The hour is when the service was told, not when the fire began. 
+
+With a council in England in view, the panel shows England instead, from the government's table FIRE0801: the 16 years from 2010-11 to 2025-26, 427,133 accidental home fires and 2,890 deaths in them. 29% are reported between 16:00 and 20:00, and from midnight to 08:00 there are 14% of the fires and 35% of the deaths, 3.3 times as likely to kill. England publishes hours only for accidental home fires and for all fires together, so its numbers cannot be compared with Scotland's. No counts by hour were found for Wales and Northern Ireland, and the panel is hidden there.
+
+The page never turns these numbers into lives lost for each minute of delay: nothing here supports that.
 
 ## The files
 `arrivals.json` holds columns of whole numbers. For stretch `i`: `name[i]` (0 is no name, otherwise `names[name[i] - 1]`), `set[i]` (which stations, as numbers into `stations`), then one of `times` for each of those stations (drives in units of `unit_s`), and `sizes[i]` pairs of `points`, steps of 0.00001 degrees that go on from the line before. A stretch keeps only the stations that can send one of its first two engines in any plan and shift. The build reads its own file back and stops if any answer is more than 4 s off the full calculation. `model` holds the formula above, and `components/City3D/arrivals/arrivals.js` works out the rest in the browser.
 
-`hours.json` has `fires`, `deaths` and `rate` (per 1,000 fires: rate, low, high) for each hour.
+`hours.json` (Scotland) and `hours-england.json` have `fires`, `deaths` and `rate` (per 1,000 fires: rate, low, high) for each hour.
 
 ## Rebuild
 With `PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requirements.txt'`:
 
 1. `uv run $PINS data-pipeline/arrivals/learn.py` (about 5 minutes and 1 GB of downloads; London replaces two of its files every month, so their pins need a look)
 2. `uv run $PINS data-pipeline/city3d/arrivals.py` (after every run of step 1 or of `sites.py`)
-3. `uv run $PINS data-pipeline/city3d/risky_hours.py` (a new workbook each autumn)
+3. `uv run $PINS data-pipeline/city3d/risky_hours.py` (new workbooks each year: Scotland's in autumn, England's in summer)
