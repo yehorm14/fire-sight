@@ -49,6 +49,18 @@ The city as a whole hardly changes, single areas do. On the streets that Yorkhil
 ## The riskiest hours
 `data-pipeline/city3d/risky_hours.py` adds up the 17 years from 2009-10 to 2025-26 for all of Scotland; no hours are published for Glasgow alone. 29% of home fires are reported between 16:00 and 20:00. From midnight to 08:00 there are 18% of the fires and 35% of the deaths, so a fire then is 2.5 times as likely to kill. Deaths are few, so each hour's rate has a 95% range. The hour is when the service was told, not when the fire began. The page never turns these numbers into lives lost for each minute of delay: nothing here supports that.
 
+## The simulation
+Somebody starts a fire at a place on the map, and the two engines that would be there first drive to it. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London, with the roads and stations up to 5 km around them.
+
+- **The way** is the quickest by road from each station, at the speeds above. It is worked out in the browser (`components/City3D/engines/roads.js`) from small files of roads. Service roads are left out, so a fire is put on the nearest street.
+- **The times** are those of the formula above, so they agree with the arrival times: at 118 places in Glasgow half were within 4 s and nine in ten within 20 s, and the first engine came from the same station at 111 of them. London uses its own numbers, and 82 s from the call to sending an engine.
+- **The drive** is made to fill the time that the formula gives it. The engine pulls away at 1.3 m/s² and brakes at 1.9 m/s², slows for bends, and loses the rest of the time at junctions with busier roads. The speed on one street is therefore a likely one, not a measured one.
+- **The second engine** often sets off later. The records say how much later it arrives, not where it lost the time.
+
+On 700 of London's home fires of 2025 and 2026, which the model had never seen, half of the times for the first engine were within 47 s and 79% were inside the range. They were too quick by 28 s in the middle. The first engine came from the same station in 64% of the fires: in truth the nearest one is often away.
+
+`data-pipeline/arrivals/road_tiles.py` writes `public/data/engines/`: 11.3 MB in 333 files, of which one fire loads 6 to 30. `index.json` holds the places, their stations and the numbers of the formula. London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records. A file is a tile of 0.06 by 0.04 degrees with one entry for each road: `kind` (twice the class, plus one if it is one way), `name`, and `sizes` pairs of `points`, as below. Roads meet where they end at the same point.
+
 ## The files
 `arrivals.json` holds columns of whole numbers. For stretch `i`: `name[i]` (0 is no name, otherwise `names[name[i] - 1]`), `set[i]` (which stations, as numbers into `stations`), then one of `times` for each of those stations (drives in units of `unit_s`), and `sizes[i]` pairs of `points`, steps of 0.00001 degrees that go on from the line before. A stretch keeps only the stations that can send one of its first two engines in any plan and shift. The build reads its own file back and stops if any answer is more than 4 s off the full calculation. `model` holds the formula above, and `components/City3D/arrivals/arrivals.js` works out the rest in the browser.
 
@@ -60,3 +72,4 @@ With `PINS='-p 3.13 --no-project --with-requirements data-pipeline/arrivals/requ
 1. `uv run $PINS data-pipeline/arrivals/learn.py` (about 5 minutes and 1 GB of downloads; London replaces two of its files every month, so their pins need a look)
 2. `uv run $PINS data-pipeline/city3d/arrivals.py` (after every run of step 1 or of `sites.py`)
 3. `uv run $PINS data-pipeline/city3d/risky_hours.py` (a new workbook each autumn)
+4. `uv run $PINS data-pipeline/arrivals/road_tiles.py` (after every run of step 1 or of `sites.py`)

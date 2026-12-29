@@ -192,6 +192,35 @@ function bus() {
   return model.out;
 }
 
+/** A British pumping appliance: a crew cab, lockers behind it, a stripe along each side, a ladder and blue lamps on top. */
+function engine() {
+  const model = shape();
+  model.body([
+    { x: -4.0, half: 1.2, low: 0.55, high: 3.0, round: 0.06 },
+    { x: 1.35, half: 1.23, low: 0.5, high: 3.0, round: 0.06 },
+  ], () => PAINT);
+  model.body([
+    { x: 1.4, half: 1.22, low: 0.45, high: 2.95, round: 0.14, top: 1.16 },
+    { x: 3.75, half: 1.22, low: 0.42, high: 2.9, round: 0.16, top: 1.14 },
+    { x: 3.95, half: 1.2, low: 0.42, high: 1.6, round: 0.08, top: 1.16 },
+    { x: 4.05, half: 1.14, low: 0.48, high: 1.45, round: 0.1 },
+  ], (i, k) => (i === 2 && k >= 3 && k <= 5 ? GLASS : PAINT));
+  for (const side of [-1, 1]) {
+    model.box([-3.9, side * 1.25 - 0.02, 1.05], [3.7, side * 1.25 + 0.02, 1.4], TROUSERS);
+    for (const [from, to] of [[1.6, 2.45], [2.65, 3.6]]) model.box([from, side * 1.2 - 0.04, 1.65], [to, side * 1.2 + 0.04, 2.45], GLASS);
+    for (const from of [-3.8, -2.1, -0.4]) model.box([from, side * 1.23 - 0.03, 1.55], [from + 1.5, side * 1.23 + 0.03, 2.75], TRIM);
+    model.plate(4.06, side * 0.84, 0.72, 0.36, 0.22, 1, LAMP);
+    model.plate(-4.01, side * 1.0, 0.8, 0.26, 0.3, -1, TAIL_LAMP);
+    model.box([-3.7, side * 0.42 - 0.05, 3.02], [2.2, side * 0.42 + 0.05, 3.2], TRIM);
+    model.box([2.75, side * 0.75 - 0.32, 2.95], [3.15, side * 0.75 + 0.32, 3.2], SKIN);
+    model.box([-3.95, side * 1.0 - 0.14, 3.0], [-3.65, side * 1.0 + 0.14, 3.22], SKIN);
+  }
+  for (let x = -3.4; x < 2.1; x += 0.6) model.box([x, -0.4, 3.08], [x + 0.08, 0.4, 3.16], TRIM);
+  model.plate(-4.02, 0, 0.95, 1.9, 0.5, -1, TROUSERS);
+  wheels(model, [-2.5, 2.7], 1.08, 0.5, 0.32);
+  return model.out;
+}
+
 function person(hair) {
   const model = shape();
   model.body([
@@ -219,6 +248,9 @@ export const CAR_MODELS = [
   van(), lorry(), bus(),
 ].map((model) => Float32Array.from(model));
 export const PEOPLE_MODELS = [person(RUBBER), person(TRIM)].map((model) => Float32Array.from(model));
+/** SKIN is their lamps and TROUSERS their stripe: see painter.js. */
+export const ENGINE_MODELS = [Float32Array.from(engine())];
+export const ENGINE_SHADOWS = [[8.6, 2.9]];
 /** Length and width of the shadow under each, in metres. */
 export const CAR_SHADOWS = [[4.5, 2.1], [5.1, 2.2], [5, 2.3], [5.9, 2.4], [8.8, 2.9], [11.4, 3]];
 export const PEOPLE_SHADOWS = [[0.7, 0.7], [0.7, 0.7]];

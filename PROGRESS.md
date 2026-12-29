@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Start a fire and watch the engines come
+- **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
+- **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
+- **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
+- **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
+- **Waits for** the owner to see it before it goes live.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
