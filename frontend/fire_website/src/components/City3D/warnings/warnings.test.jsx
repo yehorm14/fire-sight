@@ -74,6 +74,7 @@ it('lists every warning in force in words, and shows one on the map', () => {
   expect(screen.getByText('Flood warnings in England (3)')).toBeInTheDocument();
   expect(screen.getByText(/Checked at 12:10/)).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'Severe flood warnings' })).getByText('Area 999NEW')).toBeInTheDocument();
+  for (const some of screen.getAllByRole('list')) expect(some).toHaveClass('city-nearest');
   fireEvent.click(screen.getByRole('button', { name: 'Area 054WATBT1' }));
   expect(onShow).toHaveBeenCalledWith(list[1]);
   expect(screen.queryByRole('button', { name: 'Area 999NEW' })).not.toBeInTheDocument();
