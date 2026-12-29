@@ -123,7 +123,7 @@ export function createDriving(fleet) {
   function advance(track, state, time, seconds, rates) {
     const road = shapeOf(track);
     const { cars, waiting } = state;
-    const [a] = rates(track.motorway);
+    const [a] = rates(track.road);
     const start = road.metres(state.from);
     const end = road.metres(state.to);
     for (let i = track.from; i < track.from + track.movers; i += 1) {

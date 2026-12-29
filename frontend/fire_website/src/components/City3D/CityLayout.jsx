@@ -89,7 +89,7 @@ export default function CityLayout({
     || traffic.data || moving.on || [traffic.status, flood.status].includes('error');
   const reaching = usable && inGlasgow && !uk.active && arrivals.on;
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
-  const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', uk.active && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (

@@ -1,5 +1,9 @@
 import { FIRST, PAVEMENT, SAMPLE, SECOND, SIDE, THIRD, X, Y, Z } from './tracks';
 
+/** From further out the streets are too close together to tell apart. A narrow screen holds less of them. */
+export const showsFrom = (width) => (width < NARROW_PX ? 9.5 : 10.2);
+export const NARROW_PX = 700;
+
 export const LANE_M = 3.1;
 /** The first and last seconds of a line, over which a mover fades. */
 const FADE_S = 3;
@@ -109,7 +113,7 @@ export function place(fleet, { time, rates, view, share, tail }, draw) {
   for (const track of tracks) {
     const { box, seconds, full, from, movers } = track;
     if (box[0] - MARGIN_M > right || box[2] + MARGIN_M < left || box[1] - MARGIN_M > top || box[3] + MARGIN_M < bottom) continue;
-    const [a, b, c] = rates(track.motorway);
+    const [a, b, c] = rates(track.road);
     const busiest = (track.first * a + track.second * b + track.third * c) / full;
     for (let i = from; i < from + movers; i += 1) {
       if (rank[i] >= busiest || (flat && tint[i] >= share)) continue;

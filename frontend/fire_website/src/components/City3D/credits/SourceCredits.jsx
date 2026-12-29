@@ -21,7 +21,8 @@ const LAYERS = [
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
   ['openfreemap', 'Street tile service'],
-  ['traffic_flow', 'Moving traffic'],
+  ['traffic_flow', 'Moving traffic in Glasgow'],
+  ['uk_cars', 'Moving traffic across the UK'],
   ['people_flow', 'People walking'],
   ['arrivals', 'How soon fire engines arrive'],
   ['hours', 'Fires by hour of the day'],
@@ -51,7 +52,7 @@ export default function SourceCredits() {
       <p className="city-muted">
         © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>,
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
-        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps and UKCEH.
+        {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps, UKCEH, Department for Transport, Greater London Authority, Transport for London, National Highways, City of Edinburgh Council and Lambeth Council.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
       <details>
