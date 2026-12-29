@@ -102,7 +102,7 @@ vi.mock('./cityStyle', () => ({
   cityStyle: ({ hills, building, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', 'uk-area': 'area', 'uk-council': 'council' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', hydrants: 'hydrant', lochs: 'water', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -250,6 +250,22 @@ it('picks a sign over the block it stands on, and near enough for a finger', asy
   map.emit('click', { point: { x: 100, y: 50 } });
   expect(query).toHaveBeenCalledWith([[92, 42], [108, 58]], expect.anything());
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'site', properties: { ...sign.properties, at: [-4.22, 55.85] }, wardId: null });
+});
+
+it('picks a hydrant like a sign, and open water only where nothing stands on it', async () => {
+  const { map, onPick } = await start();
+  const hydrant = { layer: { id: 'hydrants' }, properties: { type: 'pillar' }, geometry: { coordinates: [-2.1, 57.1] } };
+  const loch = { layer: { id: 'lochs' }, id: 12, properties: { name: 'Loch Ness' }, geometry: { type: 'Polygon' } };
+  const area = { layer: { id: 'uk-area' }, properties: { area: 'S01' } };
+  let shown = [hydrant, loch, area];
+  vi.spyOn(map, 'queryRenderedFeatures').mockImplementation((_, { layers }) => shown.filter(({ layer }) => layers.includes(layer.id)));
+  const click = () => map.emit('click', { point: { x: 100, y: 50 }, lngLat: { toArray: () => [-4.4, 57.3] } });
+  blockAt.mockReturnValue(null);
+  click();
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'hydrant', properties: { type: 'pillar', at: [-2.1, 57.1] }, wardId: null });
+  shown = [loch, area];
+  click();
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'water', properties: { name: 'Loch Ness', id: 12, at: [-4.4, 57.3] }, wardId: null });
 });
 
 it('shows a hand over a block, but looks for none while the map moves', async () => {
