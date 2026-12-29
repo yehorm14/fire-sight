@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import { expect, it, vi } from 'vitest';
 import { cityStyle } from '../cityStyle';
 import { ZonesKey, ZonesToggle } from './Zones';
-import { useZones, zonesLayer } from './zones';
+import { ZONES, useZones, zonesLayer } from './zones';
 
 const at = (zoom, inGlasgow = false) => ({ zoom, inGlasgow });
 const zones = (props) => renderHook(() => useZones({ entry: { zones: '1' }, update: () => {}, region: at(12), nation: 'england', ...props })).result.current;
@@ -42,8 +42,8 @@ it('is switched on for England and Wales', () => {
 });
 
 it.each([
-  ['england', 12, /zone 3.*1 in 100 a year.*sea, 1 in 200.*Flood defences are left out.*Environment Agency/s],
-  ['wales', 12, /zone 3.*1 in 100 a year.*sea, 1 in 200.*Climate change is allowed for.*Natural Resources Wales/s],
+  ['england', 12, /zone 3.*1 in 100 a year.*Environment Agency/s],
+  ['wales', 12, /zone 3.*1 in 100 a year.*Natural Resources Wales/s],
   ['england', 9.5, /Zoom in to see the flood zones/],
   ['wales', 11, /Zoom in to see the flood zones/],
   ['scotland', 12, /covers England and Wales only/],
@@ -53,7 +53,18 @@ it.each([
   expect(screen.getByRole('group', { name: 'Flood zones key' })).toHaveTextContent(words);
 });
 
-it('never lets a zone be read as a verdict on one home', () => {
-  render(<ZonesKey zones={zones()} />);
-  expect(screen.getByRole('group')).toHaveTextContent(/not for telling whether a single property is at risk/);
+it.each(['england', 'wales'])('keeps the key short in %s, and says the rest under the switch in the menu', (nation) => {
+  render(<ZonesKey zones={zones({ nation })} />);
+  const key = screen.getByRole('group', { name: 'Flood zones key' });
+  expect(key).toHaveTextContent(/zone 3.*1 in 100.*Zone 2.*1 in 1,000.*not for judging a single home/s);
+  expect(key).toHaveTextContent(ZONES[nation].credit);
+  expect(key).not.toHaveTextContent(ZONES[nation].words);
+  render(<ZonesToggle zones={zones({ nation })} />);
+  expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(new RegExp(`sea, zone 3 starts at 1 in 200.*${ZONES[nation].words}`, 's'));
+});
+
+it('says nothing more under the switch while it is off, or where there are no zones', () => {
+  render(<ZonesToggle zones={zones({ entry: { zones: null } })} />);
+  render(<ZonesToggle zones={zones({ nation: 'scotland' })} />);
+  expect(screen.queryByText(/1 in 200/)).not.toBeInTheDocument();
 });
