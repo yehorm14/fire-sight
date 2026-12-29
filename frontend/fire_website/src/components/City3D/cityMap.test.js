@@ -12,6 +12,8 @@ const ukBuildingAt = vi.hoisted(() => vi.fn(() => null));
 vi.mock('./pickRay', () => ({ blockPicker: (_, [id]) => (id === 'uk-buildings' ? ukBuildingAt : blockAt), mercator: vi.fn() }));
 const moving = vi.hoisted(() => ({ sync: vi.fn(), remove: vi.fn() }));
 vi.mock('./moving/movingLayer', () => ({ addMoving: () => moving }));
+const engines = vi.hoisted(() => ({ sync: vi.fn(), follow: vi.fn(), remove: vi.fn() }));
+vi.mock('./engines/enginesOnMap', () => ({ addEngines: () => engines }));
 vi.mock('./building/look', () => ({ lookAt: () => 'look' }));
 const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
@@ -665,4 +667,14 @@ it('gives the moving layer every state, and takes it away with the map', async (
   expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ moving: { hour: 8 } }));
   city.remove();
   expect(moving.remove).toHaveBeenCalled();
+});
+
+it('hands the simulated engines every state, follows them when asked, and takes them away with the map', async () => {
+  const { city } = await start();
+  city.update({ flooded: ['a'], engines: { placing: true } });
+  expect(engines.sync).toHaveBeenLastCalledWith(expect.objectContaining({ engines: { placing: true } }));
+  city.follow([0, 10]);
+  expect(engines.follow).toHaveBeenCalledWith([0, 10]);
+  city.remove();
+  expect(engines.remove).toHaveBeenCalled();
 });
