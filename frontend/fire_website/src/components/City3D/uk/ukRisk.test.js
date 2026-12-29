@@ -75,6 +75,7 @@ it('colours the map as the key says', () => {
     }
   }
   expect(bandOf(AREA_BANDS, undefined)).toBeNull();
+  expect(bandOf(AREA_BANDS, null)).toBeNull();
 });
 
 it('reads and writes the place in the link', () => {
