@@ -28,7 +28,7 @@ export default function CityMenu({
       {usable && <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />}
       <div className="city-group">
         {inGlasgow && <FloodChoices flood={flood} />}
-        {inGlasgow && usable && <ReachToggle arrivals={arrivals} />}
+        {usable && <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />}
         {usable && <SitesToggle sites={sites} />}
         {usable && <EssentialsToggle essentials={essentials} />}
         {usable && <WaterToggle water={water} />}
