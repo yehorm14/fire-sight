@@ -2,6 +2,7 @@ import { useApiResource } from '../../../useApiResource';
 import PickCard from '../PickCard';
 import { NearestList } from '../sites/SiteCard';
 import { nearestSites } from '../sites/sites';
+import { scoreOf, signed } from '../uk/shopPoints';
 import { nationName } from '../uk/ukRisk';
 import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, metresText, usesText } from './facts';
 import './building.css';
@@ -27,7 +28,8 @@ function People({ people }) {
 }
 
 function AroundHere({ at, fires, people }) {
-  const { area, council, nation } = at;
+  const { area, council, nation, points } = at;
+  const commercial = scoreOf(area, 'buildings', points);
   const average = averageBlock(people, fires);
   return (
     <>
@@ -44,8 +46,26 @@ function AroundHere({ at, fires, people }) {
           {' '}<strong>{average.years === 1 ? 'about once a year' : `about once in ${average.years} years`}</strong>.
         </p>
       )}
-      <p>Risk rank in {nationName(council.nation)}: homes {area.homes_score}, commercial buildings {area.buildings_score}, out of 100.</p>
+      <p>Risk rank in {nationName(council.nation)}: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
+        {points && ` Of the ${commercial}, the model gives ${area.buildings_score} and your shop points ${signed(commercial - area.buildings_score)}.`}</p>
       <p className="city-muted">Averages for the area in {at.year}. {nationName(council.nation)}&apos;s numbers rest on {nation.rests_on}. They do not say that a building will burn.</p>
+    </>
+  );
+}
+
+/** `london` is `ownLevel` of useUk.js. In London only, where fires are published to the metre. */
+function OwnLevel({ london: { level, manifest } }) {
+  const known = manifest.levels[level];
+  return (
+    <>
+      <h3>Risk level, if it is not a home</h3>
+      {known ? (
+        <p>
+          <strong>{known.name[0].toUpperCase() + known.name.slice(1)}</strong>. In the years tested, about 1 in {known.one_in_this_many_has_a_fire_in_a_year} buildings
+          {' '}at this level had a fire in a year.
+        </p>
+      ) : <p>None. It is not among the 5% of London&apos;s buildings with a raised level.</p>}
+      <p className="city-muted">Learned from past fires in London. It is about buildings like this one, and says nothing about how this one is looked after.</p>
     </>
   );
 }
@@ -68,9 +88,9 @@ function Sources({ block, look }) {
 
 /**
  * A building pressed on the map: what it is, who may live there, and the fires of the area it stands in.
- * `look` is of building/look.js and `at` of useUk.js.
+ * `look` is of building/look.js, `at` and `london` of useUk.js.
  */
-export default function BlockCard({ block, look, at, sites, onClose, onShow }) {
+export default function BlockCard({ block, look, at, london = null, sites, onClose, onShow }) {
   const peopleFile = useApiResource(block.uid ? '/data/city3d/residents.json' : null, FAILED, EXTERNAL);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
   const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
@@ -90,6 +110,7 @@ export default function BlockCard({ block, look, at, sites, onClose, onShow }) {
           <NearestList sites={stations} onShow={onShow} />
         </>
       )}
+      {london && <OwnLevel london={london} />}
       {at && <AroundHere at={at} fires={areaFires(at.area, at.council, counts.data)} people={people} />}
       <Sources block={block} look={look} />
     </PickCard>

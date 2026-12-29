@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-28
+- **As of:** 2026-12-29
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,13 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-29: Shop points and London's building levels on the map
+- **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
+- **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).
+- **Known limits:** London's outlines and the street map's buildings come from two maps, so a building's parts can be coloured in part. The levels need the street map.
+- **Not live:** it needs the owner's yes, for ADR-010 too.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-28: UK risk model, part 3: the learning loop and shop points
 - **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.

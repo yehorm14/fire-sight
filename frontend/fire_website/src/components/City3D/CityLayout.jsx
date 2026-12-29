@@ -41,7 +41,7 @@ export default function CityLayout({
   });
   const cards = (
     <>
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
     </>
