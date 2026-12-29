@@ -10,6 +10,27 @@
 
 ## Session log (newest first)
 
+
+
+### 2026-12-29: England's care homes from the official register
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
+- **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+- **Waits for** the owner to see it before it goes live.
+
+### 2026-12-29: The colour key marks no step without an area
+
+- **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
+- **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
+- **Not live yet:** it goes out with the next release.
+
+### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
+- **Asked for:** the owner asked for cars and people that move realistically.
+- **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
+- **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
+- **Waits for** the owner to see it before it goes live.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: Care homes, schools and other key places
 - **Asked for:** the owner wanted all the essential facilities on the map.
 - **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
