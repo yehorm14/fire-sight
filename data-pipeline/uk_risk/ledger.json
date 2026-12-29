@@ -1,0 +1,89 @@
+{
+ "england_homes": {
+  "period": "2026/27",
+  "phase": "forecast",
+  "live": "curves",
+  "previous": "curves",
+  "rival": null,
+  "wins": 0,
+  "frozen": {
+   "curves": "1d7e687d611951730efd19d784c5aee768cb44b5f177425e4d447fc5abdb67ff"
+  },
+  "file": null,
+  "approved": [
+   "curves"
+  ],
+  "learned_from": [],
+  "results": []
+ },
+ "england_buildings": {
+  "period": "2026/27",
+  "phase": "forecast",
+  "live": "curves",
+  "previous": "curves",
+  "rival": null,
+  "wins": 0,
+  "frozen": {
+   "curves": "bf72757da6b06df581dd1b9932c55806a90d89513a784d03a1ef7918d948e2e9"
+  },
+  "file": null,
+  "approved": [
+   "curves"
+  ],
+  "learned_from": [],
+  "results": []
+ },
+ "scotland_homes": {
+  "period": "2026/27",
+  "phase": "forecast",
+  "live": "curves",
+  "previous": "curves",
+  "rival": null,
+  "wins": 0,
+  "frozen": {
+   "curves": "22200d6777b99a9b377964b553a63c584dcea9a6a524e48faef65aa4f47f03ff"
+  },
+  "file": null,
+  "approved": [
+   "curves"
+  ],
+  "learned_from": [],
+  "results": []
+ },
+ "scotland_buildings": {
+  "period": "2026/27",
+  "phase": "forecast",
+  "live": "curves",
+  "previous": "curves",
+  "rival": null,
+  "wins": 0,
+  "frozen": {
+   "curves": "6c21ae49f689bdc5af276dd7c2a582f3ae3e41562403935e4097989596d3f57d"
+  },
+  "file": null,
+  "approved": [
+   "curves"
+  ],
+  "learned_from": [],
+  "results": []
+ },
+ "london_buildings": {
+  "period": "2026/27",
+  "phase": "forecast",
+  "live": "network",
+  "previous": "network",
+  "rival": "network_and_trees",
+  "wins": 0,
+  "frozen": {
+   "network": "640640c72a6dfc50d326a6f1595c21b2da1acd378e3908ffd2b06a3fdbb1a479",
+   "network_and_trees": "640640c72a6dfc50d326a6f1595c21b2da1acd378e3908ffd2b06a3fdbb1a479"
+  },
+  "file": null,
+  "approved": [
+   "network"
+  ],
+  "learned_from": [],
+  "results": [],
+  "known_until": "2026-10-30"
+ }
+}

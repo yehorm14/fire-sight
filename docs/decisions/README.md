@@ -12,6 +12,7 @@
 | [ADR-008](ADR-008-one-maplibre-map.md) | One MapLibre map, flat from high up and 3D closer in | accepted | 2026-12-28 |
 | [ADR-009](ADR-009-uk-area-risk-model.md) | A yearly fire risk model for the UK, released as static files | proposed | 2026-12-28 |
 | [ADR-010](ADR-010-london-building-risk.md) | Risk levels for single buildings in London, from a small neural network | proposed | 2026-12-28 |
+| [ADR-011](ADR-011-learning-loop.md) | The model learns every year, and a rival may replace it only by winning | proposed | 2026-12-28 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
