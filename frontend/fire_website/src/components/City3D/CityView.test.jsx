@@ -730,8 +730,10 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   act(() => onRegion(overLeeds));
   await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
   const { rows: [[area, name, score, , low, high, buildings]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
+  expect(screen.queryByText('(the one described)')).not.toBeInTheDocument();
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
   expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
+  expect(screen.getByText('(the one described)')).toBeInTheDocument();
   expect(screen.getByText(new RegExp(`home fires expected in 2026/27, likely ${low} to ${high}\\.`))).toHaveTextContent(name);
   expect(screen.getByText(`Selected ${name}.`)).toBeInTheDocument();
   expect(window.location.search).toContain(`place=${LEEDS}.${area}`);

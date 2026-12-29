@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: The colour key marks no step without an area
+
+- **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
+- **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
+- **Not live yet:** it goes out with the next release.
+
 ### 2026-12-29: Care homes, schools and other key places
 - **Asked for:** the owner wanted all the essential facilities on the map.
 - **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
