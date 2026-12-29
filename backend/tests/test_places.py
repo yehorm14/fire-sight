@@ -41,7 +41,8 @@ def test_a_care_home_is_kept_once_and_the_register_comes_first():
 
 
 def test_what_only_sounds_like_a_care_home_is_left_out():
-    others = ["Happy Paws Pet Care Centre", "Care Homes Ltd", "Sunny Child Care Centre", "Former Hill Care Home", "Care Home Kitchen"]
+    others = ["Happy Paws Pet Care Centre", "Care Homes Ltd", "Sunny Child Care Centre", "Former Hill Care Home", "Care Home Kitchen",
+              "Care Home Chefs Ltd", "Care Home Fees Planning", "Classic Care Home Care Services", "Hill Health Care Centre"]
     assert build.care_homes([home(name, lon=index) for index, name in enumerate(others)], []) == []
 
 
