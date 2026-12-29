@@ -3,7 +3,7 @@ import { changedLabel, levelOf } from './warnings';
 import './warnings.css';
 
 /** One warning in force, in the words of the Environment Agency. On a phone they open on a press, so that the area shows. */
-export default function WarningCard({ warning, compact = false, onClose }) {
+export default function WarningCard({ warning, areaFailed = false, compact = false, onClose }) {
   const { name, means } = levelOf(warning.level);
   const changed = changedLabel(warning.changed);
   return (
@@ -16,7 +16,7 @@ export default function WarningCard({ warning, compact = false, onClose }) {
           <div className="warnings-message">{warning.message}</div>
         </details>
       )}
-      <p className="city-muted">From the Environment Agency{changed && `, ${changed}`}. The blue area is where it applies.</p>
+      <p className="city-muted">From the Environment Agency{changed && `, ${changed}`}. {areaFailed ? 'The outline of where it applies could not load.' : 'The blue area is where it applies.'}</p>
       <p className="warnings-help">
         <a href="https://check-for-flooding.service.gov.uk/" target="_blank" rel="noreferrer">Check for flooding on GOV.UK</a> before
         you act. In an emergency call 999.

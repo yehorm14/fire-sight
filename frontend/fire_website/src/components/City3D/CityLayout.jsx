@@ -66,7 +66,7 @@ export default function CityLayout({
       {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
-      {warning && <WarningCard warning={warning} compact={compact} onClose={onClosePick} />}
+      {warning && <WarningCard warning={warning} areaFailed={warnings.areaFailed} compact={compact} onClose={onClosePick} />}
       {pick?.kind === 'burnt' && <BurntCard ground={pick.properties} onClose={onClosePick} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
       {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}

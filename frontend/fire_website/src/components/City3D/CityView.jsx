@@ -38,7 +38,6 @@ import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 
 const NOTICES = {
-  'warning-area': 'The outline of this flood warning could not load.',
   openmaptiles: 'Streets and names could not load. Everything else works.',
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
   contours: 'The height lines could not load. Everything else works.',
