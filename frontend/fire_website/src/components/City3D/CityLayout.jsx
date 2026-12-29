@@ -6,6 +6,7 @@ import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
 import SourceCredits from './credits/SourceCredits';
+import EnginesCard from './engines/EnginesCard';
 import EssentialCard from './essentials/EssentialCard';
 import WardFigure from './fires/WardFigure';
 import YearStrip from './fires/YearStrip';
@@ -32,7 +33,7 @@ export default function CityLayout({
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, zones, traffic, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
-  water, onShowWater, essentials, onShowEssential,
+  water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -40,6 +41,7 @@ export default function CityLayout({
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
+  const reaching = usable && inGlasgow && !uk.active && arrivals.on;
   const thenMap = (action) => action && ((...args) => {
     if (compact) {
       setOpen(false);
@@ -49,8 +51,14 @@ export default function CityLayout({
   });
   const cards = (
     <>
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
-      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onClose={onClosePick} />}
+      {usable && engines.on && (
+        <EnginesCard
+          engines={engines} model={engines.model} hours={hours} showHours={!moving.on && !reaching} follow={follow} onFollow={onFollow}
+          onBegin={onBeginFire} onMiddle={onMiddleFire} onFly={onShowRegion}
+        />
+      )}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onStartFire={engines.reaches(pick.look.at) ? onStartFire : null} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
+      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
@@ -87,8 +95,7 @@ export default function CityLayout({
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
   const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential'].includes(pick?.kind) || detector || zones.drawn || notices.length > 0 || !basemapEnabled
-    || traffic.data || moving.on || [traffic.status, flood.status].includes('error');
-  const reaching = usable && inGlasgow && !uk.active && arrivals.on;
+    || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
@@ -173,6 +180,7 @@ export default function CityLayout({
               arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
               water={water} onShowWater={thenMap(onShowWater)}
               essentials={essentials} onShowEssential={thenMap(onShowEssential)}
+              engines={engines} onBeginFire={thenMap(onBeginFire)}
             />
           </div>
         </aside>

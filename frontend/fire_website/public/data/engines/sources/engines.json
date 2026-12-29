@@ -1,0 +1,92 @@
+{
+  "id": "engines",
+  "title": "Streets and stations for the fire engine simulation",
+  "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service and the London Fire Brigade",
+  "licences": [
+    {
+      "for": "Roads",
+      "name": "Open Database License v1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "Stations in Scotland",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "credit": "© Scottish Fire and Rescue Service, 2026"
+    },
+    {
+      "for": "Stations, engines and trips in London",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    }
+  ],
+  "attribution": "Roads © OpenStreetMap contributors, Overture Maps Foundation. Contains public sector information licensed under the Open Government Licence v3.0: Scottish Fire and Rescue Service, London Fire Brigade and Home Office.",
+  "source_url": "https://docs.overturemaps.org/guides/transportation/",
+  "source_date": "2026-12-16",
+  "retrieved_on": "2026-12-29",
+  "inputs": [
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "8ab16d17c603c292325853d4d5a0e54c89fa0e2d5c26537c283e64c10142371a"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Edinburgh",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "b9458e3981139f2df2bb7dd88263627c54604fe655cdaaf0a27d44a1139b0b1c"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Aberdeen",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "9cfc74d1ca38cf42564eee15f79740709ca40188ea445b0c5902c0fd7e044be8"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Dundee",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "d39247761ca8d8af3febb05a4975cfc3d494d1c81249956de3f756a5edc9dfc5"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around London",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "a415bc9664565831671305392bece8376f42f4ed4330cbc407d758017780f64f"
+    },
+    {
+      "name": "engines-2025-on.csv",
+      "url": "https://data.london.gov.uk/download/24r65/7d5b4e2f-3ddb-48b9-8a4d-bf86bdf6a4ef/LFB%20Mobilisation%20data%20from%202025.csv",
+      "sha256": "d4358ab8722a993ba5d2a3d343d16093d4a2e11b281820da49c4b4f0580047c5"
+    },
+    {
+      "name": "response-times-england.xlsx",
+      "url": "https://assets.publishing.service.gov.uk/media/6b2be261934ae15314df8da8/FIRE1001.xlsx",
+      "sha256": "9eca9e70200db1c479742721c2e8da304a9ab0a41ee6588f965d8e9bf0f95b9b"
+    },
+    {
+      "name": "data-pipeline/arrivals/speeds.json",
+      "url": null,
+      "sha256": "ac4ef2df52c8bf97fc2fcdb20f9e66cf7a3ef593b5ee8bb1c8ce6d8a74a2fd05"
+    },
+    {
+      "name": "sites.geojson",
+      "url": null,
+      "sha256": "8dfcf2361de1932d03b2ea0909cc7067540077b43ac7ea609133baac5dcb0d35"
+    }
+  ],
+  "outputs": {
+    "files": 333,
+    "bytes": 11331459,
+    "sha256": "4e18032a23710d6fd34535ba724fa6a43fffbf5f6f10febb3a406cd33f3eeeae"
+  },
+  "counts": {
+    "glasgow": 24,
+    "edinburgh": 13,
+    "aberdeen": 5,
+    "dundee": 5,
+    "london": 102
+  },
+  "limits": [
+    "A simulation. It does not know where engines are, which one control would send, roadworks, weather or today's traffic.",
+    "The speed at each hour was learned from London's fire engine trips. On London's home fires of 2025 and 2026 half of its times for the first engine were within 45 seconds. In Scotland they were never checked against real trips.",
+    "London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records.",
+    "The way is the quickest on the map. A crew may know a better one, and may go where others may not."
+  ]
+}

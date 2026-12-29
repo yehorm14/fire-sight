@@ -5,6 +5,7 @@ import { MAP_BASEMAP_ENABLED } from '../../config';
 import { lookAt } from './building/look';
 import { CITY_LAYERS } from './cityLayers';
 import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
+import { addEngines } from './engines/enginesOnMap';
 import { keepGroundFresh } from './freshGround';
 import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
@@ -63,11 +64,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
  * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
+ * While `state.engines.placing`, a press goes to `onFire` as [lon, lat] instead. `onFollowEnd` hears that the reader took the map back.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
  */
 export async function createCityMap({
-  container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
+  container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost, onFire, onFollowEnd,
 }) {
   signal.throwIfAborted();
   let state = { ...initial, hills: false, building: null, levels: null };
@@ -95,6 +97,7 @@ export async function createCityMap({
     canvasContextAttributes: { antialias: true },
   });
   const moving = addMoving(map);
+  const engines = addEngines(map, { onFollowEnd });
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -151,6 +154,7 @@ export async function createCityMap({
     flagged = next;
     if (picked !== null) mark(picked, { picked: true });
     moving.sync(state);
+    engines.sync(state);
   }
 
   // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
@@ -321,6 +325,10 @@ export async function createCityMap({
 
   map.on('click', ({ point, lngLat }) => {
     if (!styleReady) return;
+    if (state.engines?.placing) {
+      onFire(lngLat.toArray());
+      return;
+    }
     /** What does not show is still in the style, so that it can fade in. */
     const hits = hitsAt(point, ['detector', ...(state.uk?.shown ? ['area', 'council'] : ['ward'])]);
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
@@ -351,8 +359,8 @@ export async function createCityMap({
 
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
-    const { zoomOut = 0, reach = 0, ...view } = rest;
-    const fitted = map.cameraForBounds(bounds, { padding: room(), bearing: view.bearing });
+    const { zoomOut = 0, reach = 0, clear = {}, ...view } = rest;
+    const fitted = map.cameraForBounds(bounds, { padding: { ...room(), ...clear }, bearing: view.bearing });
     const fit = fitted.zoom - zoomOut;
     const zoom = fit < reach && fit > reach - 1 ? reach : fit;
     return { ...fitted, zoom, pitch: tiltAt(zoom), ...view };
@@ -483,6 +491,7 @@ export async function createCityMap({
     reveal,
     setPicked,
     retryStreets,
+    follow: engines.follow,
     update(next) {
       state = { ...next, hills: state.hills, building: state.building, levels: next.uk?.listed ? state.levels : null };
       if (styleReady) apply();
@@ -496,6 +505,7 @@ export async function createCityMap({
       clearTimeout(levelsTimer);
       scrolls?.removeEventListener('change', gestures);
       moving.remove();
+      engines.remove();
       map.remove();
     },
   };
