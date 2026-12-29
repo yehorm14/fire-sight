@@ -50,7 +50,7 @@ The city as a whole hardly changes, single areas do. On the streets that Yorkhil
 `data-pipeline/city3d/risky_hours.py` adds up the 17 years from 2009-10 to 2025-26 for all of Scotland; no hours are published for Glasgow alone. 29% of home fires are reported between 16:00 and 20:00. From midnight to 08:00 there are 18% of the fires and 35% of the deaths, so a fire then is 2.5 times as likely to kill. Deaths are few, so each hour's rate has a 95% range. The hour is when the service was told, not when the fire began. The page never turns these numbers into lives lost for each minute of delay: nothing here supports that.
 
 ## The other cities
-"How soon fire engines arrive" and "who comes to a fire here" also work in Edinburgh, Aberdeen, Dundee and London, and since 2026-12-29 in Birmingham, Bristol, Liverpool, Manchester, Newcastle and Sheffield, each with the whole area of its fire service. The rules are the same, London with its own numbers. `road_tiles.py` works out, for the middle of each street inside the city, which two engines are there soonest and how long they drive, over all the roads and stations up to 5 km around it. The simulation, which looks for the way in the browser, gives the same times to within seconds (`cityArrivals.test.jsx`).
+"How soon fire engines arrive" and "who comes to a fire here" also work in Edinburgh, Aberdeen, Dundee and London, and since 2026-12-29 in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. The rules are the same, London with its own numbers. `road_tiles.py` works out, for the middle of each street inside the city, which two engines are there soonest and how long they drive, over all the roads and stations up to 5 km around it. The simulation, which looks for the way in the browser, gives the same times to within seconds (`cityArrivals.test.jsx`).
 
 | Usually there within 8 minutes, 17:00 on a weekday | First engine | Second engine |
 | --- | --- | --- |
@@ -63,18 +63,19 @@ The city as a whole hardly changes, single areas do. On the streets that Yorkhil
 | Greater Manchester | 68% | 18% |
 | Liverpool and Merseyside | 62% (54% at 03:00) | 18% (7%) |
 | Sheffield and South Yorkshire | 44% | 11% |
+| Nottingham and Nottinghamshire | 25% | 5% |
 | Bristol, Bath and around | 20% | 6% |
 
-The shares are of the length of all streets in the area, so countryside counts too, most of all round Bristol, Edinburgh and Aberdeen. No station changes are known there, so there is no choice of plan.
+The shares are of the length of all streets in the area, so countryside counts too, most of all round Bristol, Nottingham, Edinburgh and Aberdeen. No station changes are known there, so there is no choice of plan.
 
 From zoom 12 every street in view shows, from the files of the simulation. From further out the main roads show, from one file for the city (`far.json`).
 
-### The six English services
-There is no open national list of engines by station. `data-pipeline/arrivals/english_services.py` holds what each service has published itself, with the address of each document, and the totals agree with what the services say: 41 engines in the West Midlands, 35 in Avon, 25 in Tyne and Wear, 27 in South Yorkshire, 26 with a crew at the station in Merseyside, and 50 of Greater Manchester's 52.
+### The seven English services
+There is no open national list of engines by station. `data-pipeline/arrivals/english_services.py` holds what each service has published itself, with the address of each document, and the totals agree with what the services say: 41 engines in the West Midlands, 35 in Avon, 25 in Tyne and Wear, 27 in South Yorkshire, 30 in Nottinghamshire, 26 with a crew at the station in Merseyside, and 50 of Greater Manchester's 52.
 
 - **Crews that only work by day.** At the hours outside `day` of `index.json` they count as away, or as on call where the service says so. A street whose engines are others then, or slower, is listed once more in its file under `night`.
 - **The numbers of the formula** are each service's own. The time from the call to sending an engine is its published average. The crew's factor comes from its published time to leave the station, less the wait for crews on call. The drive's factor is the one that gives home fires in the whole area, at the hours when they happen, the published usual time.
-- **How sure it is.** The usual time is fitted, so it agrees. The spread is not: the shares of home fires reached within 5, 8 and 10 minutes come within 8 points of the published ones in all six.
+- **How sure it is.** The usual time is fitted, so it agrees. The spread is not: the shares of home fires reached within 5, 8 and 10 minutes come within 8 points of the published ones in all seven.
 
 | Home fires reached within 8 minutes | Published | Worked out |
 | --- | --- | --- |
@@ -83,10 +84,11 @@ There is no open national list of engines by station. `data-pipeline/arrivals/en
 | Greater Manchester | 76% | 69% |
 | Merseyside | 73% | 66% |
 | South Yorkshire | 64% | 58% |
+| Nottinghamshire | 53% | 47% |
 | Avon | 47% | 40% |
 
-- **What is left out.** Engines that are ready only within 30 minutes (Merseyside), small response vehicles, and engines of services next door that are not one of the six. Near such a border the truth may be sooner. How Bath and Yate split their engines between full-time and on-call crews is not published; one each counts as full-time.
-- **Cities that are not covered.** West Yorkshire (Leeds and Bradford) publishes 46 engines at 40 stations but not which station has two. Cardiff's station pages give no numbers. Belfast and Nottingham have not been looked into yet.
+- **What is left out.** Engines that are ready only within 30 minutes (Merseyside), small response vehicles, and engines of services next door that are not one of the seven. Near such a border the truth may be sooner, as in the west of Nottingham, where Derbyshire has stations close by. How Bath and Yate split their engines between full-time and on-call crews is not published; one each counts as full-time.
+- **Cities that are not covered.** West Yorkshire (Leeds and Bradford) publishes 46 engines at 40 stations but not which station has two. South Wales says it has 60 engines at 47 stations, but not how many each has. For Belfast no list was found.
 
 ## The simulation
 Somebody starts a fire at a place on the map, and the two engines that would be there first drive to it. It works in Glasgow and in all the cities above, with the roads and stations up to 5 km around them.
@@ -98,7 +100,7 @@ Somebody starts a fire at a place on the map, and the two engines that would be 
 
 On 700 of London's home fires of 2025 and 2026, which the model had never seen, half of the times for the first engine were within 47 s and 79% were inside the range. They were too quick by 28 s in the middle. The first engine came from the same station in 64% of the fires: in truth the nearest one is often away.
 
-`data-pipeline/arrivals/road_tiles.py` writes `public/data/engines/`: 46 MB in 1,041 files, of which one fire loads 6 to 30. `index.json` holds the places, their stations and the numbers of the formula. London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records. A file is a tile of 0.06 by 0.04 degrees with one entry for each road: `kind` (twice the class, plus one if it is one way), `name`, and `sizes` pairs of `points`, as below. Roads meet where they end at the same point. Outside Glasgow `set` gives for each road the pair of stations in `sets`, counted from 1 and 0 for none, and `times` the two drives in seconds, for those roads that have a pair. `night` lists the streets that differ at night: the steps from one to the next, and a `set` and two `times` for each. A station's `door` is where it meets the streets. `within` of `index.json`, and `within_night`, hold the metres of street for each 10 seconds of driving.
+`data-pipeline/arrivals/road_tiles.py` writes `public/data/engines/`: 50 MB in 1,267 files, of which one fire loads 6 to 30. `index.json` holds the places, their stations and the numbers of the formula. London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records. A file is a tile of 0.06 by 0.04 degrees with one entry for each road: `kind` (twice the class, plus one if it is one way), `name`, and `sizes` pairs of `points`, as below. Roads meet where they end at the same point. Outside Glasgow `set` gives for each road the pair of stations in `sets`, counted from 1 and 0 for none, and `times` the two drives in seconds, for those roads that have a pair. `night` lists the streets that differ at night: the steps from one to the next, and a `set` and two `times` for each. A station's `door` is where it meets the streets. `within` of `index.json`, and `within_night`, hold the metres of street for each 10 seconds of driving.
 
 ## The files
 `arrivals.json` holds columns of whole numbers. For stretch `i`: `name[i]` (0 is no name, otherwise `names[name[i] - 1]`), `set[i]` (which stations, as numbers into `stations`), then one of `times` for each of those stations (drives in units of `unit_s`), and `sizes[i]` pairs of `points`, steps of 0.00001 degrees that go on from the line before. A stretch keeps only the stations that can send one of its first two engines in any plan and shift. The build reads its own file back and stops if any answer is more than 4 s off the full calculation. `model` holds the formula above, and `components/City3D/arrivals/arrivals.js` works out the rest in the browser.

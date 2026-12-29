@@ -10,11 +10,11 @@
 
 ## Session log (newest first)
 
-### 2026-12-29: Fire engines in six more English cities
+### 2026-12-29: Fire engines in seven more English cities
 - **Asked for:** the owner wanted all the major cities, with as much data as possible.
-- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-six-english-services)).
-- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all six.
-- **Not covered:** Leeds, Bradford and Cardiff, because no list of engines by station was found. Belfast and Nottingham have not been looked into.
+- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
+- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
+- **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
 - **Not live:** it waits for the owner.
 
 ### 2026-12-29: Arrival times by street in London and three more cities

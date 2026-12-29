@@ -58,6 +58,7 @@ REGIONS = {
     "liverpool": ("Liverpool", [f"E080000{i}" for i in range(11, 16)], *CITIES["merseyside"][1:]),
     "newcastle": ("Newcastle", ["E08000021", "E08000022", "E08000023", "E08000024", "E08000037"], *CITIES["tyne-and-wear"][1:]),
     "sheffield": ("Sheffield", [f"E080000{i}" for i in range(16, 20)], *CITIES["south-yorkshire"][1:]),
+    "nottingham": ("Nottingham", ["E06000018", *(f"E07000{i}" for i in range(170, 177))], (-1.56, 52.66, -0.45, 53.63), "68cfe3ac48cdfc2e80306e15ba73124766ac0243be4089bca57379e0cfda057a"),
     "bristol": ("Bristol", [f"E060000{i}" for i in range(22, 26)], (-3.20, 51.20, -2.20, 51.74), "8a8cb8a51bced5755dc30aee312fc20996974a7904e2436f5d05d31311ce9dde"),
 }
 AROUND_M = 5000
@@ -381,7 +382,7 @@ def write_record(out: Path, texts, regions, learned, fits) -> None:
     tests = learned["learned_from"]["tests"]
     record = {
         "id": "engines", "title": "Streets, stations and arrival times for the fire engine simulation",
-        "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, six other English fire services and the Home Office",
+        "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, seven other English fire services and the Home Office",
         "licences": [
             {"for": "Roads", "name": "Open Database License v1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/"},
             {"for": "Stations in Scotland", **ogl, "credit": "© Scottish Fire and Rescue Service, 2026"},
@@ -406,7 +407,7 @@ def write_record(out: Path, texts, regions, learned, fits) -> None:
             "The speed at each hour was learned from London's fire engine trips. On London's home fires of 2025 and 2026 half of its times for the first "
             f"engine were within {max(tests['first-2025']['typical_error_s'], tests['first-2026']['typical_error_s'])} seconds. In Scotland they were never checked against real trips.",
             f"London's stations have the engines that were sent out at least {FEWEST_TRIPS} times in the last {ENGINE_DAYS} days of the brigade's records.",
-            "In the six other English cities the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
+            "In the seven other English cities the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
             *BESIDE,
             "The way is the quickest on the map. A crew may know a better one, and may go where others may not.",
         ],

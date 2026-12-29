@@ -1,4 +1,4 @@
-"""How many engines the stations of six big English fire services have, and how fast those services are (docs/ARRIVALS.md).
+"""How many engines the stations of seven big English fire services have, and how fast those services are (docs/ARRIVALS.md).
 
 There is no open national list of engines by station. SERVICES holds what each service itself has published, read by hand on
 2026-12-29, as id: the service's name in the Home Office's tables, its `area` in words, where the numbers stand, `day_hours` and the stations by crew:
@@ -61,6 +61,14 @@ SERVICES = {
         "day": {"Birtley": 1, "Wallsend": 1},
         "on-call": {"Chopwell": 1},
     },
+    "nottingham": {
+        "service": "Nottinghamshire", "area": "Nottinghamshire", "source": "Nottinghamshire Fire and Rescue Service, Community Risk Review and Assessment of Risk 2024, with the totals of its Statement of Assurance 2024/25",
+        "url": "https://www.notts-fire.gov.uk/media/d54o1rsw/nfrs-fire-cover-review-2024-community-risk-review-and-assessment-of-risk.pdf", "day_hours": (8, 20),
+        "full-time": {**dict.fromkeys(("Arnold", "Ashfield", "Carlton", "Edwinstowe", "Highfields", "Mansfield", "Newark", "West Bridgford", "Worksop"), 1), "London Road": 2, "Stockhill": 2},
+        "day": {"Retford": 1},
+        "on-call": dict.fromkeys(("Ashfield", "Bingham", "Blidworth", "Collingham", "East Leake", "Eastwood", "Harworth", "Hucknall", "Misterton", "Newark", "Retford",
+                                  "Southwell", "Stapleford", "Tuxford", "Warsop", "Worksop"), 1),
+    },
     "sheffield": {
         "service": "South Yorkshire", "area": "South Yorkshire", "source": "South Yorkshire Fire and Rescue, Community Risk Management Plan 2025 to 2028",
         "url": "https://www.syfire.gov.uk/community-risk-management-plan", "day_hours": (9, 18),
@@ -71,20 +79,21 @@ SERVICES = {
         "on-call": dict.fromkeys(("Askern", "Birley Moor", "Dearne", "Penistone", "Rossington", "Stocksbridge"), 1),
     },
 }
-ALSO_CALLED = {"Ashton": "Ashton-Under-Lyne", "Kensington": "Kensington Community", "Sheffield Central": "Central", "Speke and Garston": "Speke/Garston"}
+ALSO_CALLED = {"Ashton": "Ashton-Under-Lyne", "Kensington": "Kensington Community", "Sheffield Central": "Central", "Speke and Garston": "Speke/Garston", "West Bridgford": "W. Bridgford"}
 BESIDE = [
     "Greater Manchester says it has 52 engines; its map and its news place 51 of them, with a third at Manchester Central.",
     "Avon does not say how many of Bath's three engines and Yate's two have full-time crews: one each is counted, the others as on call.",
     "Merseyside counts engines that are ready only within 30 minutes; they are left out. The hours of its day crews and of South Yorkshire's are not published to the hour.",
+    "Retford's day crew is counted as away at night; whether its engine is then on call beside the other one there is not clear from the source.",
     "In Tyne and Wear small vehicles stand in for two engines from 18:00 to 00:00, at stations that are not named; the engines are counted.",
-    "Engines of the services next door are only known between these six. Near a border one that is not known may be there sooner.",
+    "Engines of the services next door are only known between these seven. Near a border one that is not known may be there sooner.",
 ]
 STEP = 0.005
 LIMITS = (5, 8, 10)
 
 
 def stations_of(signs: list[dict], boxes: dict) -> list[dict]:
-    """The stations of all six as {name, at, engines, crew, service}, at the places of `signs`, the checked signs on the map. A station with two kinds of crew comes twice."""
+    """The stations of all seven as {name, at, engines, crew, service}, at the places of `signs`, the checked signs on the map. A station with two kinds of crew comes twice."""
     names = pd.Series([item["properties"]["name"] for item in signs]).str.replace(r"^[A-Z][a-z]{2} - ", "", regex=True)
     keys = station_key(names)
     found = []

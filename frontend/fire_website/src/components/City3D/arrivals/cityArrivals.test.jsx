@@ -20,8 +20,8 @@ it('covers the cities whose files say who comes, and leaves Glasgow to its own f
   expect(coveredAt(index, ANGEL).id).toBe('london');
   expect(coveredAt(index, [-3.19, 55.95]).id).toBe('edinburgh');
   expect(coveredAt(index, [-4.25, 55.86])).toBeNull();
-  expect(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'sheffield'].map((id) => coveredAt(index, CITIES.find((city) => city.id === id).centre)?.id))
-    .toEqual(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'sheffield']);
+  expect(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map((id) => coveredAt(index, CITIES.find((city) => city.id === id).centre)?.id))
+    .toEqual(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield']);
   expect(coveredAt(index, [-1.5479, 53.7974])).toBeNull();
   expect(coveredAt(null, ANGEL)).toBeNull();
 });
@@ -36,7 +36,7 @@ const middle = (id) => {
   const [lon, lat] = CITIES.find((city) => city.id === id).centre;
   return [id, `${Math.floor(lon / index.tile[0])}_${Math.floor(lat / index.tile[1])}`];
 };
-const ENGLISH = ['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'sheffield'].map(middle);
+const ENGLISH = ['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map(middle);
 
 it.each([
   ['by day', NOON, [['london', '-2_1288'], ['edinburgh', '-54_1398'], ['aberdeen', '-36_1428'], ['dundee', '-50_1411'], ...ENGLISH]],
@@ -128,7 +128,7 @@ it('names the city beside its share and offers no choice of stations there', () 
 
 it('says where the times are shown when the map is elsewhere', () => {
   const { rerender } = render(<ReachToggle arrivals={{ on: true, status: 'idle' }} shown={false} />);
-  expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle and Sheffield');
+  expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield');
   rerender(<ReachToggle arrivals={{ on: true, status: 'ready' }} shown />);
   expect(screen.queryByRole('status')).toBeNull();
 });
