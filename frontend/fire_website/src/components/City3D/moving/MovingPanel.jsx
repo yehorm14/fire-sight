@@ -17,14 +17,14 @@ export function MovingToggles({ moving }) {
   ));
 }
 
-/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour. */
-export function MovingKey({ moving, hours }) {
+/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour. `apart`: see painter.js. */
+export function MovingKey({ moving, hours, apart }) {
   return (
     <div className="city-moving">
       {hours && <HourControl hours={hours} />}
       <p className="city-moving-key">
         {moving.cars.on && <span><i className="city-moving-cars" aria-hidden="true" />Traffic</span>}
-        {moving.people.on && <span><i className="city-moving-people" aria-hidden="true" />People walking</span>}
+        {moving.people.on && <span><i className={apart ? 'city-moving-people city-moving-apart' : 'city-moving-people'} aria-hidden="true" />People walking</span>}
       </p>
       <p className="city-muted">
         A simulated typical day, not live. {moving.still ? 'Standing still, as your device asks for less motion.' : 'Faster than real from high up.'}
