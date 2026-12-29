@@ -9,6 +9,7 @@ import { buildingTitle } from './building/facts';
 import { useArrivals } from './arrivals/useArrivals';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
+import { useEssentials } from './essentials/useEssentials';
 import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
@@ -44,7 +45,7 @@ const WATER_ZOOM = 14.5;
 /** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
 const ABOVE_CARD = 0.3;
 const WATER_CARDS = ['water', 'hydrant'];
-const CARDS = ['block', 'detector', 'site', 'street', ...WATER_CARDS];
+const CARDS = ['block', 'detector', 'site', 'street', 'essential', ...WATER_CARDS];
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -57,7 +58,7 @@ function describePick(hit, state) {
   if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
   if (hit.kind === 'street') return 'Selected a street.';
-  if (hit.kind === 'site') return `Selected ${hit.properties.name}.`;
+  if (['site', 'essential'].includes(hit.kind)) return `Selected ${hit.properties.name}.`;
   if (hit.kind === 'water') return `Selected ${waterName(hit.properties)}.`;
   if (hit.kind === 'hydrant') return 'Selected a hydrant.';
   if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
@@ -142,6 +143,7 @@ export default function CityView() {
   const arrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street') });
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
   const water = useWater({ entry, update, picked: pick?.kind === 'water' ? pick.properties.id : null });
+  const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
   const sources = useSources();
 
   // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
@@ -152,6 +154,7 @@ export default function CityView() {
   if (pick?.kind === 'detector' && !detector) setPick(null);
 
   if (pick?.kind === 'site' && !sites.on) setPick(null);
+  if (pick?.kind === 'essential' && !essentials.on) setPick(null);
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
   const { year, wardId, pickWard } = fires;
@@ -161,8 +164,8 @@ export default function CityView() {
   const reachState = inGlasgow ? arrivals.mapState : null;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: movingState, reach: reachState, sites: sites.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, trafficState, movingState, reachState, sites.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, traffic: trafficState, moving: movingState, reach: reachState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, trafficState, movingState, reachState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -297,11 +300,12 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
-  function showSite({ name, at }) {
-    const found = sites.data.features.find(({ properties, geometry }) => properties.name === name && geometry.coordinates.join() === at.join());
+  /** Shows a sign of a list on the map, with its card. `kind` is the kind of pick and `data` what the signs are drawn from. */
+  function showSign(kind, data, { name, at, kind: only }) {
+    const found = data.features.find(({ properties, geometry }) => properties.name === name && (!only || properties.kind === only) && geometry.coordinates.join() === at.join());
     movedOn.current = true;
     city.current?.setPicked(null);
-    setPick({ kind: 'site', properties: { ...found.properties, at }, wardId: null });
+    setPick({ kind, properties: { ...found.properties, at }, wardId: null });
     city.current?.fly({ center: at, zoom: SITE_ZOOM });
     announce(`Showing ${name} on the map.`);
   }
@@ -412,7 +416,9 @@ export default function CityView() {
         onShowStreet={usable && hasMap ? showStreet : null}
         hours={hours}
         sites={sites}
-        onShowSite={usable && hasMap ? showSite : null}
+        onShowSite={usable && hasMap ? (site) => showSign('site', sites.data, site) : null}
+        essentials={essentials}
+        onShowEssential={usable && hasMap ? (place) => showSign('essential', essentials.data, place) : null}
         water={water}
         onShowWater={usable && hasMap ? showWater : null}
         centre={shownRegion.centre}

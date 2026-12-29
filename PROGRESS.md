@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-29: Care homes, schools and other key places
+- **Asked for:** the owner wanted all the essential facilities on the map.
+- **Done:** a switch, off at first, shows 10,385 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
+- **Not approved to go live.** Not tested: a real phone, Safari itself, Firefox, a screen reader.
+
 ### 2026-12-29: Hydrants and open water in Scotland
 - **Asked for:** the owner wanted every body of water to say how much it holds, and hydrants on the map, for fire crews.
 - **Done:** a switch, off at first, shows 25,341 lochs, reservoirs and ponds with their volume, whether it was measured or estimated, and where a road comes within 50 m of the shore. The 791 hydrants on OpenStreetMap show from street level. The menu and the card of a pressed building list the nearest of both ([guide](docs/WATER.md)).
