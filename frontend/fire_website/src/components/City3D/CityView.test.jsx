@@ -65,10 +65,10 @@ it('asks for the hydrants and open water only once they are switched on, and dro
   const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
   expect(asked()).toEqual([]);
   openMenu();
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water (Scotland)' });
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
   fireEvent.click(toggle);
   expect(window.location.search).toContain('water=1');
-  await vi.waitFor(() => expect(asked()).toHaveLength(2));
+  await vi.waitFor(() => expect(asked().filter((url) => url.endsWith('index.json'))).toHaveLength(2));
   act(() => onPick({ kind: 'water', properties: { id: 12, name: 'Loch Ness', area: 5e6, at: [-4.4, 57.3] }, wardId: null }));
   expect(await screen.findByRole('heading', { name: 'Loch Ness' })).toBeInTheDocument();
   expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ water: expect.objectContaining({ picked: 12 }) }));

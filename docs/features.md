@@ -50,7 +50,7 @@
 - Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
 - Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
 - Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
-- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, England (nothing there)
+- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 

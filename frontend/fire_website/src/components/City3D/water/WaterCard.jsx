@@ -36,6 +36,7 @@ export default function WaterCard({ water, access, onClose, onShow }) {
           <NearestList sites={places} onShow={onShow} />
         </>
       )}
+      {water.track !== undefined && places.length === 0 && <p>A road or track comes within 50 m of the shore. Move the map to it to see where.</p>}
       {water.track === undefined && <p>No mapped road or track comes within 50 m of the shore.</p>}
       {water.coast && <p>It lies close to sea level, so it may be salt or tidal.</p>}
       <p className="city-muted">For planning only. Gates, banks and depth at the edge are not known.</p>
