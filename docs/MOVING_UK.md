@@ -44,7 +44,7 @@ In the 12 larger cities outside Glasgow, on 56,000 km of streets; parks and foot
 ```
 PINS='-p 3.13 --no-project --with-requirements data-pipeline/city3d/moving-requirements.txt'
 uv run $PINS data-pipeline/moving_uk/fetch.py
-uv run $PINS data-pipeline/moving_uk/build.py
+uv run $PINS data-pipeline/moving_uk/cars.py
 uv run $PINS data-pipeline/moving_uk/people.py
 ```
 In this order, about seven minutes. `fetch.py` reads the roads from Overture Maps, which takes its releases down after a while. The travel survey is read from Glasgow's cache (`moving/`). The other three inputs are downloaded by hand from the addresses in the source record into `~/Library/Caches/firesight-3d-src/moving-uk/`. The build checks every input against its SHA-256, and the same inputs give the same files.
