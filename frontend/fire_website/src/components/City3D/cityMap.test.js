@@ -556,6 +556,12 @@ it("colours the street map's buildings that have a level, as their tiles arrive,
   map.emit('data', { sourceId: 'openmaptiles', tile: {} });
   vi.advanceTimersByTime(1000);
   expect(await coloured()).toEqual([2]);
+  map.drawn = [];
+  map.moving = true;
+  map.emit('data', { sourceId: 'openmaptiles', tile: {} });
+  vi.advanceTimersByTime(1000);
+  expect(await coloured()).toEqual([2]);
+  map.moving = false;
   map.zoom = 13;
   map.emit('moveend');
   vi.advanceTimersByTime(1000);

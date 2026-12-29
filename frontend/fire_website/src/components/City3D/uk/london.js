@@ -58,20 +58,34 @@ export function levelOf({ at, box }, boroughs) {
 }
 
 /**
- * The street map's listed buildings, to be drawn in the colour of their level. `features` are its building shapes, each
- * of them all buildings of one height in a tile. Its own shapes are used, so that a tower is coloured up to its roof.
+ * Makes levelShapes(features, boroughs): the street map's listed buildings, to be drawn in the colour of their level.
+ * `features` are its building shapes, each of them all buildings of one height in a tile. Its own shapes are used, so
+ * that a tower is coloured up to its roof. It is asked again after every move, mostly about the same buildings, so what
+ * it found for the last ones is kept, and the same answer is the same object.
  */
-export function levelShapes(features, boroughs) {
-  return {
-    type: 'FeatureCollection',
-    features: features.flatMap(({ geometry, properties: { render_height: height, render_min_height: base = 0 } }) => (
-      polygonsOf(geometry).flatMap((coordinates) => {
+export function levelFinder() {
+  let [known, about] = [new Map(), null];
+  let last = { type: 'FeatureCollection', features: [] };
+  return (features, boroughs) => {
+    const before = boroughs === about ? known : new Map();
+    [known, about] = [new Map(), boroughs];
+    const shapes = [];
+    for (const { geometry, properties: { render_height: height, render_min_height: base = 0 } } of features) {
+      for (const coordinates of polygonsOf(geometry)) {
         const box = boxOf({ type: 'Polygon', coordinates });
-        const level = levelOf({ at: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], box }, boroughs);
-        return level ? [{
-          type: 'Feature', properties: { level, height: height + LEVEL_SKIN_M, base }, geometry: widened({ coordinates }, LEVEL_SKIN_M),
-        }] : [];
-      })
-    )),
+        const key = `${box},${height},${base},${coordinates[0].length}`;
+        let shape = before.get(key);
+        if (shape === undefined) {
+          const level = levelOf({ at: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], box }, boroughs);
+          shape = level ? {
+            type: 'Feature', properties: { level, height: height + LEVEL_SKIN_M, base }, geometry: widened({ coordinates }, LEVEL_SKIN_M),
+          } : null;
+        }
+        known.set(key, shape);
+        if (shape) shapes.push(shape);
+      }
+    }
+    if (shapes.length !== last.features.length || shapes.some((shape, i) => shape !== last.features[i])) last = { ...last, features: shapes };
+    return last;
   };
 }
