@@ -1,5 +1,6 @@
 import LayerStatus from '../LayerStatus';
 import HourControl from '../hour/HourControl';
+import { crowdText } from './crowd';
 import './moving.css';
 
 const SWITCHES = [['cars', 'Moving traffic', 'Loading the traffic…'], ['people', 'People walking', 'Loading the people…']];
@@ -17,8 +18,11 @@ export function MovingToggles({ moving }) {
   ));
 }
 
-/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour. `apart`: see painter.js. */
-export function MovingKey({ moving, hours, apart }) {
+/** What moves on the map, and that none of it is real. With `hours`, also the control for the hour; without, `moment` says which hour it is. `apart`: see painter.js. */
+export function MovingKey({ moving, hours, moment = hours, apart }) {
+  const loaded = [moving.cars, moving.people].some(({ fleet }) => fleet);
+  if (loaded && !moving.here) return <p className="city-muted">There is no simulated traffic for this place yet.</p>;
+  const crowd = crowdText(moving, moment);
   return (
     <div className="city-moving">
       {hours && <HourControl hours={hours} />}
@@ -26,6 +30,7 @@ export function MovingKey({ moving, hours, apart }) {
         {moving.cars.on && <span><i className="city-moving-cars" aria-hidden="true" />Traffic</span>}
         {moving.people.on && <span><i className={apart ? 'city-moving-people city-moving-apart' : 'city-moving-people'} aria-hidden="true" />People walking</span>}
       </p>
+      {crowd && <p className="city-muted">{crowd}</p>}
       <p className="city-muted">
         A simulated typical day, not live. {moving.still ? 'Standing still, as your device asks for less motion.' : 'Faster than real from high up.'}
       </p>
