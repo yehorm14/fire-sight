@@ -300,7 +300,7 @@ describe('away from Glasgow', () => {
   });
 
   it("draws London's listed buildings over the street map's, and pales the ground under them", () => {
-    const layers = (levels) => cityStyle({ ...elsewhere, uk: { ...uk, levels } }, basemapFixture).layers;
+    const layers = (levels) => cityStyle({ ...elsewhere, levels }, basemapFixture).layers;
     const ids = layers('uk-risk://levels/1').map(({ id }) => id);
     expect(ids.indexOf('uk-levels')).toBeGreaterThan(ids.indexOf('uk-buildings'));
     expect(layers(null).map(({ id }) => id)).not.toContain('uk-levels');

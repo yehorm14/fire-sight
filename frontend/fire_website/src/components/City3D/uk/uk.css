@@ -89,9 +89,17 @@
 }
 
 .city-view .uk-levels > span {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-right: 10px;
   white-space: nowrap;
+}
+
+.city-view .uk-levels .city-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
 }
 
 .city-view .uk-points ul {

@@ -12,19 +12,27 @@ export const MOST_BOROUGHS = 5;
 /** From the highest. The colours are those of the ward map for its three upper steps. */
 export const LEVELS = [{ level: 3, label: 'Highest' }, { level: 2, label: 'High' }, { level: 1, label: 'Raised' }];
 
-/** The outlines are drawn over the street map's own buildings, so they stand this much further out. */
+/** A coloured building is drawn over the street map's own, so it stands this much further out. */
 export const LEVEL_SKIN_M = 0.4;
-/** What the street map gives a building whose height nobody has mapped. */
-const UNMAPPED_M = 5;
 
-/** A borough's file as { outlines, shapes }: what a picked building is compared with, and what the map draws. */
+/** Listed buildings by squares of about 200 m, so that few have to be compared with a given one. */
+const CELL = 0.002;
+function cellsOf([west, south, east, north]) {
+  const cells = [];
+  for (let x = Math.floor(west / CELL); x <= Math.floor(east / CELL); x += 1) {
+    for (let y = Math.floor(south / CELL); y <= Math.floor(north / CELL); y += 1) cells.push(`${x},${y}`);
+  }
+  return cells;
+}
+
+/** A borough's file as a Map from cell to its listed buildings, { geometry, level, box }. */
 export function readBorough({ features }) {
-  return {
-    outlines: features.map(({ geometry, properties: { level } }) => ({ geometry, level, box: boxOf(geometry) })),
-    shapes: features.flatMap(({ geometry, properties: { level, height = UNMAPPED_M } }) => polygonsOf(geometry).map((coordinates) => ({
-      type: 'Feature', properties: { level, height: height + LEVEL_SKIN_M }, geometry: widened({ coordinates }, LEVEL_SKIN_M),
-    }))),
-  };
+  const listed = new Map();
+  for (const { geometry, properties: { level } } of features) {
+    const building = { geometry, level, box: boxOf(geometry) };
+    for (const cell of cellsOf(building.box)) listed.set(cell, [...(listed.get(cell) ?? []), building]);
+  }
+  return listed;
 }
 
 const size = ([west, south, east, north]) => Math.max(0, east - west) * Math.max(0, north - south);
@@ -35,11 +43,35 @@ function sameness(a, b) {
 }
 
 /**
- * The level of a building picked on the street map, { at, box } of building/look.js, or 0 for one that is not listed.
+ * The level of a building of the street map, { at, box } with `at` its middle, or 0 for one that is not listed.
  * The two maps can cut a building up differently, so a part of a listed one has the level of the whole.
+ * An outline that is listed twice has the higher of its levels.
  */
-export function levelOf({ at, box }, outlines) {
-  const [best] = outlines.map((outline) => ({ ...outline, same: sameness(outline.box, box) })).sort((a, b) => b.same - a.same);
-  if (best?.same > 0.5) return best.level;
-  return outlines.find(({ geometry }) => holds(geometry, at))?.level ?? 0;
+export function levelOf({ at, box }, boroughs) {
+  const near = boroughs.flatMap((listed) => cellsOf(box).flatMap((cell) => listed.get(cell) ?? []));
+  let [best, same] = [null, 0.5];
+  for (const building of near) {
+    const how = sameness(building.box, box);
+    if (how > same || (best && how === same && building.level > best.level)) [best, same] = [building, how];
+  }
+  return (best ?? near.find(({ geometry }) => holds(geometry, at)))?.level ?? 0;
+}
+
+/**
+ * The street map's listed buildings, to be drawn in the colour of their level. `features` are its building shapes, each
+ * of them all buildings of one height in a tile. Its own shapes are used, so that a tower is coloured up to its roof.
+ */
+export function levelShapes(features, boroughs) {
+  return {
+    type: 'FeatureCollection',
+    features: features.flatMap(({ geometry, properties: { render_height: height, render_min_height: base = 0 } }) => (
+      polygonsOf(geometry).flatMap((coordinates) => {
+        const box = boxOf({ type: 'Polygon', coordinates });
+        const level = levelOf({ at: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], box }, boroughs);
+        return level ? [{
+          type: 'Feature', properties: { level, height: height + LEVEL_SKIN_M, base }, geometry: widened({ coordinates }, LEVEL_SKIN_M),
+        }] : [];
+      })
+    )),
+  };
 }

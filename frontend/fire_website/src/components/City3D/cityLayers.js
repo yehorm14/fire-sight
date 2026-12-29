@@ -15,10 +15,11 @@ import { ukLayer } from './uk/ukLayer';
  *   imageIds?               style images the core adds before any tile asks for them
  *   pickable                style layer id -> 'ward' | 'detector' | 'site' | 'area' | 'council'
  * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, traffic, sites, uk, elsewhere, hills,
- * building }.
+ * building, levels }.
  * `elsewhere` is true while the map is not about Glasgow. `uk` is null until its data has loaded, and `uk.shown`
  * says whether it shows in place of the wards. `hills` is true while the ground is draped on the terrain.
  * `building` is the picked building outside Glasgow, or null: Glasgow's own blocks are marked by feature state.
+ * `levels` is the address of the street map's buildings that have a risk level (London), or null.
  * `sites` is the address of the signs for fire stations and key sites, or null.
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.

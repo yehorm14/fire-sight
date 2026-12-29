@@ -34,23 +34,13 @@ function useGathered(value, ms = GATHER_MS) {
 const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
 
 /** `state.uk` of ukLayer.js, the same object until something in it changes. */
-const useMapState = ({ shown, measure, points, councils, areas, levels, bare, council, area }) => useMemo(
-  () => (councils ? { shown, measure, points, councils, areas, levels, bare: bare ? bare.split(',') : NONE, council, area } : null),
-  [shown, measure, points, councils, areas, levels, bare, council, area],
+const useMapState = ({ shown, measure, points, councils, areas, listed, bare, council, area }) => useMemo(
+  () => (councils ? { shown, measure, points, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
+  [shown, measure, points, councils, areas, listed, bare, council, area],
 );
 
-/** The shapes of those `codes` whose file has arrived, drawn together: [their codes as text, shapes or null]. */
-function useDrawn(codes, files, shapesOf) {
-  const drawn = useGathered(useMemo(() => codes.filter((id) => files.has(id)).sort().join(), [codes, files]));
-  const shapes = useMemo(
-    () => (drawn ? { type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => shapesOf(files.get(id)) ?? NONE) } : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's file never changes once read
-    [drawn],
-  );
-  return [drawn, shapes];
-}
-const areasOf = (areas) => areas;
-const levelsOf = (borough) => borough?.shapes;
+/** Those `codes` whose file has arrived, together, as text. */
+const useArrived = (codes, files) => useGathered(useMemo(() => codes.filter((id) => files.has(id)).sort().join(), [codes, files]));
 
 /**
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
@@ -90,14 +80,19 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
   const councilFiles = useUkAreas(data, [...inView, ...extra]);
 
-  const [drawn, areaShapes] = useDrawn(inView, councilFiles.files, areasOf);
+  const drawn = useArrived(inView, councilFiles.files);
+  const areaShapes = useMemo(() => (drawn ? {
+    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => councilFiles.files.get(id) ?? NONE),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
+  } : null), [drawn]);
   const bare = useGathered(drawn, COVERED_MS);
 
   const leveled = active && measure === 'buildings' && zoom >= LEVELS_FROM;
   const inLondon = useMemo(() => (leveled ? inView.filter(isLondon).slice(0, MOST_BOROUGHS) : NONE), [leveled, inView]);
   const london = useBoroughs([...new Set([...inLondon, ...(isLondon(around) ? [around] : NONE)])]);
-  const [, levelShapes] = useDrawn(inLondon, london.files, levelsOf);
-  const levelsUrl = levelShapes && hold('levels', levelShapes);
+  const boroughs = useArrived(inLondon, london.files);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a borough's levels never change once read
+  const londonListed = useMemo(() => (boroughs ? boroughs.split(',').map((id) => london.files.get(id)).filter(Boolean) : null), [boroughs]);
   const councilsUrl = data ? hold('councils', data.shapes) : null;
   const areasUrl = areaShapes && hold('areas', areaShapes);
 
@@ -114,12 +109,12 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   }, [place, around, data, councilFiles.files, points]);
   /** { level, manifest } of a picked building in London, or null. */
   const ownLevel = useMemo(() => {
-    const outlines = isLondon(around) && london.files.get(around)?.outlines;
-    return building && outlines && london.manifest ? { level: levelOf(building, outlines), manifest: london.manifest } : null;
+    const borough = isLondon(around) && london.files.get(around);
+    return building && borough && london.manifest ? { level: levelOf(building, [borough]), manifest: london.manifest } : null;
   }, [building, around, london.files, london.manifest]);
 
   const mapState = useMapState({
-    shown: active, measure, points, councils: councilsUrl, areas: areasUrl, levels: levelsUrl, bare, council: code, area: areaId,
+    shown: active, measure, points, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
   });
 
   return {
@@ -131,7 +126,7 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     measure,
     points,
     /** London's listed buildings show on the map. */
-    leveled: Boolean(levelsUrl),
+    leveled: londonListed !== null,
     councils: data?.councils ?? null,
     manifest: data?.manifest ?? null,
     nation: council && data ? data.manifest.nations[council.nation] : null,
