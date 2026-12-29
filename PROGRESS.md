@@ -12,7 +12,7 @@
 
 ### 2026-12-29: Care homes, schools and other key places
 - **Asked for:** the owner wanted all the essential facilities on the map.
-- **Done:** a switch, off at first, shows 10,385 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
 - **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
 - **Not approved to go live.** Not tested: a real phone, Safari itself, Firefox, a screen reader.
 

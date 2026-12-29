@@ -49,15 +49,15 @@
   ],
   "outputs": {
     "files": 593,
-    "bytes": 2560290,
-    "sha256": "e89dd29502f142455237f7dd90ae645e1900e4505877d34fb16690456db7cfa0"
+    "bytes": 2551381,
+    "sha256": "311d4f50330a91d58d6ceef149b09cd47a95faead80b2fe273afd32c6b475bcf"
   },
   "counts": {
     "care": {
-      "England": 8771,
-      "Scotland": 710,
-      "Wales": 584,
-      "Northern Ireland": 320
+      "England": 8630,
+      "Scotland": 698,
+      "Wales": 577,
+      "Northern Ireland": 313
     },
     "school": {
       "England": 23062,

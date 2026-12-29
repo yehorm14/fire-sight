@@ -7,7 +7,7 @@ What the switch "Care homes, schools and other key places" shows, where it comes
 
 | Kind | Places | Where from | On the card |
 |---|---|---|---|
-| Care homes | 10,385 | Food hygiene register, then Overture Maps for those it does not have | Name |
+| Care homes | 10,218 | Food hygiene register, then Overture Maps for those it does not have | Name |
 | Schools in Scotland | 2,449 | The Scottish Government's list of publicly funded schools | Name, type, pupils |
 | Schools elsewhere | 25,624 | School grounds with a name on OpenStreetMap | Name |
 | Ambulance stations | 478 | Overture Maps | Name |

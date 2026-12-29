@@ -71,12 +71,16 @@ KINDS = ("care", "school", "ambulance", "fuel", "battery")
 CARE = re.compile(r"\b(care ?home|nursing home|residential home|residential care|care centre|rest home|retirement home"
                   r"|(nursing|care) (&|and) (residential|nursing))\b", re.I)
 NOT_CARE = re.compile(r"\bhomes\b|day ?care|child|nursery|\bdog|\bpet\b|animal|vet|agency|recruit|training|head office|group\b"
-                      r"|\bltd\b.*\boffice|domiciliary|at home|former|closed|kitchen|cater|\bcafe|\bshop", re.I)
+                      r"|\bltd\b.*\boffice|domiciliary|at home|former|closed|kitchen|cater|\bcafe|\bshop"
+                      r"|chef|marketing|removals|improvements|coach|payroll|payments|finder|software|insurance|\bfees\b|furnitur|furnishing"
+                      r"|supplies|\blabel\b|company|association|management|\bjobs\b|barber|\bhair|beauty|optician|chemist|pharmac|entertain|singer"
+                      r"|\bmeals\b|maintenance|learning|awards|expert|developments|extensions|architect|estates|holdings|(health|social) ?care centre|education|medical"
+                      r"|\b(care|home|nursing|residential|support|visiting) services", re.I)
 AMBULANCE = re.compile(r"\bambulance (station|depot)\b", re.I)
 NOT_AMBULANCE = re.compile(r"air ambulance|\bst\.? johns?\b|private|former|\bold\b|closed|museum|training", re.I)
 NOT_A_SCHOOL = re.compile(r"driving|riding|\bformer\b|\bold school\b|disused|closed|nursery$|playing field|sports? (ground|field)|car park", re.I)
 LEAST_CONFIDENCE = {"care": 0.6, "ambulance": 0.6}
-SAME_M, NEXT_DOOR_M, NAMESAKE_M, SAME_SCHOOL_M = 120, 400, 2_000, 400
+SAME_M, NEXT_DOOR_M, NAMESAKE_M, SAME_SCHOOL_M = 120, 400, 5_000, 400
 FROM_POSTCODE_M = 30_000
 
 
@@ -213,7 +217,7 @@ def read(source: str, folder: Path) -> list[dict]:
 class Known:
     """Places kept so far, to find those near a spot."""
 
-    CELL = 0.03
+    CELL = 0.08
 
     def __init__(self):
         self.cells = defaultdict(list)
