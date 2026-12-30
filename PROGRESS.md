@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: A place picked from a list stays clear of its card on a phone
+- **Fault:** on a narrow screen a station, street or other place picked from a list in the menu came to rest under its own card.
+- **Done:** the map now moves it above the card. Test in `CityView.test.jsx`.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: The colour key marks no step without an area
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
