@@ -24,3 +24,12 @@ it('says that a city has traffic but no walkers, and leaves them out of the key'
   rerender(<MovingKey moving={{ ...both, people: { ...people, status: 'loading' } }} moment={moment} />);
   expect(screen.queryByText(/No people walking/)).toBeNull();
 });
+
+it('names walkers alone where only they are switched on', () => {
+  const off = { on: false, status: 'idle', here: false, crowd: null };
+  const people = { on: true, status: 'ready', here: false, crowd: null };
+  const { rerender } = render(<MovingKey moving={{ ...both, here: false, cars: off, people }} moment={moment} />);
+  expect(screen.getByText('No people walking are simulated for this place yet.')).toBeInTheDocument();
+  rerender(<MovingKey moving={{ ...both, here: false, cars: { ...people }, people }} moment={moment} />);
+  expect(screen.getByText('Nothing is simulated for this place yet.')).toBeInTheDocument();
+});

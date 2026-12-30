@@ -4,6 +4,7 @@ import { crowdText } from './crowd';
 import './moving.css';
 
 const SWITCHES = [['cars', 'Moving traffic', 'Loading the traffic…'], ['people', 'People walking', 'Loading the people…']];
+const NO_WALKERS = 'No people walking are simulated for this place yet.';
 
 /** The two switches in the menu. */
 export function MovingToggles({ moving }) {
@@ -21,9 +22,9 @@ export function MovingToggles({ moving }) {
 /** What moves on the map, and that none of it is real. With `hours`, also the control for the hour; without, `moment` says which hour it is. `apart`: see painter.js. */
 export function MovingKey({ moving, hours, moment = hours, apart }) {
   const loaded = [moving.cars, moving.people].every(({ status }) => status !== 'loading');
-  if (loaded && !moving.far && !moving.walkersFar && !moving.here) return <p className="city-muted">Nothing is simulated for this place yet.</p>;
+  if (loaded && !moving.far && !moving.walkersFar && !moving.here) return <p className="city-muted">{moving.cars.on ? 'Nothing is simulated for this place yet.' : NO_WALKERS}</p>;
   const walkersMissing = moving.people.on && moving.people.status === 'ready' && !moving.walkersFar && !moving.far && !moving.people.here;
-  const crowd = moving.far ? 'Zoom in to see them move.' : [crowdText(moving, moment), moving.walkersFar && 'Zoom in to see people walking.', walkersMissing && 'No people walking are simulated for this place yet.'].filter(Boolean).join(' ');
+  const crowd = moving.far ? 'Zoom in to see them move.' : [crowdText(moving, moment), moving.walkersFar && 'Zoom in to see people walking.', walkersMissing && NO_WALKERS].filter(Boolean).join(' ');
   return (
     <div className="city-moving">
       {hours && <HourControl hours={hours} />}
