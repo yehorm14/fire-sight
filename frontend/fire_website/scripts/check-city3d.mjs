@@ -53,6 +53,8 @@ const STREETS = {
 const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
 /** The middle of one such tile, in Manchester. */
 const STUB_BUILDING = '53.48151,-2.25220';
+/** The middle of another, in Oldham, which holds a building with an estimate of its people (public/data/residents). */
+const LIVED_IN_BUILDING = '53.54684,-2.18628';
 /** The middle of another, in London, which lies inside a building with the level "High" (public/data/uk-risk-buildings). */
 const LISTED_BUILDING = '51.51558,0.01099';
 /** A small area in Leeds with shops that count, and a commercial score with room for more. */
@@ -858,8 +860,21 @@ try {
     await card.getByText('home fires').waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
-    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /rank in England by how many fires/.test(facts) && !/People living here/.test(facts),
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /rank in England by how many fires/.test(facts) && /People living here\s+No estimate for this building/.test(facts),
       'a building outside Glasgow shows its street, height, what is inside, who comes to a fire and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(`/?at=${LIVED_IN_BUILDING},16,0,0`, { streetTile: STREET_TILE });
+    await settle(page);
+    const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), LIVED_IN_BUILDING.split(',').map(Number));
+    await page.mouse.click(x, y);
+    const people = page.locator('.city-pick').getByText(/About \d+ to \d+/);
+    await people.waitFor().catch(() => {});
+    const said = await people.count() ? await people.innerText() : 'no range';
+    report(/^About \d+ to \d+\s+Estimate from the 2021 census\. Not a count of who is inside now\.$/.test(said),
+      'a building in England shows its people as a range', said.replace(/\s+/g, ' '));
     quiet.push(...seen.errors);
     await context.close();
   }
