@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CITIES } from '../cities';
 import { CAR_MODELS, CAR_SHADOWS, PEOPLE_MODELS, VERTEX } from './models';
 import { LAYER, addMoving, hurry, matrixFrom, shareThatFits } from './movingLayer';
-import { LANE_M, place } from './place';
+import { LANE_M, place, shareApart } from './place';
 import { crowdText } from './crowd';
 import { filesIn } from './useMoving';
 import { SAMPLE, clockOf, createFleet, timetable, unpack } from './tracks';
@@ -330,6 +330,29 @@ describe('the layer', () => {
     expect(hurry('cars', 4)).toBe(1);
     expect(hurry('cars', 0.3)).toBeGreaterThan(5);
     expect(hurry('people', 0.001)).toBe(90);
+  });
+
+  it('leaves gaps in the flow of a busy street from high up, and none out of a quiet or close one', () => {
+    const [everySecond, everyMinute] = [1, 1 / 60];
+    const gap = (full, size) => (11 * size) / (full * shareApart(42, 11, full, size));
+    expect(gap(everySecond, 0.05)).toBeCloseTo(42, 6);
+    expect(shareApart(42, 11, everyMinute, 0.1)).toBe(1);
+    expect(shareApart(42, 11, everySecond, 4)).toBe(1);
+    expect(shareApart(0, 1.33, everySecond, 0.05)).toBe(1);
+  });
+
+  it('keeps the night as much emptier than the day with those gaps as without', () => {
+    const [km24, all] = [48_000, [-1e5, -1e5, 1e5, 1e5]];
+    const fleet = createFleet('cars', { ...STREET, lines: [{ m: 0, p: [0, 0, 20, km24, 0, 0], r: [2, 36_000, 36, 150, 2, 0] }] });
+    const matrix = new Float64Array([1e-5, 0, 0, 0, 0, 1e-5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    const drawn = (hour, apart) => {
+      let sum = 0;
+      place(fleet, { time: 0, share: 1, tail: 34, apart, rates: (road) => fleet.rates('weekday', hour, road), view: { ...WIDE, matrix, pixels: 0.05, near: all } }, { flow: () => { sum += 1; } });
+      return sum;
+    };
+    expect(drawn(8, 42)).toBeLessThan(0.5 * drawn(8, 0));
+    expect(drawn(8, 42)).toBeGreaterThan(20);
+    expect(drawn(1, 42) / drawn(8, 42)).toBeCloseTo(drawn(1, 0) / drawn(8, 0), 1);
   });
 
   it('puts metres around the middle of the map onto the screen', () => {

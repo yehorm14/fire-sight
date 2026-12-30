@@ -17,6 +17,14 @@
 - **Not live:** in `dev` only, until the owner says yes.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-30: Traffic that is seen to move
+- **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
+- **Done:** from high up the traffic is violet, a little wider, and its streaks keep a gap, because on busy streets they closed up to a solid line. The night is as much emptier than the day as before. On the map of arrival times, people are now yellow, since violet means traffic.
+- **Checked over real streets:** Edinburgh, London, Manchester, Birmingham, Leeds, Bristol, Cardiff, Belfast and Glasgow at 12:00 and 01:00; cars that queue, turn and give way in the first two and Belfast.
+- **Known limits:** a car that turns can still brush a standing one in a narrow junction, and a lorry sometimes waits in the middle of one.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-30: Every feature in every city
 - **Asked for:** the owner wants everything to work in every city, tested thoroughly.
 - **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
@@ -43,7 +51,17 @@
 - **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
 - **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
 - **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
-- **Not live:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-30: The traffic recorder starts itself
+- **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
+- **Done:** each run starts the next, held back for 15 minutes by the timer of the environment `traffic-wait` ([guide](docs/TRAFFIC_LOG.md#how-it-runs), [ADR-013](docs/decisions/ADR-013-each-recorder-run-starts-the-next.md)). The schedule only starts the chain again if it broke.
+
+### 2026-12-30: A place picked from a list stays clear of its card on a phone
+- **Fault:** on a narrow screen a station, street or other place picked from a list in the menu came to rest under its own card.
+- **Done:** the map now moves it above the card. Test in `CityView.test.jsx`.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
@@ -93,32 +111,32 @@
 - **Done:** cars change lane only where nobody is beside them, slot in from slip roads, give way where streets cross without a light, and see others that are part-way through a turn ([guide](docs/CITY3D.md)). One car that could not finish its turn no longer stops everyone further along the street.
 - **Checked:** around one spot in central Glasgow at 12:00, pairs of about 540 cars that overlap and drive the same way fell from 2.15 to 0.74 at any moment. In central Edinburgh pairs that meet at an angle fell from 0.14 to 0.07, of about 170 cars.
 - **Known limits:** most of what is left in Glasgow is streets over and under the motorway, which the map draws at one level. On some narrow streets the lines of the two directions lie so close that cars brush past each other.
-- **Not live:** it waits for the owner's yes.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: People who wait to cross the road
 - **Asked for:** the owner wanted people who walk and cars that drive realistically.
 - **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
 - **Checked:** around one spot in Edinburgh at 12:00, moments with somebody inside a car fell from 121 to 79 in four and a half minutes, and on crossings from 59 to 24. In central Glasgow they hardly changed (41 to 39).
 - **Known limits:** what is left is mostly people beside slow cars in narrow streets, and lines that begin in a road. Real crossings are not used yet.
-- **Not live:** it waits for the owner's yes.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Cars that turn at junctions
 - **Asked for:** the owner wanted cars that drive realistically.
 - **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
 - **Known limits:** no open data says where cars turn, so the turns are made to fit the counts. Where those of neighbouring streets do not match, some cars still fade in or out. The high view of streaks is unchanged.
-- **Not live:** it waits for the owner's yes.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: People walking in 12 more cities
 - **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
 - **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
 - **Known limits:** shoppers are fitted to Glasgow only, tourists are missing, and Belfast has no jobs.
-- **Not live:** it waits for the owner's yes.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Moving traffic across the UK
 - **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
 - **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
 - **Known limits:** nights outside Glasgow, Edinburgh and London are borrowed, Northern Ireland has no counts, and the ground outside Glasgow is flat.
-- **Not live:** it waits for the owner's yes. Not tested on a real phone, in Safari or in Firefox.
+- **Going live:** the owner said yes on 2026-12-30. Not tested on a real phone, in Safari or in Firefox.
 
 ### 2026-12-29: England's care homes from the official register
 - **Asked for:** the owner wanted as much data as possible for all of the UK.
@@ -170,13 +188,13 @@
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
 - **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
-- **Not live yet:** it goes out with the next release.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
 - **Asked for:** the owner asked for cars and people that move realistically.
 - **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
 - **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
-- **Waits for** the owner to see it before it goes live.
+- **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Care homes, schools and other key places
