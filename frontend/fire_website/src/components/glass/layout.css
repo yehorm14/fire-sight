@@ -338,6 +338,10 @@
   margin: 0;
 }
 
+.city-view .city-notes .city-pick {
+  padding: 0;
+}
+
 .city-view .city-notice {
   display: flex;
   flex-wrap: wrap;
@@ -345,7 +349,7 @@
   gap: 6px 12px;
 }
 
-.city-view .city-notes button:not(.city-button, .city-link) {
+.city-view .city-notes button:not(.city-button, .city-link, .city-play) {
   min-height: 28px;
   padding: 2px 10px;
   border: 0;
@@ -432,17 +436,16 @@
   cursor: default;
 }
 
-/** The places: one pill, in as many parts as there are. */
+/** The places, in columns of one width. */
 .city-view .city-places {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .city-view .city-places .city-button {
-  flex: 1 1 auto;
-  padding-inline: 10px;
-  font-size: 1rem;
+  padding-inline: 4px;
+  font-size: .9375rem;
 }
 
 .city-view .city-toggle {
@@ -750,10 +753,6 @@
 
   .city-view .city-pieces-wide .city-notes .city-flood-key {
     font-size: .875rem;
-  }
-
-  .city-view .city-notes .city-pick {
-    padding: 0;
   }
 }
 

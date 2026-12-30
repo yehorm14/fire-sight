@@ -7,7 +7,7 @@ import './arrivals.css';
 
 const FAILED = 'The fires by hour could not load.';
 const NATIONS = {
-  scotland: { url: '/data/city3d/hours.json', name: 'Scotland', fires: 'home fires', told: ', by when the fire service was told. No count by hour is published for Glasgow alone.' },
+  scotland: { url: '/data/city3d/hours.json', name: 'Scotland', fires: 'home fires', told: ', by when the fire service was told. No count by hour is published for single cities.' },
   england: {
     url: '/data/city3d/hours-england.json', name: 'England', fires: 'accidental home fires',
     told: '. Only accidental fires in homes and the deaths in them. Scotland counts all home fires, so the two cannot be compared.',

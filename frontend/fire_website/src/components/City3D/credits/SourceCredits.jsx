@@ -51,7 +51,7 @@ function Licences({ source }) {
 export default function SourceCredits() {
   const sources = useContext(SourcesContext);
   // Credit lines a licence asks for, shown without opening anything.
-  const credits = Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean);
+  const credits = [...new Set(Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean))];
   return (
     <div className="city-credits">
       <p className="city-muted">

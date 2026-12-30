@@ -11,7 +11,7 @@
   background: rgb(var(--glass-tint) / max(.8, var(--glass-clear)));
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  overflow: hidden;
+  overflow: clip;
   border-radius: 28px;
 }
 
@@ -98,6 +98,13 @@
   flex: none;
 }
 
+.city-view .city-pick .city-pick-close {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  padding: 0;
+}
+
 .city-view .city-menu {
   /* Above, room for the focus ring of the first row. */
   padding: 8px var(--side) 18px;
@@ -125,10 +132,10 @@
   border-top: 1px solid var(--city-line);
 }
 
-/* The first follows the three places with no line between. */
-.city-view .city-places + .city-group {
-  padding-top: 0;
-  border-top: 0;
+.city-view .city-menu .city-group > h3 {
+  margin: 4px 0 2px;
+  color: var(--city-muted);
+  font-size: .9375rem;
 }
 
 /* Rows: a name at the left, its control at the right, all about 48px tall. */
@@ -171,6 +178,10 @@
   font-weight: 500;
 }
 
+.city-view .city-pick summary {
+  font-weight: 600;
+}
+
 .city-view .city-traffic,
 .city-view .city-flood-detail,
 .city-view .city-menu details {
@@ -186,7 +197,7 @@
   margin-top: -8px;
 }
 
-.city-view .city-menu summary {
+.city-view :is(.city-menu, .city-pick) summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,11 +207,11 @@
   cursor: pointer;
 }
 
-.city-view .city-menu summary::-webkit-details-marker {
+.city-view :is(.city-menu, .city-pick) summary::-webkit-details-marker {
   display: none;
 }
 
-.city-view .city-menu summary::after {
+.city-view :is(.city-menu, .city-pick) summary::after {
   content: "";
   flex: none;
   width: 8px;
@@ -211,11 +222,11 @@
   rotate: 45deg;
 }
 
-.city-view .city-menu details[open] > summary::after {
+.city-view :is(.city-menu, .city-pick) details[open] > summary::after {
   rotate: 225deg;
 }
 
-.city-view :is(.city-menu summary, .city-wards button):hover {
+.city-view :is(.city-menu summary, .city-pick summary, .city-wards button):hover {
   text-decoration: underline;
   text-underline-offset: .2em;
 }
@@ -231,6 +242,45 @@
 /* 24px to press, with the lines where they were. */
 .city-credits a {
   padding-block: 4px;
+}
+
+.city-view .city-blocks ol,
+.city-view .city-flood-scroll ol {
+  padding: 0;
+  list-style: none;
+}
+
+.city-view :is(.city-blocks, .city-flood-scroll) ol li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.city-view :is(.city-blocks, .city-flood-scroll) ol .city-button {
+  flex: none;
+}
+
+/* The end of what fits fades while there is more below. */
+@property --city-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self)) {
+  .city-view :is(.city-panels-scroll, .city-notes, .engines-card) {
+    -webkit-mask: linear-gradient(#000 calc(100% - var(--city-more)), transparent);
+    mask: linear-gradient(#000 calc(100% - var(--city-more)), transparent);
+    animation: city-more linear;
+    animation-timeline: scroll(self);
+  }
+
+  @keyframes city-more {
+    0%, 90% { --city-more: 36px; }
+    100% { --city-more: 0px; }
+  }
 }
 
 .city-help ul {

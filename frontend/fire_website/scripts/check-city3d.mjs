@@ -811,7 +811,6 @@ try {
     await page.locator('.city-menu-button').click();
     await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
     await page.getByText('Where is the fire?').first().waitFor();
-    if (size === 'laptop') await page.locator('.city-menu-button').click();
     await page.mouse.click(viewport.width / 2, viewport.height / 5);
     const card = page.locator('.city-pick');
     await card.locator('.engines-list').waitFor().catch(() => {});
