@@ -81,6 +81,15 @@
 - Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
 - Diagram: none, because it reads one public list and draws it
 
+### See Scotland's burnt ground since 2018
+
+- Open: http://localhost:5173/?burnt=1&at=57.4,-3.8,10,0,0
+- Do: press a dark patch, then open the menu, "Scotland's largest wildfires since 2018", and press one
+- Expect: charcoal patches with an orange edge, and a card with the month, the size and who found it. Only those that a person mapped are called wildfires
+- Also try: night mode, a phone, the switch off (nothing is downloaded), England (nothing is drawn, and the key says Scotland only)
+- Code: `frontend/fire_website/src/components/City3D/burnt/useBurnt.js#useBurnt`, `data-pipeline/burnt_ground/build.py#main`
+- Diagram: none, because it reads one fixed file and draws it
+
 ### See the risk across the UK
 
 - Open: http://localhost:5173

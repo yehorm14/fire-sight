@@ -329,14 +329,14 @@ export async function createCityMap({
     const site = detector ? null : hitsAround(point, SIGNS);
     const block = detector || site ? null : buildingAt(point, lngLat);
     const street = block ? null : hitsAround(point, ['street']);
-    const water = detector || site || block || street ? null : hitsAt(point, ['water'])[0];
+    const ground = detector || site || block || street ? null : hitsAt(point, ['water', 'burnt'])[0];
     const [place] = hits.filter((hit) => ['area', 'council'].includes(pickable[hit.layer.id]));
     setPicked(block?.properties.uid ?? null, block?.mark);
     if (detector) onPick({ kind: 'detector', properties: detector.properties, wardId: ward?.properties.ward_id ?? null });
     else if (site) onPick({ kind: pickable[site.layer.id], properties: { ...site.properties, at: site.geometry.coordinates }, wardId: null });
     else if (block) onPick({ kind: 'block', properties: block.properties, look: block.look, wardId: block.properties.ward_id ?? null });
     else if (street) onPick({ kind: 'street', properties: { at: [lngLat.lng, lngLat.lat], id: street.properties.id }, wardId: null });
-    else if (water) onPick({ kind: 'water', properties: { ...water.properties, id: water.id, at: lngLat.toArray() }, wardId: null });
+    else if (ground) onPick({ kind: pickable[ground.layer.id], properties: { ...ground.properties, id: ground.id, at: lngLat.toArray() }, wardId: null });
     else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   });
