@@ -10,6 +10,10 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: The traffic recorder starts itself
+- **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
+- **Done:** each run starts the next, held back for 15 minutes by the timer of the environment `traffic-wait` ([guide](docs/TRAFFIC_LOG.md#how-it-runs), [ADR-013](docs/decisions/ADR-013-each-recorder-run-starts-the-next.md)). The schedule only starts the chain again if it broke.
+
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
 - **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.

@@ -192,10 +192,10 @@
 ### Log the city's traffic
 
 - Open: https://github.com/yehorm14/fire-sight/actions/workflows/traffic-recorder.yml
-- Do: open the newest run, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
-- Expect: a line such as "1000 readings saved", and one file per day whose name says how many quarter-hours it holds
+- Do: open the newest finished run on the branch `traffic-recorder`, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
+- Expect: a line such as "1000 readings saved", one run that waits, and one file per day whose name says how many quarter-hours it holds
 - Also try: `python3 data-pipeline/traffic_log/record.py try`, which asks the council once and saves nothing
-- Code: `data-pipeline/traffic_log/record.py#save`
+- Code: `data-pipeline/traffic_log/record.py#save`, `data-pipeline/traffic_log/record.py#start_next`
 - Diagram: none, because it is one request whose answer is added to one file
 
 ### Know if the service is healthy

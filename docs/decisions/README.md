@@ -13,7 +13,8 @@
 | [ADR-009](ADR-009-uk-area-risk-model.md) | A yearly fire risk model for the UK, released as static files | accepted | 2026-12-28 |
 | [ADR-010](ADR-010-london-building-risk.md) | Risk levels for single buildings in London, from a small neural network | accepted | 2026-12-28 |
 | [ADR-011](ADR-011-learning-loop.md) | The model learns every year, and a rival may replace it only by winning | proposed | 2026-12-28 |
-| [ADR-012](ADR-012-traffic-readings-in-a-release.md) | Save the council's traffic readings with GitHub, in a release | accepted | 2026-12-28 |
+| [ADR-012](ADR-012-traffic-readings-in-a-release.md) | Save the council's traffic readings with GitHub, in a release | accepted (how its runs start: ADR-013) | 2026-12-28 |
+| [ADR-013](ADR-013-each-recorder-run-starts-the-next.md) | Each run of the traffic recorder starts the next | accepted | 2026-12-30 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
