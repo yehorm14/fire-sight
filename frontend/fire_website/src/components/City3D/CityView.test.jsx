@@ -609,6 +609,19 @@ it('describes how to move the map without a mouse, and ties the description to t
   expect(screen.getByText(/^Mouse: drag to move, scroll to zoom/)).toBeInTheDocument();
 });
 
+it('brings a station picked from the list to rest above its card on a narrow screen', async () => {
+  narrow(COMPACT);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
+  fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
+  vi.restoreAllMocks();
+});
+
 it('says that one finger scrolls the page only where it does', async () => {
   narrow(COMPACT);
   const { unmount } = render(<CityView />);
@@ -730,8 +743,10 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   act(() => onRegion(overLeeds));
   await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
   const { rows: [[area, name, score, , low, high, buildings]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
+  expect(screen.queryByText('(the one described)')).not.toBeInTheDocument();
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
   expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
+  expect(screen.getByText('(the one described)')).toBeInTheDocument();
   expect(screen.getByText(new RegExp(`home fires expected in 2026/27, likely ${low} to ${high}\\.`))).toHaveTextContent(name);
   expect(screen.getByText(`Selected ${name}.`)).toBeInTheDocument();
   expect(window.location.search).toContain(`place=${LEEDS}.${area}`);

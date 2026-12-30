@@ -106,6 +106,15 @@ it('tells who comes, what the changes do and that nothing is promised', () => {
   expect(screen.getByText(/In an emergency call 999/)).toBeInTheDocument();
 });
 
+it('leads with the plan that colours the streets', () => {
+  const { rerender } = render(<WhoComes arrivals={{ ...shown(), on: true, plan: 'after' }} place={church.line[0]} />);
+  expect(screen.getByRole('heading')).toHaveTextContent('Who comes to a fire here, after the changes');
+  expect(screen.getAllByText(/^South, about 6 minutes/)).toHaveLength(2);
+  expect(screen.queryByText(/^North, about/)).toBeNull();
+  rerender(<WhoComes arrivals={{ ...shown(), on: false, plan: 'after' }} place={church.line[0]} />);
+  expect(screen.getByText(/^North, about 4 minutes/)).toBeInTheDocument();
+});
+
 it('says nothing about a place the file does not reach', () => {
   const { container } = render(<WhoComes arrivals={shown()} place={[-3.19, 55.95]} />);
   expect(container).toBeEmptyDOMElement();
