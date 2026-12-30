@@ -14,14 +14,27 @@
 
 - **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
 - **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
-- **Not live yet:** it goes out with the next release.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
 - **Asked for:** the owner asked for cars and people that move realistically.
 - **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
 - **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
-- **Waits for** the owner to see it before it goes live.
+- **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Scotland's burnt ground
+- **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
+- **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
+- **Fixed on the way:** pressing a name far down a list in the menu on a laptop could push the sheet up, so that the card it opened was out of sight and the lower half was blank. The live site had this in every list. `check:city3d` now looks for it.
+- **Known limits:** nothing in the data tells a wildfire from planned heather burning, except for the ones that a person mapped (92 of them), so only those are called wildfires. It is not complete, because clouds hide some fires. The file is replaced about once a year.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
+
+### 2026-12-29: A shorter key for the flood zones
+- **Why:** with the flood zones on, the card took two thirds of a laptop's height.
+- **Done:** the key keeps the two blues, the warning about single homes and the credit. What else a reader needs (the sea, defences, climate change) stands under the switch in the menu while it is on.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Live flood warnings in England
 - **Asked for:** the owner wants as much data as possible for the whole UK.
