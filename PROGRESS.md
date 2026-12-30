@@ -17,6 +17,22 @@
 - **Not live:** in `dev` only, until the owner says yes.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-30: Every feature looked at, and polished
+- **Asked for:** the owner wants all features to look good and be pleasant to use.
+- **Done:** the menu is in groups (fire engines, streets and places, floods, the map, find out more), with "Start a fire" as its one yellow button. Cards close with a round button. Lists of blocks have one line each and a button at the right. The end of a card or of the menu fades while there is more below. "Start a fire" closes the menu, so that the map can be pressed, and the list of cities stays folded where the simulation already works. A credit that several layers ask for is written once.
+- **Also in it:** on a phone, a place chosen from a list lands clear of the card (PR #247).
+- **Then, over real streets:** on a laptop a fire or an engine could start behind the card at the left (4 of 8 places tried), and is now framed clear of it. On a phone the card of a building is shorter. Signs of key places wait until there is room, and no longer lie on top of each other.
+- **Looked at:** every feature at laptop and phone size, some at tablet size, by day and night, over real streets in Glasgow, Edinburgh, London, Manchester, Birmingham and Bristol.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox. The fade is not drawn by browsers without scroll timelines.
+
+### 2026-12-30: Measured hours for Glasgow's streets
+- **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
+- **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
+- **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
+- **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
 - **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.

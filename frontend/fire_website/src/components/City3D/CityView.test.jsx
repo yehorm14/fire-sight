@@ -518,6 +518,16 @@ it('opens the menu with one button and closes it with the same one or with Escap
   expect(button).toHaveFocus();
 });
 
+it('closes the menu beside the map too when a fire is to be placed on that map', async () => {
+  render(<CityView />);
+  await screen.findByRole('slider');
+  await mapOptions();
+  openMenu();
+  fireEvent.click(screen.getByRole('button', { name: 'Start a fire, and watch the engines come' }));
+  expect(menu()).not.toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Where is the fire?' })).toBeVisible();
+});
+
 it('closes the menu on a phone when a choice in it moves the map, which it covers', async () => {
   narrow(COMPACT);
   render(<CityView />);
@@ -607,6 +617,19 @@ it('describes how to move the map without a mouse, and ties the description to t
   expect(screen.getByText('How to use the map')).toBeInTheDocument();
   expect(screen.getByText(/^Touch: one finger moves the map/)).toBeInTheDocument();
   expect(screen.getByText(/^Mouse: drag to move, scroll to zoom/)).toBeInTheDocument();
+});
+
+it('brings a station picked from the list to rest above its card on a narrow screen', async () => {
+  narrow(COMPACT);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
+  fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
+  vi.restoreAllMocks();
 });
 
 it('says that one finger scrolls the page only where it does', async () => {

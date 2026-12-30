@@ -150,6 +150,11 @@ it('asks where the fire is, and offers the middle of the map for those who do no
   expect(onFly).toHaveBeenCalledWith(region('london'));
 });
 
+it.each([[true, false], [false, true]])('lists the cities openly only where the simulation does not reach (reached: %s)', (reached, open) => {
+  show({ placing: true }, { reached });
+  expect(screen.getByText(/It works in \d+ cities/).closest('details').open).toBe(open);
+});
+
 it('tells what each engine does as time goes by, with a range and a caution', () => {
   const result = fireAt('glasgow', GEORGE_SQUARE, FIVE_PM);
   const clock = createClock(result.ends + 15, { wait: () => {} });
