@@ -1177,6 +1177,7 @@ try {
     await menu(page);
     const button = page.locator('.city-menu-button');
     await button.focus();
+    if (await page.locator('.city-panels').evaluate((sheet) => sheet.scrollHeight > sheet.clientHeight + 1)) faults.push('the sheet around the menu can be scrolled by a focus, which hides its heading and any card');
     const opened = await walk('open');
     if (!['City centre', 'Night mode', 'All 23 wards'].every((name) => opened.includes(name))) faults.push(`the open menu lacks a stop: ${opened.slice(0, 12).join(' | ')}`);
     if (width <= 960 && opened.includes('Map of Glasgow and the UK')) faults.push('the map can be reached behind the open menu');

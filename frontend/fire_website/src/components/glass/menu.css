@@ -17,6 +17,7 @@
 
 /* Under the heading, which holds the Close button and stays. */
 .city-view .city-panels-scroll {
+  position: relative;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
