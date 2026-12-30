@@ -18,6 +18,7 @@ pytest.importorskip("pyproj")
 pytest.importorskip("pyarrow")
 
 import cars  # noqa: E402
+import city_nights  # noqa: E402
 import people  # noqa: E402
 
 INDEXES = json.loads((OUT / "index.json").read_text(encoding="utf-8"))
@@ -100,6 +101,28 @@ def test_shares_add_up_to_a_day_and_the_weekend_is_the_mean_of_its_days():
     result = cars.shares([1.0] * 24, [1.0] * 24, [0.0] * 24)
     assert sum(result["weekday"]) == pytest.approx(1, abs=0.001)
     assert sum(result["weekend"]) == pytest.approx(0.5, abs=0.001)
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("kind", city_nights.KINDS)
+def test_cities_without_counts_at_night_borrow_the_measured_ones_and_keep_their_day(kind):
+    cities, glasgow = read(city_nights.CITY_HOURS)["cities"], read(city_nights.MEASURED)
+    night = city_nights.borrowed(cities["Edinburgh"], glasgow, kind)
+    for name in set(cities) - set(city_nights.COUNTED):
+        hours = cities[name][f"streets_{kind}"]
+        assert hours == pytest.approx(city_nights.with_night(hours, night), abs=0.11), name
+    changed = city_nights.with_night(range(24), night)
+    assert changed[7:19] == list(range(7, 19)) and changed[1] == pytest.approx(night[1] * sum(range(7, 19)), abs=0.05)
+
+
+@pytest.mark.parametrize("kind", city_nights.KINDS)
+def test_glasgows_measured_night_is_nearer_to_edinburghs_counters_than_the_older_one(kind):
+    edinburgh = city_nights.night_of(read(city_nights.CITY_HOURS)["cities"]["Edinburgh"], kind)
+    measured, older = (np.abs(city_nights.night_of(read(path), kind) - edinburgh).sum() for path in (city_nights.MEASURED, cars.PATTERN))
+    assert measured < 0.7 * older
 
 
 @pytest.mark.parametrize("kind", ["cars", "people"])
