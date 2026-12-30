@@ -9,7 +9,7 @@ const KINDS = ['people', 'cars'];
 const SHOWS_FULLY_AFTER = 0.8;
 const TILE_PX = 512;
 const LOOK = {
-  cars: { close: [0.75, 1.15], boost: { pixels: 2.7, most: 2.2 }, tail: 54, most: [5000, 2200] },
+  cars: { close: [0.75, 1.15], boost: { pixels: 2.7, most: 2.2 }, tail: 34, apart: 42, most: [5000, 2200] },
   people: { close: [1.7, 2.4], boost: { pixels: 7.6, most: 3.5 }, tail: 12, most: [4500, 1800] },
 };
 /** Pixels a second that a street's car, and a walker, move at least by from high up, and how much faster than real they may go. */
@@ -117,7 +117,7 @@ function runner(kind) {
         const near = [0, 1].map((axis) => Math.min(...spots.map((spot) => spot[axis])))
           .concat([0, 1].map((axis) => Math.max(...spots.map((spot) => spot[axis]))));
         const view = { matrix: matrixFrom(main, centre, metre), centre: metres(centre), hills, near, pixels: TILE_PX * 2 ** zoom * metre, close: look.close, boost: look.boost };
-        return { part, picture: { time, tail: look.tail, rates: part.rates, view, lag: part.crossing?.lag } };
+        return { part, picture: { time, tail: look.tail, apart: look.apart, rates: part.rates, view, lag: part.crossing?.lag } };
       });
       const most = look.most[screen[0] < NARROW_PX ? 1 : 0] * (slow ? 0.5 : 1);
       const fitting = (count) => shareThatFits(most, inView.map(({ part, picture }) => ({ inView: count(part, picture), crowd: part.fleet.crowd, rates: part.rates })));
