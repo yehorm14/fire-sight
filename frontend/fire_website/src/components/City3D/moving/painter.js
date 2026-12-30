@@ -30,10 +30,10 @@ const LAMPS = flat('#4fa3ff', '#1a2c55', '#4fa3ff', '#1a2c55');
 const SECOND_PAINTS = { cars: BOX_BODY, people: TROUSERS, engines: STRIPE };
 const SUN = [-0.42, -0.55, 0.72];
 const FLOWS = {
-  cars: { day: ['#ffc21a', '#ffe06a'], rim: '#2a1040', night: ['#f6b04a', '#ffe9b0'], pixels: [1.8, 4] },
+  cars: { day: ['#8a3dff', '#7a14ff'], rim: '#4306a8', night: ['#a95cff', '#e6ccff'], nightRim: '#25054f', pixels: [3.8, 5.6] },
   people: { day: ['#3fd6bb', '#a8ffec'], rim: '#063f37', night: ['#5fe3c6', '#d5fff4'], pixels: [2.4, 4.6] },
   /** Where the streets themselves are coloured, by how soon fire engines arrive. */
-  apart: { day: ['#d07cff', '#f4dcff'], rim: '#2a0a45', night: ['#d998ff', '#f8e8ff'] },
+  apart: { day: ['#ffc21a', '#ffe06a'], rim: '#2a1040', night: ['#f6b04a', '#ffe9b0'] },
 };
 
 function link(gl, vertex, fragment) {
@@ -153,7 +153,7 @@ export function createPainter(gl, kind) {
     },
   };
 
-  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. With `apart`, walkers are lilac. */
+  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. With `apart`, walkers are yellow. */
   function paint({ matrix, screen, nightMode, amount, apart }) {
     const night = nightMode ? 1 : 0;
     gl.enable(gl.DEPTH_TEST);
@@ -209,12 +209,13 @@ export function createPainter(gl, kind) {
       gl.uniform2f(flow.at('screen'), ...screen);
       gl.uniform1f(flow.at('lift'), LIFT_M[kind]);
       gl.uniform1f(flow.at('bias'), BIAS_M);
-      const { day, rim, night: dark } = FLOWS[apart && people ? 'apart' : kind];
+      const { day, rim, night: dark, nightRim } = FLOWS[apart && people ? 'apart' : kind];
       const [tail, head] = nightMode ? dark : day;
       gl.uniform4f(flow.at('tail_colour'), ...rgb(tail), amount);
       gl.uniform4f(flow.at('head_colour'), ...rgb(head), amount);
-      gl.uniform1f(flow.at('rim'), nightMode ? 0 : RIM_PX);
-      gl.uniform3f(flow.at('rim_colour'), ...rgb(rim));
+      const edge = nightMode ? nightRim : rim;
+      gl.uniform1f(flow.at('rim'), edge ? RIM_PX : 0);
+      gl.uniform3f(flow.at('rim_colour'), ...rgb(edge ?? rim));
       gl.bindVertexArray(ribbonArray);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, TAIL * 2, ribbons.count);
     }

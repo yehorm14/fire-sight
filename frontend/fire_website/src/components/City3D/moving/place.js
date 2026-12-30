@@ -61,13 +61,19 @@ const points = new Float64Array(TAIL * 3);
 export const NEAREST = 3;
 
 /**
+ * The share of a line's flow to draw so that its streaks stay `apart` pixels from each other in its busiest hour, and do
+ * not close up to a line that seems to stand still. It is the same at every hour, so that the night stays emptier than the day.
+ */
+export const shareApart = (apart, metresPerSecond, full, size) => (apart ? Math.min(1, (metresPerSecond * size) / (full * apart)) : 1);
+
+/**
  * One picture of a fleet. `view` is { matrix, centre: [x, y], near, hills, pixels, boost, close } with the matrix from
  * metres around `centre` to the screen, `near` the box that is in view and `pixels` the size of a metre in the middle.
  * `draw.model(sort, x, y, z, scale, east, north, slope, tint, stride)` is called for what is close enough to have a
  * shape, unless it is left out, and `draw.flow(points, alpha, size, tint)` for the rest, whose points run from the tail to the head.
- * `share` thins the flow, and `lag` says how far each is behind its timetable, in seconds of it. Returns about how many of the flow would be in view without that.
+ * `apart` is how many pixels lie at least between two of a flow on one line, `share` thins the flow of all lines, and `lag` says how far each is behind its timetable, in seconds of it. Returns about how many of the flow would be in view without that.
  */
-export function place(fleet, { time, rates, view, share, tail, lag }, draw) {
+export function place(fleet, { time, rates, view, share, tail, apart = 0, lag }, draw) {
   const { matrix: m, centre, hills, pixels, near, close, boost } = view;
   const { tracks, kind, phase, rank, side, sort, tint, pace } = fleet;
   const cars = kind === 'cars';
@@ -128,13 +134,18 @@ export function place(fleet, { time, rates, view, share, tail, lag }, draw) {
       const z = hills ? here[Z] : 0;
       const size = onScreen(m, x, y, z) * pixels;
       if (size <= 0) continue;
-      const spare = (here[FIRST] * a + here[SECOND] * b + here[THIRD] * c) / full - rank[i];
-      const shown = Math.min(1, spare / 0.02, gone / FADE_S, (seconds - gone) / FADE_S);
+      const rate = (here[FIRST] * a + here[SECOND] * b + here[THIRD] * c) / full;
+      const ends = Math.min(1, gone / FADE_S, (seconds - gone) / FADE_S);
+      const shown = Math.min(ends, (rate - rank[i]) / 0.02);
       if (shown <= 0.02) continue;
       const shaped = smooth(close[0], close[1], size);
       if (shaped < 1) {
-        inView += 1;
-        if (tint[i] < share) flow(track, i, gone, way, shown * (1 - shaped), size);
+        const kept = shareApart(apart, metresPerSecond, full, size);
+        const seen = Math.min(ends, (rate * kept - rank[i]) / (0.02 * kept));
+        if (seen > 0.02) {
+          inView += 1;
+          if (tint[i] < share) flow(track, i, gone, way, seen * (1 - shaped), size);
+        }
       }
       if (shaped > 0 && draw.model) shape(track, i, gone, way, Math.min(smooth(0, 0.25, shown), shaped), size);
     }
