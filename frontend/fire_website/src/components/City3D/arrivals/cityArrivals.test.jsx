@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { CITIES, outlineOf } from '../cities';
 import { atNight, onDuty, readTile, tilesAround, stationsNear } from '../engines/roads';
 import { simulate } from '../engines/simulation';
+import { driveWithin, timesFor } from './arrivals';
 import { ReachToggle } from './ArrivalsPanel';
 import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
 import ReachFigure from './ReachFigure';
+import { useCityArrivals } from './useCityArrivals';
 import WhoComes from './WhoComes';
 
 const read = (name) => JSON.parse(readFileSync(`public/data/engines/${name}.json`, 'utf8'));
@@ -59,6 +61,36 @@ it.each([
     }
   }
 }, 60_000);
+
+it('keeps the usual time inside its range and the second engine behind the first, however far the station is', () => {
+  for (const [id, model] of Object.entries(index.models)) {
+    for (const hour of [3, 17]) {
+      for (let drive = 0; drive <= 2400; drive += 60) {
+        const [first, second] = ['first', 'second'].map((order) => timesFor(model, order, { hour, day: 'weekday' }, drive));
+        for (const { low, usual, high } of [first, second]) expect(low < usual && usual < high, `${id}, ${drive} s`).toBe(true);
+        expect(second.usual, `${id}, ${drive} s`).toBeGreaterThan(first.usual);
+      }
+      for (const order of ['first', 'second']) {
+        for (const minutes of [5, 10, 25]) {
+          const moment = { hour, day: 'weekday' };
+          expect(timesFor(model, order, moment, driveWithin(model, order, moment, minutes)).usual).toBeCloseTo(minutes * 60);
+        }
+      }
+    }
+  }
+});
+
+it('takes the city in the middle of the map where the part in sight is outside every city', () => {
+  const update = vi.fn();
+  const entry = { reach: 'now-first' };
+  vi.stubGlobal('fetch', async (url) => new Response(readFileSync(`public${url}`)));
+  const inForth = { zoom: 11.8, box: [-3.3, 55.9, -3.1, 56.1], centre: [-3.19, 56.03], middle: [-3.19, 55.95] };
+  const { result, unmount } = renderHook(() => useCityArrivals({ entry, update, moment: NOON, region: inForth, place: null, hidden: false }));
+  return vi.waitFor(() => expect(result.current.city?.id).toBe('edinburgh'), { timeout: 5000 }).finally(() => {
+    unmount();
+    vi.unstubAllGlobals();
+  });
+});
 
 it('sends no engine at night from a station whose crew only works by day', () => {
   const liverpool = region('liverpool');

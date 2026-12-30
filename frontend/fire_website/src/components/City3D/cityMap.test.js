@@ -77,7 +77,7 @@ vi.mock('maplibre-gl', () => ({
     images = new Set();
     hasImage(id) { return this.images.has(id); }
     addImage(id) { this.images.add(id); }
-    canvas = { clientHeight: 800, setAttribute: () => {}, addEventListener: () => {}, style: {} };
+    canvas = { clientWidth: 390, clientHeight: 800, setAttribute: () => {}, addEventListener: () => {}, style: {} };
     getCanvas() { return this.canvas; }
     getCanvasContainer() { return this.canvas; }
     moving = false;
@@ -91,7 +91,9 @@ vi.mock('maplibre-gl', () => ({
     querySourceFeatures() { return this.drawn; }
     centre = { lng: -4.25, lat: 55.86 };
     zoom = 16;
-    getCenter() { return this.centre; }
+    getCenter() { return { ...this.centre, toArray: () => [this.centre.lng, this.centre.lat] }; }
+    /** A thousand pixels to a degree, north up. */
+    unproject([x, y]) { return { toArray: () => [this.centre.lng + (x - 195) / 1000, this.centre.lat - (y - 400) / 1000] }; }
     getZoom() { return this.zoom; }
     getBounds() { return { toArray: () => [[-5, 55], [-4, 56]] }; }
     pitch = 60;
@@ -592,6 +594,15 @@ it("colours the street map's buildings that have a level, as their tiles arrive,
   expect(map.sheet.levels).toBeUndefined();
 });
 
+it('tells of the part of the map that a small screen leaves clear, beside its own middle', async () => {
+  media.matches = true;
+  const { onRegion } = await start();
+  const { centre, middle } = onRegion.mock.lastCall[0];
+  expect(middle).toEqual([-4.25, 55.86]);
+  expect(centre[0]).toBe(-4.25);
+  expect(centre[1]).toBeCloseTo(55.86 + (400 - (72 + 800 - 156) / 2) / 1000);
+});
+
 it('is about Glasgow until it is well out or its middle is elsewhere, and says so without waiting for it to rest', async () => {
   const { map, onRegion } = await start();
   /** The whole city fits at zoom 13 here. */
@@ -601,7 +612,7 @@ it('is about Glasgow until it is well out or its middle is elsewhere, and says s
     map.emit('move');
     return told();
   };
-  expect(onRegion.mock.calls).toEqual([[{ zoom: 16, box: [-5, 55, -4, 56], centre: [-4.25, 55.86], inGlasgow: true }]]);
+  expect(onRegion.mock.calls).toEqual([[{ zoom: 16, box: [-5, 55, -4, 56], centre: [-4.25, 55.86], middle: [-4.25, 55.86], inGlasgow: true }]]);
   expect(go(12.4)).toBe(true);
   expect(onRegion).toHaveBeenCalledTimes(1);
   expect(go(12.2)).toBe(false);
