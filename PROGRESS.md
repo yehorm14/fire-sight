@@ -18,6 +18,13 @@
 - **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-30: Measured hours for Glasgow's streets
+- **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
+- **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
+- **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
+- **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
+- **Going live:** the owner said yes on 2026-12-30.
+
 ### 2026-12-30: The traffic recorder starts itself
 - **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
 - **Done:** each run starts the next, held back for 15 minutes by the timer of the environment `traffic-wait` ([guide](docs/TRAFFIC_LOG.md#how-it-runs), [ADR-013](docs/decisions/ADR-013-each-recorder-run-starts-the-next.md)). The schedule only starts the chain again if it broke.
