@@ -23,7 +23,7 @@ At 01:00 on a weekday a street has 13% of its midday traffic in Edinburgh, and a
 
 ## How far to trust it
 - Guessing each counted place from the next one on its road is 26% out in the middle case in Great Britain, 31% in Edinburgh and 23% in London. An estimated road can be wrong by half or more.
-- **Only the nights of Edinburgh and London were counted.** Those of all other cities and towns are borrowed from Edinburgh and Glasgow, and their weekends lean on Great Britain.
+- **Only the nights of Edinburgh and London were counted.** Those of all other cities and towns are borrowed from Edinburgh and Glasgow, and their weekends lean on Great Britain. The Glasgow night in them is the older, partly borrowed one, which is about a quarter too quiet at 01:00; its measured one is in `glasgow_detector_hours.json`.
 - **Northern Ireland has no open counts that could be used.** All its roads carry the middle value of Great Britain, and its days are borrowed.
 - Speeds are assumed from the speed limit, but for London. When the lights change is made up, so a queue on the map does not mean that there is one.
 - The ground is flat outside Glasgow, so bridges, hills and roads over each other are on one level. Just outside the city border, where the ground still has hills close in, they can hide the cars.
