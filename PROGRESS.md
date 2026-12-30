@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Weekday mornings on Glasgow's streets
+- **Fault:** with the hours that went live today, streets were too quiet from 05:00 to 08:00 on weekdays. The council's detectors miss much of the early traffic on main roads.
+- **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
+- **Checked:** at places left out of the average, 4.0% of the vehicles by day are in the wrong hour, against 5.6% before.
+- **Known limits:** nobody counts by the road at weekends, so early weekend mornings may be too quiet as well.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-30: Traffic that is seen to move
 - **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
 - **Done:** from high up the traffic is violet, a little wider, and its streaks keep a gap, because on busy streets they closed up to a solid line. The night is as much emptier than the day as before. On the map of arrival times, people are now yellow, since violet means traffic.
