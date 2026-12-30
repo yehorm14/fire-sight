@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Measured hours for Glasgow's streets
+- **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
+- **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
+- **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
+- **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-30: A place picked from a list stays clear of its card on a phone
 - **Fault:** on a narrow screen a station, street or other place picked from a list in the menu came to rest under its own card.
 - **Done:** the map now moves it above the card. Test in `CityView.test.jsx`.

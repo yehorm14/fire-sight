@@ -4,7 +4,7 @@
     uv run $PINS data-pipeline/city3d/traffic_flow.py [--out DIR] [--cache DIR]
 
 Government counts say how many vehicles a main road carries in a day, and a typical day says how they fall over the
-hours. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
+hours: on streets the council's detectors (detector_hours.py), on motorways roadside counts and Great Britain's pattern. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
 
 Steps: take the main streets, give each its road's nearest count (or, where there is none, the middle value of
 counted roads of its kind, marked as estimated), halve it by direction, join the streets into long lines, and mark on
@@ -41,6 +41,7 @@ SEGMENTS = ("segments.parquet", "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d
 COUNTS = ("dft_traffic_counts_aadf.zip", "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6",
           "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip")
 DAY = Path(__file__).resolve().parent / "glasgow_hourly_profile.json"
+MEASURED = Path(__file__).resolve().parent / "glasgow_detector_hours.json"
 YEAR = 2025
 COUNCILS = {"Glasgow City", "East Dunbartonshire", "West Dunbartonshire", "Renfrewshire", "East Renfrewshire",
             "North Lanarkshire", "South Lanarkshire"}
@@ -213,7 +214,8 @@ def main():
     pieces = [piece for piece in read_pieces(pinned(*SEGMENTS, args.cache), CLASSES) if not piece["no_cars"]]
     add_flow(pieces, counts)
     result, stops = lines(directed(pieces), Ground(), read_places(pinned(*INFRASTRUCTURE, args.cache)))
-    day = json.loads(DAY.read_text(encoding="utf-8"))
+    measured = json.loads(MEASURED.read_text(encoding="utf-8"))
+    day = json.loads(DAY.read_text(encoding="utf-8")) | {key: value for key, value in measured.items() if key.startswith("streets_")}
 
     def hours(kind):
         weekend = [(a + b) / 2 for a, b in zip(day[f"{kind}_saturday"], day[f"{kind}_sunday"])]
@@ -230,13 +232,13 @@ def main():
     error, tested = error_of_nearest(counts)
     record = {
         "id": "traffic_flow", "title": "Typical traffic on Glasgow's main streets, for the moving cars",
-        "publisher": "Department for Transport; OpenStreetMap contributors through Overture Maps",
+        "publisher": "Department for Transport; Glasgow City Council; OpenStreetMap contributors through Overture Maps",
         "licence": "Open Database License 1.0", "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
-        "attribution": "Contains Department for Transport data licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
+        "attribution": "Contains Department for Transport data and Glasgow City Council data licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
         "licences": [
             {"for": "Traffic counts", "name": "Open Government Licence v3.0", "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"},
             {"for": "Streets, and this file", "name": "ODbL 1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/"},
-            {"for": "Evening and night pattern (Li, Zhao and Wang 2025)", "name": "CC0 1.0", "url": "https://github.com/YueLi-0816/TrafficFlowData"},
+            {"for": "Hours on streets (council detectors, cleaned by Li, Zhao and Wang 2025)", "name": "Open Government Licence v3.0", "url": measured["source_url"]},
         ],
         "source_url": "https://roadtraffic.dft.gov.uk/downloads", "source_date": f"counts for {YEAR}, streets of {RELEASE[:10]}", "retrieved_on": "2026-12-28",
         "inputs": [{"name": name, "url": url, "sha256": sha} for name, sha, url in (SEGMENTS, COUNTS, INFRASTRUCTURE)],
@@ -249,7 +251,8 @@ def main():
             f"most worked out by it from earlier counts. The other {km[True]:.0f} km have the middle value of counted "
             "roads of their kind, which can be wrong by half or more.",
             f"Tested on {tested} places in Glasgow: the next figure on the same road was {error:.0%} out in the middle case.",
-            "Weekday hours from 07:00 to 19:00 were counted in Glasgow. Nights and weekends lean on the pattern of Great Britain.",
+            f"The hours on streets are the average of {measured['detectors']} of the council's detectors from October 2021 to September 2023. One street can "
+            "differ from it. On motorways, nights and weekends lean on the pattern of Great Britain.",
             f"Speeds are assumed: {OF_LIMIT_STREET:.0%} of the limit on streets, more on motorways. Slip roads are a guess.",
             "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, "
             "so a queue on the map does not mean that there is one in that street.",
