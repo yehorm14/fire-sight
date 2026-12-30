@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-29
+- **As of:** 2026-12-30
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,21 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-30: Traffic that is seen to move
+- **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
+- **Done:** from high up the traffic is violet, a little wider, and its streaks keep a gap, because on busy streets they closed up to a solid line. The night is as much emptier than the day as before. On the map of arrival times, people are now yellow, since violet means traffic.
+- **Checked over real streets:** Edinburgh, London, Manchester, Birmingham, Leeds, Bristol, Cardiff, Belfast and Glasgow at 12:00 and 01:00; cars that queue, turn and give way in the first two and Belfast.
+- **Known limits:** a car that turns can still brush a standing one in a narrow junction, and a lorry sometimes waits in the middle of one.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-30: Measured hours for Glasgow's streets
+- **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
+- **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
+- **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
+- **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-30: The traffic recorder starts itself
 - **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
@@ -46,6 +61,11 @@
 - **Done:** the key keeps the two blues, the warning about single homes and the credit. What else a reader needs (the sea, defences, climate change) stands under the switch in the menu while it is on.
 - **Going live:** the owner said yes on 2026-12-30.
 
+### 2026-12-29: Traffic that is as quiet at night as it should be
+- **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
+- **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
+- **Next:** main roads of the rest of Great Britain.
+
 ### 2026-12-29: Live flood warnings in England
 - **Asked for:** the owner wants as much data as possible for the whole UK.
 - **Done:** a switch, off at first, shows the Environment Agency's flood alerts and warnings in force, asked for again every 15 minutes. A pressed one shows its area and the agency's message. If a later request fails, the last list stays and says how old it is.
@@ -68,6 +88,38 @@
 - **Known limits:** volunteers mapped them, so many are missing, and about half have no name. The largest file of places, central London, grew from 122 KB to 231 KB, so its limit went from 200 KB to 250 KB.
 - **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Cars that no longer drive into each other
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** cars change lane only where nobody is beside them, slot in from slip roads, give way where streets cross without a light, and see others that are part-way through a turn ([guide](docs/CITY3D.md)). One car that could not finish its turn no longer stops everyone further along the street.
+- **Checked:** around one spot in central Glasgow at 12:00, pairs of about 540 cars that overlap and drive the same way fell from 2.15 to 0.74 at any moment. In central Edinburgh pairs that meet at an angle fell from 0.14 to 0.07, of about 170 cars.
+- **Known limits:** most of what is left in Glasgow is streets over and under the motorway, which the map draws at one level. On some narrow streets the lines of the two directions lie so close that cars brush past each other.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: People who wait to cross the road
+- **Asked for:** the owner wanted people who walk and cars that drive realistically.
+- **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
+- **Checked:** around one spot in Edinburgh at 12:00, moments with somebody inside a car fell from 121 to 79 in four and a half minutes, and on crossings from 59 to 24. In central Glasgow they hardly changed (41 to 39).
+- **Known limits:** what is left is mostly people beside slow cars in narrow streets, and lines that begin in a road. Real crossings are not used yet.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Cars that turn at junctions
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
+- **Known limits:** no open data says where cars turn, so the turns are made to fit the counts. Where those of neighbouring streets do not match, some cars still fade in or out. The high view of streaks is unchanged.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: People walking in 12 more cities
+- **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
+- **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
+- **Known limits:** shoppers are fitted to Glasgow only, tourists are missing, and Belfast has no jobs.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Moving traffic across the UK
+- **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
+- **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
+- **Known limits:** nights outside Glasgow, Edinburgh and London are borrowed, Northern Ireland has no counts, and the ground outside Glasgow is flat.
+- **Going live:** the owner said yes on 2026-12-30. Not tested on a real phone, in Safari or in Firefox.
 
 ### 2026-12-29: England's care homes from the official register
 - **Asked for:** the owner wanted as much data as possible for all of the UK.

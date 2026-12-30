@@ -48,21 +48,24 @@ const list = (value, check, name) => {
   return value;
 };
 
-/** Every line as { points: [[x, y, z]], runs: [[count, ...facts]], lights: [[along, from, green]], stops: [along] }, in metres. */
-export function unpack({ step, run, lines }) {
-  return list(lines, (line) => Array.isArray(line?.p) && Array.isArray(line.r) && line.p.length % 3 === 0 && line.r.length % run.length === 0, 'lines')
-    .map(({ p, r, m, s = [], b = [] }) => {
+/**
+ * Every line as { points: [[x, y, z]], runs: [[count, ...facts]], road, lights: [[along, from, green]], stops: [along] },
+ * in metres. A file with two `axes` is of flat ground. `road` names the hours that the line follows.
+ */
+export function unpack({ step, run, lines, axes = 3 }) {
+  return list(lines, (line) => Array.isArray(line?.p) && Array.isArray(line.r) && line.p.length % axes === 0 && line.r.length % run.length === 0, 'lines')
+    .map(({ p, r, m, h, s = [], b = [] }) => {
       const points = [];
       let [x, y, z] = [0, 0, 0];
-      for (let i = 0; i < p.length; i += 3) {
-        [x, y, z] = [x + p[i], y + p[i + 1], z + p[i + 2]];
+      for (let i = 0; i < p.length; i += axes) {
+        [x, y, z] = [x + p[i], y + p[i + 1], axes === 3 ? z + p[i + 2] : 0];
         points.push([x * step, y * step, z * step]);
       }
       const runs = [];
       for (let i = 0; i < r.length; i += run.length) runs.push(r.slice(i, i + run.length));
       const lights = [];
       for (let i = 0; i < s.length; i += 3) lights.push(s.slice(i, i + 3));
-      return { points, runs, motorway: m === 1, lights, stops: b };
+      return { points, runs, road: h ?? (m === 1 ? 'motorway' : 'street'), motorway: m === 1, lights, stops: b };
     });
 }
 
@@ -122,6 +125,14 @@ function boxOf(samples) {
   return box;
 }
 
+/** The box [west, south, east, north] in degrees that holds all of `tracks`. */
+function degreesOf(tracks, { x, y, metre }) {
+  const edge = (i, pick) => pick(...tracks.map(({ box }) => box[i])) * metre;
+  const lon = (east) => (x + east) * 360 - 180;
+  const lat = (north) => (Math.atan(Math.sinh((0.5 - y + north) * 2 * Math.PI)) * 180) / Math.PI;
+  return [lon(edge(0, Math.min)), lat(edge(1, Math.min)), lon(edge(2, Math.max)), lat(edge(3, Math.max))];
+}
+
 const DAYS = ['weekday', 'weekend'];
 const hoursOf = (value, name) => Object.fromEntries(DAYS.map((day) => {
   const hours = list(value?.[day], Number.isFinite, name);
@@ -132,16 +143,32 @@ const hoursOf = (value, name) => Object.fromEntries(DAYS.map((day) => {
 /**
  * How many pass a place in a second is first * rates[0] + second * rates[1] + third * rates[2], at an hour.
  * Cars: `first` is vehicles a day. People: `first` is people by night, `second` people by day and `third` shops
- * and places to eat, each for every metre walked in a second.
+ * and places to eat, each for every metre walked in a second. `road` is the one of a line of `unpack`.
  */
 export function ratesOf(kind, data) {
   if (kind === 'cars') {
-    const [street, motorway] = ['street', 'motorway'].map((road) => hoursOf(data.hours?.[road], road));
-    return (day, hour, onMotorway) => [(onMotorway ? motorway : street)[day][hour] / 3600, 0, 0];
+    const hours = Object.fromEntries(Object.entries(data.hours ?? {}).map(([road, value]) => [road, hoursOf(value, road)]));
+    return (day, hour, road) => [hours[road][day][hour] / 3600, 0, 0];
   }
   const [walking, out, shoppers] = ['walking', 'out', 'shoppers'].map((name) => hoursOf(data[name], name));
   return (day, hour) => [walking[day][hour] * (1 - out[day][hour]), walking[day][hour] * out[day][hour], shoppers[day][hour]];
 }
+
+const withMost = (at) => ({ at, most: Math.max(...DAYS.flatMap((day) => Array.from({ length: 24 }, (_, hour) => at(day, hour)))) });
+
+/**
+ * How many are on the move, from `sums`: for each road, what FIRST, SECOND and THIRD come to over all of its lines.
+ * `now(ratesHere)` takes a function from a road to its rates, `at(day, hour)` an hour, and `most` is the busiest hour.
+ */
+function crowdOf(sums, rates) {
+  const now = (ratesHere) => Object.entries(sums).reduce(
+    (total, [road, each]) => total + ratesHere(road).reduce((sum, rate, i) => sum + rate * each[i], 0), 0,
+  );
+  return { now, ...withMost((day, hour) => now((road) => rates(day, hour, road))) };
+}
+
+/** The same of several fleets together. */
+export const crowdOfAll = (fleets) => withMost((day, hour) => fleets.reduce((sum, { crowd }) => sum + crowd.at(day, hour), 0));
 
 const SORTS = ['car', 'saloon', 'suv', 'van', 'lorry', 'bus'];
 function sortOf(mix, draw, pick) {
@@ -173,6 +200,7 @@ const paceOf = (a, b) => Math.min(1.4, Math.max(0.65, 1.04 + (a + b - 1) * 0.4))
  */
 export function createFleet(kind, data) {
   const rates = ratesOf(kind, data);
+  if (kind === 'cars' && !data.lines?.every(({ h, m }) => data.hours?.[h ?? (m === 1 ? 'motorway' : 'street')])) throw new Error('The moving streets are not as expected: hours.');
   const cars = kind === 'cars';
   const step = STEP[kind];
   const walk = cars ? 0 : data.km_h * KMH;
@@ -182,6 +210,7 @@ export function createFleet(kind, data) {
   const tracks = [];
   const movers = { phase: [], rank: [], side: [], sort: [], tint: [], pace: [] };
   const random = randomFrom(cars ? 1 : 2);
+  const sums = {};
   for (const line of unpack(data)) {
     const samples = timetable(line, step, factsOf);
     const count = samples.length / SAMPLE;
@@ -191,16 +220,20 @@ export function createFleet(kind, data) {
     const [first, second, third] = ['first', 'second', 'third'].map((name) => Math.max(...facts.map((run) => run[name])));
     for (const day of DAYS) {
       for (let hour = 0; hour < 24; hour += 1) {
-        const [a, b, c] = rates(day, hour, line.motorway);
+        const [a, b, c] = rates(day, hour, line.road);
         for (const run of facts) most = Math.max(most, run.first * a + run.second * b + run.third * c);
       }
     }
     const seconds = (count - 1) * step;
     const needed = Math.ceil(most * seconds);
     if (!needed) continue;
+    sums[line.road] ??= [0, 0, 0];
+    for (let i = 0; i < samples.length; i += SAMPLE) {
+      for (let k = 0; k < 3; k += 1) sums[line.road][k] += samples[i + FIRST + k] * step;
+    }
     const lanes = cars ? Math.max(...line.runs.map((run) => run[4])) : 1;
     const start = random();
-    tracks.push({ samples, count, step, seconds, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
+    tracks.push({ samples, last: line.points.at(-1), count, step, seconds, road: line.road, motorway: line.motorway, full: needed / seconds, box: boxOf(samples), first, second, third, from: movers.phase.length, movers: needed, ...(cars && rulesOf(line, factsOf)) });
     let beside = false;
     for (let i = 0; i < needed; i += 1) {
       if (beside) {
@@ -226,10 +259,15 @@ export function createFleet(kind, data) {
       movers.tint.push(random());
     }
   }
+  const frame = frameOf(data.origin);
   return {
     kind,
-    frame: frameOf(data.origin),
+    closer: !cars && data.axes === 2,
+    frame,
+    within: degreesOf(tracks, frame),
+    roads: Object.keys(sums),
     rates,
+    crowd: crowdOf(sums, rates),
     cycle: data.cycle_s ?? 1,
     tracks,
     size: movers.phase.length,

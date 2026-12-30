@@ -13,7 +13,7 @@ const street = (change = {}) => ({
 const NEAR = [-500, -500, 1700, 500];
 function drive(data, { hour = 8, near = NEAR } = {}) {
   const fleet = createFleet('cars', data);
-  const rates = (motorway) => fleet.rates('weekday', hour, motorway);
+  const rates = (road) => fleet.rates('weekday', hour, road);
   const driving = createDriving(fleet);
   let time = 800;
   driving.look(near, time, rates, true);

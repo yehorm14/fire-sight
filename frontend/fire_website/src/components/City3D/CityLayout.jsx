@@ -96,7 +96,7 @@ export default function CityLayout({
     || traffic.data || moving.on || [traffic.status, flood.status].includes('error');
   const reaching = usable && inGlasgow && !uk.active && arrivals.on;
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
-  const pieces = ['city-pieces', uk.active ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', uk.active && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -125,7 +125,7 @@ export default function CityLayout({
               {usable && burnt.on && !(compact && pick?.kind === 'burnt') && <BurntKey burnt={burnt} nightMode={nightMode} />}
               {usable && zones.drawn && <ZonesKey zones={zones} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
-              {usable && inGlasgow && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} apart={reaching} />}
+              {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}

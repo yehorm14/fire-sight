@@ -28,6 +28,10 @@ sequenceDiagram
   Map->>Page: where it is
   Page->>Files: councils, then the areas in view
   Page->>Map: risk in place of the wards
+  opt moving traffic is on
+    Page->>Files: cars of the map tiles in view
+    Page->>Map: cars at the chosen hour
+  end
   Visitor->>Page: choose a ward or a year
   Page->>Page: write it in the address
   Page->>Map: new state, and fly to the ward
