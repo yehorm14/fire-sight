@@ -1,6 +1,6 @@
 # ADR-012: Save the council's traffic readings with GitHub, in a release
 
-- **Status:** accepted (the owner approved recording on 2026-12-28)
+- **Status:** accepted (the owner approved recording on 2026-12-28). How its runs start is replaced by [ADR-013](ADR-013-each-recorder-run-starts-the-next.md)
 - **Date:** 2026-12-28
 - **Advisor review:** pending
 

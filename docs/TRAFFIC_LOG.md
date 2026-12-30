@@ -26,12 +26,13 @@ Licence: Open Government Licence v3.0. Source: Glasgow City Council.
 ## How it runs
 `.github/workflows/traffic-recorder.yml`, on GitHub, without a server, a key or a cost.
 
-- **save**, four times an hour: asks the council once and joins the answer to the day's file. The old file is removed only once its readings are in the new one. If the council or GitHub does not answer, the run says so and stays green.
-- **check**, daily at 05:41 UTC: says how much was caught, and fails if yesterday has less than half of its quarter-hours. GitHub then sends one email, to whoever last changed the schedule.
+- **save**, about every 15 minutes, on the branch `traffic-recorder`: asks the council once and joins the answer to the day's file. The old file is removed only once its readings are in the new one. If the council or GitHub does not answer, the run says so and stays green. Then it starts the next run ([ADR-013](decisions/ADR-013-each-recorder-run-starts-the-next.md)).
+- **keep**, whenever GitHub starts the schedule, every few hours: starts the runs again if they stopped, and fails if nothing was saved for three hours. GitHub then sends an email to whoever last changed the schedule.
 - **try**, on a pull request that changes the recorder: asks the council once and saves nothing.
 
-GitHub starts scheduled runs late when it is busy and drops some, so not every quarter-hour will be there.
+What holds a run back for 15 minutes is the wait timer of the environment `traffic-wait` ([settings](https://github.com/yehorm14/fire-sight/settings/environments)). If it is missing, a run saves its reading and starts no other.
 
-- **Switch it off:** Actions, Traffic recorder, the menu with three dots, Disable workflow.
-- **It stops by itself** when nothing happens in the repository for 60 days.
+- **Switch it off:** Actions, Traffic recorder, the menu with three dots, Disable workflow. The same menu switches it on, and Run workflow then starts it at once.
+- **After a change to the recorder on `main`:** merge `main` into the branch `traffic-recorder`, which is where it runs.
+- **After 60 days without a change in the repository** GitHub switches the schedule off, and with it whatever starts the runs again.
 - **A release holds 1,000 files**, enough until the autumn of 2029.
