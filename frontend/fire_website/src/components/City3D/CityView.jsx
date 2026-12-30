@@ -185,6 +185,11 @@ export default function CityView() {
   if (pick?.kind === 'burnt' && !burnt.on) setPick(null);
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
+  /** What a layer could not load is no longer missing once the layer is off, and is asked for again when it comes back. */
+  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn };
+  const isGone = (id) => shownSources[id] === false;
+  if ([...mapErrors].some(isGone)) setMapErrors(new Set([...mapErrors].filter((id) => !isGone(id))));
+
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
   const trafficState = inGlasgow ? traffic.mapState : null;
@@ -460,6 +465,12 @@ export default function CityView() {
   const usable = mapStatus === 'loading' || mapStatus === 'ready';
   const onShow = usable && hasMap ? showBlock : null;
   const notices = Object.entries(NOTICES).filter(([id]) => mapErrors.has(id));
+  const lost = [
+    [sites.on, sites, 'The signs for fire stations could not load.', 'signs'],
+    [essentials.on, essentials, 'The care homes, schools and other places could not load.', 'places'],
+    [water.on, { status: water.accessStatus, retry: water.retryAccess }, 'The open water could not load.', 'open water'],
+    [water.on, { status: water.hydrantStatus, retry: water.retryHydrants }, 'The hydrants could not load.', 'hydrants'],
+  ].filter(([on, { status }]) => on && status === 'error').map(([, { retry }, text, name]) => ({ name, text, retry }));
   return (
     <SourcesContext.Provider value={sources}>
       <CityLayout
@@ -482,6 +493,7 @@ export default function CityView() {
         places={inGlasgow ? [...PLACES, ...PLACES_ELSEWHERE.slice(2, 4)] : PLACES_ELSEWHERE}
         onFly={flyTo}
         notices={notices}
+        lost={lost}
         onRetryStreets={retryStreets}
         basemapEnabled={MAP_BASEMAP_ENABLED}
         pick={pick}
@@ -514,7 +526,7 @@ export default function CityView() {
           engines.begin();
           announce('Press a place on the map to start a fire there.');
         }}
-        onMiddleFire={() => startFire(city.current?.map.getCenter().toArray() ?? shownRegion.centre)}
+        onMiddleFire={() => startFire(shownRegion.centre)}
         onStartFire={usable && hasMap ? startFire : null}
         onShowRegion={(region) => show(wardView({ geometry: { type: 'Polygon', coordinates: outlineOf(region) } }), `Showing ${region.name} on the map.`)}
         water={water}

@@ -50,7 +50,7 @@ function AroundHere({ at, fires, people }) {
           {' '}<strong>{average.years === 1 ? 'about once a year' : `about once in ${average.years} years`}</strong>.
         </p>
       )}
-      <p>Risk rank in {nationName(council.nation)}: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
+      <p>This area&apos;s rank in {nationName(council.nation)} by how many fires are expected in it: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
         {points && ` Of the ${commercial}, the model gives ${area.buildings_score} and your shop points ${signed(commercial - area.buildings_score)}.`}</p>
       <p className="city-muted">Averages for the area in {at.year}. {nationName(council.nation)}&apos;s numbers rest on {nation.rests_on}. They do not say that a building will burn.</p>
     </>

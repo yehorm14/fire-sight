@@ -13,6 +13,7 @@ From the 999 call to the first (or second) engine at the street, if every engine
 - **leave** is the time a crew needs to set off. It is longest at night. **slower** is how much the traffic of that hour slows an engine.
 - **lost** (74.8 s) is what every trip loses however short it is. **drive** is the quickest way by road at the speeds below.
 - **line** is one of three straight lines: one in ten is quicker than the low one, half are quicker than the usual one, nine in ten are quicker than the high one. The page always shows the usual time with the range.
+- **Far from a station** (a guess over 500 s, which hardly a street in London needs) all lines run side by side, with the slope of the first engine's usual line. Drawn on as they were, they crossed, and the usual time fell outside its own range.
 - An on-call crew gets 240 s more. That is an assumption.
 
 ## Where the numbers come from

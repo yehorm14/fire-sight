@@ -18,14 +18,14 @@ const NOWHERE = [];
 
 /**
  * How far fire engines get in a city other than Glasgow: the same as useArrivals, without `plan`, since no station there is about to change.
- * `region` is the one of the map, { zoom, box, centre }, `place` a [lon, lat] that a card is open for. `city` is what the map shows.
+ * `region` is the one of the map, { zoom, box, centre, middle }, `place` a [lon, lat] that a card is open for. `city` is what the map shows.
  */
 export function useCityArrivals({ entry, update, moment, region, place, hidden }) {
   const on = Boolean(entry.reach) && !hidden;
   const [plan, order] = (entry.reach ?? 'now-first').split('-');
   const file = useApiResource(!hidden && (on || place) ? `${FOLDER}/index.json` : null, FAILED, { external: true });
   const index = file.data?.regions ? file.data : null;
-  const city = useMemo(() => (on && region.zoom >= CITY_ZOOM ? coveredAt(index, region.centre) : null), [on, region, index]);
+  const city = useMemo(() => (on && region.zoom >= CITY_ZOOM ? coveredAt(index, region.centre) ?? coveredAt(index, region.middle ?? region.centre) : null), [on, region, index]);
   const placed = useMemo(() => (place && !hidden ? coveredAt(index, place) : null), [index, place, hidden]);
   const near = region.zoom >= ALL_STREETS_ZOOM;
   const shown = useMemo(() => {
@@ -64,7 +64,7 @@ export function useCityArrivals({ entry, update, moment, region, place, hidden }
     return wanted.length ? 'ready' : 'idle';
   };
   return {
-    on, plan, order, moment, shares, mapState, city, data: null, status: status(),
+    on, plan, order, moment, shares, mapState, city, far: region.zoom < CITY_ZOOM, data: null, status: status(),
     retry: () => {
       if (lost) file.retry();
       retry();
