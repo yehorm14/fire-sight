@@ -5,6 +5,7 @@ import { MAP_BASEMAP_ENABLED } from '../../config';
 import { lookAt } from './building/look';
 import { CITY_LAYERS } from './cityLayers';
 import { BUILDING_LAYERS, TERRAIN_SOURCE, WIDE_BUILDINGS_SOURCES, cityStyle, loadBasemap } from './cityStyle';
+import { addEngines } from './engines/enginesOnMap';
 import { keepGroundFresh } from './freshGround';
 import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
@@ -22,6 +23,10 @@ setWorkerUrl(workerUrl);
 addProtocol(PROTOCOL, answer);
 
 const CAMERA_WRITE_MS = 500;
+/** How long the card for another part of the country takes to come, where no flight fills the time. */
+const CARD_CHANGES_MS = 1500;
+/** About a metre: nearer than this to where a flight was to end, nobody has moved the map. */
+const LANDED_DEGREES = 1e-5;
 // A phone screen has two or three pixels per point. Drawing at 1.5 costs about half as many pixels as 2,
 // and at arm's length it looks much the same. A narrow or zoomed desktop window keeps 2.
 const PHONE_PIXEL_RATIO = 1.5;
@@ -63,11 +68,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * `room` gives the padding that a framed ward needs to stay clear of what lies over the map.
  * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
+ * While `state.engines.placing`, a press goes to `onFire` as [lon, lat] instead. `onFollowEnd` hears that the reader took the map back.
  * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
  * now and then on the way.
  */
 export async function createCityMap({
-  container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost,
+  container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost, onFire, onFollowEnd,
 }) {
   signal.throwIfAborted();
   let state = { ...initial, hills: false, building: null, levels: null };
@@ -95,6 +101,7 @@ export async function createCityMap({
     canvasContextAttributes: { antialias: true },
   });
   const moving = addMoving(map);
+  const engines = addEngines(map, { onFollowEnd });
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -151,6 +158,7 @@ export async function createCityMap({
     flagged = next;
     if (picked !== null) mark(picked, { picked: true });
     moving.sync(state);
+    engines.sync(state);
   }
 
   // MapLibre validates the whole style and applies none of it for one fault. A fault in the street style
@@ -321,6 +329,10 @@ export async function createCityMap({
 
   map.on('click', ({ point, lngLat }) => {
     if (!styleReady) return;
+    if (state.engines?.placing) {
+      onFire(lngLat.toArray());
+      return;
+    }
     /** What does not show is still in the style, so that it can fade in. */
     const hits = hitsAt(point, ['detector', ...(state.uk?.shown ? ['area', 'council'] : ['ward'])]);
     const ward = hits.find((hit) => pickable[hit.layer.id] === 'ward');
@@ -351,8 +363,8 @@ export async function createCityMap({
 
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
-    const { zoomOut = 0, reach = 0, ...view } = rest;
-    const fitted = map.cameraForBounds(bounds, { padding: room(), bearing: view.bearing });
+    const { zoomOut = 0, reach = 0, clear = {}, ...view } = rest;
+    const fitted = map.cameraForBounds(bounds, { padding: { ...room(), ...clear }, bearing: view.bearing });
     const fit = fitted.zoom - zoomOut;
     const zoom = fit < reach && fit > reach - 1 ? reach : fit;
     return { ...fitted, zoom, pitch: tiltAt(zoom), ...view };
@@ -461,11 +473,37 @@ export async function createCityMap({
     clearTimeout(lostTimer);
   });
 
+  /**
+   * The card for another part of the country can be wider or higher than the one the flight began with, and lie over what
+   * was to be seen. So a frame is fitted again where it landed, unless someone has moved the map since.
+   */
+  function fitAgain(target, began, landing) {
+    const { lng, lat } = map.getCenter();
+    const [x, y] = [landing.center.lng ?? landing.center[0], landing.center.lat ?? landing.center[1]];
+    const stayed = Math.abs(lng - x) < LANDED_DEGREES && Math.abs(lat - y) < LANDED_DEGREES;
+    if (!stayed || JSON.stringify(room()) === began) return;
+    tilt.pause();
+    map.easeTo({ ...cameraOf(target), duration: reducedMotion() ? 0 : 600 });
+  }
+
+  let landed;
+  let landingTimer;
   function fly(target) {
     const next = cameraOf(target);
+    const began = JSON.stringify(room());
+    clearTimeout(landingTimer);
+    if (landed) map.off('moveend', landed);
+    landed = null;
     tilt.pause();
-    if (reducedMotion()) map.jumpTo(next);
-    else map.flyTo({ ...next, duration: 2600, essential: false });
+    if (reducedMotion()) {
+      map.jumpTo(next);
+      if (target.bounds) landingTimer = setTimeout(() => fitAgain(target, began, next), CARD_CHANGES_MS);
+      return;
+    }
+    map.flyTo({ ...next, duration: 2600, essential: false });
+    if (!target.bounds) return;
+    landed = () => fitAgain(target, began, next);
+    map.once('moveend', landed);
   }
 
   /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
@@ -483,6 +521,7 @@ export async function createCityMap({
     reveal,
     setPicked,
     retryStreets,
+    follow: engines.follow,
     update(next) {
       state = { ...next, hills: state.hills, building: state.building, levels: next.uk?.listed ? state.levels : null };
       if (styleReady) apply();
@@ -491,11 +530,13 @@ export async function createCityMap({
     remove() {
       streetsRequest?.abort();
       clearTimeout(cameraTimer);
+      clearTimeout(landingTimer);
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
       clearTimeout(levelsTimer);
       scrolls?.removeEventListener('change', gestures);
       moving.remove();
+      engines.remove();
       map.remove();
     },
   };

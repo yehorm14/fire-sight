@@ -1,0 +1,363 @@
+{
+  "id": "engines",
+  "title": "Streets, stations and arrival times for the fire engine simulation",
+  "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, seven other English fire services and the Home Office",
+  "licences": [
+    {
+      "for": "Roads",
+      "name": "Open Database License v1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "Stations in Scotland",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "credit": "© Scottish Fire and Rescue Service, 2026"
+    },
+    {
+      "for": "Stations, engines and trips in London, places of stations and response times in England",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Number of engines by station in the West Midlands, facts read from",
+      "name": "West Midlands Fire Service, fleet list by station, 2026-11-02, without the engines marked as reserve",
+      "url": "https://www.wmfs.net/wp-content/uploads/2026/11/WMFS-Fleet-List-2.11.26-1.xls"
+    },
+    {
+      "for": "Number of engines by station in Bristol, Bath and around, facts read from",
+      "name": "Avon Fire & Rescue Service, Response Strategy, April 2025",
+      "url": "https://www.avonfire.gov.uk/wp-content/uploads/2025/04/Avon-Fire-Rescue-Service-Response-Strategy.pdf"
+    },
+    {
+      "for": "Number of engines by station in Merseyside, facts read from",
+      "name": "Merseyside Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 70",
+      "url": "https://www.merseyfire.gov.uk/media/pn4ft0lo/community-risk-management-plan-crmp-2024-27.pdf"
+    },
+    {
+      "for": "Number of engines by station in Greater Manchester, facts read from",
+      "name": "Greater Manchester Fire and Rescue Service, Annual Delivery Plan 2025/26, page 19, and its news of 2025-09-20",
+      "url": "https://manchesterfire.gov.uk/media/4inf5o40/adp-2025-v6-accessible-ver-v3.pdf"
+    },
+    {
+      "for": "Number of engines by station in Tyne and Wear, facts read from",
+      "name": "Tyne and Wear Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 7, and Statement of Assurance 2024/25",
+      "url": "https://www.twfire.gov.uk/wp-content/uploads/2025/10/Statement-of-Assurance-2024-2025.pdf"
+    },
+    {
+      "for": "Number of engines by station in Nottinghamshire, facts read from",
+      "name": "Nottinghamshire Fire and Rescue Service, Community Risk Review and Assessment of Risk 2024, with the totals of its Statement of Assurance 2024/25",
+      "url": "https://www.notts-fire.gov.uk/media/d54o1rsw/nfrs-fire-cover-review-2024-community-risk-review-and-assessment-of-risk.pdf"
+    },
+    {
+      "for": "Number of engines by station in South Yorkshire, facts read from",
+      "name": "South Yorkshire Fire and Rescue, Community Risk Management Plan 2025 to 2028",
+      "url": "https://www.syfire.gov.uk/community-risk-management-plan"
+    }
+  ],
+  "attribution": "Roads © OpenStreetMap contributors, Overture Maps Foundation. Contains public sector information licensed under the Open Government Licence v3.0: Scottish Fire and Rescue Service, London Fire Brigade and Home Office.",
+  "source_url": "https://docs.overturemaps.org/guides/transportation/",
+  "source_date": "2026-12-16",
+  "retrieved_on": "2026-12-29",
+  "inputs": [
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Glasgow",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "8ab16d17c603c292325853d4d5a0e54c89fa0e2d5c26537c283e64c10142371a"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Edinburgh",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "b9458e3981139f2df2bb7dd88263627c54604fe655cdaaf0a27d44a1139b0b1c"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Aberdeen",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "9cfc74d1ca38cf42564eee15f79740709ca40188ea445b0c5902c0fd7e044be8"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Dundee",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "d39247761ca8d8af3febb05a4975cfc3d494d1c81249956de3f756a5edc9dfc5"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around London",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "a415bc9664565831671305392bece8376f42f4ed4330cbc407d758017780f64f"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Birmingham",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "6929f17bdcb7a6d641e003e540632ade7a575f8c624b62be153704f0977e7951"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Manchester",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "10387909eefbb839ce71a0d668ac40328c65382d55c5426eecf14f3521e21770"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Liverpool",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "f97edc7408d4fb8a92063a3d8aaa0d970f0f0bec3d1d4ddc8859bc5f0207e020"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Newcastle",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "0f222f1205f06852650780e19b9d90139947fcb1ac693617fb39cbc99c4be59d"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Sheffield",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "4bfd886ed46aff81698063e1b8b81ff43cb2b1f5b742ff316bbcd4b00203d2d2"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Nottingham",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "68cfe3ac48cdfc2e80306e15ba73124766ac0243be4089bca57379e0cfda057a"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Bristol",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "8a8cb8a51bced5755dc30aee312fc20996974a7904e2436f5d05d31311ce9dde"
+    },
+    {
+      "name": "engines-2025-on.csv",
+      "url": "https://data.london.gov.uk/download/24r65/7d5b4e2f-3ddb-48b9-8a4d-bf86bdf6a4ef/LFB%20Mobilisation%20data%20from%202025.csv",
+      "sha256": "d4358ab8722a993ba5d2a3d343d16093d4a2e11b281820da49c4b4f0580047c5"
+    },
+    {
+      "name": "response-times-england.xlsx",
+      "url": "https://assets.publishing.service.gov.uk/media/6b2be261934ae15314df8da8/FIRE1001.xlsx",
+      "sha256": "9eca9e70200db1c479742721c2e8da304a9ab0a41ee6588f965d8e9bf0f95b9b"
+    },
+    {
+      "name": "home-fires-england.ods",
+      "url": "https://assets.publishing.service.gov.uk/media/6a5e763a13cf36b2315a5ee5/Dwelling_fires_dataset_202324_to_present.ods",
+      "sha256": "84dd0a9fe8de3d2f4c0ba5418d5014bd7d152169b4d6da6a553c540356a41c47"
+    },
+    {
+      "name": "fires-by-area-england.ods",
+      "url": "https://assets.publishing.service.gov.uk/media/6aa90f07be1f2d8af120c641/Low_level_geography_dataset_202324_to_present.ods",
+      "sha256": "0e531ea8c47cf65a701b6d7456cda681415c1067374daeac961a868d17fbba8a"
+    },
+    {
+      "name": "data-pipeline/arrivals/speeds.json",
+      "url": null,
+      "sha256": "ac4ef2df52c8bf97fc2fcdb20f9e66cf7a3ef593b5ee8bb1c8ce6d8a74a2fd05"
+    },
+    {
+      "name": "sites.geojson",
+      "url": null,
+      "sha256": "bc058ca187cc946d6fa065edc8104651b56c57905ddf8601ce4921c3abe21393"
+    }
+  ],
+  "outputs": {
+    "files": 1267,
+    "bytes": 50211418,
+    "sha256": "3c948befa67e9e815584bd3dd1ee4ca1f86cc8c33ee00b4041893e976dd498c6"
+  },
+  "services": [
+    {
+      "id": "birmingham",
+      "service": "West Midlands",
+      "source": "West Midlands Fire Service, fleet list by station, 2026-11-02, without the engines marked as reserve",
+      "url": "https://www.wmfs.net/wp-content/uploads/2026/11/WMFS-Fleet-List-2.11.26-1.xls",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 78,
+        "crew_factor": 0.817,
+        "drive_factor": 1.007,
+        "home_fires": 4703,
+        "typical_seen_s": 365,
+        "typical_model_s": 365,
+        "seen_within_min": {
+          "5": 0.244,
+          "8": 0.834,
+          "10": 0.946
+        },
+        "model_within_min": {
+          "5": 0.19,
+          "8": 0.771,
+          "10": 0.983
+        }
+      }
+    },
+    {
+      "id": "bristol",
+      "service": "Avon",
+      "source": "Avon Fire & Rescue Service, Response Strategy, April 2025",
+      "url": "https://www.avonfire.gov.uk/wp-content/uploads/2025/04/Avon-Fire-Rescue-Service-Response-Strategy.pdf",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 115,
+        "crew_factor": 0.836,
+        "drive_factor": 1.149,
+        "home_fires": 1626,
+        "typical_seen_s": 494,
+        "typical_model_s": 494,
+        "seen_within_min": {
+          "5": 0.071,
+          "8": 0.466,
+          "10": 0.713
+        },
+        "model_within_min": {
+          "5": 0.023,
+          "8": 0.397,
+          "10": 0.746
+        }
+      }
+    },
+    {
+      "id": "liverpool",
+      "service": "Merseyside",
+      "source": "Merseyside Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 70",
+      "url": "https://www.merseyfire.gov.uk/media/pn4ft0lo/community-risk-management-plan-crmp-2024-27.pdf",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 77,
+        "crew_factor": 0.655,
+        "drive_factor": 1.144,
+        "home_fires": 2452,
+        "typical_seen_s": 402,
+        "typical_model_s": 403,
+        "seen_within_min": {
+          "5": 0.171,
+          "8": 0.726,
+          "10": 0.919
+        },
+        "model_within_min": {
+          "5": 0.136,
+          "8": 0.655,
+          "10": 0.932
+        }
+      }
+    },
+    {
+      "id": "manchester",
+      "service": "Greater Manchester",
+      "source": "Greater Manchester Fire and Rescue Service, Annual Delivery Plan 2025/26, page 19, and its news of 2025-09-20",
+      "url": "https://manchesterfire.gov.uk/media/4inf5o40/adp-2025-v6-accessible-ver-v3.pdf",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 81,
+        "crew_factor": 0.677,
+        "drive_factor": 1.118,
+        "home_fires": 5059,
+        "typical_seen_s": 389,
+        "typical_model_s": 389,
+        "seen_within_min": {
+          "5": 0.187,
+          "8": 0.759,
+          "10": 0.923
+        },
+        "model_within_min": {
+          "5": 0.145,
+          "8": 0.693,
+          "10": 0.948
+        }
+      }
+    },
+    {
+      "id": "newcastle",
+      "service": "Tyne and Wear",
+      "source": "Tyne and Wear Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 7, and Statement of Assurance 2024/25",
+      "url": "https://www.twfire.gov.uk/wp-content/uploads/2025/10/Statement-of-Assurance-2024-2025.pdf",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 58,
+        "crew_factor": 0.736,
+        "drive_factor": 0.974,
+        "home_fires": 1697,
+        "typical_seen_s": 358,
+        "typical_model_s": 358,
+        "seen_within_min": {
+          "5": 0.292,
+          "8": 0.843,
+          "10": 0.948
+        },
+        "model_within_min": {
+          "5": 0.235,
+          "8": 0.777,
+          "10": 0.971
+        }
+      }
+    },
+    {
+      "id": "nottingham",
+      "service": "Nottinghamshire",
+      "source": "Nottinghamshire Fire and Rescue Service, Community Risk Review and Assessment of Risk 2024, with the totals of its Statement of Assurance 2024/25",
+      "url": "https://www.notts-fire.gov.uk/media/d54o1rsw/nfrs-fire-cover-review-2024-community-risk-review-and-assessment-of-risk.pdf",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 68,
+        "crew_factor": 1.105,
+        "drive_factor": 1.205,
+        "home_fires": 1743,
+        "typical_seen_s": 468,
+        "typical_model_s": 468,
+        "seen_within_min": {
+          "5": 0.074,
+          "8": 0.534,
+          "10": 0.782
+        },
+        "model_within_min": {
+          "5": 0.063,
+          "8": 0.47,
+          "10": 0.766
+        }
+      }
+    },
+    {
+      "id": "sheffield",
+      "service": "South Yorkshire",
+      "source": "South Yorkshire Fire and Rescue, Community Risk Management Plan 2025 to 2028",
+      "url": "https://www.syfire.gov.uk/community-risk-management-plan",
+      "read_on": "2026-12-29",
+      "fitted": {
+        "call_s": 77,
+        "crew_factor": 0.849,
+        "drive_factor": 1.001,
+        "home_fires": 1953,
+        "typical_seen_s": 426,
+        "typical_model_s": 426,
+        "seen_within_min": {
+          "5": 0.118,
+          "8": 0.644,
+          "10": 0.862
+        },
+        "model_within_min": {
+          "5": 0.1,
+          "8": 0.576,
+          "10": 0.881
+        }
+      }
+    }
+  ],
+  "counts": {
+    "glasgow": 24,
+    "edinburgh": 13,
+    "aberdeen": 5,
+    "dundee": 5,
+    "london": 102,
+    "birmingham": 38,
+    "manchester": 42,
+    "liverpool": 27,
+    "newcastle": 17,
+    "sheffield": 28,
+    "nottingham": 28,
+    "bristol": 24
+  },
+  "limits": [
+    "A simulation. It does not know where engines are, which one control would send, roadworks, weather or today's traffic.",
+    "The speed at each hour was learned from London's fire engine trips. On London's home fires of 2025 and 2026 half of its times for the first engine were within 45 seconds. In Scotland they were never checked against real trips.",
+    "London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records.",
+    "In the seven other English cities the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
+    "Greater Manchester says it has 52 engines; its map and its news place 51 of them, with a third at Manchester Central.",
+    "Avon does not say how many of Bath's three engines and Yate's two have full-time crews: one each is counted, the others as on call.",
+    "Merseyside counts engines that are ready only within 30 minutes; they are left out. The hours of its day crews and of South Yorkshire's are not published to the hour.",
+    "Retford's day crew is counted as away at night; whether its engine is then on call beside the other one there is not clear from the source.",
+    "In Tyne and Wear small vehicles stand in for two engines from 18:00 to 00:00, at stations that are not named; the engines are counted.",
+    "Engines of the services next door are only known between these seven. Near a border one that is not known may be there sooner.",
+    "The way is the quickest on the map. A crew may know a better one, and may go where others may not."
+  ]
+}

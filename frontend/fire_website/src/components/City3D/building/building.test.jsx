@@ -78,7 +78,7 @@ it('tells what a block is, who may live there and what fires its area has', asyn
 it("says what a London building's level means, and what no level means", () => {
   serve(FILES);
   const manifest = { levels: { 2: { name: 'high', one_in_this_many_has_a_fire_in_a_year: 45 } } };
-  const show = (level) => <BlockCard block={{ height: 20 }} look={look} at={null} london={{ level, manifest }} sites={null} onClose={() => {}} />;
+  const show = (level) => <BlockCard block={{ height: 20 }} look={look} at={null} london={{ level, manifest }} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />;
   const { rerender } = render(show(2));
   const card = screen.getByRole('region', { name: 'Building near High Street' });
   expect(card).toHaveTextContent('Risk level, if it is not a homeHigh. In the years tested, about 1 in 45 buildings at this level had a fire in a year.');
@@ -100,4 +100,18 @@ it('says so where there is no estimate or no mapped height', async () => {
   rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(screen.getByRole('region', { name: 'Building' })).toHaveTextContent('HeightNot on the open map');
   expect(screen.queryByText('People living here')).toBeNull();
+});
+
+it('names the nearest fire station only where it is not known who comes', () => {
+  serve(FILES);
+  const sites = { data: { features: [{ properties: { kind: 'fire', name: 'Calton Fire Station' }, geometry: { type: 'Point', coordinates: place(900, 0) } }] } };
+  const engine = (station) => ({ station, usual: 360, low: 300, high: 480 });
+  const known = { status: 'ready', moment: { hour: 17, day: 'weekday' }, at: () => ({ now: { first: engine('Salford'), second: engine('Agecroft') }, basis: 'england' }) };
+  const card = (arrivals) => <BlockCard block={block} look={look} at={null} sites={sites} arrivals={arrivals} onClose={() => {}} />;
+  const { rerender } = render(card(NO_ARRIVALS));
+  expect(screen.getByText('Nearest fire station')).toBeInTheDocument();
+  expect(screen.getByText(/Calton Fire Station/)).toBeInTheDocument();
+  rerender(card(known));
+  expect(screen.queryByText('Nearest fire station')).toBeNull();
+  expect(screen.getByText(/Salford, about 6 minutes/)).toBeInTheDocument();
 });
