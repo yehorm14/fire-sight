@@ -19,6 +19,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
  */
 export function warningsOf(answer, areas) {
   if (!Array.isArray(answer?.items)) return null;
+  const places = areas?.areas ?? {};
   return answer.items.filter((item) => levelOf(item?.severityLevel) && CODE.test(item.floodAreaID)).map((item) => ({
     code: item.floodAreaID,
     level: item.severityLevel,
@@ -27,7 +28,7 @@ export function warningsOf(answer, areas) {
     county: text(item.floodArea?.county),
     message: text(item.message),
     changed: text(item.timeMessageChanged),
-    at: areas?.areas?.[item.floodAreaID] ?? null,
+    at: Object.hasOwn(places, item.floodAreaID) ? places[item.floodAreaID] : null,
   })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 }
 

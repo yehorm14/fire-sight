@@ -104,8 +104,8 @@ function Running({ engines, model, moment, follow, onFollow }) {
   );
 }
 
-/** Where the reader says where the fire is, and then watches. `onFly` gets a region, and `onMiddle` starts a fire in the middle of the map. */
-export default function EnginesCard({ engines, hours, showHours, follow, onFollow, onBegin, onMiddle, onFly, model }) {
+/** Where the reader says where the fire is, and then watches. `reached` says whether the map shows a place it works in. `onFly` gets a region, and `onMiddle` starts a fire in the middle of the map. */
+export default function EnginesCard({ engines, reached, hours, showHours, follow, onFollow, onBegin, onMiddle, onFly, model }) {
   const { status, placing, result, regions } = engines;
   const cities = regions && (
     <div className="engines-cities" role="group" aria-label="Cities">
@@ -115,10 +115,16 @@ export default function EnginesCard({ engines, hours, showHours, follow, onFollo
   if (placing) {
     return (
       <PickCard title="Where is the fire?" onClose={engines.place ? engines.cancel : engines.close}>
-        <p>Press a building or a street on the map.</p>
-        <p><button type="button" className="city-button" onClick={onMiddle}>In the middle of the map</button></p>
-        {cities && <p className="city-muted">It works in these cities:</p>}
-        {cities}
+        <div className="engines-card">
+          <p>Press a building or a street on the map.</p>
+          <p><button type="button" className="city-button" onClick={onMiddle}>In the middle of the map</button></p>
+          {cities && (
+            <details open={!reached}>
+              <summary>It works in {regions.length} cities</summary>
+              {cities}
+            </details>
+          )}
+        </div>
       </PickCard>
     );
   }

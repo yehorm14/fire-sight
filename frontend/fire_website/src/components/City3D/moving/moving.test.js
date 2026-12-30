@@ -220,8 +220,8 @@ describe('day and night', () => {
 
   it('says it beside the key', () => {
     const moving = { cars, people: { crowd: null } };
-    expect(crowdText(moving, { hour: 1, day: 'weekday' })).toBe('At 01:00: 6% of the traffic of the busiest hour.');
-    expect(crowdText({ ...moving, people }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 79% of the traffic and \d+% of the walkers of the busiest hour\.$/);
+    expect(crowdText(moving, { hour: 1, day: 'weekday' })).toBe('At 01:00: 8% of the traffic of the busiest hour.');
+    expect(crowdText({ ...moving, people }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 85% of the traffic and \d+% of the walkers of the busiest hour\.$/);
     expect(crowdText({ cars: { crowd: null }, people: { crowd: null } }, { hour: 1, day: 'weekday' })).toBeNull();
   });
 

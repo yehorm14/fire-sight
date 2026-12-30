@@ -56,6 +56,12 @@ it("keeps SEPA's words apart from Fire Sight's notes", () => {
   expect(within(sepaList).getAllByRole('listitem', { hidden: true })[0]).toHaveTextContent(committed.floods.limits[1]);
 });
 
+it('writes a credit that several layers ask for only once', () => {
+  const licences = [{ for: 'Maps', name: 'OGL', url: 'https://example.org', credit: 'Contains one shared credit' }];
+  show({ ...committed, floods: { ...committed.floods, licences }, terrain: { ...committed.terrain, licences } });
+  expect(document.querySelector('.city-credits > p').textContent.match(/Contains one shared credit/g)).toHaveLength(1);
+});
+
 it('never repeats the name of an entry as the name of its source', () => {
   show({ ...committed, ...LIVE_SOURCES });
   for (const name of screen.getAllByRole('listitem', { hidden: true }).map((item) => item.querySelector(':scope > strong')).filter(Boolean)) {

@@ -811,7 +811,6 @@ try {
     await page.locator('.city-menu-button').click();
     await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
     await page.getByText('Where is the fire?').first().waitFor();
-    if (size === 'laptop') await page.locator('.city-menu-button').click();
     await page.mouse.click(viewport.width / 2, viewport.height / 5);
     const card = page.locator('.city-pick');
     await card.locator('.engines-list').waitFor().catch(() => {});
@@ -834,6 +833,19 @@ try {
     report(after.some(({ x, y }, i) => Math.hypot(x - before[i].x, y - before[i].y) > 5), `${size}: an engine moves on as time goes by`);
     await card.getByRole('button', { name: 'Close' }).click();
     await page.waitForFunction(() => !window.cityMap.getLayer('engines') && !document.querySelector('.engines-sign'));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open('/?fire=51.5145,-0.0900&hour=12&day=weekday');
+    await page.locator('.city-pick .engines-list').waitFor().catch(() => {});
+    await arrive(page);
+    await settle(page);
+    const clear = await page.evaluate(() => [...document.querySelectorAll('.engines-sign')].map((sign) => {
+      const { x, y, width, height } = sign.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height)?.tagName === 'CANVAS';
+    }));
+    report(clear.length === 3 && clear.every(Boolean), 'laptop: a fire whose ways reach far to the left is framed clear of the card there', JSON.stringify(clear));
     quiet.push(...seen.errors);
     await context.close();
   }

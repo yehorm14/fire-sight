@@ -49,8 +49,8 @@ export default function CityLayout({
   const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
   const unreached = usable && arrivals.on && !inGlasgow && !arrivals.city && arrivals.status !== 'loading';
   const risk = uk.active && !reaching;
-  const thenMap = (action) => action && ((...args) => {
-    if (compact) {
+  const thenMap = (action, always = false) => action && ((...args) => {
+    if (compact || always) {
       setOpen(false);
       toggle.current?.focus();
     }
@@ -60,7 +60,7 @@ export default function CityLayout({
     <>
       {usable && engines.on && (
         <EnginesCard
-          engines={engines} model={engines.model} hours={hours} showHours={!moving.on && !reaching} follow={follow} onFollow={onFollow}
+          engines={engines} model={engines.model} reached={engines.reaches(centre)} hours={hours} showHours={!moving.on && !reaching} follow={follow} onFollow={onFollow}
           onBegin={onBeginFire} onMiddle={onMiddleFire} onFly={onShowRegion}
         />
       )}
@@ -206,7 +206,7 @@ export default function CityLayout({
               arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
               water={water} onShowWater={thenMap(onShowWater)}
               essentials={essentials} onShowEssential={thenMap(onShowEssential)}
-              engines={engines} onBeginFire={thenMap(onBeginFire)}
+              engines={engines} onBeginFire={thenMap(onBeginFire, true)}
             />
           </div>
         </aside>
