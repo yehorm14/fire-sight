@@ -314,8 +314,8 @@
   display: grid;
   gap: 8px;
   /* The sides leave room for the focus rings, which a scrolling box cuts off. */
-  margin: 0 2px 12px;
-  padding: 0 6px 12px;
+  margin: 0 -1px 12px;
+  padding: 4px 6px 12px;
   overflow: auto;
   border-bottom: 1px solid var(--city-line);
   font-size: .9375rem;
@@ -336,6 +336,10 @@
 
 .city-view .city-notes > p {
   margin: 0;
+}
+
+.city-view .city-pieces-low .city-notes {
+  margin-inline: -4px;
 }
 
 .city-view .city-notes .city-pick {
