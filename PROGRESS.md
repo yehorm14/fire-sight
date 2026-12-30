@@ -10,6 +10,10 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: The traffic recorder starts itself
+- **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
+- **Done:** each run starts the next, held back for 15 minutes by the timer of the environment `traffic-wait` ([guide](docs/TRAFFIC_LOG.md#how-it-runs), [ADR-013](docs/decisions/ADR-013-each-recorder-run-starts-the-next.md)). The schedule only starts the chain again if it broke.
+
 ### 2026-12-30: A place picked from a list stays clear of its card on a phone
 - **Fault:** on a narrow screen a station, street or other place picked from a list in the menu came to rest under its own card.
 - **Done:** the map now moves it above the card. Test in `CityView.test.jsx`.
