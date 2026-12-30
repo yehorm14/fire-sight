@@ -713,7 +713,7 @@ try {
     await context.close();
   }
 
-  if (inPart(2)) {
+  if (inPart(5)) {
     const residents = readData('residents.json');
     const { page, context, seen } = await open(CENTRE);
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
@@ -751,7 +751,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=55.8655,-4.2965,16,0,0');
     await page.waitForFunction(() => window.cityMap.getLayer('reach'));
     await settle(page);
@@ -781,7 +781,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+  if (inPart(5)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
     const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,0,0', { viewport });
     await page.waitForFunction(() => window.cityMap.getLayer('reach') && window.cityMap.queryRenderedFeatures({ layers: ['reach'] }).length > 20).catch(() => {});
     await settle(page);
@@ -806,7 +806,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+  if (inPart(5)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
     const { page, context, seen } = await open('/?hour=17&day=weekday&at=55.8606,-4.2508,15,0,0', { viewport });
     await page.locator('.city-menu-button').click();
     await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
@@ -836,7 +836,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open('/?fire=51.5145,-0.0900&hour=12&day=weekday');
     await page.locator('.city-pick .engines-list').waitFor().catch(() => {});
     await arrive(page);
@@ -849,7 +849,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
     await settle(page);
     const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
@@ -1123,7 +1123,7 @@ try {
     await context.close();
   }
   // 15b: a ward that is chosen is framed clear of the glass.
-  if (inPart(3)) for (const viewport of [DESKTOP, PHONE, { width: 844, height: 390 }]) {
+  if (inPart(1)) for (const viewport of [DESKTOP, PHONE, { width: 844, height: 390 }]) {
     const { page, context } = await open(CENTRE, { viewport });
     const covered = [];
     for (const id of ['S13002975', 'S13002967', 'S13002971']) {
@@ -1636,7 +1636,7 @@ try {
   }
 
   // 14: links from before there was one map still open the ward that they name.
-  if (inPart(3)) for (const link of ['/?view=map&ward=S13002975&fy=2&source=model&panel=ranking', '/?view=3d&ward=S13002975']) {
+  if (inPart(1)) for (const link of ['/?view=map&ward=S13002975&fy=2&source=model&panel=ranking', '/?view=3d&ward=S13002975']) {
     const { page, context, seen } = await open(link);
     const opened = await page.getByLabel('Ward', { exact: true }).inputValue();
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002967');

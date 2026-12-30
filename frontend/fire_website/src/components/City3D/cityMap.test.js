@@ -354,6 +354,43 @@ it('brings a place to the middle of what a small screen leaves clear, unless it 
   expect(map.jumpTo).not.toHaveBeenCalled();
 });
 
+it('fits a frame again when the card has changed by the time it lands, unless the reader has moved on', async () => {
+  let left = 232;
+  const city = await createCityMap({
+    container: null, state: {}, camera: { center: [-4.25, 55.85], zoom: 12 }, signal: new AbortController().signal,
+    room: () => ({ ...room(), left }), onRegion: vi.fn(), onCamera: vi.fn(),
+  });
+  const { map } = made;
+  const view = { bounds: [[-2.3, 53.4], [-2.2, 53.5]], bearing: 0 };
+  const land = (lng) => {
+    map.centre = { lng, lat: 55.85 };
+    map.emit('moveend');
+  };
+  city.fly(view);
+  land(-4.25);
+  expect(map.easeTo).not.toHaveBeenCalled();
+
+  city.fly(view);
+  left = 304;
+  land(-4.25);
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(view.bounds, { padding: { ...room(), left: 304 }, bearing: 0 });
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+  land(-4.25);
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+
+  city.fly(view);
+  left = 232;
+  land(-4.3);
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+
+  media.matches = true;
+  city.fly(view);
+  left = 304;
+  map.centre = { lng: -4.25, lat: 55.85 };
+  vi.advanceTimersByTime(1500);
+  expect(map.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
+});
+
 it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {
   const { map, city } = await start();
   const { transformCameraUpdate } = map.options;

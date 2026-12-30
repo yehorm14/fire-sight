@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Engines tried over real streets
+- **Asked for:** the owner wants the work on fires and engines to go on, and tested.
+- **Tested:** a fire in each of the twelve cities over real streets, at noon and in ten of them at 03:00, at laptop and phone size; 3,600 fires at random places, 300 in each city. For 608 of those, in open country, no street is within 300 m and no engine is sent. For the others two engines come and their times lie in their ranges. The routes looked at over real streets lie within 1 m of a mapped one. For the 489 fires compared, none of the next eight stations would have been sooner.
+- **Fixed, the view:** outside Glasgow the card is wider than the one the flight began with, and could hide the fire or a station on a laptop. The map now fits the ways of the engines again when it lands, unless someone has moved it.
+- **Fixed, stations:** six stood in the wrong place, up to 580 m off, because England's list still gives an old position beside a newer postcode: Sheffield Central, Swindon, Woodbridge, Sandringham, Hicks Gate and Fowey. The roads of Sheffield and Bristol were worked out again. The inputs are the same.
+- **Known limits:** a fire beside a dual carriageway counts as on it, so an engine can take a long way round to a place close by (about 1 in 80).
+- **Going live:** the owner said yes on 2026-12-30.
+
 ### 2026-12-30: Weekday mornings on Glasgow's streets
 - **Fault:** with the hours that went live today, streets were too quiet from 05:00 to 08:00 on weekdays. The council's detectors miss much of the early traffic on main roads.
 - **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
@@ -114,7 +122,7 @@
 - **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
 - **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
 - **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
-- **Not live:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Cars that no longer drive into each other
 - **Asked for:** the owner wanted cars that drive realistically.
@@ -179,14 +187,14 @@
 - **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
 - **Checked:** the times agree with the simulation of a fire on the same streets to within seconds.
 - **Known limits:** as for the simulation. Streets can be pressed there but not yet found by name.
-- **Not live:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Start a fire and watch the engines come
 - **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
 - **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
 - **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
 - **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
-- **Waits for** the owner to see it before it goes live.
+- **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
 
 ### 2026-12-29: Traffic that is as quiet at night as it should be
