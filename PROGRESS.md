@@ -13,6 +13,7 @@
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
 - **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
+- **Fixed on the way:** pressing a name far down a list in the menu on a laptop could push the sheet up, so that the card it opened was out of sight and the lower half was blank. The live site had this in every list. `check:city3d` now looks for it.
 - **Known limits:** nothing in the data tells a wildfire from planned heather burning, except for the ones that a person mapped (92 of them), so only those are called wildfires. It is not complete, because clouds hide some fires. The file is replaced about once a year.
 - **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
