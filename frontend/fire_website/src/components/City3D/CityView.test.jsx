@@ -518,6 +518,16 @@ it('opens the menu with one button and closes it with the same one or with Escap
   expect(button).toHaveFocus();
 });
 
+it('closes the menu beside the map too when a fire is to be placed on that map', async () => {
+  render(<CityView />);
+  await screen.findByRole('slider');
+  await mapOptions();
+  openMenu();
+  fireEvent.click(screen.getByRole('button', { name: 'Start a fire, and watch the engines come' }));
+  expect(menu()).not.toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Where is the fire?' })).toBeVisible();
+});
+
 it('closes the menu on a phone when a choice in it moves the map, which it covers', async () => {
   narrow(COMPACT);
   render(<CityView />);

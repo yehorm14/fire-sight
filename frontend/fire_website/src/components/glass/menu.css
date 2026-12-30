@@ -262,7 +262,6 @@
   flex: none;
 }
 
-/* The end of what fits fades while there is more below. */
 @property --city-more {
   syntax: "<length>";
   inherits: false;
