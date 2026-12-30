@@ -781,6 +781,62 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
+  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+    const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,0,0', { viewport });
+    await page.waitForFunction(() => window.cityMap.getLayer('reach') && window.cityMap.queryRenderedFeatures({ layers: ['reach'] }).length > 20).catch(() => {});
+    await settle(page);
+    const figure = (await page.getByTestId('reach-figure').innerText().catch(() => 'no figure')).replace(/\s+/g, ' ');
+    report(/% of the streets in London usually see the first engine within 8 minutes/.test(figure), `${size}: London shows how soon engines arrive`, figure);
+    const street = await page.evaluate(() => {
+      const map = window.cityMap;
+      for (const { geometry } of map.queryRenderedFeatures({ layers: ['reach'] })) {
+        for (const { x, y } of (geometry.type === 'LineString' ? geometry.coordinates : []).map((at) => map.project(at))) {
+          const other = map.queryRenderedFeatures([[x - 15, y - 15], [x + 15, y + 15]], { layers: ['uk-buildings', 'signs'].filter((name) => map.getLayer(name)) });
+          if (!other.length && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y };
+        }
+      }
+      return null;
+    });
+    if (street) await page.mouse.click(street.x, street.y);
+    const card = page.locator('.city-pick');
+    await card.getByText('First engine').waitFor().catch(() => {});
+    const told = street ? (await card.innerText()).replace(/\s+/g, ' ') : 'no street in view';
+    report(/First engine [A-Z].*, about \d+ minutes usually \d+ to \d+ minutes/.test(told) && !/June 2026/.test(told), `${size}: a pressed street in London says who comes`, told.slice(0, 300));
+    if (shots) await page.screenshot({ path: join(shots, `reach-london-${size}.png`) });
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+    const { page, context, seen } = await open('/?hour=17&day=weekday&at=55.8606,-4.2508,15,0,0', { viewport });
+    await page.locator('.city-menu-button').click();
+    await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
+    await page.getByText('Where is the fire?').first().waitFor();
+    if (size === 'laptop') await page.locator('.city-menu-button').click();
+    await page.mouse.click(viewport.width / 2, viewport.height / 5);
+    const card = page.locator('.city-pick');
+    await card.locator('.engines-list').waitFor().catch(() => {});
+    await arrive(page);
+    const slide = card.getByRole('slider', { name: 'Time since the call' });
+    await slide.fill('250');
+    await settle(page);
+    const spot = () => page.evaluate(() => [...document.querySelectorAll('.engines-sign')].map((sign) => {
+      const { x, y, width, height } = sign.getBoundingClientRect();
+      return { fire: sign.matches('.engines-sign-fire'), x: x + width / 2, y: y + height, onMap: document.elementFromPoint(x + width / 2, y + height)?.tagName === 'CANVAS' };
+    }));
+    const before = await spot();
+    const told = (await card.innerText()).replace(/\s+/g, ' ');
+    report(/Fire on /.test(told) && /First engine, /.test(told) && /km\/h/.test(told) && /emergency call 999/.test(told), `${size}: a fire started on the map brings two engines, with their speed and a caution`, told.slice(0, 260));
+    report(before.length === 3 && before.every(({ onMap }) => onMap), `${size}: the fire and both engines are in view, clear of the glass`, JSON.stringify(before));
+    if (shots) await page.screenshot({ path: join(shots, `engines-${size}.png`) });
+    await slide.fill('300');
+    await settle(page);
+    const after = await spot();
+    report(after.some(({ x, y }, i) => Math.hypot(x - before[i].x, y - before[i].y) > 5), `${size}: an engine moves on as time goes by`);
+    await card.getByRole('button', { name: 'Close' }).click();
+    await page.waitForFunction(() => !window.cityMap.getLayer('engines') && !document.querySelector('.engines-sign'));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
   if (inPart(2)) {
     const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
     await settle(page);
@@ -788,9 +844,10 @@ try {
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
     await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
-    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /Fire Station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
-      'a building outside Glasgow shows its street, height, what is inside, the nearest station and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
+      'a building outside Glasgow shows its street, height, what is inside, who comes to a fire and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
     quiet.push(...seen.errors);
     await context.close();
   }

@@ -44,7 +44,7 @@
     {
       "name": "sites.geojson",
       "url": "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FSOS2025-2026FireStationsDataset.xlsx",
-      "sha256": "8dfcf2361de1932d03b2ea0909cc7067540077b43ac7ea609133baac5dcb0d35"
+      "sha256": "bc058ca187cc946d6fa065edc8104651b56c57905ddf8601ce4921c3abe21393"
     }
   ],
   "outputs": {

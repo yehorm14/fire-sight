@@ -12,6 +12,8 @@ const ukBuildingAt = vi.hoisted(() => vi.fn(() => null));
 vi.mock('./pickRay', () => ({ blockPicker: (_, [id]) => (id === 'uk-buildings' ? ukBuildingAt : blockAt), mercator: vi.fn() }));
 const moving = vi.hoisted(() => ({ sync: vi.fn(), remove: vi.fn() }));
 vi.mock('./moving/movingLayer', () => ({ addMoving: () => moving }));
+const engines = vi.hoisted(() => ({ sync: vi.fn(), follow: vi.fn(), remove: vi.fn() }));
+vi.mock('./engines/enginesOnMap', () => ({ addEngines: () => engines }));
 vi.mock('./building/look', () => ({ lookAt: () => 'look' }));
 const config = vi.hoisted(() => ({ MAP_BASEMAP_ENABLED: false }));
 // Enough of MapLibre to drive the events: feature state and the style go when the context is lost,
@@ -69,6 +71,7 @@ vi.mock('maplibre-gl', () => ({
     addControl() {}
     jumpTo = vi.fn();
     flyTo = vi.fn();
+    easeTo = vi.fn();
     cameraForBounds = vi.fn(() => ({ center: [-4.25, 55.85], zoom: 13, bearing: 0 }));
     cooperativeGestures = { enable: vi.fn(), disable: vi.fn() };
     setMissingStyleImageResolver() {}
@@ -330,6 +333,43 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   city.fly(view);
   expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
   expect(made.map.flyTo).toHaveBeenCalledTimes(1);
+});
+
+it('fits a frame again when the card has changed by the time it lands, unless the reader has moved on', async () => {
+  let left = 232;
+  const city = await createCityMap({
+    container: null, state: {}, camera: { center: [-4.25, 55.85], zoom: 12 }, signal: new AbortController().signal,
+    room: () => ({ ...room(), left }), onRegion: vi.fn(), onCamera: vi.fn(),
+  });
+  const { map } = made;
+  const view = { bounds: [[-2.3, 53.4], [-2.2, 53.5]], bearing: 0 };
+  const land = (lng) => {
+    map.centre = { lng, lat: 55.85 };
+    map.emit('moveend');
+  };
+  city.fly(view);
+  land(-4.25);
+  expect(map.easeTo).not.toHaveBeenCalled();
+
+  city.fly(view);
+  left = 304;
+  land(-4.25);
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(view.bounds, { padding: { ...room(), left: 304 }, bearing: 0 });
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+  land(-4.25);
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+
+  city.fly(view);
+  left = 232;
+  land(-4.3);
+  expect(map.easeTo).toHaveBeenCalledTimes(1);
+
+  media.matches = true;
+  city.fly(view);
+  left = 304;
+  map.centre = { lng: -4.25, lat: 55.85 };
+  vi.advanceTimersByTime(1500);
+  expect(map.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
 });
 
 it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {
@@ -668,4 +708,14 @@ it('gives the moving layer every state, and takes it away with the map', async (
   expect(moving.sync).toHaveBeenLastCalledWith(expect.objectContaining({ moving: { hour: 8 } }));
   city.remove();
   expect(moving.remove).toHaveBeenCalled();
+});
+
+it('hands the simulated engines every state, follows them when asked, and takes them away with the map', async () => {
+  const { city } = await start();
+  city.update({ flooded: ['a'], engines: { placing: true } });
+  expect(engines.sync).toHaveBeenLastCalledWith(expect.objectContaining({ engines: { placing: true } }));
+  city.follow([0, 10]);
+  expect(engines.follow).toHaveBeenCalledWith([0, 10]);
+  city.remove();
+  expect(engines.remove).toHaveBeenCalled();
 });

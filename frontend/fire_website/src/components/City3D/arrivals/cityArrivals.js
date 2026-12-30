@@ -1,0 +1,86 @@
+import { atNight, readTile, regionAt } from '../engines/roads';
+import { metresBetween } from '../shape';
+import { LIMITS, ORDERS, driveWithin, timesFor } from './arrivals';
+
+/** The arrival times of the cities other than Glasgow, from the road files of docs/ARRIVALS.md. Nothing here fetches or knows the map. */
+export const FAR = 'far';
+
+/** The region of a [lon, lat] whose streets say which engines are soonest, or null. Glasgow has a file of its own. */
+export function coveredAt(index, place) {
+  const region = index && regionAt(index, place);
+  return region?.within ? region : null;
+}
+
+/** What the times of a region rest on: London's own trips, Scotland's correction, or the averages of the fire service in the rest of England. */
+export const basisOf = ({ model }) => (['london', 'scotland'].includes(model) ? model : 'england');
+
+/** The region's files that a box [west, south, east, north] touches. A street that starts in a file may end in the next. */
+export function filesIn({ tiles }, [width, height], [west, south, east, north]) {
+  return tiles.filter((name) => {
+    const [x, y] = name.split('_').map(Number);
+    return x * width <= east && (x + 1) * width >= west && y * height <= north && (y + 1) * height >= south;
+  });
+}
+
+/** The two engines of a street, from the number of their set and where their times start. */
+const enginesOf = (file, set, times, start) => file.sets[set - 1].map((station, k) => ({ station, drive: times[start + k] }));
+
+/** What is different at night, by the number of the street in the file. */
+function nightOf(file) {
+  const found = new Map();
+  let street = 0;
+  file.night?.street.forEach((step, i) => {
+    street += step;
+    found.set(street, enginesOf(file, file.night.set[i], file.night.times, 2 * i));
+  });
+  return found;
+}
+
+/**
+ * The streets of a file that have a time, as [{ id, name, line, metres, engines, night }]. `engines` are [{ station, drive }], the
+ * soonest first, and `night` the same for the hours at which some crews are away.
+ */
+export function readStreets(file, tileName, size) {
+  let time = 0;
+  const night = nightOf(file);
+  return readTile(file, tileName === FAR ? '0_0' : tileName, size).flatMap(({ name, line, metres }, i) => {
+    if (!file.set[i]) return [];
+    const engines = enginesOf(file, file.set[i], file.times, time);
+    time += engines.length;
+    return [{ id: `${tileName}/${i}`, name, line, metres, engines, night: night.get(i) ?? engines }];
+  });
+}
+
+/** Every street with the drive of its first or second engine, by day or at `night`, for the map. */
+export const cityShapes = (streets, order, night = false) => ({
+  type: 'FeatureCollection',
+  features: streets.map(({ id, line, ...by }) => ({
+    type: 'Feature', geometry: { type: 'LineString', coordinates: line },
+    properties: { id, drive: by[night ? 'night' : 'engines'][ORDERS.findIndex((item) => item.id === order)].drive },
+  })),
+});
+
+/** The percent of all the city's streets, by length, that an engine usually reaches within each of LIMITS. */
+export function cityShares(region, binSeconds, model, order, moment) {
+  const bins = (atNight(region, moment.hour) ? region.within_night : region.within)[order];
+  const total = bins.reduce((sum, metres) => sum + metres, 0);
+  return LIMITS.map((minutes) => {
+    const limit = driveWithin(model, order, moment, minutes);
+    return Math.round((bins.reduce((sum, metres, i) => sum + ((i + 0.5) * binSeconds <= limit ? metres : 0), 0) / total) * 100);
+  });
+}
+
+/** Who comes to a street at an hour, as `now` of whoComes. */
+export function cityEngines(region, model, street, moment) {
+  const engines = atNight(region, moment.hour) ? street.night : street.engines;
+  return Object.fromEntries(ORDERS.map(({ id }, i) => [
+    id, { station: region.stations[engines[i].station].name, ...timesFor(model, id, moment, engines[i].drive) },
+  ]));
+}
+
+/** A box this many metres around a [lon, lat]. */
+export function boxAround([lon, lat], metres) {
+  const across = metres / metresBetween([lon, lat], [lon + 1, lat]);
+  const up = metres / metresBetween([lon, lat], [lon, lat + 1]);
+  return [lon - across, lat - up, lon + across, lat + up];
+}
