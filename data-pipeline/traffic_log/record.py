@@ -1,7 +1,8 @@
 """Keep the traffic readings of Glasgow City Council, whose open feed only holds the current ones.
 
     python data-pipeline/traffic_log/record.py save     add the current readings to today's file
-    python data-pipeline/traffic_log/record.py check    say how much was caught, and fail if yesterday is half empty
+    python data-pipeline/traffic_log/record.py next     start the next run, unless this one did not have to wait
+    python data-pipeline/traffic_log/record.py keep     start the runs again if they stopped, and fail if nothing was saved for hours
     python data-pipeline/traffic_log/record.py try      ask the council once and save nothing
 
 GitHub runs it (.github/workflows/traffic-recorder.yml), so it needs only the standard library
@@ -13,10 +14,12 @@ import csv
 import gzip
 import io
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,10 +30,14 @@ COLUMNS = ("read_at", "time", "detector", "flow", "concentration")
 MOST_BYTES = 8_000_000
 MOST_VEHICLES = 100_000
 QUARTERS_A_DAY = 96
+WORKFLOW, BRANCH = "traffic-recorder.yml", "traffic-recorder"
+SHORTEST_WAIT = timedelta(minutes=10)
+LONGEST_SILENCE = timedelta(hours=3)
+PAUSES = (0, 30, 120)
 
 DETECTOR = re.compile(r"[A-Z0-9_]{1,20}")
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z?")
-FILE = re.compile(r"glasgow-(?P<day>\d{4}-\d{2}-\d{2})-until-\d{4}-with-(?P<quarters>\d{2})\.csv\.gz")
+FILE = re.compile(r"glasgow-(?P<day>\d{4}-\d{2}-\d{2})-until-(?P<until>\d{4})-with-(?P<quarters>\d{2})\.csv\.gz")
 
 NOTES = """Readings of Glasgow's traffic detectors, saved about every 15 minutes. One file per day (UTC).
 
@@ -131,21 +138,35 @@ def save(shelf, body, now):
 
 
 def check(names, now):
-    """Yesterday's catch and the catch so far, from the names alone."""
-    caught = {}
-    for match in filter(None, map(FILE.fullmatch, names)):
-        caught[match["day"]] = max(caught.get(match["day"], 0), int(match["quarters"]))
-    today, yesterday = f"{now:%Y-%m-%d}", f"{now - timedelta(days=1):%Y-%m-%d}"
-    first = min(caught, default=None)
-    if first is not None and first >= yesterday:
-        return f"started on {first}, so there is no whole day to judge yet"
-    count = caught.get(yesterday, 0)
-    if count < QUARTERS_A_DAY / 2:
-        raise Problem(f"only {count} of {QUARTERS_A_DAY} quarter-hours were caught on {yesterday}")
-    whole = [quarters for day, quarters in caught.items() if first < day < today]
-    days = (datetime.fromisoformat(yesterday) - datetime.fromisoformat(first)).days
-    share = sum(whole) / (days * QUARTERS_A_DAY)
-    return f"{yesterday}: {count} of {QUARTERS_A_DAY} quarter-hours. All whole days since {first}: {share:.1%}"
+    """How old the newest reading is and how full yesterday was, from the names alone."""
+    found = [match for match in map(FILE.fullmatch, names) if match]
+    if not found:
+        raise Problem("no reading is saved")
+    newest = max(datetime.strptime(f"{match['day']} {match['until']} +0000", "%Y-%m-%d %H%M %z") for match in found)
+    yesterday = f"{now - timedelta(days=1):%Y-%m-%d}"
+    quarters = max((int(match["quarters"]) for match in found if match["day"] == yesterday), default=0)
+    said = f"the newest reading is from {newest:%Y-%m-%d %H:%M} UTC, and {yesterday} has {quarters} of {QUARTERS_A_DAY} quarter-hours"
+    if now - newest > LONGEST_SILENCE:
+        raise Problem(said)
+    return said
+
+
+def start_next(loop, now):
+    """Without the timer the runs would chase each other, so a run that did not wait is the last one. There is one chain only."""
+    waited = now - loop.created()
+    if waited < SHORTEST_WAIT:
+        raise Problem(f"this run waited {waited.seconds} s: the environment traffic-wait has no timer, so no run follows")
+    if loop.active() - {loop.own}:
+        return "another run is waiting already"
+    loop.start()
+    return "the next run is waiting"
+
+
+def keep(loop):
+    if loop.active():
+        return "the recorder is running"
+    loop.start()
+    return "the recorder had stopped and is started again"
 
 
 def _run(*command):
@@ -193,16 +214,45 @@ class Release:
         self._gh("delete-asset", name, "--yes")
 
 
+class Loop:
+    """The chain of saving runs on GitHub, through the `gh` command."""
+
+    def __init__(self, own):
+        self.own = own
+
+    def created(self):
+        """When the run that asks was started, which is before its wait."""
+        path = f"repos/{{owner}}/{{repo}}/actions/runs/{self.own}"
+        return datetime.fromisoformat(_run("gh", "api", path, "--jq", ".created_at").decode().strip())
+
+    def active(self):
+        """The numbers of the runs that wait or are at work."""
+        path = f"repos/{{owner}}/{{repo}}/actions/workflows/{WORKFLOW}/runs?branch={BRANCH}&per_page=20"
+        return set(_run("gh", "api", path, "--jq", '.workflow_runs[] | select(.status != "completed") | .id').decode().split())
+
+    def start(self):
+        for pause in PAUSES:
+            time.sleep(pause)
+            try:
+                return _run("gh", "workflow", "run", WORKFLOW, "--ref", BRANCH)
+            except Problem as problem:
+                failed = problem
+        raise failed
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=("save", "check", "try"))
+    parser.add_argument("action", choices=("save", "next", "keep", "try"))
     parser.add_argument("--release", default=RELEASE, help="the tag of the release that holds the files")
     chosen = parser.parse_args(arguments)
     now = datetime.now(timezone.utc)
     try:
         if chosen.action == "save":
             print(save(Release(chosen.release), ask_council(), now))
-        elif chosen.action == "check":
+        elif chosen.action == "next":
+            print(start_next(Loop(os.environ["GITHUB_RUN_ID"]), now))
+        elif chosen.action == "keep":
+            print(keep(Loop(os.environ["GITHUB_RUN_ID"])))
             print(check(Release(chosen.release).names(), now))
         else:
             rows = parse(ask_council(), now)

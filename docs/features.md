@@ -157,7 +157,7 @@
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
 - Do: zoom in on a main street, then play the day or choose the weekend
-- Expect: a smooth flow of streaks along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. In Aberdeen and Dundee there are cars only, and that line says so
+- Expect: violet streaks for traffic, with gaps between them, and teal ones for people, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. In Aberdeen and Dundee there are cars only, and that line says so
 - Also try: Edinburgh, London or another city from the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
@@ -201,10 +201,10 @@
 ### Log the city's traffic
 
 - Open: https://github.com/yehorm14/fire-sight/actions/workflows/traffic-recorder.yml
-- Do: open the newest run, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
-- Expect: a line such as "1000 readings saved", and one file per day whose name says how many quarter-hours it holds
+- Do: open the newest finished run on the branch `traffic-recorder`, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
+- Expect: a line such as "1000 readings saved", one run that waits, and one file per day whose name says how many quarter-hours it holds
 - Also try: `python3 data-pipeline/traffic_log/record.py try`, which asks the council once and saves nothing
-- Code: `data-pipeline/traffic_log/record.py#save`
+- Code: `data-pipeline/traffic_log/record.py#save`, `data-pipeline/traffic_log/record.py#start_next`
 - Diagram: none, because it is one request whose answer is added to one file
 
 ### Know if the service is healthy

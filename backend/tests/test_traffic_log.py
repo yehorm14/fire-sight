@@ -157,24 +157,91 @@ def names(*days):
     return [f"glasgow-{day}-until-2359-with-{count:02}.csv.gz" for day, count in days]
 
 
-def test_the_daily_check_passes_and_says_how_much_was_caught():
-    said = record.check(names(("2027-01-01", 40), ("2027-01-02", 90), ("2027-01-03", 86), ("2027-01-04", 3)), at("05:41", "2027-01-04"))
-    assert "86 of 96" in said and "2027-01-03" in said
-    assert "91.7%" in said
+def test_the_check_says_how_old_the_newest_reading_is_and_how_full_yesterday_was():
+    said = record.check(names(("2027-01-02", 90), ("2027-01-03", 86)), at("02:58", "2027-01-04"))
+    assert "2027-01-03 23:59" in said and "86 of 96" in said
 
 
-@pytest.mark.parametrize("found", [
-    names(("2027-01-01", 40), ("2027-01-03", 47)),
-    names(("2027-01-01", 40)),
-    [],
-])
-def test_the_daily_check_fails_when_half_of_yesterday_is_missing(found):
+@pytest.mark.parametrize("found", [names(("2027-01-02", 90), ("2027-01-03", 86)), ["notes.txt"], []])
+def test_the_check_fails_when_nothing_was_saved_for_hours(found):
     with pytest.raises(record.Problem):
-        record.check(found, at("05:41", "2027-01-04"))
+        record.check(found, at("03:01", "2027-01-04"))
 
 
-def test_the_first_day_may_be_short():
-    assert "started" in record.check(names(("2027-01-03", 2)), at("05:41", "2027-01-04"))
+class Loop:
+    """Stands in for the runs on GitHub. Run 7 is the one that asks."""
+
+    own = "7"
+
+    def __init__(self, created="12:00", others=()):
+        self.since, self.others, self.started = at(created), set(others), 0
+
+    def created(self):
+        return self.since
+
+    def active(self):
+        return {self.own, *self.others}
+
+    def start(self):
+        self.started += 1
+
+
+def test_a_run_that_waited_starts_the_next_one():
+    loop = Loop()
+    record.start_next(loop, at("12:16"))
+    assert loop.started == 1
+
+
+def test_a_run_that_did_not_wait_is_the_last_one():
+    loop = Loop()
+    with pytest.raises(record.Problem, match="no timer"):
+        record.start_next(loop, at("12:01"))
+    assert loop.started == 0
+
+
+def test_two_chains_become_one():
+    loop = Loop(others={"8"})
+    assert "already" in record.start_next(loop, at("12:16"))
+    assert loop.started == 0
+
+
+@pytest.mark.parametrize(("active", "started"), [({"8"}, 0), (set(), 1)])
+def test_the_schedule_starts_the_runs_only_when_they_stopped(monkeypatch, active, started):
+    loop = Loop()
+    monkeypatch.setattr(loop, "active", lambda: active)
+    record.keep(loop)
+    assert loop.started == started
+
+
+def answers(monkeypatch, *results):
+    """GitHub's answers in order: text, or None for a failure. Returns what was asked."""
+    asked, left = [], list(results)
+
+    def gh(command, **_):
+        asked.append(command)
+        said = left.pop(0)
+        return subprocess.CompletedProcess(command, int(said is None), (said or "").encode(), b"HTTP 502")
+
+    monkeypatch.setattr(record.subprocess, "run", gh)
+    monkeypatch.setattr(record.time, "sleep", lambda _: None)
+    return asked
+
+
+def test_reads_the_runs_from_github(monkeypatch):
+    asked = answers(monkeypatch, "2027-01-04T12:00:05Z\n", "7\n8\n")
+    loop = record.Loop("7")
+    assert loop.created() == datetime(2027, 1, 4, 12, 0, 5, tzinfo=timezone.utc)
+    assert loop.active() == {"7", "8"}
+    assert asked[0][2].endswith("/actions/runs/7") and "branch=traffic-recorder" in asked[1][2]
+
+
+def test_the_next_run_is_asked_for_three_times(monkeypatch):
+    asked = answers(monkeypatch, None, None, "")
+    record.Loop("7").start()
+    assert len(asked) == 3 and asked[0][-2:] == ("--ref", "traffic-recorder")
+    answers(monkeypatch, None, None, None)
+    with pytest.raises(record.Problem):
+        record.Loop("7").start()
 
 
 def test_a_council_that_does_not_answer_is_a_warning_and_not_a_failed_run(monkeypatch, capsys):
@@ -206,11 +273,12 @@ def test_only_a_missing_release_is_made_anew(monkeypatch, said, absent):
         assert asked == ["view"]
 
 
-def test_only_the_saving_job_may_write_and_every_schedule_has_one_job():
-    crons = re.findall(r'- cron: "(.+)"', WORKFLOW)
-    assert len(crons) == 2
-    jobs = dict(re.findall(r"^  (\w+):\n((?:    .*\n|\n)+)", WORKFLOW.split("\njobs:\n")[1], re.MULTILINE))
+def test_only_the_saving_job_may_write_and_it_waits_on_its_own_branch():
+    jobs = dict(re.findall(r"^  (\w+):\n((?:    .*\n|\n|  #.*\n)+)", WORKFLOW.split("\njobs:\n")[1], re.MULTILINE))
+    assert set(jobs) == {"save", "keep", "try"}
     assert [name for name, body in jobs.items() if "contents: write" in body] == ["save"]
-    assert "pull_request" not in jobs["save"].split("steps:")[0].replace("github.event_name != 'pull_request'", "")
-    assert f"github.event.schedule == '{crons[1]}'" in jobs["check"]
-    assert f"github.event.schedule != '{crons[1]}'" in jobs["save"]
+    assert [name for name, body in jobs.items() if "actions: write" in body] == ["save", "keep"]
+    assert f"github.event_name == 'workflow_dispatch' && github.ref_name == '{record.BRANCH}'" in jobs["save"]
+    assert "name: traffic-wait" in jobs["save"] and "cancel-in-progress: false" in jobs["save"]
+    assert f"github.event_name != 'pull_request' && github.ref_name != '{record.BRANCH}'" in jobs["keep"]
+    assert (ROOT / ".github/workflows" / record.WORKFLOW).is_file()
