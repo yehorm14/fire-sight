@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Weekday mornings on Glasgow's streets
+- **Fault:** with the hours that went live today, streets were too quiet from 05:00 to 08:00 on weekdays. The council's detectors miss much of the early traffic on main roads.
+- **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
+- **Checked:** at places left out of the average, 4.0% of the vehicles by day are in the wrong hour, against 5.6% before.
+- **Known limits:** nobody counts by the road at weekends, so early weekend mornings may be too quiet as well.
+- **Not live:** it waits for the owner.
+
 ### 2026-12-30: Nights in the other cities of the UK
 - **Asked for:** the owner wants traffic in all major cities to be realistic, and 01:00 to differ clearly from midday.
 - **Fault:** cities and towns without counts of their own at night borrowed half of it from an older Glasgow night, which was too quiet, most of all at weekends.
