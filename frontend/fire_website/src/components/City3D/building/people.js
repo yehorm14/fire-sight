@@ -4,7 +4,7 @@ import { boxOf, holds } from '../shape';
 const FOLDER = '/data/residents';
 const FAILED = 'Some facts about this building could not load.';
 const EXTERNAL = { external: true };
-/** Files are map tiles of this zoom, and places in them count in steps of a tile's side. As in data-pipeline/residents/build.py. */
+/** Files are map tiles of this zoom, and places in them count in steps of a tile's side. As in data-pipeline/residents_ew/build.py. */
 const ZOOM = 11;
 const STEPS = 8192;
 const NUMBERS = 4;

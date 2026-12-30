@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-29
+- **As of:** 2026-12-30
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,13 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-30: Who may live in a building in England or Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the card of a pressed building shows how many people may live there, as a range, for 261,314 buildings in England and Wales ([guide](docs/PEOPLE.md)). Only Glasgow had this. It comes from the 2021 census and the ONS's list of addresses.
+- **Known limits:** an estimate, right to within about 5% to 23% in the middle case. Houses, small blocks, halls, new flats and buildings that OpenStreetMap does not have show no number. The ranges were tested on blocks of flats, hardly on rows of houses.
+- **Not live:** in `dev` only, until the owner says yes.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.

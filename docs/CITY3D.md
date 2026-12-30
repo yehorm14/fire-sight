@@ -56,6 +56,8 @@ Rules the builder follows, each found by drawing the tiles in MapLibre 6.22 (`np
 - Ids: `(grid square number * 4 + quarter) * 100000 + n` from `U_ID` such as `NS56NE_5115`.
 
 ### People living in a block
+For Glasgow. England and Wales have a method of their own ([PEOPLE.md](PEOPLE.md)).
+
 The 2022 census counts people by postcode, about 40 at a time, and no open data counts them by building. `residents.py` shares each postcode's count over its blocks. A model learns how many people a block holds from its shape, its height and what OpenStreetMap says stands there. It only ever sees the totals of output areas (about 120 people), and each fifth of the city is worked out by a model that has not seen it.
 - Tested by sharing the count of a zone (about 4,500 people) over its output areas and comparing: half of them come out within 13 percent, against 37 percent when ground area alone decides. From output areas down to postcodes, half are within 23 percent.
 - What is published is the range that held 80 percent of the true counts of postcodes of that size. In parts of the city that the range was not learned from it held 82 percent. It has never been compared with a count for one building.
