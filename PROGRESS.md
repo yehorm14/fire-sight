@@ -10,6 +10,16 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Nights in the other cities of the UK
+- **Asked for:** the owner wants traffic in all major cities to be realistic, and 01:00 to differ clearly from midday.
+- **Fault:** cities and towns without counts of their own at night borrowed half of it from an older Glasgow night, which was too quiet, most of all at weekends.
+- **Done:** they now take the mean of Edinburgh's nights and of those that Glasgow's detectors measured ([guide](docs/MOVING_UK.md#how-far-to-trust-it)). In Manchester 01:00 goes from 11% to 14% of midday on a weekday, from 18% to 23% on a Saturday and from 22% to 29% on a Sunday.
+- **Checked:** against Edinburgh's own counters and Lambeth's in London, the measured night fits better on weekdays, Saturdays and Sundays. At 05:00 and 06:00 on weekdays it did not, so those two hours are Edinburgh's alone.
+- **Also:** the build gives Aberdeen and Dundee cars on their smaller through roads, since both are now in the list of cities.
+- **Known limits:** still borrowed: no other city publishes its nights.
+- **Not live:** it waits for the owner.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-30: Traffic that is seen to move
 - **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
 - **Done:** from high up the traffic is violet, a little wider, and its streaks keep a gap, because on busy streets they closed up to a solid line. The night is as much emptier than the day as before. On the map of arrival times, people are now yellow, since violet means traffic.
