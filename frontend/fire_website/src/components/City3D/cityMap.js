@@ -23,6 +23,10 @@ setWorkerUrl(workerUrl);
 addProtocol(PROTOCOL, answer);
 
 const CAMERA_WRITE_MS = 500;
+/** How long the card for another part of the country takes to come, where no flight fills the time. */
+const CARD_CHANGES_MS = 1500;
+/** About a metre: nearer than this to where a flight was to end, nobody has moved the map. */
+const LANDED_DEGREES = 1e-5;
 // A phone screen has two or three pixels per point. Drawing at 1.5 costs about half as many pixels as 2,
 // and at arm's length it looks much the same. A narrow or zoomed desktop window keeps 2.
 const PHONE_PIXEL_RATIO = 1.5;
@@ -483,12 +487,38 @@ export async function createCityMap({
     return { ...target, offset: [0, (top - bottom) / 2] };
   }
 
+  /**
+   * The card for another part of the country can be wider or higher than the one the flight began with, and lie over what
+   * was to be seen. So a frame is fitted again where it landed, unless someone has moved the map since.
+   */
+  function fitAgain(target, began, landing) {
+    const { lng, lat } = map.getCenter();
+    const [x, y] = [landing.center.lng ?? landing.center[0], landing.center.lat ?? landing.center[1]];
+    const stayed = Math.abs(lng - x) < LANDED_DEGREES && Math.abs(lat - y) < LANDED_DEGREES;
+    if (!stayed || JSON.stringify(room()) === began) return;
+    tilt.pause();
+    map.easeTo({ ...cameraOf(target), duration: reducedMotion() ? 0 : 600 });
+  }
+
+  let landed;
+  let landingTimer;
   function fly(target) {
     const next = cameraOf(inSight(target));
+    const began = JSON.stringify(room());
+    clearTimeout(landingTimer);
+    if (landed) map.off('moveend', landed);
+    landed = null;
     tilt.pause();
-    if (reducedMotion() && next.offset) map.easeTo({ ...next, duration: 0 });
-    else if (reducedMotion()) map.jumpTo(next);
-    else map.flyTo({ ...next, duration: 2600, essential: false });
+    if (reducedMotion()) {
+      if (next.offset) map.easeTo({ ...next, duration: 0 });
+      else map.jumpTo(next);
+      if (target.bounds) landingTimer = setTimeout(() => fitAgain(target, began, next), CARD_CHANGES_MS);
+      return;
+    }
+    map.flyTo({ ...next, duration: 2600, essential: false });
+    if (!target.bounds) return;
+    landed = () => fitAgain(target, began, next);
+    map.once('moveend', landed);
   }
 
   /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
@@ -515,6 +545,7 @@ export async function createCityMap({
     remove() {
       streetsRequest?.abort();
       clearTimeout(cameraTimer);
+      clearTimeout(landingTimer);
       clearTimeout(readyTimer);
       clearTimeout(lostTimer);
       clearTimeout(levelsTimer);

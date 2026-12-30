@@ -189,11 +189,13 @@ def english_rows(path: Path) -> list[dict]:
     return [dict(zip(head, row, strict=False)) for row in rows]
 
 
-def placed(name, listed, middle, known) -> dict:
+def placed(name, listed, middle, known, offices=()) -> dict:
     """Where a station of England is.
 
     About one in twenty is given a wrong grid reference or a wrong postcode: some lie in Wales or in the sea, and the
-    postcodes of Cleveland are in another order than its stations. So its place counts where a second source agrees.
+    postcodes of Cleveland are in another order than its stations. So its place counts where a second source agrees. A few
+    stations have moved, and only their postcode was brought up to date: Sheffield Central is no longer where it is listed.
+    `offices` are places with the service's name only, enough to tell which of the two is meant.
     """
     namesakes = [site for site in known if short_name(site["name"]) == short_name(name)]
     if near(namesakes, listed, SAME_M):
@@ -202,12 +204,15 @@ def placed(name, listed, middle, known) -> dict:
         there = near(namesakes, middle, FROM_POSTCODE_M)
         if there:
             return min(there, key=lambda site: metres(site, middle))
+        beside = near([*known, *offices], middle, SAME_M)
+        if beside and metres(listed, middle) > SAME_M and not near([*known, *offices], listed, SAME_M):
+            return min(beside, key=lambda site: metres(site, middle))
         return listed if metres(listed, middle) <= FROM_POSTCODE_M or near(known, listed, SAME_M) else middle
     there = near(namesakes, listed, FROM_NAMESAKE_M)
     return min(there, key=lambda site: metres(site, listed)) if there else listed
 
 
-def english_stations(folder: Path, known) -> list[dict]:
+def english_stations(folder: Path, known, offices) -> list[dict]:
     import pyproj
 
     to_lonlat = pyproj.Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
@@ -216,7 +221,7 @@ def english_stations(folder: Path, known) -> list[dict]:
     for row in english_rows(locate("england", folder)):
         name, middle = station_name(row["STATION_NAME"]), middles.get(postcode(row["STATION_POSTCODE"]))
         lon, lat = to_lonlat.transform(float(row["STATION_EASTING"]), float(row["STATION_NORTHING"]))
-        spot = placed(name, {"lon": lon, "lat": lat}, middle and {"lon": middle[0], "lat": middle[1]}, known)
+        spot = placed(name, {"lon": lon, "lat": lat}, middle and {"lon": middle[0], "lat": middle[1]}, known, offices)
         site = {"kind": "fire", "name": name, "lon": round(spot["lon"], 5), "lat": round(spot["lat"], 5)}
         found[site["name"], site["lon"], site["lat"]] = site
     return list(found.values())
@@ -261,14 +266,23 @@ def plain(name: str) -> str:
     return f"{place} Fire Station" if place and place != name else name
 
 
+def open_places(rows) -> list[dict]:
+    """The places that could be a fire station, the surest first."""
+    places = [row for row in rows if row["from"] == "place" and row["name"] and row["country"] == "GB" and row["status"] in (None, "open")
+              and row["confidence"] >= LEAST_CONFIDENCE and not NOT_A_STATION.search(row["name"])]
+    return sorted(places, key=lambda row: (-row["confidence"], row["id"]))
+
+
+def service_offices(rows) -> list[dict]:
+    """Places with the name of a fire service, but not of a station."""
+    return [row for row in open_places(rows) if SERVICE.search(row["name"]) and not STATION.search(row["name"])]
+
+
 def fire_stations(rows) -> list[dict]:
     """One entry for each station in the open maps: at its building where there is one, else at the surest place."""
     buildings = [row for row in rows if row["from"] == "building" and not (row["name"] and NOT_A_STATION.search(row["name"]))]
-    places = [row for row in rows if row["from"] == "place" and row["name"] and row["country"] == "GB" and row["status"] in (None, "open")
-              and row["confidence"] >= LEAST_CONFIDENCE and not NOT_A_STATION.search(row["name"])]
-    places.sort(key=lambda row: (-row["confidence"], row["id"]))
-    named = [row for row in places if STATION.search(row["name"])]
-    maybe_offices = [row for row in places if row not in named and SERVICE.search(row["name"])]
+    named = [row for row in open_places(rows) if STATION.search(row["name"])]
+    maybe_offices = service_offices(rows)
 
     stations = []
     for building in buildings:
@@ -350,7 +364,7 @@ def build(folder: Path) -> dict[str, list[dict]]:
     rows = read_overture(locate("overture", folder))
     known = fire_stations(rows)
     nations = in_nations([*known, *hospitals(rows), *power_stations(rows)])
-    for nation, stations in (("England", english_stations(folder, known)), ("Scotland", scottish_stations(locate("scotland", folder)))):
+    for nation, stations in (("England", english_stations(folder, known, service_offices(rows))), ("Scotland", scottish_stations(locate("scotland", folder)))):
         nations[nation] = [*stations, *(site for site in nations[nation] if site["kind"] != "fire")]
         there = in_or_by(nation, stations)
         strays = [site for site in stations if site not in there]

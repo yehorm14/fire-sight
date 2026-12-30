@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Engines tried over real streets
+- **Asked for:** the owner wants the work on fires and engines to go on, and tested.
+- **Tested:** a fire in each of the twelve cities over real streets, at noon and in ten of them at 03:00, at laptop and phone size; 3,600 fires at random places, 300 in each city. For 608 of those, in open country, no street is within 300 m and no engine is sent. For the others two engines come and their times lie in their ranges. The routes looked at over real streets lie within 1 m of a mapped one. For the 489 fires compared, none of the next eight stations would have been sooner.
+- **Fixed, the view:** outside Glasgow the card is wider than the one the flight began with, and could hide the fire or a station on a laptop. The map now fits the ways of the engines again when it lands, unless someone has moved it.
+- **Fixed, stations:** six stood in the wrong place, up to 580 m off, because England's list still gives an old position beside a newer postcode: Sheffield Central, Swindon, Woodbridge, Sandringham, Hicks Gate and Fowey. The roads of Sheffield and Bristol were worked out again. The inputs are the same.
+- **Known limits:** a fire beside a dual carriageway counts as on it, so an engine can take a long way round to a place close by (about 1 in 80).
+- **Not live yet:** it waits for the owner.
+
 ### 2026-12-30: Every feature in every city
 - **Asked for:** the owner wants everything to work in every city, tested thoroughly.
 - **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
