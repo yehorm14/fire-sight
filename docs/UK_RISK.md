@@ -14,7 +14,7 @@ Wales and Northern Ireland publish no fires by small area, so a mistake inside a
 ## What the numbers mean
 - **Expected:** fires a year in that area. 0.8 home fires means about four in five years.
 - **Low, high:** nine years in ten should fall within.
-- **Score:** 0 to 100, the area's rank in its nation. 90 and over is the riskiest tenth.
+- **Score:** 0 to 100, the area's rank in its nation by expected fires. 90 and over is the riskiest tenth. It counts fires, not fires for each home: an area with many homes can rank high while each home there is safer than average (94 of England's 3,376 areas in the top tenth).
 - **Commercial building fires** are fires in buildings other than homes. In England, Wales and Northern Ireland that is without sheds and garages, farms, prisons, hospitals, hostels, halls and other places where people live. Scotland's figures do not separate those, so its numbers include them (`what` in the manifest).
 
 A score says where fires are more likely. It never says that a building will burn, and says nothing about a household.

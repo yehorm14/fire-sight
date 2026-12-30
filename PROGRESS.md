@@ -10,6 +10,18 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Every feature in every city
+- **Asked for:** the owner wants everything to work in every city, tested thoroughly.
+- **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
+- **Fixed, times:** far from a station the usual time of an engine could lie outside its own range, and the second engine could come before the first ([guide](docs/ARRIVALS.md)).
+- **Fixed, phones:** arrival times, the council and the "nearest" lists follow the part of the map that no card covers, and a city from the menu lands there.
+- **Fixed, silence:** the map says when a place has no arrival times or no walkers, and when stations, key places, water or hydrants did not load, with Retry. A failure is forgotten once its layer is off.
+- **Fixed, data:** 38 West Midlands stations lose the code before their name ("Lad - Ladywood"). The inputs are the same.
+- **Also:** Aberdeen and Dundee are in the menu. The card of a building says that an area's rank counts fires, not fires for each home.
+- **Known limits:** no walkers in Aberdeen and Dundee; no arrival times in Leeds, Cardiff and Belfast. From middling heights some walkers in covered markets show through a low roof.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
 - **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
