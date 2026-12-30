@@ -4,6 +4,7 @@ import { areaM2, holds, widened } from '../shape';
 import BlockCard from './BlockCard';
 import { areaFires, averageBlock, comparison, floorsText, metresText, usesText } from './facts';
 import { lookAt } from './look';
+import { peopleCell, peopleInside } from './people';
 
 const NO_ARRIVALS = { status: 'idle', at: () => null };
 
@@ -99,6 +100,31 @@ it('says so where there is no estimate or no mapped height', async () => {
   expect(screen.queryByText(/An average block/)).toBeNull();
   rerender(<BlockCard block={{ height: null }} look={{ ...look, street: null, uses: {} }} at={null} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
   expect(screen.getByRole('region', { name: 'Building' })).toHaveTextContent('HeightNot on the open map');
+  expect(screen.queryByText('People living here')).toBeNull();
+});
+
+it('finds the people of a building in England or Wales by the ground it stands on', () => {
+  const { cell, to } = peopleCell(place(20, 10));
+  const entry = (at, low, high) => [...to(at), low, high];
+  const file = [...entry(place(30, 15), 25, 60), ...entry(place(15, 10), 10, 20), ...entry(place(60, 10), 5, 15)];
+  expect(cell).toMatch(/^\d+-\d+$/);
+  expect(peopleInside(file, HOUSE, cell)).toEqual([25, 60]);
+  expect(peopleInside([...file, ...entry(place(5, 5), 10, 25)], HOUSE, cell)).toEqual([35, 85]);
+  expect(peopleInside(entry(place(60, 10), 5, 15), HOUSE, cell)).toBeNull();
+});
+
+it('shows the people of a building in England or Wales, from the 2021 census', async () => {
+  const england = { ...at, council: { ...at.council, code: 'E08', nation: 'england' } };
+  const { cell, to } = peopleCell(look.at);
+  const index = { zoom: 11, cells: [cell] };
+  const files = { '/data/residents/index.json': index, [`/data/residents/cells/${cell}.json`]: [...to(place(30, 15)), 25, 60], '/data/uk-risk/counts-1/england/E08.json': counts };
+  serve(files);
+  const show = (extra) => <BlockCard block={{ height: 20 }} look={{ ...look, geometry: HOUSE }} at={england} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} {...extra} />;
+  const { unmount } = render(show());
+  expect(await screen.findByText(/About 25 to 60/)).toHaveTextContent('Estimate from the 2021 census. Not a count of who is inside now.');
+  expect(screen.getByText(/An average block of this size/)).toBeInTheDocument();
+  unmount();
+  render(show({ at }));
   expect(screen.queryByText('People living here')).toBeNull();
 });
 
