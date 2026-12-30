@@ -451,7 +451,9 @@
 }
 
 .city-view .city-wards td {
+  padding-left: 12px;
   font-weight: 600;
+  white-space: nowrap;
   text-align: end;
 }
 

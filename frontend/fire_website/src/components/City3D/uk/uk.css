@@ -84,7 +84,6 @@
 
   .city-view .city-pieces-uk .city-drop {
     width: auto;
-    max-width: 22rem;
   }
 }
 
@@ -140,4 +139,8 @@
   justify-content: space-between;
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.city-view .city-pieces-low .city-notes:has(.city-pick) ~ .uk-facts .uk-words {
+  display: none;
 }

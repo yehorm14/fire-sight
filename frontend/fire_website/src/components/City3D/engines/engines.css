@@ -3,6 +3,15 @@
   margin: 6px 0;
 }
 
+.city-view .engines-begin:not(:disabled, [aria-pressed="true"]) {
+  background: var(--city-sun);
+  color: var(--city-on-sun);
+}
+
+.city-view .engines-begin:hover:not(:disabled, [aria-selected="true"], [aria-pressed="true"]) {
+  background: #fff5ea;
+}
+
 .city-view .engines-clock {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -104,6 +113,12 @@
 
 .city-view .city-pieces-low .city-notes:has(.engines-card) ~ * {
   display: none;
+}
+
+.city-view .city-pieces-low .city-notes:has(.engines-card) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border: 0;
 }
 
 .engines-placing .maplibregl-canvas {
