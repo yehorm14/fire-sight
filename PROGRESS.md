@@ -17,6 +17,27 @@
 - **Known limits:** a car that turns can still brush a standing one in a narrow junction, and a lorry sometimes waits in the middle of one.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-30: Every feature in every city
+- **Asked for:** the owner wants everything to work in every city, tested thoroughly.
+- **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
+- **Fixed, times:** far from a station the usual time of an engine could lie outside its own range, and the second engine could come before the first ([guide](docs/ARRIVALS.md)).
+- **Fixed, phones:** arrival times, the council and the "nearest" lists follow the part of the map that no card covers, and a city from the menu lands there.
+- **Fixed, silence:** the map says when a place has no arrival times or no walkers, and when stations, key places, water or hydrants did not load, with Retry. A failure is forgotten once its layer is off.
+- **Fixed, data:** 38 West Midlands stations lose the code before their name ("Lad - Ladywood"). The inputs are the same.
+- **Also:** Aberdeen and Dundee are in the menu. The card of a building says that an area's rank counts fires, not fires for each home.
+- **Known limits:** no walkers in Aberdeen and Dundee; no arrival times in Leeds, Cardiff and Belfast. From middling heights some walkers in covered markets show through a low roof.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-30: Every feature looked at, and polished
+- **Asked for:** the owner wants all features to look good and be pleasant to use.
+- **Done:** the menu is in groups (fire engines, streets and places, floods, the map, find out more), with "Start a fire" as its one yellow button. Cards close with a round button. Lists of blocks have one line each and a button at the right. The end of a card or of the menu fades while there is more below. "Start a fire" closes the menu, so that the map can be pressed, and the list of cities stays folded where the simulation already works. A credit that several layers ask for is written once.
+- **Also in it:** on a phone, a place chosen from a list lands clear of the card (PR #247).
+- **Then, over real streets:** on a laptop a fire or an engine could start behind the card at the left (4 of 8 places tried), and is now framed clear of it. On a phone the card of a building is shorter. Signs of key places wait until there is room, and no longer lie on top of each other.
+- **Looked at:** every feature at laptop and phone size, some at tablet size, by day and night, over real streets in Glasgow, Edinburgh, London, Manchester, Birmingham and Bristol.
+- **Not live yet:** it waits for the owner.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox. The fade is not drawn by browsers without scroll timelines.
+
 ### 2026-12-30: Measured hours for Glasgow's streets
 - **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
 - **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.

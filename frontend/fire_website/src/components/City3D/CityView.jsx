@@ -54,6 +54,8 @@ const PICK_ROOM_PX = { above: 60, beside: 130 };
 const WARNING_ZOOM = 10.5;
 /** Lower than usual, so that the blocks do not hide the streets that the engines take. */
 const FIRE_PITCH = 25;
+/** Beside the card at the left: the lean spreads the near end of the ways, and a sign is half as wide again. */
+const FIRE_ROOM_PX = 90;
 const WATER_ZOOM = 14.5;
 /** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
 const ABOVE_CARD = 0.3;
@@ -182,6 +184,11 @@ export default function CityView() {
   if (pick?.kind === 'warning' && !warning) setPick(null);
   if (pick?.kind === 'burnt' && !burnt.on) setPick(null);
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
+
+  /** What a layer could not load is no longer missing once the layer is off, and is asked for again when it comes back. */
+  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn };
+  const isGone = (id) => shownSources[id] === false;
+  if ([...mapErrors].some(isGone)) setMapErrors(new Set([...mapErrors].filter((id) => !isGone(id))));
 
   const { year, wardId, pickWard } = fires;
   const floodState = inGlasgow ? flood.mapState : null;
@@ -329,13 +336,15 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
+  const aboveCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
+
   /** Shows a sign of a list on the map, with its card. `kind` is the kind of pick and `data` what the signs are drawn from. */
   function showSign(kind, data, { name, at, kind: only }) {
     const found = data.features.find(({ properties, geometry }) => properties.name === name && (!only || properties.kind === only) && geometry.coordinates.join() === at.join());
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind, properties: { ...found.properties, at }, wardId: null });
-    city.current?.fly({ center: at, zoom: SITE_ZOOM });
+    city.current?.fly({ center: at, zoom: SITE_ZOOM, offset: aboveCard() });
     announce(`Showing ${name} on the map.`);
   }
 
@@ -363,7 +372,8 @@ export default function CityView() {
     if (framed.current !== entry.fire) {
       const [west, south, east, north] = boxOf({ type: 'MultiPolygon', coordinates: [result.engines.map(({ drive }) => drive.line)] });
       const map = container.current.getBoundingClientRect();
-      const clear = compact ? {} : { right: map.right - panels.current.getBoundingClientRect().left + PICK_ROOM_PX.above };
+      const drop = controls.current.querySelector('.city-drop').getBoundingClientRect();
+      const clear = compact ? {} : { left: drop.right - map.left + FIRE_ROOM_PX, right: map.right - panels.current.getBoundingClientRect().left + PICK_ROOM_PX.above };
       city.current?.fly({ bounds: [[west, south], [east, north]], bearing: 0, pitch: FIRE_PITCH, zoomOut: compact ? 0.35 : 0.15, clear });
       const [first, second] = result.engines;
       announce(`The first engine comes from ${first.station} after ${minutesText(first.arrives)}${second ? `, the second from ${second.station} after ${minutesText(second.arrives)}` : ''}.`);
@@ -378,11 +388,9 @@ export default function CityView() {
     movedOn.current = true;
     city.current?.setPicked(null);
     setPick({ kind: 'street', properties: { name, at }, wardId: null });
-    city.current?.fly({ center: at, zoom: STREET_ZOOM });
+    city.current?.fly({ center: at, zoom: STREET_ZOOM, offset: aboveCard() });
     announce(`Showing ${name} on the map.`);
   }
-
-  const aboveCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
 
   function showWarning({ code, name, at }) {
     movedOn.current = true;
@@ -457,6 +465,12 @@ export default function CityView() {
   const usable = mapStatus === 'loading' || mapStatus === 'ready';
   const onShow = usable && hasMap ? showBlock : null;
   const notices = Object.entries(NOTICES).filter(([id]) => mapErrors.has(id));
+  const lost = [
+    [sites.on, sites, 'The signs for fire stations could not load.', 'signs'],
+    [essentials.on, essentials, 'The care homes, schools and other places could not load.', 'places'],
+    [water.on, { status: water.accessStatus, retry: water.retryAccess }, 'The open water could not load.', 'open water'],
+    [water.on, { status: water.hydrantStatus, retry: water.retryHydrants }, 'The hydrants could not load.', 'hydrants'],
+  ].filter(([on, { status }]) => on && status === 'error').map(([, { retry }, text, name]) => ({ name, text, retry }));
   return (
     <SourcesContext.Provider value={sources}>
       <CityLayout
@@ -479,6 +493,7 @@ export default function CityView() {
         places={inGlasgow ? [...PLACES, ...PLACES_ELSEWHERE.slice(2, 4)] : PLACES_ELSEWHERE}
         onFly={flyTo}
         notices={notices}
+        lost={lost}
         onRetryStreets={retryStreets}
         basemapEnabled={MAP_BASEMAP_ENABLED}
         pick={pick}
@@ -511,7 +526,7 @@ export default function CityView() {
           engines.begin();
           announce('Press a place on the map to start a fire there.');
         }}
-        onMiddleFire={() => startFire(city.current?.map.getCenter().toArray() ?? shownRegion.centre)}
+        onMiddleFire={() => startFire(shownRegion.centre)}
         onStartFire={usable && hasMap ? startFire : null}
         onShowRegion={(region) => show(wardView({ geometry: { type: 'Polygon', coordinates: outlineOf(region) } }), `Showing ${region.name} on the map.`)}
         water={water}

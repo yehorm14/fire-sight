@@ -18,6 +18,12 @@ function Choice({ label, options, chosen, onChoose }) {
   );
 }
 
+/** Why the arrival times are switched on and none show where the map is now. */
+export function ReachMissing({ arrivals: { status, far, retry } }) {
+  if (status === 'error') return <LayerStatus status={status} error="The arrival times could not load." onRetry={retry} />;
+  return <p role="status">{far ? 'Zoom in to a city to see how soon fire engines arrive.' : 'There are no arrival times for this place yet.'}</p>;
+}
+
 /** In place of the ward's number while the streets show how soon an engine usually gets there. */
 export default function ReachFigure({ arrivals, nightMode }) {
   const { shares, moment, plan, order, status, retry, city } = arrivals;

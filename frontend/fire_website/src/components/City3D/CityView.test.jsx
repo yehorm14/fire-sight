@@ -333,6 +333,34 @@ it('names the layer that failed and keeps the slider', async () => {
   expect(screen.getByRole('slider')).toBeEnabled();
 });
 
+it('stops naming a failure of a layer that is off, and starts afresh when it comes back', async () => {
+  window.history.replaceState(null, '', '/?water=1');
+  render(<CityView />);
+  await screen.findByRole('slider');
+  const { onSourceError } = await mapOptions();
+  act(() => onSourceError('open-water'));
+  expect(screen.getByText(/Some open water could not load/)).toBeInTheDocument();
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
+  fireEvent.click(toggle);
+  expect(screen.queryByText(/Some open water could not load/)).toBeNull();
+  fireEvent.click(toggle);
+  expect(screen.queryByText(/Some open water could not load/)).toBeNull();
+});
+
+it('says with the menu closed that the essential places did not load, and asks again', async () => {
+  let broken = true;
+  vi.stubGlobal('fetch', vi.fn((url) => (broken && url.includes('/places/') ? Promise.resolve({ ok: false, headers: new Headers() }) : answer(url))));
+  window.history.replaceState(null, '', '/?essentials=1');
+  render(<CityView />);
+  const retry = await screen.findByRole('button', { name: 'Retry places' });
+  expect(retry.closest('[role="status"]')).toHaveTextContent('The care homes, schools and other places could not load.');
+  broken = false;
+  fireEvent.click(retry);
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Retry places' })).toBeNull());
+  await vi.waitFor(() => expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.any(String) })));
+});
+
 it('puts the failure notices on the glass, above the ward, with the menu closed', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
@@ -518,6 +546,16 @@ it('opens the menu with one button and closes it with the same one or with Escap
   expect(button).toHaveFocus();
 });
 
+it('closes the menu beside the map too when a fire is to be placed on that map', async () => {
+  render(<CityView />);
+  await screen.findByRole('slider');
+  await mapOptions();
+  openMenu();
+  fireEvent.click(screen.getByRole('button', { name: 'Start a fire, and watch the engines come' }));
+  expect(menu()).not.toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Where is the fire?' })).toBeVisible();
+});
+
 it('closes the menu on a phone when a choice in it moves the map, which it covers', async () => {
   narrow(COMPACT);
   render(<CityView />);
@@ -607,6 +645,19 @@ it('describes how to move the map without a mouse, and ties the description to t
   expect(screen.getByText('How to use the map')).toBeInTheDocument();
   expect(screen.getByText(/^Touch: one finger moves the map/)).toBeInTheDocument();
   expect(screen.getByText(/^Mouse: drag to move, scroll to zoom/)).toBeInTheDocument();
+});
+
+it('brings a station picked from the list to rest above its card on a narrow screen', async () => {
+  narrow(COMPACT);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
+  fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
+  vi.restoreAllMocks();
 });
 
 it('says that one finger scrolls the page only where it does', async () => {

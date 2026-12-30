@@ -157,7 +157,7 @@
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
 - Do: zoom in on a main street, then play the day or choose the weekend
-- Expect: violet streaks for traffic, with gaps between them, and teal ones for people, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated
+- Expect: violet streaks for traffic, with gaps between them, and teal ones for people, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. In Aberdeen and Dundee there are cars only, and that line says so
 - Also try: Edinburgh, London or another city from the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
@@ -167,7 +167,7 @@
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: it says that there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
