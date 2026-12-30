@@ -10,6 +10,11 @@ const DEGREES = 1e5;
 const STREET_M = 250;
 /** Less is within the rounding of the file and of the model. */
 const NOTICEABLE_S = 15;
+/**
+ * The lines were learned in London, where hardly a street needs a longer guess than this. Drawn on, they cross: the usual time came
+ * out later than the late one, and the second engine sooner than the first. So from here on all of them run side by side.
+ */
+const LEARNED_S = 500;
 
 /** The file's columns as { stations, model, stretches: [{ id, name, line, metres, drives: [[station, seconds]] }], names }. */
 export function readArrivals({ stations, model, names, sets, name, set, times, sizes, points }) {
@@ -49,14 +54,16 @@ function soonest({ drives }, crews) {
 }
 
 const cellOf = ({ hour, day }) => hour + (day === 'weekend' ? 24 : 0);
+const furtherSlope = ({ lines }) => lines.first['0.5'][1];
 
 /** Seconds from the 999 call for a drive: { low, usual, high }, which one in ten beats, half do, and nine in ten do. */
 export function timesFor(model, order, moment, drive) {
   const cell = cellOf(moment);
   const guess = model.leave_s[cell] + model.slower[cell] * (model.lost_s + drive);
+  const beyond = furtherSlope(model) * Math.max(0, guess - LEARNED_S);
   const [low, usual, high] = ['0.1', '0.5', '0.9'].map((share) => {
     const [base, slope] = model.lines[order][share];
-    return model.call_s + base + slope * guess;
+    return model.call_s + base + slope * Math.min(guess, LEARNED_S) + beyond;
   });
   return { low, usual, high };
 }
@@ -65,7 +72,9 @@ export function timesFor(model, order, moment, drive) {
 export function driveWithin(model, order, moment, minutes) {
   const cell = cellOf(moment);
   const [base, slope] = model.lines[order]['0.5'];
-  return ((minutes * 60 - model.call_s - base) / slope - model.leave_s[cell]) / model.slower[cell] - model.lost_s;
+  const beyond = minutes * 60 - model.call_s - base - slope * LEARNED_S;
+  const guess = LEARNED_S + beyond / (beyond > 0 ? furtherSlope(model) : slope);
+  return (guess - model.leave_s[cell]) / model.slower[cell] - model.lost_s;
 }
 
 /** Whether the hour matters to which engine comes: only where a crew works by day. */

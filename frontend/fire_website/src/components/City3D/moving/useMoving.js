@@ -89,16 +89,17 @@ export function useMoving({ entry, update, hours, region }) {
     () => (cars.fleets || people.fleets ? { cars: cars.fleets, people: people.fleets, hour, day, still } : null),
     [cars.fleets, people.fleets, hour, day, still],
   );
-  const here = [cars, people].some(({ fleets }) => fleets?.some(({ within }) => boxesMeet(within, box)));
+  const isHere = ({ fleets }) => Boolean(fleets?.some(({ within }) => boxesMeet(within, box)));
+  const [carsHere, peopleHere] = [cars, people].map(isHere);
   return {
     on: cars.on || people.on,
     still,
     far: zoom < from,
-    here,
+    here: carsHere || peopleHere,
     /** Outside Glasgow the walkers come later than the cars. */
     walkersFar: people.on && !boxesMeet(GLASGOW.box, box) && zoom < from + WALKERS_CLOSER,
-    cars: { ...cars, setOn: (on) => update({ traffic: on ? '1' : null }) },
-    people: { ...people, setOn: (on) => update({ people: on ? '1' : null }) },
+    cars: { ...cars, here: carsHere, setOn: (on) => update({ traffic: on ? '1' : null }) },
+    people: { ...people, here: peopleHere, setOn: (on) => update({ people: on ? '1' : null }) },
     mapState,
   };
 }

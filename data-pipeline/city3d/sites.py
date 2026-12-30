@@ -159,8 +159,8 @@ def locate(source: str, folder: Path) -> Path:
 
 
 def station_name(name: str) -> str:
-    """The lists name a station "Killingbeck", "Bath Fire Station", "W85 Saffron Walden", "Stn 12 Retford" or "ColneP"."""
-    name = re.sub(r"^(Stn )?[A-Z]?\d+ | Fgc\d+$|(?<=[a-z])[A-Z]$", "", " ".join(name.split()))
+    """The lists name a station "Killingbeck", "Bath Fire Station", "W85 Saffron Walden", "Stn 12 Retford", "Lad - Ladywood" or "ColneP"."""
+    name = re.sub(r"^(Stn )?[A-Z]?\d+ |^[A-Z][a-z]{2} - | Fgc\d+$|(?<=[a-z])[A-Z]$", "", " ".join(name.split()))
     name = re.sub(r"(?i) (retained |community )?fire (station|stn\.?)$", "", name)
     return f"{INITIALS.get(name, name)} Fire Station"
 
