@@ -476,10 +476,18 @@ export async function createCityMap({
     clearTimeout(lostTimer);
   });
 
+  /** On a small screen a place comes to rest in the middle of what the glass leaves free, unless `target` says where. */
+  function inSight(target) {
+    if (target.bounds || target.offset || !window.matchMedia?.(COMPACT).matches) return target;
+    const { top, bottom } = room();
+    return { ...target, offset: [0, (top - bottom) / 2] };
+  }
+
   function fly(target) {
-    const next = cameraOf(target);
+    const next = cameraOf(inSight(target));
     tilt.pause();
-    if (reducedMotion()) map.jumpTo(next);
+    if (reducedMotion() && next.offset) map.easeTo({ ...next, duration: 0 });
+    else if (reducedMotion()) map.jumpTo(next);
     else map.flyTo({ ...next, duration: 2600, essential: false });
   }
 

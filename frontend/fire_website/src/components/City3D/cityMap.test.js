@@ -4,7 +4,7 @@ import { loadBasemap } from './cityStyle';
 import { TILT, tiltAt } from './tilt';
 import { readBorough } from './uk/london';
 import { answer } from './uk/mapData';
-import { PAGE_SCROLLS } from '../glass/useMedia';
+import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 
 const made = vi.hoisted(() => ({ map: null }));
 const blockAt = vi.hoisted(() => vi.fn());
@@ -71,6 +71,7 @@ vi.mock('maplibre-gl', () => ({
     addControl() {}
     jumpTo = vi.fn();
     flyTo = vi.fn();
+    easeTo = vi.fn();
     cameraForBounds = vi.fn(() => ({ center: [-4.25, 55.85], zoom: 13, bearing: 0 }));
     cooperativeGestures = { enable: vi.fn(), disable: vi.fn() };
     setMissingStyleImageResolver() {}
@@ -334,6 +335,23 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   city.fly(view);
   expect(made.map.jumpTo).toHaveBeenCalledWith(framed);
   expect(made.map.flyTo).toHaveBeenCalledTimes(1);
+});
+
+it('brings a place to the middle of what a small screen leaves clear, unless it is told where', async () => {
+  const { map, city } = await start();
+  const leeds = { center: [-1.5479, 53.7974], zoom: 11.8 };
+  city.fly(leeds);
+  expect(map.flyTo.mock.lastCall[0]).not.toHaveProperty('offset');
+  vi.stubGlobal('matchMedia', (query) => ({ matches: query === COMPACT }));
+  city.fly(leeds);
+  expect(map.flyTo.mock.lastCall[0]).toMatchObject({ ...leeds, offset: [0, -42] });
+  city.fly({ ...leeds, offset: [0, -240] });
+  expect(map.flyTo.mock.lastCall[0].offset).toEqual([0, -240]);
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  map.jumpTo.mockClear();
+  city.fly(leeds);
+  expect(map.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ ...leeds, offset: [0, -42], duration: 0 }));
+  expect(map.jumpTo).not.toHaveBeenCalled();
 });
 
 it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {

@@ -22,13 +22,14 @@ export function MovingToggles({ moving }) {
 export function MovingKey({ moving, hours, moment = hours, apart }) {
   const loaded = [moving.cars, moving.people].every(({ status }) => status !== 'loading');
   if (loaded && !moving.far && !moving.walkersFar && !moving.here) return <p className="city-muted">Nothing is simulated for this place yet.</p>;
-  const crowd = moving.far ? 'Zoom in to see them move.' : [crowdText(moving, moment), moving.walkersFar && 'Zoom in to see people walking.'].filter(Boolean).join(' ');
+  const walkersMissing = moving.people.on && moving.people.status === 'ready' && !moving.walkersFar && !moving.far && !moving.people.here;
+  const crowd = moving.far ? 'Zoom in to see them move.' : [crowdText(moving, moment), moving.walkersFar && 'Zoom in to see people walking.', walkersMissing && 'No people walking are simulated for this place yet.'].filter(Boolean).join(' ');
   return (
     <div className="city-moving">
       {hours && <HourControl hours={hours} />}
       <p className="city-moving-key">
         {moving.cars.on && <span><i className="city-moving-cars" aria-hidden="true" />Traffic</span>}
-        {moving.people.on && <span><i className={apart ? 'city-moving-people city-moving-apart' : 'city-moving-people'} aria-hidden="true" />People walking</span>}
+        {moving.people.on && !walkersMissing && <span><i className={apart ? 'city-moving-people city-moving-apart' : 'city-moving-people'} aria-hidden="true" />People walking</span>}
       </p>
       <p className="city-muted">
         {crowd && `${crowd} `}A simulated typical day, not live. {moving.still ? 'Standing still, as your device asks for less motion.' : 'Faster than real from high up.'}

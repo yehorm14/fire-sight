@@ -64,7 +64,7 @@ export function useCityArrivals({ entry, update, moment, region, place, hidden }
     return wanted.length ? 'ready' : 'idle';
   };
   return {
-    on, plan, order, moment, shares, mapState, city, data: null, status: status(),
+    on, plan, order, moment, shares, mapState, city, far: region.zoom < CITY_ZOOM, data: null, status: status(),
     retry: () => {
       if (lost) file.retry();
       retry();

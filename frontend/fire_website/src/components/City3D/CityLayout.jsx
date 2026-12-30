@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import HourStrip from './arrivals/HourStrip';
-import ReachFigure from './arrivals/ReachFigure';
+import ReachFigure, { ReachMissing } from './arrivals/ReachFigure';
 import { StreetCard } from './arrivals/WhoComes';
 import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
+import { keepFocus } from './keepFocus';
 import SourceCredits from './credits/SourceCredits';
 import EnginesCard from './engines/EnginesCard';
 import EssentialCard from './essentials/EssentialCard';
@@ -34,7 +35,7 @@ const MENU = 'city-menu';
  */
 export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
-  onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, onRetryStreets, basemapEnabled, pick, detector,
+  onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, traffic, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
@@ -46,6 +47,7 @@ export default function CityLayout({
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
   const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
+  const unreached = usable && arrivals.on && !inGlasgow && !arrivals.city && arrivals.status !== 'loading';
   const risk = uk.active && !reaching;
   const thenMap = (action) => action && ((...args) => {
     if (compact) {
@@ -101,7 +103,7 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || detector || zones.drawn || warnings.on || burnt.on || notices.length > 0 || !basemapEnabled
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || detector || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
@@ -134,6 +136,7 @@ export default function CityLayout({
               {usable && zones.drawn && <ZonesKey zones={zones} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
               {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
+              {unreached && <ReachMissing arrivals={arrivals} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
@@ -147,6 +150,20 @@ export default function CityLayout({
                   <button type="button" className="city-button" aria-label="Retry risk scores" onClick={uk.status === 'error' ? uk.retry : uk.retryAreas}>Retry</button>
                 </p>
               )}
+              {lost.map(({ name, text, retry }) => (
+                <p key={name} className="city-notice" role="status">
+                  <span>{text}</span>
+                  <button
+                    type="button" className="city-button" aria-label={`Retry ${name}`}
+                    onClick={(event) => {
+                      keepFocus(event.currentTarget, 'main', '#city-controls');
+                      retry();
+                    }}
+                  >
+                    Retry
+                  </button>
+                </p>
+              ))}
               {!basemapEnabled && <p role="status">Streets and names are switched off for this deployment.</p>}
               {notices.map(([id, text]) => (
                 <p key={id} className="city-notice" role="status">

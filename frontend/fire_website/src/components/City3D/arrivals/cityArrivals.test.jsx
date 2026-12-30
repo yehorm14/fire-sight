@@ -7,7 +7,7 @@ import { simulate } from '../engines/simulation';
 import { driveWithin, timesFor } from './arrivals';
 import { ReachToggle } from './ArrivalsPanel';
 import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
-import ReachFigure from './ReachFigure';
+import ReachFigure, { ReachMissing } from './ReachFigure';
 import { useCityArrivals } from './useCityArrivals';
 import WhoComes from './WhoComes';
 
@@ -163,4 +163,15 @@ it('says where the times are shown when the map is elsewhere', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield');
   rerender(<ReachToggle arrivals={{ on: true, status: 'ready' }} shown />);
   expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('says on the map why there are no times, and offers to ask again after a failure', () => {
+  const retry = vi.fn();
+  const { rerender } = render(<ReachMissing arrivals={{ status: 'idle', far: false, retry }} />);
+  expect(screen.getByRole('status')).toHaveTextContent('no arrival times for this place yet');
+  rerender(<ReachMissing arrivals={{ status: 'idle', far: true, retry }} />);
+  expect(screen.getByRole('status')).toHaveTextContent('Zoom in to a city');
+  rerender(<ReachMissing arrivals={{ status: 'error', far: false, retry }} />);
+  screen.getByRole('button', { name: 'Retry' }).click();
+  expect(retry).toHaveBeenCalledTimes(1);
 });

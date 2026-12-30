@@ -333,6 +333,34 @@ it('names the layer that failed and keeps the slider', async () => {
   expect(screen.getByRole('slider')).toBeEnabled();
 });
 
+it('stops naming a failure of a layer that is off, and starts afresh when it comes back', async () => {
+  window.history.replaceState(null, '', '/?water=1');
+  render(<CityView />);
+  await screen.findByRole('slider');
+  const { onSourceError } = await mapOptions();
+  act(() => onSourceError('open-water'));
+  expect(screen.getByText(/Some open water could not load/)).toBeInTheDocument();
+  openMenu();
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
+  fireEvent.click(toggle);
+  expect(screen.queryByText(/Some open water could not load/)).toBeNull();
+  fireEvent.click(toggle);
+  expect(screen.queryByText(/Some open water could not load/)).toBeNull();
+});
+
+it('says with the menu closed that the essential places did not load, and asks again', async () => {
+  let broken = true;
+  vi.stubGlobal('fetch', vi.fn((url) => (broken && url.includes('/places/') ? Promise.resolve({ ok: false, headers: new Headers() }) : answer(url))));
+  window.history.replaceState(null, '', '/?essentials=1');
+  render(<CityView />);
+  const retry = await screen.findByRole('button', { name: 'Retry places' });
+  expect(retry.closest('[role="status"]')).toHaveTextContent('The care homes, schools and other places could not load.');
+  broken = false;
+  fireEvent.click(retry);
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Retry places' })).toBeNull());
+  await vi.waitFor(() => expect(city.update).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.any(String) })));
+});
+
 it('puts the failure notices on the glass, above the ward, with the menu closed', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
