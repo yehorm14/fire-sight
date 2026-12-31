@@ -1,15 +1,15 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
-import { wardFill } from '../../Map/wardAppearance';
-import { shortPeriodLabel } from '../../../wardProjection';
+import { fadeTo, over } from '../fade';
+import { wardFill } from './wardAppearance';
 
 const colors = (nightMode) => (nightMode
-  ? { line: '#cbd5e1', selected: '#fef08a', text: '#f2f6fc', halo: '#0c1017' }
-  : { line: '#3e5147', selected: '#1d3428', text: '#26352c', halo: '#fcfdf9' });
+  ? { line: '#d3cccd', selected: '#ffd84d', text: '#f7f4f4', halo: '#0f0e11' }
+  : { line: '#5a3a3e', selected: '#1f1a1b', text: '#2a2022', halo: '#fff' });
 
 const countBands = FORECAST_BANDS.filter(({ min }) => min !== undefined).sort((a, b) => a.min - b.min);
 
 // The site's financial year label, such as "FY 2026/27".
-export const yearLabel = ({ year }) => shortPeriodLabel({ years: [year] });
+export const yearLabel = ({ year }) => `FY ${year.slice(0, 5)}${year.slice(-2)}`;
 export const yearProperty = ({ year }) => 'y' + year.slice(0, 4);
 
 export function wardColorExpression(year, nightMode, format = (color) => color) {
@@ -19,6 +19,8 @@ export function wardColorExpression(year, nightMode, format = (color) => color) 
 
 export const wardLabelExpression = (year) => ['concat', ['get', 'ward_name'], '\n', ['to-string', ['get', yearProperty(year)]],
   ...(year.forecast ? [' forecast'] : [])];
+
+const stripeId = (color) => 'stripe-' + color;
 
 // Forecast years use a striped fill, so they never look like recorded counts.
 export function stripeImage(color) {
@@ -67,8 +69,8 @@ export function wardLabelPoints(wards) {
   return labelCache.get(wards);
 }
 
-// Lighter near the ground, where a strong blue between buildings would read as water.
-const wardOpacity = (far, near) => ['interpolate', ['linear'], ['zoom'], 13, far, 16, near];
+// Lighter near the ground, most of all at night, so that the blocks stand out from every ward colour.
+const wardOpacity = (far, near) => over(13, far, 16, near);
 
 export const firesLayer = {
   id: 'fires',
@@ -76,35 +78,48 @@ export const firesLayer = {
     wards: { type: 'geojson', data: wards },
     'ward-labels': { type: 'geojson', data: wardLabelPoints(wards) },
   }),
-  layers: ({ year, wardId, nightMode, hasStreets }) => {
+  layers: ({ year, wardId, nightMode, hasStreets, uk, hills, reach }) => {
+    /** Away from Glasgow the wards stay in the style unseen, so that they fade out, and back in. */
+    const here = !uk?.shown;
+    /** The streets carry the colours, and the wards would drown them. */
+    const filled = here && !reach;
     const color = colors(nightMode);
+    // Both fills stay in the style: a hidden layer has no tiles built, and showing it would leave the wards
+    // bare until they were.
+    const fill = (shown, opacity) => fadeTo('fill', filled && shown && opacity, hills);
+    const line = (opacity) => fadeTo('line', here && opacity, hills);
     return {
       ground: [
         {
           id: 'ward-observed', type: 'fill', source: 'wards',
-          layout: { visibility: year.forecast ? 'none' : 'visible' },
-          paint: { 'fill-color': wardColorExpression(year, nightMode), 'fill-opacity': wardOpacity(0.5, 0.3) },
+          paint: { 'fill-color': wardColorExpression(year, nightMode), ...fill(!year.forecast, wardOpacity(0.85, nightMode ? 0.45 : 0.75)) },
         },
         {
           id: 'ward-forecast', type: 'fill', source: 'wards',
-          layout: { visibility: year.forecast ? 'visible' : 'none' },
-          paint: { 'fill-pattern': wardColorExpression(year, nightMode, (fill) => 'stripe-' + fill), 'fill-opacity': wardOpacity(0.6, 0.45) },
+          paint: { 'fill-pattern': wardColorExpression(year, nightMode, stripeId), ...fill(year.forecast, wardOpacity(0.9, nightMode ? 0.6 : 0.8)) },
         },
       ],
       overStreets: [
-        { id: 'ward-line', type: 'line', source: 'wards', paint: { 'line-color': color.line, 'line-width': 1.2, 'line-opacity': 0.7 } },
+        { id: 'ward-line', type: 'line', source: 'wards', paint: { 'line-color': color.line, 'line-width': 1.2, ...line(0.7) } },
+        // A light edge either side by day, dark at night, so that the line also shows against the darkest reds.
+        {
+          id: 'ward-selected-edge', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
+          layout: { 'line-join': 'round' }, paint: { 'line-color': color.halo, 'line-width': 8, ...line(1) },
+        },
         {
           id: 'ward-selected', type: 'line', source: 'wards', filter: ['==', ['get', 'ward_id'], wardId],
-          layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4 },
+          layout: { 'line-join': 'round' }, paint: { 'line-color': color.selected, 'line-width': 4, ...line(1) },
         },
       ],
-      labels: hasStreets ? [{
+      labels: hasStreets && filled ? [{
         id: 'ward-names', type: 'symbol', source: 'ward-labels', maxzoom: 13.5,
         layout: { 'text-field': wardLabelExpression(year), 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-max-width': 8 },
         paint: { 'text-color': color.text, 'text-halo-color': color.halo, 'text-halo-width': 1.6 },
       }] : [],
     };
   },
+  // Added before the tiles ask for them, so that the wards never wait for the street style's own images.
+  imageIds: [...new Set([false, true].flatMap((nightMode) => countBands.map((band) => stripeId(wardFill(band, nightMode)))))],
   missingImage: (id) => (id.startsWith('stripe-') ? stripeImage(id.slice(7)) : null),
   pickable: { 'ward-observed': 'ward', 'ward-forecast': 'ward' },
 };

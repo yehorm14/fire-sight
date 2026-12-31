@@ -58,17 +58,12 @@ function Readings({ data, onRefresh, refreshing, refreshFailed }) {
   const zero = data.features.filter(({ properties }) => properties.flow === 0).length;
   return (
     <>
-      <p role="status">{number(shown)} of {number(data.total)} council readings have a usable value, time and position.</p>
+      <p role="status">{number(shown)} of {number(data.total)} council {data.total === 1 ? 'reading has' : 'readings have'} a usable value, time and position.</p>
+      <p>On the map, bigger circles mean a higher number and rings read zero. The feed states no unit.</p>
       <p>
         {clock(oldest) === clock(newest) ? `Taken at ${clock(newest)}` : `Taken from ${clock(oldest)} to ${clock(newest)}`} UTC.
         {' '}{ageSentence(age(oldest, now), age(newest, now))}
-        {' '}The feed gives no time zone, so its times are read as UTC. If it uses UK local time, they are an hour out in summer.
       </p>
-      <p>
-        {number(unplaced)} could not be placed: no position for the detector, or an unusable value or time.
-        {' '}{number(zero)} of those placed read zero. Zero readings are common and can mean no traffic or a faulty detector.
-      </p>
-      <p className="city-muted">The feed states no unit. On the map, bigger circles mean a higher number and rings read zero.</p>
       {/* aria-disabled, not disabled: a disabled button drops keyboard focus while it loads. */}
       <p>
         <button type="button" className="city-button" aria-disabled={refreshing} onClick={() => !refreshing && onRefresh()}>
@@ -79,6 +74,15 @@ function Readings({ data, onRefresh, refreshing, refreshFailed }) {
         <p role="alert">The council traffic feed did not answer, so these are the readings from the last time it did.</p>
       )}
       <ReadingList features={data.features} />
+      <details className="city-traffic-list">
+        <summary>About these readings</summary>
+        <p>The feed gives no time zone, so its times are read as UTC. If it uses UK local time, they are an hour out in summer.</p>
+        <p>
+          {number(unplaced)} could not be placed: no position for the detector, or an unusable value or time.
+          {' '}{number(zero)} of those placed read zero. Zero readings are common and can mean no traffic or a faulty detector.
+        </p>
+        <SourceLine id="traffic" />
+      </details>
     </>
   );
 }
@@ -86,12 +90,12 @@ function Readings({ data, onRefresh, refreshing, refreshFailed }) {
 export default function TrafficPanel({ traffic }) {
   return (
     <section className="city-panel city-traffic" aria-labelledby="city-traffic-title">
-      <h2 id="city-traffic-title">Traffic</h2>
+      <h2 id="city-traffic-title" className="city-visually-hidden">Traffic</h2>
       <label className="city-button city-toggle">
         <input type="checkbox" checked={traffic.on} onChange={(event) => traffic.setOn(event.target.checked)} />
-        Live traffic
+        Live council readings
       </label>
-      {!traffic.on && <p className="city-muted">Turning this on asks Glasgow City Council&apos;s server for its current readings.</p>}
+      {!traffic.on && <p className="city-muted">Turning it on asks Glasgow City Council&apos;s server for its readings.</p>}
       <LayerStatus
         status={traffic.status}
         loading="Loading council traffic readings…"
@@ -107,7 +111,6 @@ export default function TrafficPanel({ traffic }) {
           />
         )}
       </LayerStatus>
-      <SourceLine id="traffic" />
     </section>
   );
 }

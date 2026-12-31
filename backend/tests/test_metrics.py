@@ -1,4 +1,4 @@
-"""Prometheus metrics: what is counted, and who can read it (ADR-008)."""
+"""Prometheus metrics: what is counted, and who can read it (ADR-014)."""
 
 import json
 import re
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def api():
-    # A fresh app per test: every app has its own registry, so counts start at zero.
+    """A fresh app per test: every app has its own registry, so counts start at zero."""
     with TestClient(create_app(), raise_server_exceptions=False) as test_client:
         yield test_client
 
@@ -53,7 +53,7 @@ def test_counts_client_errors_with_their_status(api):
 
 
 def test_unknown_addresses_and_methods_share_one_label_each(api):
-    # Otherwise anyone could create unlimited time series by inventing addresses or methods.
+    """Otherwise anyone could create unlimited time series by inventing addresses or methods."""
     for number in range(3):
         api.get(f"/invented-{number}")
     api.request("INVENTED", "/also-invented")
@@ -100,7 +100,6 @@ def test_reports_model_readiness_and_loaded_records(api, monkeypatch):
     assert value(api, "fire_sight_records_loaded", dataset="zones") == 746
     monkeypatch.setattr(api.app.state, "readiness_problems", ["Fixture problem"])
     assert value(api, "fire_sight_model_ready") == 0
-    # Sample-only mode is healthy for /api/ready, but it does not serve the model.
     monkeypatch.setenv("FIRE_SIGHT_MOCK_MODE", "1")
     assert value(api, "fire_sight_model_ready") == 0
 
@@ -127,7 +126,6 @@ def test_metrics_are_off_in_production_unless_turned_on(monkeypatch, production_
         monkeypatch.setenv("FIRE_SIGHT_ENABLE_METRICS", opt_in)
     with TestClient(create_app()) as client:
         assert client.get("/metrics").status_code == status
-        # The API itself works the same either way.
         assert client.get("/api/explain?mode=premises&id=P001").status_code == 200
 
 
@@ -135,14 +133,13 @@ MONITORING = ROOT / "monitoring"
 
 
 def dashboard_panels():
-    dashboard = json.loads((MONITORING / "grafana" / "dashboards" / "fire-sight.json").read_text(encoding="utf-8"))
+    dashboard = json.loads((MONITORING / "grafana" / "dashboards" / "server.json").read_text(encoding="utf-8"))
     return [panel for panel in dashboard["panels"] if panel["type"] != "row"]
 
 
 def test_dashboard_only_queries_metrics_that_the_api_exports(api):
-    # A renamed metric would otherwise leave an empty panel and no error.
+    """A renamed metric would otherwise leave an empty panel and no error."""
     exported = {name for name, _ in samples(api)}
-    # Labelled metrics have no samples until first used, so take their names from the registry.
     for family in api.app.state.metrics.registry.collect():
         exported |= {family.name, f"{family.name}_total", f"{family.name}_bucket"}
     queried = {
@@ -154,10 +151,19 @@ def test_dashboard_only_queries_metrics_that_the_api_exports(api):
     assert not queried - exported
 
 
-def test_dashboard_uses_the_provisioned_data_source():
-    source = (MONITORING / "grafana" / "provisioning" / "datasources" / "prometheus.yml").read_text(encoding="utf-8")
+def test_dashboard_works_with_any_prometheus():
+    """Grafana Cloud names its data source itself, so the panels follow the choice at the top of the page."""
+    dashboard = json.loads((MONITORING / "grafana" / "dashboards" / "server.json").read_text(encoding="utf-8"))
+    [source] = dashboard["templating"]["list"]
+    assert (source["name"], source["type"], source["query"]) == ("source", "datasource", "prometheus")
     for panel in dashboard_panels():
-        assert re.search(rf"^\s*uid: {panel['datasource']['uid']}$", source, re.MULTILINE), panel["title"]
+        assert panel["datasource"] == {"type": "prometheus", "uid": "${source}"}, panel["title"]
+
+
+def test_every_usual_series_starts_at_zero(api):
+    """Prometheus sees no rise when a series appears with 1, so a first request or error would not count."""
+    assert requests_total(api, method="GET", route="/api/explain", status="500") == 0
+    assert value(api, "fire_sight_http_request_duration_seconds_count", method="GET", route="/api/zones") == 0
 
 
 def test_local_stack_is_reachable_from_this_computer_only():

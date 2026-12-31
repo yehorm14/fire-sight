@@ -1,0 +1,288 @@
+/* The menu, and above it the block or detector picked on the map: a sheet of the same glass beside the bar. */
+.city-view .city-main .city-panels {
+  position: absolute;
+  z-index: 2;
+  top: var(--gap);
+  right: calc(var(--gap) + 8rem);
+  width: 23.5rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--gap) - 42px);
+  background: rgb(var(--glass-tint) / max(.8, var(--glass-clear)));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  overflow: clip;
+  border-radius: 28px;
+}
+
+/* Under the heading, which holds the Close button and stays. */
+.city-view .city-panels-scroll {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.city-view .city-panels:not(:has(.city-pick)):has(.city-menu[hidden]) {
+  display: none;
+}
+
+/** Up to this width a card stands over the line of years, so it ends above it and scrolls. */
+@media (min-width: 961px) and (max-width: 1459px) {
+  .city-view .city-main .city-panels:has(.city-menu[hidden]) {
+    max-height: calc(100% - var(--gap) - 152px);
+  }
+}
+
+/* Open, the sheet takes the corner: its button lies in its heading and the zoom buttons step aside. */
+.city-view .city-main.city-menu-open .city-panels {
+  right: var(--gap);
+  animation: city-menu-in .24s cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes city-menu-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+.city-view .city-menu-open .city-menu-button {
+  top: calc(var(--gap) + 8px);
+  right: calc(var(--gap) + 10px);
+  border-color: transparent;
+  background: var(--city-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--city-line);
+}
+
+.city-view .city-menu-open .maplibregl-ctrl-top-right {
+  top: var(--gap);
+  right: calc(23.5rem + var(--gap) + 10px);
+}
+
+.city-view .city-menu-title {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--side);
+  line-height: 56px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.city-view .city-pick {
+  padding: 12px 14px 6px var(--side);
+  line-height: 1.4;
+}
+
+.city-pick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.city-pick h2 {
+  margin: 0;
+  padding-top: 8px;
+  font-size: 1.25rem;
+}
+
+.city-pick p {
+  margin: 4px 0 8px;
+}
+
+.city-pick .city-button {
+  flex: none;
+}
+
+.city-view .city-pick .city-pick-close {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.city-view .city-menu {
+  /* Above, room for the focus ring of the first row. */
+  padding: 8px var(--side) 18px;
+  /* SEPA's limits hold a long web address. */
+  overflow-wrap: anywhere;
+}
+
+.city-view .city-menu-open .city-panels .city-pick {
+  margin: 0 var(--side) 14px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--city-line);
+}
+
+.city-view .city-menu :is(p, ul, ol, h3) {
+  margin: 0 0 10px;
+}
+
+.city-view :is(h2, h3) {
+  font-weight: 600;
+}
+
+.city-view .city-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--city-line);
+}
+
+.city-view .city-menu .city-group > h3 {
+  margin: 4px 0 2px;
+  color: var(--city-muted);
+  font-size: .9375rem;
+}
+
+/* Rows: a name at the left, its control at the right, all about 48px tall. */
+.city-view .city-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.city-view .city-choice::after {
+  right: 16px;
+  top: 18px;
+}
+
+.city-view .city-choice select {
+  min-width: 0;
+  max-width: 14.5rem;
+  height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--city-lit);
+  font-weight: 600;
+}
+
+.city-view .city-choice select:hover {
+  background: var(--city-hover);
+}
+
+.city-view .city-choice label {
+  flex: none;
+}
+
+.city-view .city-choice label,
+.city-view .city-menu summary {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.city-view .city-pick summary {
+  font-weight: 600;
+}
+
+.city-view .city-traffic,
+.city-view .city-flood-detail,
+.city-view .city-menu details {
+  font-size: .9375rem;
+}
+
+.city-view .city-menu .city-muted,
+.city-view .city-credits {
+  font-size: .875rem;
+}
+
+.city-view .city-traffic > .city-muted {
+  margin-top: -8px;
+}
+
+.city-view :is(.city-menu, .city-pick) summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.city-view :is(.city-menu, .city-pick) summary::-webkit-details-marker {
+  display: none;
+}
+
+.city-view :is(.city-menu, .city-pick) summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: solid var(--city-sign);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.city-view :is(.city-menu, .city-pick) details[open] > summary::after {
+  rotate: 225deg;
+}
+
+.city-view :is(.city-menu summary, .city-pick summary, .city-wards button):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.city-view .city-menu a {
+  color: inherit;
+}
+
+.city-view .city-credits {
+  margin-top: 14px;
+}
+
+/* 24px to press, with the lines where they were. */
+.city-credits a {
+  padding-block: 4px;
+}
+
+.city-view .city-blocks ol,
+.city-view .city-flood-scroll ol {
+  padding: 0;
+  list-style: none;
+}
+
+.city-view :is(.city-blocks, .city-flood-scroll) ol li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.city-view :is(.city-blocks, .city-flood-scroll) ol .city-button {
+  flex: none;
+}
+
+@property --city-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self)) {
+  .city-view :is(.city-panels-scroll, .city-notes, .engines-card) {
+    -webkit-mask: linear-gradient(#000 calc(100% - var(--city-more)), transparent);
+    mask: linear-gradient(#000 calc(100% - var(--city-more)), transparent);
+    animation: city-more linear;
+    animation-timeline: scroll(self);
+  }
+
+  @keyframes city-more {
+    0%, 90% { --city-more: 36px; }
+    100% { --city-more: 0px; }
+  }
+}
+
+.city-help ul {
+  padding-left: 1.2rem;
+}

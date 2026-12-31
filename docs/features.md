@@ -1,0 +1,236 @@
+# Features
+
+## Run the app
+
+- Start: `.venv/bin/python -m uvicorn main:app --app-dir backend --port 8000` and, in a second terminal in `frontend/fire_website`, `npm run dev`
+- Ready when: http://127.0.0.1:8000/api/ready answers with 200 and http://localhost:5173 shows the map
+- Stop: Ctrl-C in both terminals
+- Test data: the committed release. No keys or accounts are needed. The API has no database and writes nothing. Without internet only the streets, their names and live traffic are missing
+
+## What it does
+
+### See fires per ward and year
+
+- Open: http://localhost:5173
+- Do: choose a ward in the list, drag the year, then press play
+- Expect: the ward framed on the map, its number of fires, and the word forecast for years after the last recorded one
+- Also try: 390 px wide, Night mode, keyboard only, reduced motion (play steps one year at a time)
+- Code: `frontend/fire_website/src/components/City3D/fires/useFires.js#useFires`, `frontend/fire_website/src/components/City3D/fires/YearStrip.jsx#YearStrip`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Move from flat to 3D
+
+- Open: http://localhost:5173
+- Do: zoom in on the centre, press a building, then zoom out again
+- Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card opens for the block
+- Also try: tilting by hand first, a browser without WebGL2 (a raised model of the wards)
+- Code: `frontend/fire_website/src/components/City3D/tilt.js#tiltFollower`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Learn about a building
+
+- Open: http://localhost:5173/?at=55.8475,-4.2560,16.3,50,0
+- Do: press a building, then zoom out, go to another town and press one there
+- Expect: its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; in Glasgow also a likely range of people
+- Also try: a building whose height nobody has mapped, a garage (no estimate), a phone (the building stays in sight above its card)
+- Code: `frontend/fire_website/src/components/City3D/building/BlockCard.jsx#BlockCard`, `frontend/fire_website/src/components/City3D/building/look.js#lookAt`
+- Diagram: none, because it only reads what the map already holds and two small files
+
+### Find the fire stations
+
+- Open: http://localhost:5173/?at=55.86,-4.25,12.5,0,0
+- Do: press a blue sign, then the name of the next nearest station
+- Expect: its engines and crew in Scotland, and the map moves to the next one
+- Also try: `signs=0`, a hospital, a power station
+- Code: `frontend/fire_website/src/components/City3D/sites/useSites.js#useSites`
+- Diagram: none, because it is one file and its signs
+
+### Find water for a fire engine
+
+- Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
+- Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
+- Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
+- Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
+- Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
+- Diagram: none, because it reads fixed files and draws them
+
+### Find care homes, schools and other key places
+
+- Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
+- Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
+- Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds and a tall block of flats its floors, the open sea (nothing listed), the switch off (nothing downloaded)
+- Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
+- Diagram: none, because it reads fixed files and draws them
+
+### See the flood zones of England and Wales
+
+- Open: http://localhost:5173/?at=51.505,-0.09,11.5,0,0
+- Do: open the menu and switch on "Flood zones (England and Wales)"
+- Expect: dark blue for flood zone 3 and pale blue for zone 2 over the areas, and a key that says what they mean and who made them
+- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
+- Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
+- Diagram: none, because it draws the pictures of two public map services
+
+### See the live flood warnings in England
+
+- Open: http://localhost:5173/?warnings=1&at=53.2,-1.8,6,0,0
+- Do: open the menu, then "Flood warnings in England", and press one in the list
+- Expect: a circle for each warning in force, yellow for an alert, orange for a warning, magenta for a severe one, with the count and the time of the last check. The pressed one shows its area in blue and the agency's message
+- Also try: a dry day (it says that none is in force), the switch off (nothing is asked for), no network (it says that it could not load)
+- Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
+- Diagram: none, because it reads one public list and draws it
+
+### See how many people may live in a building in England or Wales
+
+- Open: http://localhost:5173/?at=53.79513,-1.52726,17,0,0
+- Do: press the long block in the middle, then a house
+- Expect: the block says "About 275 to 370", with "Estimate from the 2021 census. Not a count of who is inside now." The house says "No estimate for this building"
+- Also try: London, Cardiff, Edinburgh and Belfast (no such line at all), a file failing to load (the line is left out)
+- Code: `frontend/fire_website/src/components/City3D/building/people.js#usePeople`, `data-pipeline/residents_ew/build.py#main`
+- Diagram: none, because it reads one fixed file for each part of the map
+
+### See Scotland's burnt ground since 2018
+
+- Open: http://localhost:5173/?burnt=1&at=57.4,-3.8,10,0,0
+- Do: press a dark patch, then open the menu, "Scotland's largest wildfires since 2018", and press one
+- Expect: charcoal patches with an orange edge, and a card with the month, the size and who found it. Only those that a person mapped are called wildfires
+- Also try: night mode, a phone, the switch off (nothing is downloaded), England (nothing is drawn, and the key says Scotland only)
+- Code: `frontend/fire_website/src/components/City3D/burnt/useBurnt.js#useBurnt`, `data-pipeline/burnt_ground/build.py#main`
+- Diagram: none, because it reads one fixed file and draws it
+
+### See the risk across the UK
+
+- Open: http://localhost:5173
+- Do: zoom out until the whole UK shows, press a council, then zoom in until its small areas show and press one
+- Expect: the councils in four reds, then the areas, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
+- Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
+- Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### See the fires of past years in England and Scotland
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: open the menu, then "Fires by year in Leeds", and move the slider under the bars. Then zoom in and press a small area
+- Expect: one bar for each year, the count of the chosen year in words, and the same for the area once one is pressed
+- Also try: "Commercial buildings", Edinburgh (`?place=S12000036`, 16 years), Cardiff (`?place=W06000015`, no such line, because Wales publishes no fires by small area)
+- Code: `frontend/fire_website/src/components/City3D/uk/FiresByYear.jsx#FiresByYear`, `data-pipeline/uk_risk/history.py#main`
+- Diagram: none, because it reads one file and draws it
+
+### Give areas with certain shops your own points
+
+- Open: http://localhost:5173/?place=E08000035&risk=buildings
+- Do: open the menu, then "Shop points", switch it on, move a slider and press an area
+- Expect: the colours change, and the area's card says "62 = model 57, your shop points +5" with the shops it has
+- Also try: "Homes" (the points do nothing there), an area without such shops, `points=9,9,9,9` in the link (ignored)
+- Code: `frontend/fire_website/src/components/City3D/uk/shopPoints.js#withPoints`, `frontend/fire_website/src/components/City3D/uk/ShopPoints.jsx#ShopPoints`
+- Diagram: none, because it is one rule and one panel
+
+### See which buildings in London have a raised risk
+
+- Open: http://localhost:5173/?risk=buildings&at=51.5145,-0.0900,15.5,55,0
+- Do: press a coloured building, then a pale one
+- Expect: the listed buildings in three reds, and a card that says the building's level, or that it has none
+- Also try: "Homes" (no levels), a building outside London (the card says nothing about a level), zooming out past 14
+- Code: `frontend/fire_website/src/components/City3D/uk/london.js#levelOf`, `data-pipeline/uk_risk/release_london.py#main`
+- Diagram: none, because the files are drawn as they are
+
+### Share what is on screen
+
+- Open: http://localhost:5173/?ward=S13002976&year=2020
+- Do: choose another ward, press Back, then reload
+- Expect: the ward, year and view of the link each time
+- Also try: a ward that doesn't exist, an old link with `view=ward`, a year out of range
+- Code: `frontend/fire_website/src/components/City3D/useCityLocation.js#useCityLocation`
+- Diagram: none, because it only reads and writes the address
+
+### See why a ward stands where it does
+
+- Open: http://localhost:5173, then Menu, then "Why this ward"
+- Do: press "Show DataZones", then "Explain this ward"
+- Expect: a score out of 100, what it is made of, the DataZones, and a text about the chosen year
+- Also try: the API stopped (it says it is waking the server, then offers Retry), another ward while it loads
+- Code: `frontend/fire_website/src/components/City3D/ward/WardEvidence.jsx#WardEvidence`, `backend/main.py#explain`
+- Diagram: [Why this ward](diagrams/why-this-ward.md)
+
+### See floods
+
+- Open: http://localhost:5173, then Menu
+- Do: choose a flood map and a likelihood
+- Expect: the water on the map, what the map can't tell you, and lists per ward
+- Also try: `?flood=nonsense`, Night mode, a flood file that fails to load
+- Code: `frontend/fire_website/src/components/City3D/flood/useFlood.js#useFlood`, `data-pipeline/city3d/floods.py#build_scenario`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### Watch the traffic and the people move
+
+- Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
+- Do: zoom in on a main street, then play the day or choose the weekend
+- Expect: violet streaks for traffic, with gaps between them, and teal ones for people, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. In Aberdeen and Dundee there are cars only, and that line says so
+- Also try: Edinburgh, London or another city from the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
+- Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See how soon a fire engine arrives
+
+- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
+- Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
+- Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: it says that there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### Start a fire and watch the engines come
+
+- Open: http://localhost:5173, then Menu, then "Start a fire, and watch the engines come"
+- Do: press a street, let it run, change the speed, press "Follow", then change the hour
+- Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
+- Also try: London, Birmingham, Manchester, and Crosby in Liverpool at 12:00 and 03:00 (its crew only works by day), a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/engines/useEngines.js#useEngines`, `frontend/fire_website/src/components/City3D/engines/simulation.js#simulate`, `frontend/fire_website/src/components/City3D/engines/enginesOnMap.js#addEngines`, `data-pipeline/arrivals/road_tiles.py#main`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See the riskiest hours
+
+- Open: http://localhost:5173, then Menu, then "The riskiest hours"
+- Do: move the hour, or press a bar
+- Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
+- Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)
+- Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
+- Diagram: none, because it is one file that is loaded and drawn
+
+### See the council's live readings
+
+- Open: http://localhost:5173, then Menu
+- Do: switch "Moving traffic" on, then "Live council readings"
+- Expect: readings with their time, or a plain message that the council's service did not answer
+- Also try: switching it off while it loads, no internet
+- Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
+- Diagram: none, because it is one request to the council that is tried twice
+
+### Log the city's traffic
+
+- Open: https://github.com/yehorm14/fire-sight/actions/workflows/traffic-recorder.yml
+- Do: open the newest finished run on the branch `traffic-recorder`, then the release [traffic-readings](https://github.com/yehorm14/fire-sight/releases/tag/traffic-readings)
+- Expect: a line such as "1000 readings saved", one run that waits, and one file per day whose name says how many quarter-hours it holds
+- Also try: `python3 data-pipeline/traffic_log/record.py try`, which asks the council once and saves nothing
+- Code: `data-pipeline/traffic_log/record.py#save`, `data-pipeline/traffic_log/record.py#start_next`
+- Diagram: none, because it is one request whose answer is added to one file
+
+### Know if the service is healthy
+
+- Open: http://127.0.0.1:8000/api/ready
+- Do: read the answer, then change one number in `data-pipeline/output/glasgowzones.csv`, run `.venv/bin/python backend/data_contract.py`, and put the file back with git
+- Expect: 200 with a ready release, and a named problem for the changed file
+- Also try: `scripts/smoke_check.py` against the live site
+- Code: `backend/main.py#readiness_report`, `backend/data_contract.py#check_all`
+- Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See how the server is doing
+
+- Start: `docker compose -f monitoring/compose.yaml up --build`, with Docker running and ports 8000, 9090 and 3000 free
+- Open: http://localhost:3000
+- Do: choose "Last 15 minutes", then send the test traffic from [the guide](MONITORING.md#try-it-on-your-own-computer)
+- Expect: Awake, Ready, and requests that rise within a minute
+- Also try: stopping the API (Asleep within two minutes), sample data only (Not ready, and failed requests)
+- Code: `backend/metrics.py#Metrics`, `backend/metrics_push.py#MetricsPusher`
+- Diagram: [How it works](MONITORING.md#how-it-works)

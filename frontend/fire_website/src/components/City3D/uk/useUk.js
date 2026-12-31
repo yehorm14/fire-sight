@@ -1,0 +1,181 @@
+import { useEffect, useMemo, useState } from 'react';
+import { holds } from '../shape';
+import { hold } from './mapData';
+import { LEVELS_FROM, MOST_BOROUGHS, isLondon, levelOf } from './london';
+import { FIRST, formatPoints, parsePoints } from './shopPoints';
+import { useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
+import {
+  AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
+} from './ukRisk';
+
+/** A tilted map can see further than it can show anything. */
+const MOST_COUNCILS = 60;
+/** So that councils that arrive together are drawn together. */
+const GATHER_MS = 250;
+/** The colour of a council stays under its areas until they have come in. */
+const COVERED_MS = 700;
+/** From the whole of Glasgow the next step is often outwards, so what is around it is made ready: no more than this. */
+const READY_COUNCILS = 6;
+const READY_ZOOM = 12;
+const NONE = [];
+
+/** `value` once it has stood still for a moment. */
+function useGathered(value, ms = GATHER_MS) {
+  const [gathered, setGathered] = useState(value);
+  useEffect(() => {
+    if (value === gathered) return undefined;
+    const timer = setTimeout(() => setGathered(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, gathered, ms]);
+  return gathered;
+}
+
+/** The code of the council in the middle of the map, or null at sea and without `data`. */
+const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
+
+/** `state.uk` of ukLayer.js, the same object until something in it changes. */
+const useMapState = ({ shown, measure, points, councils, areas, listed, bare, council, area }) => useMemo(
+  () => (councils ? { shown, measure, points, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
+  [shown, measure, points, councils, areas, listed, bare, council, area],
+);
+
+/** Those `codes` whose file has arrived, together, as text. */
+const useArrived = (codes, files) => useGathered(useMemo(() => codes.filter((id) => files.has(id)).sort().join(), [codes, files]));
+
+/**
+ * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
+ * { zoom, box, centre, middle, inGlasgow } of cityMap.js. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
+ * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
+ * `building` is the `look` of a picked building, or null: `at` then tells about the area around it, and `ownLevel` about
+ * the building itself, in London only.
+ * What is described is the picked council or area, or without one in view the council in the middle of the map.
+ */
+export function useUk({ region, entry, update, mapReady = false, building = null }) {
+  const { zoom, box: view, centre, middle: mapMiddle = centre, inGlasgow } = region;
+  const active = !inGlasgow || entry.areas === '1';
+  const near = zoom >= AREAS_ZOOM;
+  const ready = !active && mapReady && zoom < READY_ZOOM;
+  const measure = entry.risk ?? MEASURES[0].id;
+  const points = useMemo(() => parsePoints(entry.points), [entry.points]);
+  const place = building?.at ?? null;
+  const index = useUkIndex(active || mapReady || entry.place !== null);
+  const { data } = index;
+
+  const picked = parsePlace(entry.place);
+  const pickedCouncil = data?.councils.get(picked.council) ?? null;
+  const shown = pickedCouncil && boxesMeet(pickedCouncil.box, view) ? pickedCouncil.code : null;
+  const looking = active && !shown ? data : null;
+  const inSight = useMiddle(looking, centre);
+  const inMiddle = useMiddle(looking, mapMiddle);
+  const middle = inSight ?? inMiddle;
+  /** At sea, the council last described stays. */
+  const [last, setLast] = useState(null);
+  const code = shown ?? middle ?? last;
+  if (code !== last) setLast(code);
+
+  const inView = useMemo(
+    () => (data && (ready || (active && zoom >= AREAS_FROM)) ? councilsInView(data.councils, { box: view, centre }, ready ? READY_COUNCILS : MOST_COUNCILS) : NONE),
+    [data, active, ready, zoom, view, centre],
+  );
+  /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
+  const [listed, setListed] = useState(false);
+  const around = useMiddle(place && data, place);
+  const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
+  const councilFiles = useUkAreas(data, [...inView, ...extra]);
+
+  const drawn = useArrived(inView, councilFiles.files);
+  const areaShapes = useMemo(() => (drawn ? {
+    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => councilFiles.files.get(id) ?? NONE),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
+  } : null), [drawn]);
+  const bare = useGathered(drawn, COVERED_MS);
+
+  const leveled = active && measure === 'buildings' && zoom >= LEVELS_FROM;
+  const inLondon = useMemo(() => (leveled ? inView.filter(isLondon).slice(0, MOST_BOROUGHS) : NONE), [leveled, inView]);
+  const london = useBoroughs([...new Set([...inLondon, ...(isLondon(around) ? [around] : NONE)])]);
+  const boroughs = useArrived(inLondon, london.files);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a borough's levels never change once read
+  const londonListed = useMemo(() => (boroughs ? boroughs.split(',').map((id) => london.files.get(id)).filter(Boolean) : null), [boroughs]);
+  const councilsUrl = data ? hold('councils', data.shapes) : null;
+  const areasUrl = areaShapes && hold('areas', areaShapes);
+
+  const council = data?.councils.get(code) ?? null;
+  const areas = councilFiles.files.get(code) ?? null;
+  const find = (id) => areas?.find(({ properties }) => properties.area === id) ?? null;
+  const pickedArea = near && code === picked.council ? find(picked.area) : null;
+  const areaId = pickedArea?.properties.area ?? null;
+
+  const at = useMemo(() => {
+    const found = place && councilFiles.files.get(around)?.find(({ geometry }) => holds(geometry, place));
+    const about = data?.councils.get(around);
+    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year, points } : null;
+  }, [place, around, data, councilFiles.files, points]);
+  /** { level, manifest } of a picked building in London, or null. */
+  const ownLevel = useMemo(() => {
+    const borough = isLondon(around) && london.files.get(around);
+    return building && borough && london.manifest ? { level: levelOf(building, [borough]), manifest: london.manifest } : null;
+  }, [building, around, london.files, london.manifest]);
+
+  const mapState = useMapState({
+    shown: active, measure, points, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
+  });
+
+  return {
+    active,
+    near,
+    status: index.status,
+    error: index.error,
+    retry: index.retry,
+    measure,
+    points,
+    /** London's listed buildings show on the map. */
+    leveled: londonListed !== null,
+    councils: data?.councils ?? null,
+    manifest: data?.manifest ?? null,
+    nation: council && data ? data.manifest.nations[council.nation] : null,
+    council,
+    /** The properties of the picked area, or null. */
+    area: pickedArea?.properties ?? null,
+    areas: areas?.map(({ properties }) => properties) ?? null,
+    /** { area, council, nation, year } around the picked building, or null. */
+    at,
+    ownLevel,
+    areasFailed: councilFiles.failed || london.failed,
+    retryAreas: () => {
+      councilFiles.retry();
+      london.retry();
+    },
+    mapState,
+    setListed,
+    selectMeasure: (id) => update({ risk: id === MEASURES[0].id ? null : id }),
+    /** Whole numbers for each kind of shop, true for the first ones, or false for none. They are about commercial buildings. */
+    setPoints: (next) => update(next ? { points: formatPoints(next === true ? FIRST : next), risk: 'buildings' } : { points: null }),
+    showInGlasgow: (on) => update({ areas: on ? '1' : null }),
+    /** Picking what is already picked changes nothing. */
+    pick: (councilId, area = null) => {
+      const chosen = formatPlace(councilId, area);
+      if (chosen !== entry.place) update({ place: chosen }, { push: true });
+    },
+    /** The camera for a place, or null while its outline is not known. */
+    viewOf: (chosen) => {
+      const { council: id, area } = parsePlace(chosen);
+      if (area) {
+        const shape = councilFiles.files.get(id)?.find(({ properties }) => properties.area === area);
+        return shape ? viewOf(areaBox(shape)) : null;
+      }
+      const box = data?.councils.get(id)?.box;
+      return box ? viewOf(box) : null;
+    },
+  };
+}
+
+/** What the map shows before there is one, from the camera it will open with. */
+export function firstRegion({ camera, glasgow }) {
+  if (!camera?.center) return { zoom: 10, box: glasgow, centre: [(glasgow[0] + glasgow[2]) / 2, (glasgow[1] + glasgow[3]) / 2], inGlasgow: true };
+  const [lon, lat] = camera.center;
+  const reach = 360 / 2 ** camera.zoom;
+  return {
+    zoom: camera.zoom, box: [lon - reach, lat - reach / 2, lon + reach, lat + reach / 2], centre: camera.center,
+    inGlasgow: camera.zoom >= 9 && inBox(camera.center, glasgow),
+  };
+}

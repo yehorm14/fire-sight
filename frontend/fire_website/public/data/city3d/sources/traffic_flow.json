@@ -1,0 +1,69 @@
+{
+  "id": "traffic_flow",
+  "title": "Typical traffic on Glasgow's main streets, for the moving cars",
+  "publisher": "Department for Transport; Glasgow City Council; OpenStreetMap contributors through Overture Maps",
+  "licence": "Open Database License 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "Contains Department for Transport data and Glasgow City Council data licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
+  "licences": [
+    {
+      "for": "Traffic counts",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Streets, and this file",
+      "name": "ODbL 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    {
+      "for": "Hours on streets (council detectors, cleaned by Li, Zhao and Wang 2025)",
+      "name": "Open Government Licence v3.0",
+      "url": "https://zenodo.org/records/14537113"
+    }
+  ],
+  "source_url": "https://roadtraffic.dft.gov.uk/downloads",
+  "source_date": "counts for 2025, streets of 2026-12-16",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "segments.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
+      "sha256": "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d860eb0188c3a80053"
+    },
+    {
+      "name": "dft_traffic_counts_aadf.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
+      "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    },
+    {
+      "name": "infrastructure.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=infrastructure/",
+      "sha256": "da54532067f2612d875280725dcbb207d4032f4569dbafd762d37f3357bef6d4"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 514141,
+    "sha256": "6e0f2cb6a88aa5a9bf319296fe0054e520f5d610e340e97226e057fa43baff7a"
+  },
+  "counts": {
+    "lines": 1175,
+    "km_with_a_count": 301,
+    "km_estimated": 558,
+    "middle_error_of_the_next_count_on_a_road": 0.28,
+    "counts_tested": 117,
+    "junctions_with_lights": 561,
+    "crossings_with_lights": 335,
+    "bus_stops": 2396
+  },
+  "limits": [
+    "Simulated from yearly counts and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
+    "301 km of these streets carry the Department for Transport's 2025 figure for their road, some counted that year and most worked out by it from earlier counts. The other 558 km have the middle value of counted roads of their kind, which can be wrong by half or more.",
+    "Tested on 117 places in Glasgow: the next figure on the same road was 28% out in the middle case.",
+    "The hours on streets are averages, and one street can differ from them: from 07:00 to 19:00 on weekdays roadside counts at 24 places, else 470 of the council's detectors from October 2021 to September 2023. On motorways, nights and weekends lean on the pattern of Great Britain.",
+    "Speeds are assumed: 65% of the limit on streets, more on motorways. Slip roads are a guess.",
+    "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, so a queue on the map does not mean that there is one in that street.",
+    "Small residential streets have no counts and stay empty. That does not mean that nobody drives there."
+  ]
+}

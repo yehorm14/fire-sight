@@ -6,7 +6,7 @@ import SourceCredits from './SourceCredits';
 import { SourcesContext } from './useSources';
 
 const record = (id) => JSON.parse(readFileSync(`public/data/city3d/sources/${id}.json`, 'utf8'));
-const committed = Object.fromEntries(['buildings', 'terrain', 'fires', 'floods', 'wards_text'].map((id) => [id, record(id)]));
+const committed = Object.fromEntries(['buildings', 'terrain', 'contours', 'fires', 'floods', 'wards_text'].map((id) => [id, record(id)]));
 // The flood sources the build drew, from the scenarios in floods.json, so a build without coastal still passes.
 const index = JSON.parse(readFileSync('public/data/city3d/floods.json', 'utf8'));
 const drawn = [...new Set(index.scenarios.map(({ source }) => source))];
@@ -16,13 +16,14 @@ const entry = (name) => screen.getByText(name, { selector: 'strong' }).closest('
 
 it('gives source, licence, date and limits for every layer with a record', () => {
   show({ ...committed, ...LIVE_SOURCES });
-  for (const name of ['Buildings', 'Terrain', 'Fires and ward shapes', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live traffic']) {
+  for (const name of ['Buildings', 'Terrain', 'Height lines', 'Flood extents', 'Streets, river and names', 'Street tile service', 'Live council traffic readings']) {
     expect(entry(name)).toHaveTextContent(/Licence: .+\. Date: /);
   }
-  for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['fires', 'Fires and ward shapes']]) {
+  expect(entry('Fires and ward shapes')).toHaveTextContent(/Licence: .+\. SFRS counts published: 2026-10-30\./);
+  for (const [id, name] of [['buildings', 'Buildings'], ['terrain', 'Terrain'], ['contours', 'Height lines'], ['fires', 'Fires and ward shapes']]) {
     expect(within(entry(name)).getByText(committed[id].limits[0])).toBeInTheDocument();
   }
-  expect(entry('Live traffic')).toHaveTextContent('The feed states no unit');
+  expect(entry('Live council traffic readings')).toHaveTextContent('The feed states no unit');
 });
 
 it("carries SEPA's attribution statements for every flood source that was drawn, and for no other", () => {
@@ -55,6 +56,20 @@ it("keeps SEPA's words apart from Fire Sight's notes", () => {
   expect(within(sepaList).getAllByRole('listitem', { hidden: true })[0]).toHaveTextContent(committed.floods.limits[1]);
 });
 
+it('writes a credit that several layers ask for only once', () => {
+  const licences = [{ for: 'Maps', name: 'OGL', url: 'https://example.org', credit: 'Contains one shared credit' }];
+  show({ ...committed, floods: { ...committed.floods, licences }, terrain: { ...committed.terrain, licences } });
+  expect(document.querySelector('.city-credits > p').textContent.match(/Contains one shared credit/g)).toHaveLength(1);
+});
+
+it('never repeats the name of an entry as the name of its source', () => {
+  show({ ...committed, ...LIVE_SOURCES });
+  for (const name of screen.getAllByRole('listitem', { hidden: true }).map((item) => item.querySelector(':scope > strong')).filter(Boolean)) {
+    const link = name.parentElement.querySelector(':scope > a');
+    if (link) expect(link.textContent).not.toBe(name.textContent);
+  }
+});
+
 it('says what the streets may be missing and that their age is not known', () => {
   show(LIVE_SOURCES);
   for (const name of ['Streets, river and names', 'Street tile schema', 'Street tile service']) {
@@ -66,8 +81,8 @@ it('says what the streets may be missing and that their age is not known', () =>
 
 it('says traffic is also fetched when a link opens with it on', () => {
   show(LIVE_SOURCES);
-  expect(entry('Live traffic'))
-    .toHaveTextContent('readings are fetched only while traffic is on, including when a link opens with it on');
+  expect(entry('Live council traffic readings'))
+    .toHaveTextContent('readings are fetched only while they are switched on, including when a link opens with it on');
 });
 
 it('names a layer with no source record instead of leaving it out', () => {

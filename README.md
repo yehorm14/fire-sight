@@ -27,17 +27,16 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 
 ## Features
 
-- Map of the 23 Glasgow City wards coloured by baseline risk, with annual dwelling-fire forecasts.
-- Mock or Model data source toggle; Model uses the pipeline scores and forecasts.
-- Ranked list of the highest-risk DataZones (746 scored).
-- Optional overlays for 14 illustrative city-centre premises and large events when an event source is configured.
-- "Explain" panel using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
+- One [map of the whole city](#the-map): flat from high up, 3D as you zoom in, with dwelling fires by ward and year.
+- Zoom out for the [risk of fire across the UK](docs/UK_RISK.md): 43,494 small areas in four nations, for homes and for commercial buildings.
+- SEPA flood extents, simulated traffic and people that move by the hour of a typical day, and live council traffic readings, all optional.
+- "Why this ward": the baseline score, what it is made of, and the scored DataZones of each ward (746 in all).
+- "Explain this ward" using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
-- A [3D view of the whole city](#3d-city-view) at `/?view=3d`.
 
-## 3D city view
+## The map
 
-Open `/?view=3d`: all 23 wards in 3D, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), SEPA flood extents and optional live council traffic. Everything drawn on the map also has a text form, and the Leaflet ward map stays the default. The view needs WebGL2 and no backend: it reads committed files from the frontend, streets from OpenFreeMap and, only while traffic is on, the council feed. A link with `traffic=1` switches traffic on when it opens.
+The map opens flat on all 23 wards and leans back into 3D by itself as you zoom in, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), SEPA flood extents and optional live council traffic. Everything drawn on the map also has a text form. The map needs WebGL2; without it a simple model of the wards stands in its place. It needs no backend: it reads committed files from the frontend, streets from OpenFreeMap and, only while its readings are switched on, the council feed. The API is asked only for "Why this ward", when that is opened. A link with `traffic=live` asks the council when it opens; `traffic=1` shows the simulated traffic only.
 
 SEPA's map shows where flood extents lie; it is not a forecast for any building or home, and no depth is shown.
 
@@ -46,7 +45,7 @@ Checks, from `frontend/fire_website` after `npm ci --ignore-scripts`:
 ```bash
 npx vitest run src/components/City3D
 npx playwright install chromium                      # once
-npm run build && npm run check:city3d                # the built view in headless Chromium
+npm run build && npm run check:city3d                # the built map in headless Chromium
 npm run check:city3d-buildings                       # every building tile
 python -m pytest -q ../../backend/tests/test_city3d_*.py   # data records and size budgets
 ```
@@ -61,11 +60,11 @@ uv run data-pipeline/city3d/fires.py
 uv run data-pipeline/city3d/wards_text.py
 ```
 
-Design: [ADR-007](docs/decisions/ADR-007-maplibre-3d-view-beside-leaflet.md). Data credits: [Credits / Licence](#credits--licence).
+Design: [ADR-008](docs/decisions/ADR-008-one-maplibre-map.md). Data credits: [Credits / Licence](#credits--licence).
 
 ## How it works
 
-The data pipeline (`data-pipeline/`) turns SIMD 2020 and SFRS fire statistics into CSVs. The FastAPI backend (`backend/`) loads them with the ward and premises files and serves JSON. The React and Leaflet frontend (`frontend/fire_website/`) draws the map. Pipeline details: [docs/PIPELINE.md](docs/PIPELINE.md).
+The data pipeline (`data-pipeline/`) turns SIMD 2020 and SFRS fire statistics into CSVs. The FastAPI backend (`backend/`) loads them with the ward and premises files and serves JSON. The React and MapLibre frontend (`frontend/fire_website/`) draws the map, from its own copy of the released ward counts and forecasts. Pipeline details: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ```mermaid
 flowchart LR
@@ -73,27 +72,24 @@ flowchart LR
     B --> C["Output CSVs<br/>zones and ward forecasts"]
     C --> D["FastAPI backend<br/>(JSON API)"]
     E["Ward boundaries and<br/>sample premises"] --> D
-    D --> F["React and Leaflet<br/>map"]
+    D --> F["React and MapLibre<br/>map"]
+    C --> G["Map files<br/>(data-pipeline/city3d)"]
+    G --> F
 ```
 
-Choose a financial year on the opening dashboard, then select a ranked ward or choose **Explore the map** to start at city extent. In the explorer, use **Find a ward**, select a boundary, or open **Ranking** to see ward details. Changing the **Forecast year** updates the estimate. **Compare years** shows two annual estimates and their difference. Use **Pin ward for comparison** to keep a ward in view as you open another, or **Show evidence** to look up observations, baseline drivers, and the forecast source. **Show all Glasgow** returns to the city extent.
-
-The baseline score and its colour key appear by default. Open **Layers** and select **Annual forecast count** to colour wards by the selected year's dwelling-fire estimates. The baseline score remains visible in ward details and the ranking. The Layers panel also shows the available premises and event overlays. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
-
-The dashboard previews Glasgow’s ward boundaries and baseline scores. The explorer adds streets in light and dark styles, optional ward patterns, and a text list of all ward values under Ranking. Ward selection and forecasts stay available in boundaries-only mode and if street tiles fail. [Basemap configuration](docs/DEPLOY.md#street-basemap).
-
-The Sample source, premises overlay and demo events use illustrative data. Model mode uses the pipeline output. Events from a configured feed are labelled separately.
+Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode, the high buildings and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ## Live demo
 
-**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (frontend on Vercel, API on the Render free plan at [fire-sight-api.onrender.com](https://fire-sight-api.onrender.com/api/ready)). The API sleeps when idle, so the first visit after a quiet spell can take about a minute to load forecasts; press Retry if a panel times out. No credentials or AI key are needed because explanations fall back to built-in text. The dashboard labels Model, Mock and illustrative premises/event data in a notice under the header.
+**Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (frontend on Vercel, API on the Render free plan at [fire-sight-api.onrender.com](https://fire-sight-api.onrender.com/api/ready)). The API sleeps when idle, so the first visit after a quiet spell can take about a minute to load ward scores; press Retry if "Why this ward" times out. The map itself does not wait for the API. No credentials or AI key are needed because explanations fall back to built-in text.
 
 To publish your own copy, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.md#publishing-the-demo-checklist) and verify it with `python scripts/smoke_check.py --api <api-url> --frontend <frontend-url>`.
 
 ## Tech stack
 
-- Backend: Python 3.13, FastAPI, pandas, optional OpenAI API
-- Frontend: React 19, Vite, Leaflet
+- Backend: Python 3.13, FastAPI, optional OpenAI API
+- Data pipeline: pandas and NumPy (not installed with the API)
+- Frontend: React 19, Vite, MapLibre GL
 - Data: SIMD 2020, SFRS fire statistics
 - Tooling: pytest, GitHub Actions, Docker Compose, Prometheus, Grafana, Render and Vercel configs
 
@@ -113,19 +109,20 @@ Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.m
 
 ## Monitoring
 
-With Docker running, this starts the API with Prometheus and a Grafana dashboard of its traffic, errors and response times:
+The API counts its requests, errors and response times. Given a key, it sends them to Grafana Cloud while it is awake. The same dashboard also runs on your own computer, with Docker:
 
 ```bash
 docker compose -f monitoring/compose.yaml up --build
 ```
 
-Open http://localhost:3000. How it works, and how to break it on purpose: [docs/MONITORING.md](docs/MONITORING.md).
+Open http://localhost:3000. How to watch the live server, and how it works: [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Tests
 
 CI runs these checks, so run the same ones locally before you open a pull request:
 
 ```bash
+ruff check                            # Python lint
 python backend/data_contract.py       # committed model data and manifest
 python -m pytest -q                   # pipeline and API tests
 
@@ -135,6 +132,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+CI also runs the [map checks](#the-map) in Chromium.
 
 ## Team and my role
 
@@ -146,7 +145,7 @@ After the hackathon I did the cleanup in this copy of the repo: tests, CI, deplo
 
 ## Next steps
 
-- Replace the sample premises and events with real data sources.
+- Add real places that can raise fire risk, such as certain kinds of shops.
 - Add seasonality and planned-development inputs to the forecasts. Known limits: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Credits / Licence
@@ -154,20 +153,24 @@ After the hackathon I did the cleanup in this copy of the repo: tests, CI, deplo
 Fire Sight's original code is available under the [MIT License](LICENSE).
 
 - Fire statistics by type of incident: Scottish Fire and Rescue Service, via [data.gov.scot](https://data.gov.scot/dataset/fire___type_of_incident).
-- Dwelling fires by ward in the 3D view: [SFRS best-fit ward counts](https://www.firescotland.gov.uk/publications/document/?id=9990), Scottish Fire and Rescue Service and Scottish Government.
+- Dwelling fires by ward on the map: [SFRS best-fit ward counts](https://www.firescotland.gov.uk/publications/document/?id=9990), Scottish Fire and Rescue Service and Scottish Government.
 - Scottish Index of Multiple Deprivation 2020 (SIMD 2020v2): [Data Zone look-up](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-data-zone-look-up/), Scottish Government; [indicator data](https://www.gov.scot/publications/scottish-index-of-multiple-deprivation-2020v2-indicator-data/), Scottish Government and Public Health Scotland.
 - [2022 DataZone to electoral ward lookup](https://data.gov.scot/dataset/2022_data_zone_lookup/resource/81b010f5-0207-4ee5-bd2d-e7821aa6a3dc): Scottish Government.
 - The sources above are used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - [Ward boundaries](https://www.data.gov.uk/dataset/faf874fd-aee8-4ca0-a4a9-4c8885ba3e82/wards-may-2024-boundaries-uk-bgc): Office for National Statistics, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Source: Office for National Statistics licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right 2024.
 
-The [3D city view](#3d-city-view) also uses the sources below. The page shows the attribution, date and limits of each, except the coordinate shift grid, which is used only to build the data. The committed [source records](frontend/fire_website/public/data/city3d/sources) cover the datasets built into the repository; the live streets and traffic services are described in [liveSources.js](frontend/fire_website/src/components/City3D/credits/liveSources.js).
+The [map](#the-map) also uses the sources below. The page shows the attribution, date and limits of each, except the coordinate shift grid, which is used only to build the data. The committed [source records](frontend/fire_website/public/data/city3d/sources) cover the datasets built into the repository; the live streets and traffic services are described in [liveSources.js](frontend/fire_website/src/components/City3D/credits/liveSources.js).
 
 - Building blocks: Li, Q., Zhao, Q., Quintas Zon, M., Jablon, P. E., Wang, M., Hu, C., Ou, Y. and Sen, S. (2025), [Large-scale 3D building and tree datasets constructed from airborne LiDAR point clouds in Glasgow, UK](https://doi.org/10.5281/zenodo.15000747), Zenodo, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed by Fire Sight: footprints simplified, duplicates removed, cut into vector tiles.
 - Terrain: [LiDAR for Scotland Phase 5 DTM](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Crown copyright Scottish Government and Fugro (2021).
 - Flood extents: [SEPA flood maps](https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). ©SEPA 2025; this SEPA product is licenced under the Open Government Licence 3.0. Altered from SEPA's data: merged, cut to the Glasgow wards and rounded to map tiles; zoomed out, also simplified, with small patches left out. SEPA's [attribution statements](frontend/fire_website/public/data/city3d/floods/statements) name the data inside the maps.
 - Street names in the text lists: OS Open Roads, release 2026-10, [OS OpenData licence](http://os.uk/opendata/licence). Contains Ordnance Survey data © Crown copyright and database right 2026.
 - Coordinate shift used to build the data: OSTN15 grid from [PROJ-data](https://github.com/OSGeo/PROJ-data/tree/master/uk_os), derived from work by Ordnance Survey, [2-Clause BSD licence](https://opensource.org/licenses/bsd-license.php).
-- Live traffic: Glasgow City Council, [Traffic API: real time movement](https://open-data-design-glasgowgis.hub.arcgis.com/documents/a3f0b3d4ec154dca9771e0fa4ede23ca), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.
+- Moving traffic: [road traffic statistics](https://roadtraffic.dft.gov.uk/downloads), Department for Transport, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/); evening and night pattern from [TrafficFlowData](https://github.com/YueLi-0816/TrafficFlowData) (Li, Zhao and Wang 2025), CC0 1.0. Streets © OpenStreetMap contributors, Overture Maps Foundation, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), as are the two files made from them.
+- Moving traffic outside Glasgow: Department for Transport, Greater London Authority, Transport for London, City of Edinburgh Council, Lambeth Council and National Highways, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets and under the same licence as above ([guide](docs/MOVING_UK.md)).
+- People walking: Scotland's Census 2022, National Records of Scotland, and the National Travel Survey 2025, Department for Transport, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets.
+- People walking in other cities: residents and jobs from the Office for National Statistics, National Records of Scotland and NISRA, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets ([guide](docs/MOVING_UK.md#people-walking)).
+- Live traffic readings: Glasgow City Council, [Traffic API: real time movement](https://open-data-design-glasgowgis.hub.arcgis.com/documents/a3f0b3d4ec154dca9771e0fa4ede23ca), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.
 - Streets, river and names on the map: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); tile schema [© OpenMapTiles](https://openmaptiles.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); served by [OpenFreeMap](https://openfreemap.org/).
 
 The code ("Code") in this repository was created solely by the student teams during a coding competition hosted by JPMorgan Chase Bank, N.A. ("JPMC"). JPMC did not create or contribute to the development of the Code. This Code is provided AS IS and JPMC makes no warranty of any kind, express or implied, as to the Code, including but not limited to, merchantability, satisfactory quality, non-infringement, title or fitness for a particular purpose or use.

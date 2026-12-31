@@ -13,6 +13,8 @@ os.environ.pop("RENDER", None)
 os.environ.pop("ENVIRONMENT", None)
 os.environ.pop("FIRE_SIGHT_MOCK_MODE", None)
 os.environ.pop("EXPLAIN_LIVE_ENABLED", None)
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = ""
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

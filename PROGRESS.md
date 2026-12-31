@@ -1,25 +1,378 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-24
-- **3D view, release 1:** a whole-city view at `/?view=3d` beside the Leaflet map; see the 2026-12-24 log entry.
+- **As of:** 2026-12-30
+- **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
+- **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 536 Python (with the geo packages) and 409 frontend tests pass with the 3D view, ruff and ESLint clean.
-- **Next up:** owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
+- **Health:** good; 622 Python tests (in CI, which skips the three that need SEPA's PDFs) and 340 frontend tests pass, ruff and ESLint clean.
+- **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
 
-### 2026-12-24: API metrics and local dashboard
-- **Done:** Prometheus metrics at `/metrics` (`backend/metrics.py`), and a local Docker stack with Prometheus and a Grafana dashboard in `monitoring/` ([guide](docs/MONITORING.md)). New runtime dependency: `prometheus-client`.
-- **Decisions:** [ADR-008](docs/decisions/ADR-008-prometheus-metrics.md) (proposed): `/metrics` is off in production unless `FIRE_SIGHT_ENABLE_METRICS=1`, because it has no login. The live demo is unchanged.
-- **Next:** alert rules, if wanted.
+### 2026-12-31: Numbers from the live server
+- **Asked for:** the owner wants to see with Grafana and Prometheus how the server is doing and how smooth everything is.
+- **Done:** the API counts and times its requests, and sends the numbers to Grafana Cloud every minute while it is awake ([guide](docs/MONITORING.md), [ADR-014](docs/decisions/ADR-014-prometheus-metrics.md)). Nothing calls it for them, so it still goes to sleep. A dashboard shows whether it is awake, its requests, errors, speed and memory, and how many of Render's free hours it uses.
+- **Tested:** with a real Prometheus and Grafana, on a made-up week of traffic; a store that refuses the numbers does not disturb the API.
+- **Needs:** two settings on Render, which only the owner can add. Without them nothing is sent.
+- **Known limits:** since the one-map release only "Why this ward" asks the API, so this says little about the map itself.
+- **Going live:** the owner said yes on 2026-12-31.
+
+### 2026-12-30: Who may live in a building in England or Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the card of a pressed building shows how many people may live there, as a range, for 261,314 buildings in England and Wales ([guide](docs/PEOPLE.md)). Only Glasgow had this. It comes from the 2021 census and the ONS's list of addresses.
+- **Known limits:** an estimate, right to within about 5% to 23% in the middle case. Houses, small blocks, halls, new flats and buildings that OpenStreetMap does not have show no number. The ranges were tested on blocks of flats, hardly on rows of houses.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-30: Engines tried over real streets
+- **Asked for:** the owner wants the work on fires and engines to go on, and tested.
+- **Tested:** a fire in each of the twelve cities over real streets, at noon and in ten of them at 03:00, at laptop and phone size; 3,600 fires at random places, 300 in each city. For 608 of those, in open country, no street is within 300 m and no engine is sent. For the others two engines come and their times lie in their ranges. The routes looked at over real streets lie within 1 m of a mapped one. For the 489 fires compared, none of the next eight stations would have been sooner.
+- **Fixed, the view:** outside Glasgow the card is wider than the one the flight began with, and could hide the fire or a station on a laptop. The map now fits the ways of the engines again when it lands, unless someone has moved it.
+- **Fixed, stations:** six stood in the wrong place, up to 580 m off, because England's list still gives an old position beside a newer postcode: Sheffield Central, Swindon, Woodbridge, Sandringham, Hicks Gate and Fowey. The roads of Sheffield and Bristol were worked out again. The inputs are the same.
+- **Known limits:** a fire beside a dual carriageway counts as on it, so an engine can take a long way round to a place close by (about 1 in 80).
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-30: Weekday mornings on Glasgow's streets
+- **Fault:** with the hours that went live today, streets were too quiet from 05:00 to 08:00 on weekdays. The council's detectors miss much of the early traffic on main roads.
+- **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
+- **Checked:** at places left out of the average, 4.0% of the vehicles by day are in the wrong hour, against 5.6% before.
+- **Known limits:** nobody counts by the road at weekends, so early weekend mornings may be too quiet as well.
+- **Going live:** the owner said yes on 2026-12-31.
+
+### 2026-12-30: Nights in the other cities of the UK
+- **Asked for:** the owner wants traffic in all major cities to be realistic, and 01:00 to differ clearly from midday.
+- **Fault:** cities and towns without counts of their own at night borrowed half of it from an older Glasgow night, which was too quiet, most of all at weekends.
+- **Done:** they now take the mean of Edinburgh's nights and of those that Glasgow's detectors measured ([guide](docs/MOVING_UK.md#how-far-to-trust-it)). In Manchester 01:00 goes from 11% to 14% of midday on a weekday, from 18% to 23% on a Saturday and from 22% to 29% on a Sunday.
+- **Checked:** against Edinburgh's own counters and Lambeth's in London, the measured night fits better on weekdays, Saturdays and Sundays. At 05:00 and 06:00 on weekdays it did not, so those two hours are Edinburgh's alone.
+- **Also:** the build gives Aberdeen and Dundee cars on their smaller through roads, since both are now in the list of cities.
+- **Known limits:** still borrowed: no other city publishes its nights.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-30: Traffic that is seen to move
+- **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
+- **Done:** from high up the traffic is violet, a little wider, and its streaks keep a gap, because on busy streets they closed up to a solid line. The night is as much emptier than the day as before. On the map of arrival times, people are now yellow, since violet means traffic.
+- **Checked over real streets:** Edinburgh, London, Manchester, Birmingham, Leeds, Bristol, Cardiff, Belfast and Glasgow at 12:00 and 01:00; cars that queue, turn and give way in the first two and Belfast.
+- **Known limits:** a car that turns can still brush a standing one in a narrow junction, and a lorry sometimes waits in the middle of one.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-30: Every feature in every city
+- **Asked for:** the owner wants everything to work in every city, tested thoroughly.
+- **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
+- **Fixed, times:** far from a station the usual time of an engine could lie outside its own range, and the second engine could come before the first ([guide](docs/ARRIVALS.md)).
+- **Fixed, phones:** arrival times, the council and the "nearest" lists follow the part of the map that no card covers, and a city from the menu lands there.
+- **Fixed, silence:** the map says when a place has no arrival times or no walkers, and when stations, key places, water or hydrants did not load, with Retry. A failure is forgotten once its layer is off.
+- **Fixed, data:** 38 West Midlands stations lose the code before their name ("Lad - Ladywood"). The inputs are the same.
+- **Also:** Aberdeen and Dundee are in the menu. The card of a building says that an area's rank counts fires, not fires for each home.
+- **Known limits:** no walkers in Aberdeen and Dundee; no arrival times in Leeds, Cardiff and Belfast. From middling heights some walkers in covered markets show through a low roof.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-30: Every feature looked at, and polished
+- **Asked for:** the owner wants all features to look good and be pleasant to use.
+- **Done:** the menu is in groups (fire engines, streets and places, floods, the map, find out more), with "Start a fire" as its one yellow button. Cards close with a round button. Lists of blocks have one line each and a button at the right. The end of a card or of the menu fades while there is more below. "Start a fire" closes the menu, so that the map can be pressed, and the list of cities stays folded where the simulation already works. A credit that several layers ask for is written once.
+- **Also in it:** on a phone, a place chosen from a list lands clear of the card (PR #247).
+- **Then, over real streets:** on a laptop a fire or an engine could start behind the card at the left (4 of 8 places tried), and is now framed clear of it. On a phone the card of a building is shorter. Signs of key places wait until there is room, and no longer lie on top of each other.
+- **Looked at:** every feature at laptop and phone size, some at tablet size, by day and night, over real streets in Glasgow, Edinburgh, London, Manchester, Birmingham and Bristol.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox. The fade is not drawn by browsers without scroll timelines.
+
+### 2026-12-30: Measured hours for Glasgow's streets
+- **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
+- **Done:** how the traffic on Glasgow's streets falls over a weekday and a weekend now comes from 470 of the council's detectors, October 2021 to September 2023 ([guide](docs/CITY3D.md#moving-traffic-and-people)). Nights and weekends were partly borrowed from Great Britain before. At 01:00 at the weekend 80% more cars are out than before, at 05:00 on a weekday about half as many.
+- **Checked:** the two years agree within 0.9% of a day's vehicles. The hours in the source are UTC, which it does not say; they are turned into the time on the clock.
+- **Known limits:** one street can differ from the average of all. Motorways, and the nights of other cities, still use the older hours.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-30: The traffic recorder starts itself
+- **Why:** GitHub started 2 of about 90 due runs in the recorder's first 24 hours.
+- **Done:** each run starts the next, held back for 15 minutes by the timer of the environment `traffic-wait` ([guide](docs/TRAFFIC_LOG.md#how-it-runs), [ADR-013](docs/decisions/ADR-013-each-recorder-run-starts-the-next.md)). The schedule only starts the chain again if it broke.
+
+### 2026-12-30: A place picked from a list stays clear of its card on a phone
+- **Fault:** on a narrow screen a station, street or other place picked from a list in the menu came to rest under its own card.
+- **Done:** the map now moves it above the card. Test in `CityView.test.jsx`.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Scotland's burnt ground
+- **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
+- **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
+- **Fixed on the way:** pressing a name far down a list in the menu on a laptop could push the sheet up, so that the card it opened was out of sight and the lower half was blank. The live site had this in every list. `check:city3d` now looks for it.
+- **Known limits:** nothing in the data tells a wildfire from planned heather burning, except for the ones that a person mapped (92 of them), so only those are called wildfires. It is not complete, because clouds hide some fires. The file is replaced about once a year.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Tall blocks of flats across the UK
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the switch for care homes, schools and other key places also shows 5,958 tall blocks of flats, 7 floors or more or 18 m or more, with their floors where the map has them ([guide](docs/PLACES.md)).
+- **Known limits:** volunteers mapped them, so many are missing, and about half have no name. The largest file of places, central London, grew from 122 KB to 231 KB, so its limit went from 200 KB to 250 KB.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: A shorter key for the flood zones
+- **Why:** with the flood zones on, the card took two thirds of a laptop's height.
+- **Done:** the key keeps the two blues, the warning about single homes and the credit. What else a reader needs (the sea, defences, climate change) stands under the switch in the menu while it is on.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: The riskiest hours in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
+- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Live flood warnings in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** a switch, off at first, shows the Environment Agency's flood alerts and warnings in force, asked for again every 15 minutes. A pressed one shows its area and the agency's message. If a later request fails, the last list stays and says how old it is.
+- **Then:** the list of warnings in the menu had plain buttons and now looks like the other lists.
+- **Fixed after the release:** the outline of a pressed warning did not load for anyone who had opened the map before. The map's worker keeps the content policy of the release it was first loaded with, so the page now asks for the outline itself. No layer may give the map an address of a new site for shapes or vector tiles.
+- **Known limits:** England only. Where each of the 4,225 areas is comes from a file of 2026-12-29: a newer area is listed without a place until `python -m flood_warnings.areas` is run again.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Fire engines in seven more English cities
+- **Asked for:** the owner wanted all the major cities, with as much data as possible.
+- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
+- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
+- **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Cars that no longer drive into each other
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** cars change lane only where nobody is beside them, slot in from slip roads, give way where streets cross without a light, and see others that are part-way through a turn ([guide](docs/CITY3D.md)). One car that could not finish its turn no longer stops everyone further along the street.
+- **Checked:** around one spot in central Glasgow at 12:00, pairs of about 540 cars that overlap and drive the same way fell from 2.15 to 0.74 at any moment. In central Edinburgh pairs that meet at an angle fell from 0.14 to 0.07, of about 170 cars.
+- **Known limits:** most of what is left in Glasgow is streets over and under the motorway, which the map draws at one level. On some narrow streets the lines of the two directions lie so close that cars brush past each other.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: People who wait to cross the road
+- **Asked for:** the owner wanted people who walk and cars that drive realistically.
+- **Done:** close in, people wait at the kerb for a gap or a red light, and drivers brake for whoever is in the road ([guide](docs/CITY3D.md)). On narrow streets people now keep to the pavement; they used to walk close to the middle.
+- **Checked:** around one spot in Edinburgh at 12:00, moments with somebody inside a car fell from 121 to 79 in four and a half minutes, and on crossings from 59 to 24. In central Glasgow they hardly changed (41 to 39).
+- **Known limits:** what is left is mostly people beside slow cars in narrow streets, and lines that begin in a road. Real crossings are not used yet.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Cars that turn at junctions
+- **Asked for:** the owner wanted cars that drive realistically.
+- **Done:** close in, a car whose street ends, or carries fewer on, turns into another one, and gives way to those who go first ([guide](docs/CITY3D.md)).
+- **Known limits:** no open data says where cars turn, so the turns are made to fit the counts. Where those of neighbouring streets do not match, some cars still fade in or out. The high view of streaks is unchanged.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: People walking in 12 more cities
+- **Asked for:** the owner wanted the movement of people too, and as much data as possible beyond Glasgow.
+- **Done:** walkers on the streets of Edinburgh, London and ten more cities, from residents, jobs and shops ([guide](docs/MOVING_UK.md#people-walking)). The rule for who is where by day was fitted to Scotland's census and tried across Glasgow and Edinburgh.
+- **Known limits:** shoppers are fitted to Glasgow only, tourists are missing, and Belfast has no jobs.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Moving traffic across the UK
+- **Asked for:** the owner wanted moving traffic in Edinburgh, London and the other major cities, with as much data as possible for all of the UK.
+- **Done:** cars on all motorways, A roads and B roads of the UK, and on smaller through roads in 13 cities, each city with its own hours. London has its own figures and speeds. The menu flies to each of the cities ([guide](docs/MOVING_UK.md)).
+- **Known limits:** nights outside Glasgow, Edinburgh and London are borrowed, Northern Ireland has no counts, and the ground outside Glasgow is flat.
+- **Going live:** the owner said yes on 2026-12-30. Not tested on a real phone, in Safari or in Firefox.
+
+### 2026-12-29: England's care homes from the official register
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** England's care homes are now those of the Care Quality Commission: 14,295, where names on other lists had found 8,630. The card says how many beds each is registered for ([guide](docs/PLACES.md)).
+- **Known limits:** a sign stands in the middle of the postcode, and homes of one postcode share a sign. Scotland, Wales and Northern Ireland are as before, with many missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Open water and hydrants for the whole UK
+- **Asked for:** the owner wanted as much data as possible for all of the UK.
+- **Done:** the switch "Hydrants and open water" now covers 92,089 lakes, reservoirs and ponds and 16,600 mapped hydrants, where it had 25,341 and 791 in Scotland only ([guide](docs/WATER.md)). The page reads only the places and hydrants around the middle of the map.
+- **Known limits:** outside Scotland only large reservoirs have a volume. The hydrants are those that volunteers mapped, and most are missing.
+- **Going live:** the owner said yes on 2026-12-29.
+
+### 2026-12-29: Fires by year across England and Scotland
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the menu shows the fires counted in each year for the council in view or the area pressed, homes or other buildings: England from 2017/18, Scotland from 2009/10, 40,727 small areas ([files](docs/UK_RISK.md#files)). 2.4 MB in all, one file per council, read only when opened.
+- **Known limits:** Wales and Northern Ireland publish no fires by small area, so they have no such line. Scotland's other buildings include sheds and garages.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Flood zones across England and Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** a switch, off at first and only outside Glasgow, draws flood zones 2 and 3 for rivers and the sea. The pictures come straight from the Environment Agency (from zoom 10) and Natural Resources Wales (from zoom 12), so nothing is stored here. The security policy allows those two services by their paths ([deployment](docs/DEPLOY.md)).
+- **Known limits:** nothing shows while a service is down, and a notice then says so. A picture took 1 to 2 seconds when measured. England leaves flood defences out and Wales allows for climate change, so the two cannot be compared. Scotland outside Glasgow and Northern Ireland have none.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Arrival times by street in London and three more cities
+- **Asked for:** the owner wanted more of London and the UK.
+- **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
+- **Checked:** the times agree with the simulation of a fire on the same streets to within seconds.
+- **Known limits:** as for the simulation. Streets can be pressed there but not yet found by name.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Start a fire and watch the engines come
+- **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
+- **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
+- **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
+- **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-29: Traffic that is as quiet at night as it should be
+- **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
+- **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
+- **Next:** the ground outside Glasgow is flat, so hills and bridges are missing there.
+
+### 2026-12-29: The colour key marks no step without an area
+
+- **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
+- **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
+- **Asked for:** the owner asked for cars and people that move realistically.
+- **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
+- **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Care homes, schools and other key places
+- **Asked for:** the owner wanted all the essential facilities on the map.
+- **Done:** a switch, off at first, shows 10,218 care homes, 28,073 schools, 478 ambulance stations, 8,178 fuel stations and 313 battery sites across the UK. A card says what each is and which fire station is nearest, and the menu lists the nearest of each kind ([guide](docs/PLACES.md)).
+- **Known limits:** care homes come from the food hygiene register and open maps, because the official registers could not be reached, so many are missing. Police stations, water works, substations and hazardous sites are left out on purpose.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-29: Shop points and London's building levels on the map
+- **Asked for:** areas with shops such as vape shops or firework sellers marked as a higher risk, with points that can be adjusted, and a risk for a single building where possible.
+- **Done:** "Shop points" in the menu adds the reader's own points to the commercial score, off until switched on, with what was found about each kind of shop beside its slider. The page always shows them apart from the model, and gives the 400 answers proved in Lean. In London, choosing commercial buildings and zooming in colours the listed buildings by level, and pressing any building there says its level or that it has none ([guide](docs/CITY3D.md#the-view)).
+- **Also fixed:** on a phone, opening the whole city with the moving traffic or the arrival times on showed the UK map instead of Glasgow's.
+- **Known limits:** London's outlines and the street map's buildings come from two maps, so a small part of a tower can stay pale. The levels need the street map. Buildings that come into view are coloured once the map rests.
+- **Approved** by the owner to go live on 2026-12-29, which accepts ADR-010.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: UK risk model, part 3: the learning loop and shop points
+- **Asked for:** a model that learns by itself from each new result, checked with TLA+ and Lean; shop types whose points can be adjusted.
+- **Done:** `learn.py` writes forecasts down before the fires are known, checks the new figures, marks them, and lets a rival replace the live model only after three clear wins and the owner's yes ([ADR-011](docs/decisions/ADR-011-learning-loop.md)). It takes exactly the steps of the rules checked with TLA+. Forecasts for 2026/27 are frozen. Vape shops, phone shops, shopping centres and firework sellers are counted per area, with a points rule proved in Lean.
+- **Next:** England's small-area figures for 2026/27, expected in summer 2027, are the first to mark; London's can be marked from April 2027. The map still has to draw the points.
+
+### 2026-12-28: UK risk model, part 2: single buildings in London
+- **Asked for:** risk for a precise building where the data can carry it.
+- **Done:** a small neural network gives each of London's 1.6 million buildings a level, homes left out ([ADR-010](docs/decisions/ADR-010-london-building-risk.md), [guide](docs/UK_RISK.md#single-buildings-in-london)). London is the only place in the UK whose fires are published to the metre.
+- **Result:** 1 in 100 buildings held 44 to 45% of the next year's fires in three tested years, against 34 to 37% for a list by past fires. At the highest level about 1 building in 13 has a fire in a year.
+- **Not done yet:** drawing it on the map; the owner's yes to go live.
+
+### 2026-12-29: Hydrants and open water in Scotland
+- **Asked for:** the owner wanted every body of water to say how much it holds, and hydrants on the map, for fire crews.
+- **Done:** a switch, off at first, shows 25,341 lochs, reservoirs and ponds with their volume, whether it was measured or estimated, and where a road comes within 50 m of the shore. The 791 hydrants on OpenStreetMap show from street level. The menu and the card of a pressed building list the nearest of both ([guide](docs/WATER.md)).
+- **Known limits:** most hydrants are missing: 450 of the 791 are in Aberdeen and 3 in Glasgow. All but 337 volumes are estimates; half of those tested were within a factor of 1.49. For planning only.
+- **Approved** by the owner to go live on 2026-12-29, in one release with the two below.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: How soon fire engines arrive, and the riskiest hours
+- **Asked for:** the owner asked for who comes to a street, how far crews get at each hour, and the riskiest hours.
+- **Done:** a switch colours Glasgow's streets by how soon the first or second engine usually arrives, at any hour, now and after the station changes decided in June 2026. A pressed street or block, or a street found by name, says who comes, with a range. The menu has home fires and deaths by hour, counted over 17 years ([guide](docs/ARRIVALS.md)).
+- **Result:** 82% of streets see the first engine within 8 minutes of the call at 17:00 on a weekday, 81% after the changes; round Yorkhill it comes about 69 s later. On London fires the model had not seen, half of its times are within 45 s; in six other cities its usual time is 0 to 51 s off.
+- **Known limits:** worked out, not recorded: nobody publishes times by street in Glasgow. It takes every engine to be at its station, so changes may come out too large (Govan 2023: 91 s here, 57 s in truth). The hours are for all of Scotland.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: Moving traffic and people
+- **Asked for:** the owner asked for moving traffic, as a smooth flow or as cars that look like cars, and for the movement of people, from Google Maps where possible and from open data.
+- **Done:** two switches in the menu, both off at first. From high up a smooth flow of streaks, from close by 3D cars, vans, lorries, buses and walking people, with headlights in Night mode, for each hour of a weekday or a day of the weekend. Built from government counts, the census, the travel survey and the places of shops, with the shoppers fitted to the city's street camera counts ([guide](docs/CITY3D.md#moving-traffic-and-people)). The council's live readings are now a choice under "Moving traffic" (`traffic=live`).
+- **Known limits:** a simulation, not live. 558 of 859 km of streets carry an estimate, small residential streets have no cars, and the walkers on a street are typically 2 times out, up or down, at cameras kept out of the fit. Google's terms rule out its data on this map.
+- **Approved** by the owner to go live on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-28: A log of Glasgow's traffic
+- **Asked for:** the owner approved saving the council's traffic readings about every 15 minutes.
+- **Done:** a GitHub workflow saves them in the release `traffic-readings`, one file per day, and checks daily that it still does ([guide](docs/TRAFFIC_LOG.md), [ADR-012](docs/decisions/ADR-012-traffic-readings-in-a-release.md)). The page does not use them yet.
+- **Next:** see if an account on the council's developer site gives past readings. After about eight weeks, around 2027-02-22, work out a typical day from the log.
+- **Known limits:** GitHub starts some runs late and drops others.
+
+### 2026-12-28: Smoother zoom, turning, fire stations and buildings
+- **Asked for:** the owner wanted a zoom without jumps, a map that two fingers turn all the way round, clear blue signs for fire stations and key sites, and facts and an estimate for any building that is pressed.
+- **Done:** layers fade in and out instead of switching, and the ground stays sharp during a zoom. Two fingers slid sideways turn the map in Chrome; a twist does it in Safari and on a phone. 1,932 fire stations, 205 emergency hospitals and 90 power stations have signs. A pressed building anywhere in the UK opens a card with its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; 8,851 Glasgow blocks get a likely range of people too, which held 82% of the true counts in tests ([guide](docs/CITY3D.md#people-living-in-a-block)).
+- **Known limits:** England's official station list has wrong places for about 1 in 20, so each was checked against its postcode and a second map. Outside Glasgow heights are what volunteers mapped, and there is no estimate of people. Chrome gives a page no trackpad twist.
+- **Approved** by the owner to go live on 2026-12-28, after the UK map.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+- **Found by the release checks (PR #237):** a card on a low laptop screen covered the line of years, so it now ends above it; far blocks in a tilted view stayed in the ground; the chosen score was hard to read under the pointer. `check:city3d` now runs in five parts, because two of the four came within two minutes of the time limit.
+- **Follow-up:** small blocks still appear at once at zoom 14 (docs/CITY3D.md, "Smooth zoom"). `buildings.py` can mark the large ones in the z14 tiles, and needs its source file from Zenodo for that.
+
+### 2026-12-28: The UK on the map
+- **Asked for:** the owner asked for the whole UK, for a map that zooms out further, and for facts in the menu that matter to fire crews or to the curious.
+- **Done:** zooming out of Glasgow leads to the UK: councils from high up, 43,494 small areas from closer by, for home fires and for commercial buildings, each with its score, the fires expected in 2026/27 and what the numbers rest on ([guide](docs/CITY3D.md#the-view)). In Glasgow the same areas are a switch in the menu. "Tallest buildings" is now "High buildings": only blocks over 18 m, with the reason, and without the block counts and codes.
+- **Known limits:** outside Glasgow the ground is flat and buildings come from the street map. The UK view needs WebGL 2.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: UK risk model, part 1: every small area of the UK
+- **Asked for:** the owner approved building the fire risk model for the whole UK: as precise as the data allows, by building where possible and by area elsewhere, with everything checked first.
+- **Done:** `data-pipeline/uk_risk/` downloads the public files (pinned by hash), learns from England's 247,075 home and 69,129 commercial building fires and from Scotland's own, and writes a forecast for 2026/27 for 43,494 areas in all four nations as static files (#225, [ADR-009](docs/decisions/ADR-009-uk-area-risk-model.md), [guide](docs/UK_RISK.md)). The checks run in sealed containers, with small versions in CI.
+- **Result:** the riskiest tenth of areas held 23% of home fires and 46% of commercial building fires of 2025/26, predicted from earlier years only (past fires alone: 22% and 44%). Scotland: 30% and 44%, two years ahead (29% and 44%). Wales and Northern Ireland publish no fires by small area, so their model is learned in England; its totals of home fires are within 3% of the real ones.
+- **Weakest part:** commercial buildings in Northern Ireland, which rest on food premises only.
+- **Not done yet:** single buildings, the yearly learning loop, points per shop type. The owner approved going live, together with the map, on 2026-12-28.
+
+### 2026-12-28: dev-team 1.4.0
+- **Done:** moved from dev-team 0.3 to 1.4.0. New map, feature guide and runtime diagrams, which `devteam check` compares with the code.
+- **Next session:** rules for which part may import which are not set up yet.
+
+### 2026-12-28: One map
+- **Asked for:** the owner asked to drop the 2D map and make the 3D map the default: still 2D from high up, and 3D by itself when zoomed in.
+- **Done:** the site opens on the map, flat over all of Glasgow. From zoom 12 to 14.5 it leans back into 3D with the zoom, and zooming out lays it flat again, also after the reader tilted it by hand (`tilt.js`). The overview, the Leaflet ward map and three packages are gone. "Why this ward" in the menu holds what the ward map alone had: the baseline score, what it is made of, the ward's DataZones and the explanation. The raised model of the wards now stands in for the map in browsers without WebGL2. Old links open their ward. The opening view needs 0.98 MB of city data on a wide screen (was 1.76 MB) and 0.68 MB on a phone. Pictures: [before](docs/city3d/glass-everywhere.jpg), [after](docs/city3d/one-map-after.jpg) (only roads near the centre are drawn in, because the street service is blocked where the pictures were taken).
+- **Chosen without the owner:** the overview went too, so that the site opens straight on the map. It can come back.
+- **Gone from the page:** colouring by baseline score, sample data, the sample premises and events, comparing years, pinning a ward and texture patterns. Their API routes stay ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md)).
+- **Checks:** the `explorer-controls` job went with the pages it tested. `check:city3d` has new checks for the tilt and for old links.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: The same glass on all three pages
+- **Asked for:** the owner approved "glass drops" and its release, then asked for the overview and the ward map in the same design, a smaller lower strip and smaller pieces (above all on phones), and chose the "Frosted" glass out of four levels.
+- **Done:** the pieces of the 3D view moved to `src/components/glass/` and all three views use them. **Overview:** the wards stand as a raised model of the city, taller and darker with their number; a drop with the two ways in and the key, a strip with the years, and the top five wards. **Ward map:** the map fills the window; the drop holds the ward, its number, the key and any notice; the strip holds the baseline and the forecast years; the menu holds the ward's details, layers, ranking, Night mode and the data source. Gone: the header, the search box (the drop's ward list takes its place), the side panel with three heights, the legend card and the "Loading street map" notice. A ward pressed on the map no longer opens a panel. Pictures: [before](docs/city3d/glass-other-pages.jpg), [after](docs/city3d/glass-everywhere.jpg) (the ward map without its streets, which are blocked where the pictures were taken; the 3D view with real roads added).
+- **Known limits:** as below, the glass bends the map only in Chromium. A notice that arrives while a popup is open can cover its foot.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: Glass over the map
+- **Released:** #216, 2026-12-28 (merge 80b2b37), without the entry above.
+- **Asked for:** the owner found the dashboard column still cluttered and its header the wrong colour, tried nine layouts, and chose "glass drops".
+- **Done:** the map fills the window. A glass drop holds the ward, its number and the key; a low glass strip holds the years with a lens to drag; everything else is behind one Menu button. New eye logo. The overview and the ward map take the same plum, pale and yellow colours. On phones one finger now moves the map, and a chosen ward is framed clear of the glass. Failed flood tiles are named on the map even with the menu closed. The colours of the map's data are unchanged. Pictures: [before](docs/city3d/red-with-roads.jpg), [after](docs/city3d/glass-with-roads.jpg) (real roads, added for the pictures because the street service is blocked where they were taken), [overview and ward map](docs/city3d/glass-other-pages.jpg).
+- **Known limits:** the glass bends what is behind it only in Chrome, Edge and other Chromium browsers; Safari and Firefox blur it. The credit that Ordnance Survey asks for, for the street names in the lists, is now in the menu with those lists.
+- **Not tested:** a real phone or graphics card, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: Red, and far less on the page
+- **Asked for:** the owner liked the map but not the logo, found the 3D page cluttered and plain, and wanted a colour range that is not blue and works for colourblind people.
+- **Done:** a new logo (a flame with a map pin's eye). Fire counts use one red from pale to dark on the 3D view, the ward map and the overview; a test simulates three kinds of colour blindness. The header is deep red and the greens are gone from all three pages. The 3D page is the map at full height and one dashboard column, with the ward's count in its map colour; the bottom bar and the credits row are gone, floods are one menu, and the lists, help and sources are closed rows. Three places instead of six. Floods are blue, buildings pale grey, traffic yellow. Pictures: [before](docs/city3d/red-before.jpg), [after](docs/city3d/red-after.jpg), [with roads and water drawn in](docs/city3d/red-with-roads.jpg) (real roads, added for the picture because the street service is blocked where it was taken).
+- **Known limits:** the baseline risk scale on the ward map (yellow to maroon) was left alone, so both scales there now end in dark red; the legend's title says which one is shown.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-28: Finishing the 3D view's design
+- **Done:** the hills can be read: height lines every 10 m from the committed terrain (`contours.py`), stronger shading, and a "Cathkin Braes" place. On phones the header is one line, the fires legend sits under the map instead of on it, the map is taller and the ten tallest blocks are in a closed list. On wide screens the header lines up with the page and the credits take one row. The zoom buttons follow Night mode. Pictures: [before](docs/city3d/finish-before.jpg), [after](docs/city3d/finish-after.jpg), [with the street map](docs/city3d/finish-with-streets.jpg).
+- **Checks:** `check:city3d` expected "readings have" where the traffic panel has said "1 reading has" since the entry below; it now takes both.
+- **Known limits:** the height lines stop at the ward boundaries, and the ground was smoothed over about 21 m, so they are for reading the hills and not for measuring. They add 0.3 MB to the opening view (1.76 MB of city data before compression on a wide screen, limit 3 MB).
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-25: Small faults after the third release
+- **Done:** keyboard focus stays on the page after every Retry button on the overview and the ward map; the map keeps its place when late data arrives after the person has moved it; popups stay clear of the "Retry wards" notice and, at 375x553 and 360x560, of the zoom buttons; the 3D traffic card shows the current reading; the ward link field follows the view; wording fixes in the ward search, the traffic panel and the baseline explanation; two tests no longer depend on when mocked data arrives.
+- **Known limits:** a popup opened while the half sheet is open can sit under the sheet on phones. "Retry streets" and the wards Retry in the 3D view were not checked for focus.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-25: Popups, slow devices and a daily limit
+- **Done:** map popups open above the markers and clear of the page's controls (#208; at 1440x900 and 1280x800 every premises popup was partly covered); on phones the street map notice no longer covers popups or pushes the 3D flood key off the first screen; the 3D street style and traffic keep an answer that arrives while the page is frozen (#209); live explanations have a limit per visitor per day, default 15, and read the visitor's address by position on Render (#210; live explanations stay off).
+- **Known limits:** at 375x553 and 360x560, with the street map failing, the Zoom in button covers a popup's close button. The address by position has not been checked on the live service ([steps](docs/DEPLOY.md#per-client-identity-behind-renders-proxy)).
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+- **Released:** #212, live 2026-12-25 14:30. Smoke check 20 of 20, live browser check clean, all 10 jobs passed on `main`.
+
+### 2026-12-25: Improvements after the release
+- **Done:** the year comparison runs forwards when the last forecast year is chosen (#200; it showed falls as rises); map popups work by keyboard and show event end dates (#201, #204); premises advice without broken sentences (#202); forecast wards keep their colour in the 3D view (#194); steadier UI tests (#192); dependency updates (#193, `maplibre-gl` and `playwright` unchanged); tests for the manifest writer and the ward lookup builder (#203).
+- **Fixed after a CI failure:** `check:city3d` part 4 failed three times at one ward, once on `main` straight after the release. A page frozen by a long 3D frame aborted requests whose answer had already come. `useApiResource.js` now counts its 15 s limit in steps. The fault was reproduced locally; that it caused the CI failures is inferred.
+- **Known limits:** `cityStyle.js` and `traffic.js` still use one timer each (fixed in #209). Not tested in Firefox or with a screen reader.
+- **Next:** ideas for the owner in #196 to #199.
+
+### 2026-12-25: 3D view released
+- **Done:** PR #189 merged `dev` into `main` (14098e9). Smoke check 20 of 20 PASS. In headless Chromium the overview, ward map and 3D view showed no console errors, failed requests or policy violations. Vercel serves the `.pbf` and `.geojson` files compressed.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+- **Blocked:** the limits branch waits for one line in `backend/.env.example` from the owner.
+- **Next:** the manual tests above, then measure memory and frame rate on a phone.
 
 ### 2026-12-24: 3D city view, release 1
 - **Contains:** a separate view at `/?view=3d` beside the Leaflet map (ADR-007, accepted): 23 wards, 61,470 building blocks on LiDAR terrain with relief; dwelling fires by year, 2009/10 to 2028/29, with forecasts marked; SEPA flood extents (rivers, surface water and small watercourses, coast; three likelihoods) with the touched blocks and streets listed; optional live council traffic; text form and keyboard route for everything on the map; phone layout; fallback without WebGL2; source records and credits. Static data built by `data-pipeline/city3d/` ([contract](docs/CITY3D.md)). Since review: the map no longer waits for the street style, and a failed street style costs only the streets, with Retry; a click or hover on the map picks the block drawn under the pointer in tilted views too, where MapLibre's own hit test named blocks behind the camera.
 - **Decisions (owner, 2026-12-23):** SEPA's flood layers are published with the credits SEPA requires; a `traffic=1` link loads the council readings at once.
 - **Known limits:** each building is one flat-topped block from a 2020 to 2021 laser scan, so newer buildings are missing; no roof shapes. No buildings are drawn below zoom 13, so most whole-ward views show none. Zoomed out, less surface water is drawn than SEPA maps. SEPA statements were taken from the coastal download and the all-sources document only. The council feed states no unit or time zone. One curved block is drawn about 8 m high at one end. CI skips the three tests that read SEPA's guidance PDFs, which it does not have.
-- **Follow-ups (2026-12-24):** CI runs the geo tests, `check:city3d` (four parts) and `check:city3d-buildings`; the data files under `/data/city3d/` are revalidated before reuse; the smoke check covers the 3D view; a failed traffic request is tried once more; Dependabot leaves `maplibre-gl` versions alone. The first Linux run of the new CI jobs (PR #183) failed in three of the four `check:city3d` parts: canvas screenshots took longer than Playwright's 30 s limit; at 320x568 the flood key ended below the first screen with Linux text rendering (the map is now shorter on such phones); and the simulated finger moved nothing. The check now waits longer, and where a simulated finger scrolls no page at all it says so and relies on what the page does with a finger on the map. Not yet rerun on Linux.
-- **Not tested:** a real phone or GPU, a screen reader, Safari, Firefox, Node 22.
+- **Follow-ups (2026-12-24):** CI runs the geo tests, `check:city3d` (then four parts) and `check:city3d-buildings`; the data files under `/data/city3d/` are revalidated before reuse; the smoke check covers the 3D view; a failed traffic request is tried once more; Dependabot leaves `maplibre-gl` versions alone. The first Linux run of the new CI jobs (PR #183) failed in three of the four `check:city3d` parts: canvas screenshots took longer than Playwright's 30 s limit; at 320x568 the flood key ended below the first screen with Linux text rendering (the map is now shorter on such phones); and the simulated finger moved nothing. The check now waits longer, and where a simulated finger scrolls no page at all it says so and relies on what the page does with a finger on the map. All five 3D jobs then passed on GitHub's Linux runners with Node 22 (PR #183).
+- **Polish (2026-12-24):** the map now gives up height for the flood key on screens up to 359 px wide and 500 to 620 px high (was 340 px and 600 px); the check has a second simulated finger (separate touch events) for where the first scrolls no page, and waits for queued drawing before a screenshot. None of these three has run on Linux yet. A real finger swipe (a simulated finger that scrolls the page) has only been tested on macOS so far.
+- **Not tested:** a real phone or GPU, a screen reader, Safari, Firefox.
 - **Next:** try it on a real phone, with a screen reader and in Safari and Firefox; measure memory and frame rate on a phone; review whether both map stacks are still needed. Screenshots: `docs/city3d/`.
 
 ### 2026-12-22: Forecast model experiment (offline)

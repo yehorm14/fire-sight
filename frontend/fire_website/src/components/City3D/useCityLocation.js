@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { parseFire } from './engines/fire';
+import { isPoints } from './uk/shopPoints';
 
-// View state in the URL (ADR-003, ADR-007). Only the format is checked here; each consumer
+// View state in the URL (ADR-008). Only the format is checked here; each consumer
 // falls back when it does not know an id. Invalid values are dropped on the next write.
 const between = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 
@@ -21,9 +23,27 @@ const PARAMS = {
   ward: (value) => /^S\d{8}$/.test(value),
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
-  traffic: (value) => value === '1',
+  zones: (value) => value === '1',
+  warnings: (value) => value === '1',
+  burnt: (value) => value === '1',
+  traffic: (value) => ['1', 'live'].includes(value),
+  reach: (value) => /^(now|after)-(first|second)$/.test(value),
+  people: (value) => value === '1',
+  fire: (value) => parseFire(value) !== null,
+  hour: (value) => /^(1?\d|2[0-3])$/.test(value),
+  day: (value) => ['weekday', 'weekend'].includes(value),
+  signs: (value) => value === '0',
+  water: (value) => value === '1',
+  essentials: (value) => value === '1',
+  place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
+  risk: (value) => value === 'buildings',
+  areas: (value) => value === '1',
+  points: isPoints,
   at: (value) => parseCamera(value) !== null,
 };
+
+// What links to the pages before ADR-008 also carried. Their ward still opens.
+const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin'];
 
 export function readCityLocation(search = window.location.search) {
   const query = new URLSearchParams(search);
@@ -35,7 +55,7 @@ export function readCityLocation(search = window.location.search) {
 
 function write(entry, method) {
   const url = new URL(window.location.href);
-  url.searchParams.set('view', '3d');
+  for (const key of RETIRED) url.searchParams.delete(key);
   for (const key of Object.keys(PARAMS)) {
     if (entry[key] === null) url.searchParams.delete(key);
     else url.searchParams.set(key, entry[key]);
@@ -61,11 +81,13 @@ export function useCityLocation(onRestore) {
 
   useEffect(() => {
     function restore() {
-      // Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
-      // without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+      /**
+       * Back to another place in the UK shows its own camera. Back to a ward keeps the camera, and the listener frames the ward if it is another one. An entry
+       * without a ward keeps its own camera, or none if it is the page as it opened: the listener shows it.
+       */
       const left = current.current;
       const restored = readCityLocation();
-      if (restored.ward) restored.at = left.at ?? restored.at;
+      if (restored.ward && restored.place === left.place) restored.at = left.at ?? restored.at;
       current.current = restored;
       setEntry(restored);
       write(restored, 'replaceState');

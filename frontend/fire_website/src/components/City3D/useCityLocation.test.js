@@ -2,13 +2,16 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
 
-beforeEach(() => window.history.replaceState(null, '', '/?view=3d'));
+beforeEach(() => window.history.replaceState(null, '', '/'));
+
+const NONE = { reach: null, fire: null, people: null, hour: null, day: null, ward: null, year: null, flood: null, zones: null, warnings: null, burnt: null, traffic: null, signs: null, water: null, essentials: null, place: null, risk: null, areas: null, points: null, at: null };
 
 it('reads every param and drops values in the wrong format', () => {
-  expect(readCityLocation('?view=3d&ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
-    .toEqual({ ward: 'S13002975', year: '2027', flood: 'river-medium', traffic: '1', at: '55.86,-4.25,15,60,-24' });
-  expect(readCityLocation('?ward=../x&year=1999&flood=A%20B&traffic=yes&at=1,2,3'))
-    .toEqual({ ward: null, year: null, flood: null, traffic: null, at: null });
+  expect(readCityLocation('?ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
+    .toEqual({ ...NONE, ward: 'S13002975', year: '2027', flood: 'river-medium', traffic: '1', at: '55.86,-4.25,15,60,-24' });
+  expect(readCityLocation('?place=E08000035.E01011264&risk=buildings&areas=1&points=2,-5,0,2&signs=0&water=1&zones=1&essentials=1'))
+    .toEqual({ ...NONE, signs: '0', water: '1', zones: '1', essentials: '1', place: 'E08000035.E01011264', risk: 'buildings', areas: '1', points: '2,-5,0,2' });
+  expect(readCityLocation('?ward=../x&year=1999&flood=A%20B&traffic=yes&at=1,2,3&place=Leeds&risk=homes&areas=yes&points=9,9,9,9&signs=1&water=0&essentials=yes')).toEqual(NONE);
 });
 
 it('round-trips the camera', () => {
@@ -19,17 +22,25 @@ it('round-trips the camera', () => {
 });
 
 it('writes changes to the URL and removes invalid values on the next write', () => {
-  window.history.replaceState(null, '', '/?view=3d&year=abc');
+  window.history.replaceState(null, '', '/?year=abc');
   const { result } = renderHook(() => useCityLocation());
   act(() => result.current.update({ traffic: '1' }));
-  expect(window.location.search).toBe('?view=3d&traffic=1');
+  expect(window.location.search).toBe('?traffic=1');
   act(() => result.current.update({ at: '55.86000,-4.25000,15.00,60,-24' }));
   expect(window.location.search).toContain('at=55.86000,-4.25000,15.00,60,-24');
 });
 
+it('drops what links to the earlier pages carried, but keeps their ward', () => {
+  window.history.replaceState(null, '', '/?view=map&ward=S13002975&source=model&fy=1&layers=premises,forecast');
+  const { result } = renderHook(() => useCityLocation());
+  expect(result.current.entry.ward).toBe('S13002975');
+  act(() => result.current.update({ traffic: '1' }));
+  expect(window.location.search).toBe('?ward=S13002975&traffic=1');
+});
+
 it('undoes a ward change on Back, with the camera of an entry that has no ward, and keeps the camera between wards', async () => {
   const push = vi.spyOn(window.history, 'pushState');
-  window.history.replaceState(null, '', '/?view=3d&at=55.80000,-4.20000,14.00,0,0');
+  window.history.replaceState(null, '', '/?at=55.80000,-4.20000,14.00,0,0');
   const { result } = renderHook(() => useCityLocation());
   act(() => result.current.update({ ward: 'S13002975' }, { push: true }));
   act(() => result.current.update({ at: '55.86000,-4.25000,15.00,60,-24' }));
@@ -41,18 +52,29 @@ it('undoes a ward change on Back, with the camera of an entry that has no ward, 
   });
   await back();
   expect(result.current.entry.ward).toBeNull();
-  expect(window.location.search).toBe('?view=3d&at=55.80000,-4.20000,14.00,0,0');
+  expect(window.location.search).toBe('?at=55.80000,-4.20000,14.00,0,0');
 
   act(() => result.current.update({ ward: 'S13002973' }));
   act(() => result.current.update({ ward: 'S13002975' }, { push: true }));
   act(() => result.current.update({ at: '55.86000,-4.25000,15.00,60,-24' }));
   await back();
-  expect(window.location.search).toBe('?view=3d&at=55.86000,-4.25000,15.00,60,-24&ward=S13002973');
+  expect(window.location.search).toBe('?at=55.86000,-4.25000,15.00,60,-24&ward=S13002973');
 
   act(() => result.current.update({ ward: null, at: null }));
   act(() => result.current.update({ ward: 'S13002975', at: '55.90000,-4.30000,13.00,45,0' }, { push: true }));
   await back();
   expect(result.current.entry).toMatchObject({ ward: null, at: null });
-  expect(window.location.search).toBe('?view=3d');
+  expect(window.location.search).toBe('');
   push.mockRestore();
+});
+
+it('reads the hour, the kind of day and the two kinds of traffic', () => {
+  expect(readCityLocation('?hour=0&day=weekend&traffic=live&people=1'))
+    .toEqual({ ...NONE, hour: '0', day: 'weekend', traffic: 'live', people: '1' });
+  expect(readCityLocation('?hour=24&day=monday&traffic=2&people=0')).toEqual(NONE);
+});
+
+it('reads which engine and which stations the streets show', () => {
+  expect(readCityLocation('?reach=after-second')).toEqual({ ...NONE, reach: 'after-second' });
+  expect(readCityLocation('?reach=later-third')).toEqual(NONE);
 });

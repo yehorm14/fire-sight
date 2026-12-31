@@ -7,19 +7,19 @@ const TRAFFIC_LISTING = 'https://open-data-design-glasgowgis.hub.arcgis.com/docu
 // Services read at run time, so they have no committed source record.
 export const LIVE_SOURCES = {
   openstreetmap: {
-    id: 'openstreetmap', title: 'Streets, river and names', publisher: 'OpenStreetMap contributors',
+    id: 'openstreetmap', title: 'OpenStreetMap copyright and licence', publisher: 'OpenStreetMap contributors',
     licence: 'ODbL 1.0', licence_url: 'https://opendatacommons.org/licenses/odbl/1-0/',
     attribution: '© OpenStreetMap contributors', source_url: 'https://www.openstreetmap.org/copyright', source_date: LIVE_DATE,
     limits: ['Volunteers make this data, so it may be incomplete, wrong or out of date.', AGE_UNKNOWN],
   },
   openmaptiles: {
-    id: 'openmaptiles', title: 'Street tile schema', publisher: 'OpenMapTiles',
+    id: 'openmaptiles', title: 'OpenMapTiles website', publisher: 'OpenMapTiles',
     licence: 'CC BY 4.0', licence_url: 'https://creativecommons.org/licenses/by/4.0/',
     attribution: '© OpenMapTiles', source_url: 'https://openmaptiles.org/', source_date: LIVE_DATE,
     limits: ['The tiles keep only part of the OpenStreetMap detail, so features can be missing or simplified.', AGE_UNKNOWN],
   },
   openfreemap: {
-    id: 'openfreemap', title: 'Street tile service', publisher: 'OpenFreeMap',
+    id: 'openfreemap', title: 'OpenFreeMap website', publisher: 'OpenFreeMap',
     licence: 'ODbL 1.0 data', licence_url: 'https://openfreemap.org/',
     attribution: 'Served by OpenFreeMap', source_url: 'https://openfreemap.org/', source_date: LIVE_DATE,
     limits: ['This is an outside service, so streets and names can be slow to appear or missing.', AGE_UNKNOWN],
@@ -28,7 +28,7 @@ export const LIVE_SOURCES = {
     id: 'traffic', title: 'Traffic API: real time movement', publisher: 'Glasgow City Council',
     licence: 'Open Government Licence v3.0', licence_url: OGL,
     attribution: 'Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.',
-    source_url: TRAFFIC_LISTING, source_date: 'listing updated 2022-04-06; readings are fetched only while traffic is on, including when a link opens with it on',
+    source_url: TRAFFIC_LISTING, source_date: 'listing updated 2022-04-06; readings are fetched only while they are switched on, including when a link opens with it on',
     limits: [
       'The feed states no unit for its readings.',
       'The feed gives no time zone with its times. They are read as UTC.',

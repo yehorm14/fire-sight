@@ -1,0 +1,105 @@
+{
+  "id": "people_flow",
+  "title": "People walking in Glasgow on a typical day, for the moving figures",
+  "publisher": "National Records of Scotland; Department for Transport; OpenStreetMap contributors and others through Overture Maps; fitted to counts by the University of Glasgow's Urban Big Data Centre",
+  "licence": "Open Database License 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "Contains NRS data © Crown copyright and database right 2026, and Department for Transport data, licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, shops from Overture Maps Foundation. Fitted to pedestrian counts by the Urban Big Data Centre, University of Glasgow, from Glasgow City Council's street cameras.",
+  "licences": [
+    {
+      "for": "Census and travel survey",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Shops and places to eat",
+      "name": "CDLA Permissive 2.0, Apache 2.0 and CC0",
+      "url": "https://docs.overturemaps.org/attribution/"
+    },
+    {
+      "for": "Streets, and this file",
+      "name": "ODbL 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    }
+  ],
+  "source_url": "https://www.scotlandscensus.gov.uk/documents/scotlands-census-2022-workplace-and-daytime-population-tables-council-area-and-output-area",
+  "source_date": "census of 2022, travel survey of 2025, streets of 2026-12-16",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "segments.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
+      "sha256": "35fa69c0c17daa92d8caa0b4aa4f9d41ca68457da10062d860eb0188c3a80053"
+    },
+    {
+      "name": "dft_traffic_counts_aadf.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
+      "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    },
+    {
+      "name": "places.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=places/type=place/",
+      "sha256": "d9184abc2a04d5a896c7547b9bdf26e44f89d3beaf8c9eea8fd082d5c7da49a0"
+    },
+    {
+      "name": "people_night_day_2022.csv",
+      "url": "https://www.scotlandscensus.gov.uk/documents/scotlands-census-2022-workplace-and-daytime-population-tables-council-area-and-output-area",
+      "sha256": "19545bc80995461dfef4d01843ee8d115a254f1e2e3f11d8823585ade103d8d9"
+    },
+    {
+      "name": "output_areas_2022.json",
+      "url": "https://maps.gov.scot/server/rest/services/NRS/Census2022/MapServer/3",
+      "sha256": "7a2eb326aadf0cb2db16a92dac4c43129baca1f939761b00b1402a969ca24d81"
+    },
+    {
+      "name": "nts0501.ods",
+      "url": "https://assets.publishing.service.gov.uk/media/6a9ecdd52f184e71435555dc/nts0501.ods",
+      "sha256": "131a61b434df2311a0f5bd3254a8236d3eef0726f9f34a0f4d98e5ec9110ed92"
+    },
+    {
+      "name": "nts0502.ods",
+      "url": "https://assets.publishing.service.gov.uk/media/6a9ecdd5474b8101ece46434/nts0502.ods",
+      "sha256": "c76a9baa2e90319cd6e559e5d019ee297c040b518f8b7ca7a31a745ca97944fb"
+    },
+    {
+      "name": "nts0504.ods",
+      "url": "https://assets.publishing.service.gov.uk/media/6a9ecdd5f36e1f225ecb7e91/nts0504.ods",
+      "sha256": "6e45c7e1d7520a6496b7636e545b30c4484da95887dbf34b08149b2a63f17ce4"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 986443,
+    "sha256": "14597a2d86cb8a9b408e882292a6f30cc23c2d675e35f95e8fa4ccde4d3174fa"
+  },
+  "counts": {
+    "lines": 5971,
+    "km": 2261,
+    "areas_moved_to_the_nearest_street": 484,
+    "shops": 14507,
+    "walkers": {
+      "weekday": {
+        "03:00": 419,
+        "08:00": 13047,
+        "13:00": 11938,
+        "17:00": 10789
+      },
+      "weekend": {
+        "03:00": 937,
+        "08:00": 3575,
+        "13:00": 13421,
+        "17:00": 8988
+      }
+    }
+  },
+  "limits": [
+    "Simulated from the census, a travel survey and the places of shops. No figure on the map is a real person, and no phone or Google data is used.",
+    "Shoppers were fitted to pedestrian counts from 70 street cameras in two weeks of November 2025. Only the fitted numbers are used, no picture and no count.",
+    "On cameras kept out of the fit the middle spot is about 2 times out. Most cameras watch busy streets, so quiet streets are the least certain.",
+    "Pavements are placed by the number of lanes that the traffic needs. Where walkers cross a street is not known, so some cross between the cars.",
+    "Each shop and place to eat draws the same number of people, whatever its size. Offices, stations and stadiums have no visitors of their own.",
+    "How far and when people walk is England's average for 2025, used for Glasgow.",
+    "How an area's people spread over its streets is assumed: by length, with more on pedestrian streets.",
+    "Trips to work, school or college that start before noon are taken as going there, later ones as going home, so night work does not show."
+  ]
+}

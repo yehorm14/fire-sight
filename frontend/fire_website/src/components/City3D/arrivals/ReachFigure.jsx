@@ -1,0 +1,57 @@
+import ColourKey from '../../glass/ColourKey';
+import { hourLabel } from '../hour/useHour';
+import LayerStatus from '../LayerStatus';
+import { LIMITS, ORDERS, PLANS } from './arrivals';
+import { reachColors } from './arrivalsLayer';
+import './arrivals.css';
+
+const STEPS = ['0–5', '5–8', '8–10', '10 or more'];
+const SHOWN = LIMITS.indexOf(8);
+
+function Choice({ label, options, chosen, onChoose }) {
+  return (
+    <div className="city-choices" role="group" aria-label={label}>
+      {options.map(({ id, label: name }) => (
+        <button key={id} type="button" className="city-button" aria-pressed={chosen === id} onClick={() => onChoose(id)}>{name}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Why the arrival times are switched on and none show where the map is now. */
+export function ReachMissing({ arrivals: { status, far, retry } }) {
+  if (status === 'error') return <LayerStatus status={status} error="The arrival times could not load." onRetry={retry} />;
+  return <p role="status">{far ? 'Zoom in to a city to see how soon fire engines arrive.' : 'There are no arrival times for this place yet.'}</p>;
+}
+
+/** In place of the ward's number while the streets show how soon an engine usually gets there. */
+export default function ReachFigure({ arrivals, nightMode }) {
+  const { shares, moment, plan, order, status, retry, city } = arrivals;
+  const steps = STEPS.map((label, i) => ({ id: label, label, color: reachColors(nightMode)[i] })).reverse();
+  return (
+    <div className="city-facts reach-facts">
+      <Choice label="Which engine" options={ORDERS} chosen={order} onChoose={arrivals.chooseOrder} />
+      {!city && <Choice label="Which stations" options={PLANS} chosen={plan} onChoose={arrivals.choosePlan} />}
+      {shares ? (
+        <>
+          <p className="city-figure" data-testid="reach-figure">
+            <strong>{shares[SHOWN]}<small>%</small></strong>{' '}
+            <span>of {city ? `the streets in ${city.area ?? city.name}` : 'streets'} usually see the {order} engine within <b>8 minutes</b> of a 999 call at {hourLabel(moment.hour)} on a {moment.day}</span>
+          </p>
+          <ColourKey steps={steps} label="Colours: minutes from the call" caption="minutes" />
+          <div className="reach-words">
+            {city && status === 'loading' && <p role="status">Loading the streets…</p>}
+            {city && status === 'error' && <LayerStatus status={status} error="Some streets could not load." onRetry={retry} />}
+            <p>Within 5 minutes: {shares[0]}%. Within 10: {shares[2]}%.</p>
+            <p>Worked out, not recorded, with every engine at its station. Press a street to see who comes.</p>
+            <p>For learning and planning. It does not know where engines are. <b>In an emergency call 999.</b></p>
+          </div>
+        </>
+      ) : (
+        <div className="reach-words">
+          <LayerStatus status={status} loading="Loading the streets…" error="The arrival times could not load." onRetry={retry} />
+        </div>
+      )}
+    </div>
+  );
+}

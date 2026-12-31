@@ -1,0 +1,127 @@
+.explanation-result p {
+  margin: 0;
+}
+
+.explanation-result .explanation-source {
+  margin-block-end: .35em;
+  font-weight: 700;
+}
+
+.explanation-result ul {
+  display: block;
+  list-style: disc;
+  margin: .35em 0;
+  padding-inline-start: 1.35em;
+}
+
+.explanation-result li + li {
+  margin-block-start: .25em;
+}
+
+.explanation-error {
+  border-inline-start: 3px solid currentColor;
+  margin: 0;
+  padding-inline-start: .5em;
+  color: #991b1b;
+}
+
+.night-mode .explanation-error {
+  color: #fecaca;
+}
+
+/* Why a ward stands where it does, in the menu. */
+.city-view .ward-evidence {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.city-view .ward-evidence > h3:not(:first-child) {
+  margin-top: 10px;
+}
+
+.city-view .ward-evidence .ward-score strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.city-view .ward-evidence ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+
+.city-view .ward-evidence .ward-zones {
+  padding: 0;
+  list-style: none;
+}
+
+.ward-zones li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 6px;
+  border-top: 1px solid var(--city-line);
+}
+
+.ward-zones li > span {
+  text-align: end;
+}
+
+.ward-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The wards as a model on a table, where the map cannot be drawn. */
+.city-view .ward-model {
+  margin: 8px 0 0;
+}
+
+.ward-model svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ward-model path {
+  stroke: #2b1840;
+  stroke-width: .7;
+  stroke-linejoin: round;
+}
+
+.ward-model .ward-model-wall {
+  fill: color-mix(in srgb, var(--ward) 72%, #2b1840);
+  stroke: none;
+}
+
+.ward-model path[role='button'] {
+  cursor: pointer;
+}
+
+.ward-model path[role='button']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.ward-model :is(.ward-model-chosen, .ward-model-near) {
+  fill: none;
+  stroke: var(--city-focus);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.ward-model .ward-model-near {
+  stroke-width: 5;
+}
+
+@media (forced-colors: active) {
+  .ward-model :is(.ward-model-chosen, .ward-model-near) {
+    forced-color-adjust: none;
+    stroke: Highlight;
+  }
+}

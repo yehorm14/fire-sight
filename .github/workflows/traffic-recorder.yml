@@ -1,0 +1,73 @@
+name: Traffic recorder
+
+# Saves Glasgow's traffic readings, whose open feed only holds the current ones. Guide: docs/TRAFFIC_LOG.md.
+# GitHub starts this schedule only every few hours, so each saving run starts the next one. The timer of the environment
+# `traffic-wait` holds it back for 15 minutes without a machine. The schedule only starts the chain again if it broke.
+# The chain runs on the branch `traffic-recorder`, because a waiting run marks the commit it is on as unfinished.
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/traffic-recorder.yml
+      - data-pipeline/traffic_log/**
+
+permissions: {}
+
+jobs:
+  save:
+    if: github.repository == 'yehorm14/fire-sight' && github.event_name == 'workflow_dispatch' && github.ref_name == 'traffic-recorder'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: traffic-wait
+      deployment: false
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: traffic-recorder
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py save
+      - run: python3 data-pipeline/traffic_log/record.py next
+        if: ${{ !cancelled() }}
+
+  # Fails, and so sends an email, only when nothing was saved for hours.
+  keep:
+    if: github.repository == 'yehorm14/fire-sight' && github.event_name != 'pull_request' && github.ref_name != 'traffic-recorder'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py keep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  try:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: data-pipeline/traffic_log
+      - run: python3 data-pipeline/traffic_log/record.py try

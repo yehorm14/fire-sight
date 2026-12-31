@@ -1,60 +1,85 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../App.css';
+import '../glass/styles';
 import { MAP_BASEMAP_ENABLED } from '../../config';
+import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
-import SiteHeader from '../SiteHeader';
 import Announcer from './Announcer';
-import BlockCard from './BlockCard';
-import BlocksPanel from './BlocksPanel';
-import MapFallback from './MapFallback';
-import MapHelp from './MapHelp';
-import PlaceMenu from './PlaceMenu';
-import SourceCredits from './credits/SourceCredits';
+import { buildingTitle } from './building/facts';
+import { minutesText } from './arrivals/arrivals';
+import { useArrivals } from './arrivals/useArrivals';
+import { useCityArrivals } from './arrivals/useCityArrivals';
+import { outlineOf } from './cities';
+import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
-import FiresLegend from './fires/FiresLegend';
-import FiresPanel from './fires/FiresPanel';
-import WardTable from './fires/WardTable';
+import { useEngines } from './engines/useEngines';
+import { boxOf, holds } from './shape';
+import { useEssentials } from './essentials/useEssentials';
 import { useFires } from './fires/useFires';
-import FloodKey from './flood/FloodKey';
-import FloodPanel from './flood/FloodPanel';
+import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
+import { useZones } from './flood/zones';
+import { useHour } from './hour/useHour';
+import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
-import { OPENING_CAMERA, PLACES, wardView } from './places';
-import DetectorCard from './traffic/DetectorCard';
-import TrafficPanel from './traffic/TrafficPanel';
+import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
+import { useSites } from './sites/useSites';
 import { useTraffic } from './traffic/useTraffic';
+import { formatPlace } from './uk/ukRisk';
+import { firstRegion, useUk } from './uk/useUk';
+import { burntTitle } from './burnt/burnt';
+import { useBurnt } from './burnt/useBurnt';
+import { useWarnings } from './warnings/useWarnings';
+import { useWater } from './water/useWater';
+import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
-import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './useCityLocation';
-import { STACKED, useMedia } from './useMedia';
+import { parseCamera, useCityLocation } from './useCityLocation';
+import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
-// Last, so that its breakpoints override the feature styles imported above.
-import './CityView.css';
 
 const NOTICES = {
   openmaptiles: 'Streets and names could not load. Everything else works.',
   terrain: 'Terrain could not load, so some ground is drawn flat. Everything else works.',
-  buildings: 'Some 3D buildings could not load. The counts and lists are not affected.',
+  contours: 'The height lines could not load. Everything else works.',
+  buildings: 'Some buildings could not load. The counts and lists are not affected.',
+  'flood-zones-england': 'Some flood zones of England could not load, so the map may show fewer than there are.',
+  'flood-zones-wales': 'Some flood zones of Wales could not load, so the map may show fewer than there are.',
+  'open-water': 'Some open water could not load. The list of the nearest water is not affected.',
 };
 const DATA_FAILED = 'The city data could not load.';
+const SITE_ZOOM = 15.5;
+const STREET_ZOOM = 15;
+/** Between a picked building and the card about it. */
+const PICK_ROOM_PX = { above: 60, beside: 130 };
+const WARNING_ZOOM = 10.5;
+/** Lower than usual, so that the blocks do not hide the streets that the engines take. */
+const FIRE_PITCH = 25;
+/** Beside the card at the left: the lean spreads the near end of the ways, and a sign is half as wide again. */
+const FIRE_ROOM_PX = 90;
+const WATER_ZOOM = 14.5;
+/** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
+const ABOVE_CARD = 0.3;
+const WATER_CARDS = ['water', 'hydrant'];
+const CARDS = ['block', 'detector', 'site', 'street', 'essential', 'warning', 'burnt', ...WATER_CARDS];
 const EXTERNAL = { external: true };
+const GLASGOW = WHOLE_CITY.bounds.flat();
+/** Where the page is about without a map. */
+const HOME = firstRegion({ camera: null, glasgow: GLASGOW });
+const NO_MAP = ['unsupported', 'failed'];
 
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
   if (!hit) return 'Nothing selected.';
-  if (hit.kind === 'block') return `Selected a block, ${hit.properties.height} m average height.`;
+  if (hit.kind === 'block') return `Selected: ${buildingTitle(hit.look)}.`;
   if (hit.kind === 'detector') return `Selected a traffic detector, flow ${hit.properties.flow}.`;
+  if (hit.kind === 'street') return 'Selected a street.';
+  if (['site', 'essential', 'warning'].includes(hit.kind)) return `Selected ${hit.properties.name}.`;
+  if (hit.kind === 'burnt') return `Selected ${burntTitle(hit.properties)}.`;
+  if (hit.kind === 'water') return `Selected ${waterName(hit.properties)}.`;
+  if (hit.kind === 'hydrant') return 'Selected a hydrant.';
+  if (hit.kind === 'council' || hit.kind === 'area') return `Selected ${hit.properties.name}.`;
   const ward = state?.wards.features.find(({ properties }) => properties.ward_id === hit.wardId);
   return ward ? `Selected ward ${ward.properties.ward_name}.` : '';
-}
-
-function storedNightMode() {
-  try {
-    const stored = window.localStorage.getItem('fireSightNightMode');
-    if (stored) return stored === 'true';
-  } catch {
-    // Storage can be unavailable in restricted browser contexts.
-  }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
 export default function CityView() {
@@ -65,7 +90,8 @@ export default function CityView() {
   const [mapErrors, setMapErrors] = useState(() => new Set());
   const [pick, setPick] = useState(null);
   const [message, announce] = useAnnouncer();
-  const compact = useMedia(STACKED);
+  const compact = useMedia(COMPACT);
+  const pageScrolls = useMedia(PAGE_SCROLLS);
   const container = useRef(null);
   const controls = useRef(null);
   const panels = useRef(null);
@@ -76,17 +102,22 @@ export default function CityView() {
   // Set below, once the wards are known.
   const onRestore = useRef(null);
   const { entry, update } = useCityLocation((restored, left) => onRestore.current?.(restored, left));
-  const [opening] = useState(() => ({ camera: parseCamera(entry.at), wardId: entry.at ? null : entry.ward }));
+  const [opening] = useState(() => ({ 
+    camera: parseCamera(entry.at), wardId: entry.at || entry.place ? null : entry.ward, place: entry.at ? null : entry.place,
+  }));
+  const [region, setRegion] = useState(() => firstRegion({ camera: opening.camera, glasgow: GLASGOW }));
+  const shownRegion = NO_MAP.includes(mapStatus) ? HOME : region;
   // What was asked for before the map was made, { camera, text }: shown and said once there is one.
   const waiting = useRef(null);
   // Set once the reader has moved the map elsewhere, when saying that it shows the link's ward would be wrong.
   const movedOn = useRef(false);
   const wardsFile = useApiResource('/data/city3d/wards.geojson', DATA_FAILED, EXTERNAL);
-  const index = useApiResource('/data/city3d/buildings-index.json', DATA_FAILED, EXTERNAL);
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const baseFires = useFires({ wards, entry, update });
+  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', building: pick?.look ?? null });
+  const { inGlasgow } = shownRegion;
+  const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
 
   function show(camera, text) {
@@ -121,47 +152,91 @@ export default function CityView() {
   const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
   const flood = useFlood({ entry, update, wardText });
   const traffic = useTraffic({ entry, update });
+  const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people && !entry.fire && !entry.reach });
+  const moving = useMoving({ entry, update, hours, region: shownRegion });
+  const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
+  const [streetsWanted, setStreetsWanted] = useState(false);
+  const cardPlace = pick?.kind === 'street' ? pick.properties.at : pick?.look?.at ?? null;
+  const cityArrivals = useCityArrivals({ entry, update, moment, region: shownRegion, place: cardPlace, hidden: inGlasgow });
+  const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street'), hidden: !inGlasgow });
+  const arrivals = inGlasgow ? glasgowArrivals : cityArrivals;
+  const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
+  const [follow, setFollow] = useState(false);
+  const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
+  const water = useWater({ entry, update, centre: shownRegion.centre, picked: pick?.kind === 'water' ? pick.properties.id : null });
+  const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
+  const zones = useZones({ entry, update, region: shownRegion, nation: uk.council?.nation });
+  const warnings = useWarnings({ entry, update, picked: pick?.kind === 'warning' ? pick.properties.code : null });
+  const burnt = useBurnt({ entry, update, picked: pick?.kind === 'burnt' ? pick.properties.id : null });
   const sources = useSources();
 
+  // The card shows the detector's current reading, not the one it was picked with. The pick ends with the
+  // reading: when traffic goes off, by the toggle or Back, or when the feed no longer holds the detector.
+  const detector = pick?.kind === 'detector'
+    ? traffic.data?.features.find(({ properties }) => properties.id === pick.properties.id)
+    : null;
+  if (pick?.kind === 'detector' && !detector) setPick(null);
+
+  if (pick?.kind === 'site' && !sites.on) setPick(null);
+  if (pick?.kind === 'essential' && !essentials.on) setPick(null);
+  /** The card goes with its warning, once a newer list no longer has it. */
+  const warning = pick?.kind === 'warning' ? warnings.list?.find(({ code }) => code === pick.properties.code) : null;
+  if (pick?.kind === 'warning' && !warning) setPick(null);
+  if (pick?.kind === 'burnt' && !burnt.on) setPick(null);
+  if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
+
+  /** What a layer could not load is no longer missing once the layer is off, and is asked for again when it comes back. */
+  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn };
+  const isGone = (id) => shownSources[id] === false;
+  if ([...mapErrors].some(isGone)) setMapErrors(new Set([...mapErrors].filter((id) => !isGone(id))));
+
   const { year, wardId, pickWard } = fires;
+  const floodState = inGlasgow ? flood.mapState : null;
+  const trafficState = inGlasgow ? traffic.mapState : null;
+  const reachState = arrivals.mapState;
   const mapState = useMemo(
-    () => (wards && year ? { nightMode, wards, year, wardId, flood: flood.mapState, traffic: traffic.mapState } : null),
-    [nightMode, wards, year, wardId, flood.mapState, traffic.mapState],
+    () => (wards && year
+      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, warnings: warnings.mapState, burnt: burnt.mapState, traffic: trafficState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
+    [nightMode, wards, year, wardId, floodState, zones.drawn, warnings.mapState, burnt.mapState, trafficState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
+  const latestPickPlace = useRef(uk.pick);
   const latestAnnounce = useRef(announce);
+  const latestStartFire = useRef(null);
   const hasData = mapState !== null;
-
-  useEffect(() => {
-    document.title = 'Glasgow in 3D · Fire Sight';
-  }, []);
 
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
     if (pick) panels.current.scrollTop = 0;
-  }, [pick]);
+    const place = pick?.look?.at ?? (WATER_CARDS.includes(pick?.kind) && !pick.flown ? pick.properties.at : null);
+    if (!place) return;
+    const box = (element) => element.getBoundingClientRect();
+    const map = box(container.current);
+    city.current?.reveal(place, compact
+      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX.above }
+      : { right: box(panels.current).left - map.left - PICK_ROOM_PX.beside });
+  }, [pick, compact]);
 
   useEffect(() => {
     latestState.current = mapState;
     latestPickWard.current = pickWard;
+    latestPickPlace.current = uk.pick;
     latestAnnounce.current = announce;
+    latestStartFire.current = startFire;
     onRestore.current = (restored, left) => {
-      if (restored.ward) {
+      if (restored.place !== left.place) show(parseCamera(restored.at) ?? OPENING_CAMERA, 'Showing that view again.');
+      else if (restored.ward) {
         if (restored.ward !== left.ward) showWard(restored.ward);
       } else if (restored.at) show(parseCamera(restored.at), 'Showing that view again.');
-      else show(OPENING_CAMERA, 'Showing the opening view.');
+      else show(OPENING_CAMERA, 'Showing all of Glasgow.');
     };
   });
   useEffect(() => {
     if (mapState) city.current?.update(mapState);
   }, [mapState]);
 
-  const onCamera = useCallback((at) => {
-    // The opening view needs no camera in the link, and Back to it then shows it again.
-    const { ward, at: known } = readCityLocation();
-    if (ward || known || at !== formatCamera(OPENING_CAMERA)) update({ at });
-  }, [update]);
+  const onCamera = useCallback((at) => update({ at }), [update]);
 
   useEffect(() => {
     if (!supported || !hasData) return undefined;
@@ -187,19 +262,25 @@ export default function CityView() {
       state: initial,
       camera: linked ? wardView(linked) : opening.camera ?? OPENING_CAMERA,
       signal: controller.signal,
+      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name))]
+        .map((element) => element.getBoundingClientRect())),
       onCamera,
+      onRegion: setRegion,
       onReady: () => {
         setMapStatus('ready');
         // Once, for a link that opens on its ward.
         if (linked && !movedOn.current) latestAnnounce.current(`Showing ${linked.properties.ward_name} on the map.`);
       },
       onSourceError: (id) => setMapErrors((known) => (known.has(id) ? known : new Set(known).add(id))),
+      onFire: (at) => latestStartFire.current(at),
+      onFollowEnd: () => setFollow(false),
       onContextLost: () => {
         remove();
         fail('lost');
       },
       onPick: (hit) => {
-        setPick(hit && hit.kind !== 'ward' ? hit : null);
+        setPick(hit && CARDS.includes(hit.kind) ? hit : null);
+        if (hit?.properties.council) latestPickPlace.current(hit.properties.council, hit.properties.area);
         if (hit?.wardId) latestPickWard.current(hit.wardId);
         latestAnnounce.current(describePick(hit, latestState.current));
       },
@@ -250,9 +331,108 @@ export default function CityView() {
     setPick(null);
     movedOn.current = true;
     city.current?.setPicked(uid);
-    city.current?.fly({ center: [lon, lat], zoom: 17, pitch: 55 });
+    city.current?.fly({ center: [lon, lat], zoom: 17 });
     container.current.scrollIntoView?.({ block: 'nearest' });
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
+  }
+
+  const aboveCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
+
+  /** Shows a sign of a list on the map, with its card. `kind` is the kind of pick and `data` what the signs are drawn from. */
+  function showSign(kind, data, { name, at, kind: only }) {
+    const found = data.features.find(({ properties, geometry }) => properties.name === name && (!only || properties.kind === only) && geometry.coordinates.join() === at.join());
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind, properties: { ...found.properties, at }, wardId: null });
+    city.current?.fly({ center: at, zoom: SITE_ZOOM, offset: aboveCard() });
+    announce(`Showing ${name} on the map.`);
+  }
+
+  function startFire(at) {
+    movedOn.current = true;
+    setPick(null);
+    city.current?.setPicked(null);
+    followEngine(false);
+    engines.start(at);
+    announce('Fire started. Finding the way for the engines.');
+  }
+
+  function followEngine(on) {
+    setFollow(on);
+    const map = container.current.getBoundingClientRect();
+    const cover = compact ? [0, map.top - controls.current.querySelector('.city-drop').getBoundingClientRect().top + map.height] : [map.right - panels.current.getBoundingClientRect().left, 0];
+    city.current?.follow(on ? cover.map((pixels) => -pixels / 2) : null);
+  }
+
+  /** Once for each fire: the ways of both engines are framed, and what will happen is said. */
+  const framed = useRef(entry.at && entry.fire);
+  useEffect(() => {
+    const { result } = engines;
+    if (!result || !hasMap) return;
+    if (framed.current !== entry.fire) {
+      const [west, south, east, north] = boxOf({ type: 'MultiPolygon', coordinates: [result.engines.map(({ drive }) => drive.line)] });
+      const map = container.current.getBoundingClientRect();
+      const drop = controls.current.querySelector('.city-drop').getBoundingClientRect();
+      const clear = compact ? {} : { left: drop.right - map.left + FIRE_ROOM_PX, right: map.right - panels.current.getBoundingClientRect().left + PICK_ROOM_PX.above };
+      city.current?.fly({ bounds: [[west, south], [east, north]], bearing: 0, pitch: FIRE_PITCH, zoomOut: compact ? 0.35 : 0.15, clear });
+      const [first, second] = result.engines;
+      announce(`The first engine comes from ${first.station} after ${minutesText(first.arrives)}${second ? `, the second from ${second.station} after ${minutesText(second.arrives)}` : ''}.`);
+    }
+    framed.current = entry.fire;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new hour changes the times, not what is framed
+  }, [engines.result, hasMap]);
+
+  const wardNameAt = (place) => wards?.features.find(({ geometry }) => holds(geometry, place))?.properties.ward_name;
+
+  function showStreet({ name, at }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind: 'street', properties: { name, at }, wardId: null });
+    city.current?.fly({ center: at, zoom: STREET_ZOOM, offset: aboveCard() });
+    announce(`Showing ${name} on the map.`);
+  }
+
+  function showWarning({ code, name, at }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind: 'warning', properties: { code, name, at }, wardId: null });
+    city.current?.fly({ center: at, zoom: WARNING_ZOOM, offset: aboveCard() });
+    announce(`Showing ${name} on the map.`);
+  }
+
+  function showBurnt({ view, ...properties }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind: 'burnt', properties, wardId: null });
+    city.current?.fly({ ...view, offset: aboveCard() });
+    announce(`Showing ${burntTitle(properties)} on the map.`);
+  }
+
+  function showWater({ kind, properties, name, at }) {
+    movedOn.current = true;
+    city.current?.setPicked(null);
+    setPick({ kind, properties: { ...properties, at }, wardId: null, flown: true });
+    city.current?.fly({ center: at, zoom: kind === 'water' ? WATER_ZOOM : SITE_ZOOM, offset: aboveCard() });
+    announce(`Showing ${name} on the map.`);
+  }
+
+  /** For a link that names a place and no camera, once the place is known. */
+  const linkedView = opening.place && hasMap ? uk.viewOf(opening.place) : null;
+  const linkShown = useRef(false);
+  useEffect(() => {
+    if (!linkedView || linkShown.current) return;
+    linkShown.current = true;
+    if (!movedOn.current) city.current?.fly(linkedView);
+  }, [linkedView]);
+
+  function chooseCouncil(code) {
+    uk.pick(code);
+    show(uk.viewOf(code), `Showing ${uk.councils.get(code).name} on the map.`);
+  }
+
+  function chooseArea({ area, name }) {
+    uk.pick(uk.council.code, area);
+    show(uk.viewOf(formatPlace(uk.council.code, area)), `Showing ${name} on the map.`);
   }
 
   function chooseWard(id) {
@@ -263,7 +443,7 @@ export default function CityView() {
   function flyTo({ name, camera }) {
     movedOn.current = true;
     city.current?.fly(camera);
-    announce(name === 'Whole city' ? 'Showing the whole city.' : `Moved the map to ${name}.`);
+    announce({ Glasgow: 'Showing all of Glasgow.', UK: 'Showing the whole UK.' }[name] ?? `Moved the map to ${name}.`);
   }
 
   async function retryStreets() {
@@ -285,83 +465,82 @@ export default function CityView() {
   const usable = mapStatus === 'loading' || mapStatus === 'ready';
   const onShow = usable && hasMap ? showBlock : null;
   const notices = Object.entries(NOTICES).filter(([id]) => mapErrors.has(id));
-  // Notices and the picked block's card head the side column on a wide screen and sit under the map on a
-  // small one. Over the map, a short one squeezed them until they could not be read.
-  const notes = (
-    <div className="city-notes">
-      {!MAP_BASEMAP_ENABLED && <p className="city-card" role="status">Streets and names are switched off for this deployment.</p>}
-      {notices.map(([id, text]) => (
-        <p key={id} className="city-card" role="status">
-          {text}
-          {id === 'openmaptiles' && hasMap && (
-            <button type="button" className="city-button city-notice-retry" onClick={retryStreets}>Retry streets</button>
-          )}
-        </p>
-      ))}
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} onClose={closePick} />}
-      {pick?.kind === 'detector' && traffic.on && <DetectorCard detector={pick.properties} onClose={closePick} />}
-    </div>
-  );
-
+  const lost = [
+    [sites.on, sites, 'The signs for fire stations could not load.', 'signs'],
+    [essentials.on, essentials, 'The care homes, schools and other places could not load.', 'places'],
+    [water.on, { status: water.accessStatus, retry: water.retryAccess }, 'The open water could not load.', 'open water'],
+    [water.on, { status: water.hydrantStatus, retry: water.retryHydrants }, 'The hydrants could not load.', 'hydrants'],
+  ].filter(([on, { status }]) => on && status === 'error').map(([, { retry }, text, name]) => ({ name, text, retry }));
   return (
     <SourcesContext.Provider value={sources}>
-      <div className={`app-container city-view${nightMode ? ' night-mode' : ''}`}>
-        <SiteHeader overviewHref="/" title="Glasgow in 3D" nightMode={nightMode} onNightModeChange={changeNightMode}>
-          <a className="city-header-link" href={`/?view=map&ward=${wardId}`}>Ward map</a>
-        </SiteHeader>
-        <main className="city-main">
-          {dataFailed ? (
-            <div className="city-failure" role="alert">
-              <p>{DATA_FAILED}</p>
-              <button type="button" className="city-button" onClick={wardsFile.retry}>Retry</button>
-              <a className="city-header-link" href={`/?view=map&ward=${wardId}`}>Open the ward map</a>
-            </div>
-          ) : (
-            <>
-              <div className="city-stage city-map-area">
-                {usable && <a className="city-skip" href="#city-controls" onClick={skipMap}>Skip the map</a>}
-                <div ref={container} className="city-map" data-map-state={mapStatus} />
-                {!usable && <MapFallback reason={mapStatus === 'unsupported' ? mapStatus : failure} wardId={wardId} />}
-                {usable && !hasMap && <p className="city-map-loading">Loading the 3D map…</p>}
-                {usable && (
-                  <>
-                    <div className="city-overlay">
-                      <PlaceMenu places={PLACES} disabled={!hasMap} compact={compact} onFly={flyTo} />
-                    </div>
-                    <FiresLegend year={year} nightMode={nightMode} />
-                    {/* On a phone the full credits are below the fold, so this one stays on the map. */}
-                    <p className="city-map-credit">
-                      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
-                    </p>
-                  </>
-                )}
-              </div>
-              {usable && compact && notes}
-              {/* Under the map, not on it: a short map has no room for it beside the legend and a card. */}
-              {usable && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
-              <div id="city-controls" ref={controls} tabIndex={-1} className="city-dock">
-                <FiresPanel fires={fires} nightMode={nightMode} onSelectWard={chooseWard} />
-              </div>
-              <aside ref={panels} className="city-panels" aria-label="Lists and layers">
-                {usable && !compact && notes}
-                {fires.ward && fires.year && (
-                  <section className="city-panel city-wards" aria-labelledby="city-wards-title">
-                    <h2 id="city-wards-title">Wards</h2>
-                    <WardTable wards={fires.wards} year={fires.year} wardId={fires.wardId} onSelect={chooseWard} />
-                  </section>
-                )}
-                <FloodPanel flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />
-                <TrafficPanel traffic={traffic} />
-                <BlocksPanel ward={fires.ward} index={index} wardText={wardText} onShow={onShow} />
-                {usable && <MapHelp stacked={compact} />}
-              </aside>
-            </>
-          )}
-          <h2 className="city-visually-hidden">Sources and licences</h2>
-          <SourceCredits />
-        </main>
-        <Announcer message={message} />
-      </div>
+      <CityLayout
+        nightMode={nightMode}
+        onNightModeChange={changeNightMode}
+        compact={compact}
+        pageScrolls={pageScrolls}
+        // The map: put `mapElement` in the page exactly once. It fills its nearest positioned parent.
+        mapElement={<div ref={container} className="city-map" data-map-state={mapStatus} />}
+        mapStatus={mapStatus}
+        usable={usable}
+        hasMap={hasMap}
+        fallbackReason={mapStatus === 'unsupported' ? mapStatus : failure}
+        dataFailed={dataFailed}
+        dataFailedText={DATA_FAILED}
+        onRetryData={wardsFile.retry}
+        skipMap={skipMap}
+        controlsRef={controls}
+        panelsRef={panels}
+        places={inGlasgow ? [...PLACES, ...PLACES_ELSEWHERE.slice(2, 4)] : PLACES_ELSEWHERE}
+        onFly={flyTo}
+        notices={notices}
+        lost={lost}
+        onRetryStreets={retryStreets}
+        basemapEnabled={MAP_BASEMAP_ENABLED}
+        pick={pick}
+        detector={detector}
+        onClosePick={closePick}
+        fires={fires}
+        onSelectWard={chooseWard}
+        flood={flood}
+        zones={zones}
+        warnings={warnings}
+        warning={warning}
+        onShowWarning={usable && hasMap ? showWarning : null}
+        burnt={burnt}
+        onShowBurnt={usable && hasMap ? showBurnt : null}
+        traffic={traffic}
+        moving={moving}
+        arrivals={arrivals}
+        wardNameAt={wardNameAt}
+        onOpenStreets={() => setStreetsWanted(true)}
+        onShowStreet={usable && hasMap ? showStreet : null}
+        hours={hours}
+        sites={sites}
+        onShowSite={usable && hasMap ? (site) => showSign('site', sites.data, site) : null}
+        essentials={essentials}
+        onShowEssential={usable && hasMap ? (place) => showSign('essential', essentials.data, place) : null}
+        engines={engines}
+        follow={follow}
+        onFollow={followEngine}
+        onBeginFire={() => {
+          engines.begin();
+          announce('Press a place on the map to start a fire there.');
+        }}
+        onMiddleFire={() => startFire(shownRegion.centre)}
+        onStartFire={usable && hasMap ? startFire : null}
+        onShowRegion={(region) => show(wardView({ geometry: { type: 'Polygon', coordinates: outlineOf(region) } }), `Showing ${region.name} on the map.`)}
+        water={water}
+        onShowWater={usable && hasMap ? showWater : null}
+        centre={shownRegion.centre}
+        wardText={wardText}
+        mapErrors={mapErrors}
+        uk={uk}
+        inGlasgow={inGlasgow}
+        onSelectCouncil={chooseCouncil}
+        onSelectArea={chooseArea}
+        onShow={onShow}
+        announcer={<Announcer message={message} />}
+      />
     </SourcesContext.Provider>
   );
 }

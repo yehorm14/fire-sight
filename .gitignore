@@ -54,7 +54,8 @@ data-pipeline/raw/
 .env.local
 .env.*.local
 
-# Claude Code local state (dev-team config in .claude/dev-team.env is tracked)
+# Claude Code local state (dev-team config in .claude/dev-team.json is tracked)
 .claude/worktrees/
+.claude/autopilot/
 .claude/settings.local.json
 docs/onboarding/SECURITY-PRIVATE.md

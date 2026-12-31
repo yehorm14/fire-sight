@@ -1,0 +1,87 @@
+{
+  "id": "cars",
+  "title": "Typical traffic on the main roads of the UK, for the moving cars",
+  "publisher": "Department for Transport; Transport for London; City of Edinburgh Council; Lambeth Council; National Highways; OpenStreetMap contributors through Overture Maps",
+  "licence": "Open Database License 1.0",
+  "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "Contains Department for Transport, Greater London Authority, Transport for London, City of Edinburgh Council, Lambeth Council and National Highways data, licensed under the Open Government Licence v3.0. Streets © OpenStreetMap contributors, Overture Maps Foundation.",
+  "licences": [
+    {
+      "for": "Traffic counts and hours",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Roads, and these files",
+      "name": "ODbL 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    }
+  ],
+  "source_url": "https://roadtraffic.dft.gov.uk/downloads",
+  "source_date": "counts for 2025, London for 2022, roads of 2026-12-16",
+  "retrieved_on": "2026-12-29",
+  "inputs": [
+    {
+      "name": "segments.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
+      "sha256": "22da5a87703809ef67c7cc222a1dbbc12df4c63d79ae85572f016a3e0a7abf37"
+    },
+    {
+      "name": "infrastructure.parquet",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=infrastructure/",
+      "sha256": "33f7c149ace048e5564566c9ca3459660f2ca64ef2559f2f4833e6839a5fb4b2"
+    },
+    {
+      "name": "dft_traffic_counts_aadf.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip",
+      "sha256": "5273cf63da4ca8b317bfe972d8a345e7932db0fff7a7789998a890f0081232b6"
+    },
+    {
+      "name": "dft_traffic_counts_raw_counts.zip",
+      "url": "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_raw_counts.zip",
+      "sha256": "8b5ff900af18a0dd3cbabdc64c8e78fe1d3a042c933102c4973d79bc46b1a9db"
+    },
+    {
+      "name": "london_road_flows_and_speeds_2022.gpkg",
+      "url": "https://data.london.gov.uk/dataset/london-atmospheric-emissions-inventory-laei-2022-2lg5g",
+      "sha256": "1848690da78ce2163cb06a665ab2647ec71759b7b7c9c813992087b3b9195e63"
+    }
+  ],
+  "outputs": {
+    "files": 609,
+    "bytes": 35053169,
+    "sha256": "835337e88970ea35cd81a459b3eadb3a297a4956b5c60d44c7105e8918c54809"
+  },
+  "counts": {
+    "lines": 75479,
+    "km_with_a_figure": 43850,
+    "km_estimated": 66913,
+    "middle_error_of_the_next_count_on_a_road": {
+      "Great Britain": {
+        "error": 0.26,
+        "places": 16227
+      },
+      "Edinburgh": {
+        "error": 0.31,
+        "places": 74
+      },
+      "London": {
+        "error": 0.23,
+        "places": 1774
+      }
+    },
+    "junctions_with_lights": 24008,
+    "crossings_with_lights": 12539,
+    "bus_stops": 141145
+  },
+  "limits": [
+    "Simulated from yearly figures and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
+    "43,850 km of these roads carry a figure for their own road, from the Department for Transport or, in London, a model of 2022. The other 66,913 km have the middle value of counted roads of their kind nearby, which can be wrong by half or more.",
+    "Northern Ireland has no open counts that could be used: all of its roads carry the middle value of Great Britain.",
+    "Edinburgh's and London's nights were measured. The other cities and towns have their own counted weekdays from 07:00 to 19:00, with nights borrowed from Edinburgh and Glasgow and weekends that lean on the pattern of Great Britain.",
+    "Motorways follow the week of 8 June 2026 near the nearest of 13 English cities, a few places for each. Far from them they follow Great Britain.",
+    "Speeds are assumed from the speed limit, and in London from its average speeds. Slip roads are a guess.",
+    "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change is made up, so a queue on the map does not mean that there is one.",
+    "Outside the larger cities only motorways, A roads and B roads have cars. Small streets stay empty everywhere."
+  ]
+}

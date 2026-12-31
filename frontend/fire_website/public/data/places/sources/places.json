@@ -1,0 +1,112 @@
+{
+  "id": "places",
+  "title": "Care homes, schools, ambulance stations, fuel stations, battery sites and tall blocks of flats",
+  "publisher": "Care Quality Commission; Food Standards Agency; Scottish Government; Department for Energy Security and Net Zero; Overture Maps Foundation",
+  "licence": "Open Government Licence v3.0 and Open Database License 1.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "licences": [
+    {
+      "for": "Schools in Scotland, fuel stations, battery sites, and care homes on the registers of the Care Quality Commission and the Food Standards Agency",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Everything else",
+      "name": "Open Database License 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    }
+  ],
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. Care homes in England: Care Quality Commission. © OpenStreetMap contributors, Overture Maps Foundation. Some care homes and ambulance stations: Meta, Microsoft and Foursquare, through Overture Maps.",
+  "source_url": "https://ratings.food.gov.uk/open-data",
+  "source_date": "2026-12-28",
+  "retrieved_on": "2026-12-29",
+  "inputs": [
+    {
+      "name": "Scottish Government: ScottishSchoolRoll, publicly funded schools with their roll",
+      "url": "https://maps.gov.scot/server/rest/services/ScotGov/UtilityGovernmental/MapServer/0",
+      "sha256": "6bb4b728d50120ababe32a5a7b967a69c77979149400938778f0f73dd6ee4bb8"
+    },
+    {
+      "name": "Food Standards Agency hygiene ratings: caring premises named as a care home",
+      "url": "https://ratings.food.gov.uk/open-data",
+      "sha256": "5c151e68c3042b65130485ee05fcff2f5eb716c2a8bca1e288d51bae1ff0e24b"
+    },
+    {
+      "name": "Care Quality Commission: active locations, 1 December 2026, the care homes in use",
+      "url": "https://www.cqc.org.uk/system/files/2026-12/01%20December%202026%20HSCA%20Active%20Locations.ods",
+      "sha256": "a45020fe95354d929b166de18ae1168d9f99219261f5aaf1ac0d6638e268bc70"
+    },
+    {
+      "name": "Fuel Finder forecourts, through the public archive fuelfinder-archive",
+      "url": "https://raw.githubusercontent.com/matthewgall/fuelfinder-archive/main/data.csv",
+      "sha256": "4748765439d66ed38566c05a376912db770a59a09d9d81ac65be004bd357ce03"
+    },
+    {
+      "name": "Renewable Energy Planning Database, October 2026: batteries that run or are being built",
+      "url": "https://assets.publishing.service.gov.uk/media/6af42ff0a4004bdbe54e54a5/REPD_Publication_Q3_2026.csv",
+      "sha256": "52ef7ac765aa949b2f8cf072920f26d0b7fb61048e78a4f701b896155cd4590f"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: school grounds, and places named as a care home or ambulance station",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/",
+      "sha256": "33d5e243998ce0a1ad953226670a48c5b684367865d417bfcd9dfd6650b390a6"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: buildings of 7 floors or more, or 18 m or more",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/",
+      "sha256": "9b940bea0d213fc7c1f429aeb55856b81e6ae8e5e0ca4c9f45fb4bf49dd16e5f"
+    }
+  ],
+  "outputs": {
+    "files": 593,
+    "bytes": 3014951,
+    "sha256": "8dc9fb9e28febe9e08a24e7c0df71fbf182eb6200e8d4556f33a60b746dbbb71"
+  },
+  "counts": {
+    "care": {
+      "England": 13199,
+      "Scotland": 698,
+      "Wales": 577,
+      "Northern Ireland": 313
+    },
+    "school": {
+      "England": 23062,
+      "Scotland": 2449,
+      "Wales": 1538,
+      "Northern Ireland": 1024
+    },
+    "ambulance": {
+      "England": 401,
+      "Scotland": 34,
+      "Wales": 26,
+      "Northern Ireland": 17
+    },
+    "fuel": {
+      "England": 6269,
+      "Scotland": 818,
+      "Wales": 495,
+      "Northern Ireland": 596
+    },
+    "battery": {
+      "England": 233,
+      "Scotland": 64,
+      "Wales": 12,
+      "Northern Ireland": 4
+    },
+    "flats": {
+      "England": 5253,
+      "Scotland": 563,
+      "Wales": 90,
+      "Northern Ireland": 52
+    }
+  },
+  "limits": [
+    "Care homes in England are those in use on the regulator's register of 1 December 2026. Each sign stands in the middle of its postcode, and homes that share a postcode share a sign. A home whose address the register keeps back is not shown.",
+    "Care homes elsewhere are those whose name says so, on the food hygiene register or the open map. Many are missing, and some may have closed.",
+    "Schools in Scotland are the government's list of publicly funded schools. Elsewhere they are school grounds with a name on OpenStreetMap.",
+    "Ambulance stations come from open maps, so some are missing and some may have closed.",
+    "Battery sites are those of the national planning database that run or are being built. Small ones may be missing.",
+    "Tall blocks of flats are those that OpenStreetMap has with 7 floors or more, or that the open map has with 18 m or more. Many are missing.",
+    "A sign says that a place is there. It says nothing about how it is built, who is inside or how it is protected."
+  ]
+}

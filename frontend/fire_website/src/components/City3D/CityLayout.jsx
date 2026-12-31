@@ -1,0 +1,217 @@
+import { useRef, useState } from 'react';
+import HourStrip from './arrivals/HourStrip';
+import ReachFigure, { ReachMissing } from './arrivals/ReachFigure';
+import { StreetCard } from './arrivals/WhoComes';
+import BlockCard from './building/BlockCard';
+import CityMenu from './CityMenu';
+import MapFallback from './MapFallback';
+import { keepFocus } from './keepFocus';
+import SourceCredits from './credits/SourceCredits';
+import EnginesCard from './engines/EnginesCard';
+import EssentialCard from './essentials/EssentialCard';
+import WardFigure from './fires/WardFigure';
+import YearStrip from './fires/YearStrip';
+import FloodKey from './flood/FloodKey';
+import { ZonesKey } from './flood/Zones';
+import { MovingKey } from './moving/MovingPanel';
+import Brand from '../glass/Brand';
+import { useLiquidGlass } from '../glass/liquidGlass';
+import { Icon } from '../glass/icons';
+import SiteCard from './sites/SiteCard';
+import DetectorCard from './traffic/DetectorCard';
+import BurntCard from './burnt/BurntCard';
+import { BurntKey } from './burnt/BurntPanel';
+import WarningCard from './warnings/WarningCard';
+import { WarningsKey } from './warnings/WarningsPanel';
+import WaterCard, { HydrantCard } from './water/WaterCard';
+import RiskStrip from './uk/RiskStrip';
+import UkFigure from './uk/UkFigure';
+
+const MENU = 'city-menu';
+
+/**
+ * The map fills the window. Two pieces of clear glass lie over it: a tall drop with the ward, its number and the
+ * colours, and a long low one with the years. One button opens everything else.
+ */
+export default function CityLayout({
+  nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
+  onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick, detector,
+  onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, traffic, wardText, mapErrors, onShow, announcer,
+  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
+  water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
+}) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef(null);
+  const drop = useRef(null);
+  useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
+  // On a phone the menu covers the map, so it closes when something in it is about to show there.
+  const covering = open && compact;
+  const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
+  const unreached = usable && arrivals.on && !inGlasgow && !arrivals.city && arrivals.status !== 'loading';
+  const risk = uk.active && !reaching;
+  const thenMap = (action, always = false) => action && ((...args) => {
+    if (compact || always) {
+      setOpen(false);
+      toggle.current?.focus();
+    }
+    action(...args);
+  });
+  const cards = (
+    <>
+      {usable && engines.on && (
+        <EnginesCard
+          engines={engines} model={engines.model} reached={engines.reaches(centre)} hours={hours} showHours={!moving.on && !reaching} follow={follow} onFollow={onFollow}
+          onBegin={onBeginFire} onMiddle={onMiddleFire} onFly={onShowRegion}
+        />
+      )}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onStartFire={engines.reaches(pick.look.at) ? onStartFire : null} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
+      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
+      {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
+      {warning && <WarningCard warning={warning} areaFailed={warnings.areaFailed} compact={compact} onClose={onClosePick} />}
+      {pick?.kind === 'burnt' && <BurntCard ground={pick.properties} onClose={onClosePick} />}
+      {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
+      {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}
+      {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
+    </>
+  );
+  const brand = (
+    <Brand inert={covering}><h1 className="city-visually-hidden">Dwelling fires in Glasgow, and the risk of fire across the UK</h1></Brand>
+  );
+  const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
+
+  if (dataFailed) {
+    return (
+      <div className={root}>
+        <main className="city-failed">
+          {brand}
+          <div role="alert">
+            <p>{dataFailedText}</p>
+            <button type="button" className="city-button" onClick={onRetryData}>Retry</button>
+          </div>
+          <SourceCredits />
+        </main>
+        {announcer}
+      </div>
+    );
+  }
+
+  const credit = usable && (
+    <p className="city-map-credit">
+      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
+      {!compact && <>, © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a></>}
+    </p>
+  );
+  // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || detector || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
+    || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
+  const wide = reaching || flood.scenario || moving.on || (compact && noted);
+  const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
+
+  return (
+    <div className={root}>
+      <main className={main}>
+        <div className="city-map-area city-stage" inert={covering}>
+          {usable && <a className="city-skip" href="#city-controls" onClick={skipMap}>Skip the map</a>}
+          {mapElement}
+          {!usable && <MapFallback reason={fallbackReason} fires={fires} nightMode={nightMode} onSelectWard={fires.selectWard} />}
+          {usable && !hasMap && <p className="city-map-loading">Loading the map…</p>}
+          {!compact && credit}
+        </div>
+        {brand}
+        {compact && credit}
+        <section
+          id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}
+          aria-label={risk ? 'Risk of fire by area' : reaching ? 'How soon fire engines arrive' : 'Dwelling fires by year'}
+          className={pieces}
+        >
+          <div ref={drop} className="city-glass city-drop">
+            {/* Above the figures, so that the drop grows upwards and they stay where they are. */}
+            <div className="city-notes">
+              {compact && cards}
+              {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
+              {usable && warnings.on && !(compact && warning) && <WarningsKey warnings={warnings} />}
+              {usable && burnt.on && !(compact && pick?.kind === 'burnt') && <BurntKey burnt={burnt} nightMode={nightMode} />}
+              {usable && zones.drawn && <ZonesKey zones={zones} />}
+              {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
+              {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
+              {unreached && <ReachMissing arrivals={arrivals} />}
+              {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
+              {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
+              {/* The map would show less than SEPA's and not say so, with the menu closed. */}
+              {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
+                <p role="status">Some flood areas could not load, so the map may show less than SEPA&apos;s. Try again from the menu.</p>
+              )}
+              {!open && flood.status === 'error' && <p role="status">The flood map could not load. Try again from the menu.</p>}
+              {uk.active && [uk.status, uk.areasFailed && 'error'].includes('error') && (
+                <p className="city-notice" role="status">
+                  <span>{uk.status === 'error' ? uk.error : 'Some areas could not load.'}</span>
+                  <button type="button" className="city-button" aria-label="Retry risk scores" onClick={uk.status === 'error' ? uk.retry : uk.retryAreas}>Retry</button>
+                </p>
+              )}
+              {lost.map(({ name, text, retry }) => (
+                <p key={name} className="city-notice" role="status">
+                  <span>{text}</span>
+                  <button
+                    type="button" className="city-button" aria-label={`Retry ${name}`}
+                    onClick={(event) => {
+                      keepFocus(event.currentTarget, 'main', '#city-controls');
+                      retry();
+                    }}
+                  >
+                    Retry
+                  </button>
+                </p>
+              ))}
+              {!basemapEnabled && <p role="status">Streets and names are switched off for this deployment.</p>}
+              {notices.map(([id, text]) => (
+                <p key={id} className="city-notice" role="status">
+                  <span>{text}</span>
+                  {id === 'openmaptiles' && hasMap && (
+                    <button type="button" className="city-button" aria-label="Retry streets" onClick={onRetryStreets}>Retry</button>
+                  )}
+                </p>
+              ))}
+            </div>
+            {risk ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
+              : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
+                : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
+          </div>
+          {risk ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
+        </section>
+        <button
+          ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name={open ? 'close' : 'menu'} />{open ? 'Close' : 'Menu'}
+        </button>
+        <aside
+          className="city-panels" aria-label="Map details"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !open || event.target.closest('.city-pick')) return;
+            setOpen(false);
+            toggle.current?.focus();
+          }}
+        >
+          {open && <h2 className="city-menu-title">Menu</h2>}
+          <div ref={panelsRef} className="city-panels-scroll">
+            {!compact && cards}
+            <CityMenu
+              open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
+              flood={flood} zones={zones} warnings={warnings} onShowWarning={thenMap(onShowWarning)} burnt={burnt} onShowBurnt={thenMap(onShowBurnt)} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
+              nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
+              uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
+              sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
+              arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
+              water={water} onShowWater={thenMap(onShowWater)}
+              essentials={essentials} onShowEssential={thenMap(onShowEssential)}
+              engines={engines} onBeginFire={thenMap(onBeginFire, true)}
+            />
+          </div>
+        </aside>
+      </main>
+      {announcer}
+    </div>
+  );
+}

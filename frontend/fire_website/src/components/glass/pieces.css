@@ -1,0 +1,490 @@
+.city-view .city-small {
+  margin: 0;
+  color: var(--city-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* The tall drop: ward, number beside the colours, and what the number counts. */
+.city-view .city-drop {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 38px - 72px);
+  padding: 18px 18px 18px;
+  border-radius: 46px 46px 46px 22px;
+}
+
+.city-view .city-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  gap: 0 8px;
+}
+
+.city-view .city-ward-name {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 5px;
+  border-radius: 10px;
+}
+
+.city-view .city-ward-name p {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.01em;
+}
+
+.city-view .city-ward-name select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+
+.city-view .city-ward-name:has(select:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.city-view .city-figure {
+  display: contents;
+}
+
+.city-view .city-figure strong {
+  grid-column: 1;
+  align-self: center;
+  padding-left: 4px;
+  font-size: 4.75rem;
+  font-weight: 700;
+  line-height: 80px;
+  letter-spacing: -.045em;
+}
+
+.city-view .city-figure > span {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  padding-left: 5px;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.city-view .city-figure b {
+  font-weight: 700;
+}
+
+/* The key: the numbers stand on the colours, highest on top. */
+.city-view .city-legend {
+  grid-area: 2 / 2;
+  padding: 5px 0 6px;
+}
+
+.city-view .city-legend p {
+  text-align: center;
+}
+
+.city-view .city-legend ul {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 3px;
+  padding: 0;
+  list-style: none;
+}
+
+.city-view .city-legend li {
+  position: relative;
+  display: grid;
+  place-content: center;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--step);
+  box-shadow: inset 0 0 0 1px rgb(43 24 64 / .45);
+  color: #2b1840;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.city-view .city-legend .city-step-dark {
+  color: #fff;
+}
+
+.city-view .city-legend li:first-child {
+  border-radius: 10px 10px 4px 4px;
+}
+
+.city-view .city-legend li:last-child {
+  border-radius: 4px 4px 10px 10px;
+}
+
+/* Striped as on the map, with a clear patch for the number. */
+.city-view .city-legend .city-striped {
+  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+}
+
+.city-view .city-legend .city-striped > span:first-child {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+
+.city-view .city-legend .city-legend-on {
+  outline: 2.5px solid var(--city-ink);
+  outline-offset: 1.5px;
+  z-index: 1;
+}
+
+/* The long low piece: play, and the years to scrub. */
+.city-view .city-years {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 22px;
+  padding: 13px 30px 10px 16px;
+}
+
+.city-view .city-years[hidden] {
+  display: none;
+}
+
+.city-view .city-years > .city-years-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 43px;
+}
+
+.city-view .city-play {
+  position: relative;
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--city-sun);
+  color: var(--city-on-sun);
+  cursor: pointer;
+}
+
+.city-view .city-play:hover {
+  background: #fff5ea;
+}
+
+.city-view .city-play svg {
+  width: 22px;
+  height: 22px;
+}
+
+.city-view .city-track {
+  position: relative;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.city-view .city-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+  height: 38px;
+}
+
+.city-view .city-bar {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 14%;
+}
+
+.city-view .city-bar > span {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--city-bar);
+}
+
+.city-view .city-bar.city-striped > span {
+  background: repeating-linear-gradient(135deg, var(--city-bar) 0 2px, transparent 2px 4.5px);
+  box-shadow: inset 0 0 0 1.5px var(--city-bar);
+}
+
+.city-view .city-bar-on > span {
+  background: var(--city-sun);
+  box-shadow: 0 0 0 1.5px var(--city-on-sun);
+}
+
+.city-view .city-bar-on.city-striped > span {
+  background: repeating-linear-gradient(135deg, var(--city-on-sun) 0 1.5px, var(--city-sun) 1.5px 4.5px);
+  box-shadow: 0 0 0 1.5px var(--city-on-sun);
+}
+
+/* For the keyboard and screen readers. A press or a drag goes to the pane. */
+.city-view .city-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* As wide as the years, so that a share of its own width is a year. */
+.city-view .city-rail {
+  position: absolute;
+  inset: 0;
+  translate: calc((var(--at) + .5) / var(--years) * 100%) 0;
+  pointer-events: none;
+}
+
+.city-view .city-lens {
+  position: absolute;
+  left: -30px;
+  top: -36px;
+  bottom: -9px;
+  width: 60px;
+  border-radius: 26px;
+  box-shadow: var(--glass-depth), 0 1px 3px rgb(43 16 58 / .3), 0 3px 9px rgb(43 16 58 / .2);
+  scale: calc(1 + var(--pull)) calc(1 - var(--pull) * .35);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.city-view [data-held] .city-lens {
+  cursor: grabbing;
+}
+
+/* Clear, but for the year in its head. */
+.city-view .city-lens::before {
+  inset: 6px 5px auto;
+  height: 20px;
+  border-radius: 12px;
+  background: rgb(var(--glass-tint) / .72);
+  filter: blur(4px);
+}
+
+.city-view .city-lens > span {
+  position: absolute;
+  inset: 7px 0 auto;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.city-view :is(.city-ward-name:has(select:focus-visible), .city-track:has(input:focus-visible) .city-lens) {
+  box-shadow: 0 0 0 7px var(--city-halo);
+}
+
+.city-view .city-track:has(.city-lens-bars) {
+  container-type: inline-size;
+}
+
+.city-view .city-lens:has(.city-lens-bars)::before {
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+  background: rgb(var(--glass-tint) / .93);
+  filter: none;
+}
+
+.city-view .city-lens-bars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.city-view .city-lens-bars .city-bars {
+  position: absolute;
+  left: 50%;
+  bottom: 11px;
+  width: 160cqw;
+  height: 46px;
+  translate: calc((var(--at) + .5) / var(--years) * -100%) 0;
+}
+
+.city-view .city-track:has(input:focus-visible) .city-lens {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.city-view .city-axis {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  white-space: nowrap;
+  container-type: inline-size;
+}
+
+.city-view .city-axis > span:last-child {
+  margin-left: auto;
+}
+
+.city-view .city-axis span span {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* The drop says "forecast" just beside it, so a short line keeps to what is new. */
+@container (max-width: 455px) {
+  .city-view .city-axis[data-forecast] :is(span:first-child, span span span) {
+    display: none;
+  }
+
+  .city-view .city-axis[data-forecast] span span::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+@container (max-width: 235px) {
+  .city-view .city-axis span span {
+    white-space: normal;
+  }
+}
+
+.city-view .city-wait {
+  margin: 12px 0;
+}
+
+.city-view .city-pieces-low .city-drop {
+  padding: 14px 16px 14px;
+  border-radius: 34px 34px 34px 20px;
+}
+
+.city-view .city-pieces-low .city-facts {
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+}
+
+.city-view .city-pieces-low .city-ward-name {
+  grid-area: 1 / 2;
+  padding-left: 0;
+}
+
+.city-view .city-pieces-low .city-ward-name p {
+  font-size: 1rem;
+}
+
+.city-view .city-pieces-low .city-figure strong {
+  grid-area: 1 / 1 / 3 / 2;
+  padding-left: 2px;
+  font-size: 2.75rem;
+  line-height: 48px;
+}
+
+.city-view .city-pieces-low .city-figure > span {
+  grid-area: 2 / 2;
+  padding-left: 0;
+  font-size: .8125rem;
+  line-height: 16px;
+}
+
+.city-view .city-pieces-low .city-legend {
+  grid-area: 3 / 1 / 4 / 3;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 9px 0 0 2px;
+}
+
+.city-view .city-pieces-low .city-legend li {
+  height: 18px;
+  font-size: .75rem;
+}
+
+.city-view .city-pieces-low .city-legend p {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  text-align: start;
+}
+
+.city-view .city-pieces-low .city-legend ul {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+/* Lying down, the key runs from low to high. */
+.city-view .city-pieces-low .city-legend li {
+  order: calc(0 - var(--at));
+}
+
+.city-view .city-pieces-low .city-legend li:first-child {
+  border-radius: 4px 10px 10px 4px;
+}
+
+.city-view .city-pieces-low .city-legend li:last-child {
+  border-radius: 10px 4px 4px 10px;
+}
+
+.city-view .city-wards {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.city-view .city-wards caption {
+  padding-bottom: 6px;
+  color: var(--city-muted);
+  font-size: .875rem;
+  text-align: start;
+}
+
+.city-view .city-wards th {
+  font-weight: 400;
+  text-align: start;
+}
+
+.city-view .city-wards td {
+  padding-left: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.city-view .city-wards button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.city-view .city-wards [aria-current] {
+  font-weight: 700;
+}
+
+.city-view .city-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1.5px var(--city-muted);
+}
+
+.city-view .city-dot.city-striped {
+  background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+}

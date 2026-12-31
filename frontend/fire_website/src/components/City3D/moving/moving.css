@@ -1,0 +1,53 @@
+.city-view .city-moving {
+  display: grid;
+  gap: 6px;
+}
+
+.city-view .city-moving p {
+  margin: 0;
+}
+
+.city-view .city-moving-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.city-view .city-moving-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.city-view .city-moving-key i {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: #7a14ff;
+  box-shadow: 0 0 0 1px #4306a8;
+}
+
+.city-view .city-moving-key .city-moving-people {
+  background: #3fd6bb;
+}
+
+.city-view.night-mode .city-moving-key i {
+  box-shadow: none;
+}
+
+.city-view.night-mode .city-moving-key .city-moving-cars {
+  background: #a95cff;
+  box-shadow: 0 0 0 1px #25054f;
+}
+
+.city-view.night-mode .city-moving-key .city-moving-people {
+  background: #5fe3c6;
+}
+
+.city-view .city-moving-key .city-moving-people.city-moving-apart {
+  background: #ffc21a;
+}
+
+.city-view.night-mode .city-moving-key .city-moving-people.city-moving-apart {
+  background: #f6b04a;
+}

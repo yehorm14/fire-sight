@@ -1,6 +1,6 @@
 # ADR-007: MapLibre 3D city view beside the Leaflet map
 
-- **Status:** accepted (owner, 2026-12-24)
+- **Status:** superseded by ADR-008 ([one map](ADR-008-one-maplibre-map.md)) (accepted by the owner, 2026-12-24)
 - **Date:** 2026-12-23
 - **Advisor review:** Approve with changes (2026-12-23); release approved (2026-12-24)
 - **Relation:** amends ADR-003 (adds a second view), does not supersede it

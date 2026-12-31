@@ -1,0 +1,76 @@
+{
+  "id": "sites",
+  "title": "Fire stations, emergency hospitals and large power stations",
+  "publisher": "Ministry of Housing, Communities and Local Government; Scottish Fire and Rescue Service; Overture Maps Foundation",
+  "licence": "Open Government Licence v3.0 and Open Database License 1.0",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "licences": [
+    {
+      "for": "Fire stations of England and Scotland",
+      "name": "Open Government Licence v3.0",
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "for": "Everything else",
+      "name": "Open Database License 1.0",
+      "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+    }
+  ],
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0. © Scottish Fire and Rescue Service, 2026. © OpenStreetMap contributors, Overture Maps Foundation. Names of some fire stations in Wales and Northern Ireland: Meta, Microsoft and Foursquare, through Overture Maps.",
+  "source_url": "https://www.gov.uk/government/statistics/fire-statistics-incident-level-datasets",
+  "source_date": "2026-12-16",
+  "retrieved_on": "2026-12-28",
+  "inputs": [
+    {
+      "name": "Fire and rescue incident level datasets: fire stations, England, as at 2026-05-12",
+      "url": "https://assets.publishing.service.gov.uk/media/6a5e777813cf36b2315a5ee8/Stations.ods",
+      "sha256": "2ea6a30f6fbf2cd3e8f16c9c4da04625492a051d5c279981f41f4073a9d18ffc"
+    },
+    {
+      "name": "Fire Safety and Organisational Statistics 2025-26: fire stations dataset",
+      "url": "https://external-doc-library.s3.eu-west-2.amazonaws.com/PROD/FSOS2025-2026FireStationsDataset.xlsx",
+      "sha256": "4805ad0631aad4e0350f9fc3f7f2814b6189957f1efad0b8b3a1a6fb69035a76"
+    },
+    {
+      "name": "ONS Postcode Directory, 2026-11: the middle of each postcode on England's list",
+      "url": "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/ONSPD_Online_latest_Postcode_Centroids/FeatureServer/0",
+      "sha256": "67d4d4bc574daf7abf85a1711c33f4d060454e3d5e4c02927ad9c5514362f17d"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: the rows read by sites.py --fetch",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/",
+      "sha256": "2ab74a66dbcaa455cc02c9d77addfe6ac889d42383db8a8b00e013f573ad7d58"
+    }
+  ],
+  "outputs": {
+    "files": 1,
+    "bytes": 328961,
+    "sha256": "042f284f44a2945d2617825fb5e9c55e8f737dded493239688d5cfe897417c5e"
+  },
+  "counts": {
+    "fire": {
+      "England": 1398,
+      "Scotland": 356,
+      "Wales": 110,
+      "Northern Ireland": 68
+    },
+    "hospital": {
+      "England": 145,
+      "Scotland": 30,
+      "Wales": 17,
+      "Northern Ireland": 13
+    },
+    "power": {
+      "England": 68,
+      "Scotland": 15,
+      "Wales": 5,
+      "Northern Ireland": 2
+    }
+  },
+  "limits": [
+    "England's fire stations are as at May 2026 and Scotland's as at March 2026. Those of Wales and Northern Ireland are collected from open maps, so some are missing and some may have closed.",
+    "A sign says that a station is there. It says nothing about which engines are in, or when they would come.",
+    "Hospitals are those that OpenStreetMap marks as taking emergencies, so some are missing.",
+    "Power stations are those of 50 MW and more, without wind, solar and batteries."
+  ]
+}

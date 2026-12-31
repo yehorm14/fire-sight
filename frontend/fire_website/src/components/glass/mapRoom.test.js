@@ -1,0 +1,19 @@
+import { expect, it } from 'vitest';
+import { mapRoom } from './mapRoom';
+
+const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+
+it('frames beside the drop and above the years on a wide screen', () => {
+  expect(mapRoom(box(0, 0, 1440, 900), box(16, 584, 248, 296), box(278, 760, 688, 120)))
+    .toEqual({ top: 72, right: 24, bottom: 156, left: 280 });
+});
+
+it('frames above both pieces on a phone', () => {
+  expect(mapRoom(box(0, 0, 390, 844), box(12, 420, 192, 250), box(12, 711, 366, 95)))
+    .toEqual({ top: 72, right: 24, bottom: 440, left: 24 });
+});
+
+it('takes the whole map where the pieces leave no useful room', () => {
+  expect(mapRoom(box(0, 0, 320, 256), box(12, 60, 192, 250), box(12, 340, 296, 95)))
+    .toEqual({ top: 24, right: 24, bottom: 24, left: 24 });
+});

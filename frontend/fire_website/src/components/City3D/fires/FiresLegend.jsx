@@ -1,18 +1,12 @@
-import { wardBands, wardFill } from '../../Map/wardAppearance';
-import { yearLabel } from './firesLayer';
+import ColourKey from '../../glass/ColourKey';
+import { keySteps } from './wardAppearance';
 
-export default function FiresLegend({ year, nightMode }) {
+/** What the map's colours mean, with the chosen ward's step (`band`) marked. Striped for a forecast year, as the map is. */
+export default function FiresLegend({ year, band, nightMode }) {
   return (
-    <div className="city-card city-fires-legend">
-      <strong>Dwelling fires per ward{year ? `, ${yearLabel(year)}` : ''}{year?.forecast ? ' (forecast, striped)' : ''}</strong>
-      <ul>
-        {wardBands(true).filter(({ dashed }) => !dashed).map((band) => (
-          <li key={band.id}>
-            <span className={`city-fires-swatch${year?.forecast ? ' city-fires-swatch-forecast' : ''}`} style={{ '--bar': wardFill(band, nightMode) }} />
-            {band.label}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ColourKey
+      steps={keySteps(nightMode)} chosen={band.id} striped={year.forecast} caption="per ward"
+      label={`Colours: fires per ward${year.forecast ? ', forecast' : ''}`}
+    />
   );
 }

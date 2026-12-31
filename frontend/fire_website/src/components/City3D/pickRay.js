@@ -99,15 +99,19 @@ function shapes(feature) {
   return (type === 'Polygon' ? [coordinates] : coordinates).map((outlines) => {
     const corners = outlines.flatMap((ring) => ring.slice(1));
     const middle = [0, 1].map((axis) => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length);
-    return { feature, rings: outlines.map((ring) => ring.slice(1).map(mercator)), middle };
+    return { feature, outlines, rings: outlines.map((ring) => ring.slice(1).map(mercator)), middle };
   });
 }
 
-/** Returns a function that gives the block drawn at a screen point, or null. `ground` is the place MapLibre gives for the point. */
-export function blockPicker(map, layerIds) {
-  // Read from the tiles once for each picture, when it is first asked about.
+/**
+ * Returns a function that gives the block drawn at a screen point, as { properties, geometry, part }, or null. `ground`
+ * is the place MapLibre gives for the point, `height` the property that holds the metres. `part` is the one polygon
+ * that was hit: tiles of the street map hold all buildings of a height as one shape.
+ */
+export function blockPicker(map, layerIds, height = 'height') {
+  /** Read from the tiles when it is first asked about, and kept while the same blocks show: cars can move meanwhile. */
   let drawn = null;
-  map.on('render', () => { drawn = null; });
+  for (const change of ['move', 'data', 'styledata']) map.on(change, () => { drawn = null; });
   const read = () => layerIds.flatMap((id) => {
     const layer = map.getLayer(id);
     if (!layer || map.getZoom() < layer.minzoom) return [];
@@ -117,10 +121,12 @@ export function blockPicker(map, layerIds) {
     drawn ??= read();
     const line = sightLine(map, point, ground);
     let [nearest, block] = [Infinity, null];
-    for (const { feature, rings, middle } of drawn) {
-      const at = meetsBlock(rings, line, () => [map.queryTerrainElevation(middle) ?? 0, feature.properties.height]);
-      if (at < Infinity && at <= nearest * (1 + SAME)) [nearest, block] = [at, feature];
+    for (const { feature, outlines, rings, middle } of drawn) {
+      const at = meetsBlock(rings, line, () => [map.queryTerrainElevation(middle) ?? 0, feature.properties[height]]);
+      if (at < Infinity && at <= nearest * (1 + SAME)) [nearest, block] = [at, { feature, outlines }];
     }
-    return block;
+    if (!block) return null;
+    const { properties, geometry } = block.feature;
+    return { properties, geometry, part: { type: 'Polygon', coordinates: block.outlines } };
   };
 }

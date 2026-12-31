@@ -4,6 +4,8 @@ import { headersFor } from './scripts/serve-dist.mjs';
 
 const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 
+const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://environment.data.gov.uk/flood-monitoring/id/'];
+
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);
   const policy = setup.headers[0].headers.find(({ key }) => key === 'Content-Security-Policy').value;
@@ -16,7 +18,6 @@ const directives = (values, options) => {
 it('allows exact active origins and keeps executable assets same-origin', () => {
   const rules = directives({
     VITE_BACKEND_URL: 'https://api.example.test/backend/',
-    VITE_EVENTS_API_URL: 'https://events.example.test:444/events?category=fires',
   });
 
   expect(rules.get('default-src')).toEqual(["'self'"]);
@@ -25,7 +26,7 @@ it('allows exact active origins and keeps executable assets same-origin', () => 
   expect(rules.get('font-src')).toEqual(["'self'"]);
   expect(rules.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
   expect(rules.get('connect-src')).toEqual([
-    "'self'", 'https://api.example.test', 'https://events.example.test:444', 'https://tiles.openfreemap.org', COUNCIL,
+    "'self'", 'https://api.example.test', 'https://tiles.openfreemap.org', COUNCIL, ...FLOODS,
   ]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org']);
   for (const key of ['frame-ancestors', 'base-uri', 'form-action', 'object-src']) {
@@ -41,47 +42,9 @@ it.each([{}, { VITE_MAP_BASEMAP: 'boundaries' }])('allows the council traffic fe
   }
 });
 
-it('allows the Leaflet raster subdomains only for images and keeps the Night provider', () => {
-  const rules = directives({
-    VITE_BACKEND_URL: '/',
-    VITE_MAP_TILE_URL: 'https://{s}.tiles.example.test/{z}/{x}/{y}.png',
-    VITE_MAP_TILE_ATTRIBUTION: 'Example',
-  });
-
-  expect(rules.get('img-src')).toEqual([
-    "'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org',
-    'https://a.tiles.example.test', 'https://b.tiles.example.test', 'https://c.tiles.example.test',
-  ]);
-  expect(rules.get('connect-src')).toEqual(["'self'", 'https://tiles.openfreemap.org', COUNCIL]);
-});
-
-it('allows only explicitly configured raster subdomains for a custom provider', () => {
-  const values = {
-    VITE_MAP_TILE_URL: 'https://{s}.tiles.example.test/{z}/{x}/{y}.png',
-    VITE_MAP_TILE_ATTRIBUTION: 'Example',
-    VITE_MAP_TILE_SUBDOMAINS: '0, 1, 2, 3, d',
-  };
-  expect(directives(values).get('img-src')).toEqual([
-    "'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org',
-    'https://0.tiles.example.test', 'https://1.tiles.example.test', 'https://2.tiles.example.test',
-    'https://3.tiles.example.test', 'https://d.tiles.example.test',
-  ]);
-  expect(() => directives({ ...values, VITE_MAP_TILE_SUBDOMAINS: '0, ' })).toThrow(/^VITE_MAP_TILE_SUBDOMAINS must/);
-});
-
-it.each([
-  { VITE_MAP_BASEMAP: 'boundaries', VITE_MAP_TILE_URL: 'ignored', VITE_MAP_TILE_ATTRIBUTION: 'Example' },
-  { VITE_MAP_TILE_URL: 'https://tiles.example.test/{z}/{x}/{y}.png' },
-  { VITE_MAP_TILE_ATTRIBUTION: 'Example' },
-])('excludes inactive tiles and a demo-overridden feed', (mapSettings) => {
-  const rules = directives({
-    ...mapSettings,
-    VITE_BACKEND_URL: '/api-prefix',
-    VITE_EVENTS_DEMO: 'true',
-    VITE_EVENTS_API_URL: 'https://events.example.test/feed',
-  });
-
-  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL]);
+it('allows no street map where the deployment shows ward boundaries only', () => {
+  const rules = directives({ VITE_MAP_BASEMAP: 'boundaries', VITE_BACKEND_URL: '/api-prefix' });
+  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL, ...FLOODS]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
 });
 
@@ -130,10 +93,6 @@ it('has the 3D data files revalidated, and leaves other paths to the platform', 
 });
 
 it('uses canonical punycode hostnames in CSP', () => {
-  const rules = directives({
-    VITE_BACKEND_URL: 'https://bücher.example/api',
-    VITE_EVENTS_API_URL: 'https://events.example./feed',
-  });
+  const rules = directives({ VITE_BACKEND_URL: 'https://bücher.example/api' });
   expect(rules.get('connect-src')).toContain('https://xn--bcher-kva.example');
-  expect(rules.get('connect-src')).toContain('https://events.example.');
 });

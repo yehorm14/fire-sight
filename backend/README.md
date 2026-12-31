@@ -282,7 +282,7 @@ Response shape:
   "source": "fallback",
   "data_source": "mock",
   "source_version": "sample",
-  "text": "This premises is flagged as Priority 1 because it combines evacuation complexity, dense residential occupancy, and limited appliance access. City-centre demand and planned development pressure may affect prevention demand over the 6 months. This should be treated as a prevention-review and inspection-prioritisation signal, not an official safety judgement."
+  "text": "• Key intervention: Prioritise for Home Fire Safety Visit campaign and review high-rise operational intelligence.\n• Inspection priority: Priority 1 for High-rise residential block, Anderston. Risk drivers: evacuation complexity, dense residential occupancy, limited appliance access.\n• Future pressure over 6 months: City-centre demand and planned development pressure. This is an inspection-prioritisation signal, not an official safety judgement."
 }
 ```
 
@@ -331,12 +331,15 @@ CORS_ORIGINS                   comma-separated allowed origins, defaults to loca
 FIRE_SIGHT_MOCK_MODE           1 to deliberately serve sample data only (/api/ready reports mode "mock"); default unset
 FIRE_SIGHT_ENABLE_API_DOCS     1 to serve /docs, /redoc and /openapi.json in production; local development serves them by default
 FIRE_SIGHT_ENABLE_METRICS      1 to serve /metrics in production, 0 to turn it off locally; local development serves it by default
+OTEL_EXPORTER_OTLP_ENDPOINT    where to send the metrics every minute, for example Grafana Cloud; default unset, which sends nothing
+OTEL_EXPORTER_OTLP_HEADERS     the key for it (secret)
 RENDER, ENVIRONMENT            production is detected when RENDER is set (Render sets it) or ENVIRONMENT=production
 EXPLAIN_LIVE_ENABLED           defaults to 0 (template explanations); 1 allows live provider calls
 OPENAI_API_KEY                 required when live explanations are enabled
 OPENAI_MODEL                   default gpt-4o-mini
 EXPLAIN_CLIENT_LIMIT           provider calls per client address per window, default 5
 EXPLAIN_CLIENT_WINDOW_SECONDS  length of that window in seconds, default 60
+EXPLAIN_CLIENT_DAILY_LIMIT     provider calls per client address per rolling 24 h, default 15, never above EXPLAIN_DAILY_BUDGET
 EXPLAIN_MAX_CONCURRENCY        provider calls in flight at once, default 2
 EXPLAIN_DAILY_BUDGET           provider calls per rolling 24 h across all clients, default 200
 FORWARDED_ALLOW_IPS            trusted proxy IPs or CIDRs, read by uvicorn and the app; never "*". Required on Render before live explanations

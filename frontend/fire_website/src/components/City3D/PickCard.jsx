@@ -1,11 +1,12 @@
 import { useId } from 'react';
+import { Icon } from '../glass/icons';
 
 /** What was picked on the map. Not a live region: the view announces a pick once, briefly. */
 export default function PickCard({ title, onClose, children }) {
   const id = useId();
   return (
     <section
-      className="city-card city-pick"
+      className="city-pick"
       aria-labelledby={id}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose();
@@ -13,7 +14,7 @@ export default function PickCard({ title, onClose, children }) {
     >
       <div className="city-pick-head">
         <h2 id={id}>{title}</h2>
-        <button type="button" className="city-button" onClick={onClose}>Close</button>
+        <button type="button" className="city-button city-pick-close" onClick={onClose}><Icon name="close" /><span className="city-visually-hidden">Close</span></button>
       </div>
       {children}
     </section>

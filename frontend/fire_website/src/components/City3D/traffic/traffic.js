@@ -1,3 +1,4 @@
+import { startTimeLimit } from '../../../startTimeLimit';
 import { readJsonWithin } from '../../../useApiResource';
 
 const API = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
@@ -41,11 +42,12 @@ export const parseTime = (time) => (typeof time === 'string' && /^\d{4}-\d{2}-\d
 
 /**
  * Joins current readings to detector positions. A reading without a usable value, time or position
- * is left out; `total` keeps the number of readings so that the page can say how many.
+ * is left out; `total` keeps the number of readings, less superseded duplicates, so that the page can say how many.
  */
 export function joinTraffic(sites, readings) {
   const positions = new Map(sites.map((site) => [siteKey(site?.siteId), site?.from]));
   const features = new Map();
+  let superseded = 0;
   for (const reading of readings) {
     const id = siteKey(reading?.groupKey);
     const from = positions.get(id);
@@ -54,6 +56,8 @@ export function joinTraffic(sites, readings) {
     const lat = degrees(from?.lat);
     if (!id || !(lon >= WEST && lon <= EAST && lat >= SOUTH && lat <= NORTH)) continue;
     if (!Number.isFinite(flow) || flow < 0 || flow > MOST_FLOW || !Number.isFinite(parseTime(reading.time))) continue;
+    // Of two usable readings of one detector, one is superseded, whichever came first.
+    if (features.has(id)) superseded += 1;
     if (features.get(id)?.properties.time >= reading.time) continue;
     features.set(id, {
       type: 'Feature',
@@ -61,7 +65,7 @@ export function joinTraffic(sites, readings) {
       geometry: { type: 'Point', coordinates: [lon, lat] },
     });
   }
-  return { type: 'FeatureCollection', features: [...features.values()], total: readings.length };
+  return { type: 'FeatureCollection', features: [...features.values()], total: readings.length - superseded };
 }
 
 /** The oldest and newest reading times. */
@@ -87,14 +91,14 @@ export async function loadTraffic(signal) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort);
-  const timer = setTimeout(abort, TIMEOUT_MS);
+  const stopTimeLimit = startTimeLimit(TIMEOUT_MS, abort);
   try {
     const [sites, readings] = await Promise.all([getJson('sites', controller.signal), getJson('now', controller.signal)]);
     const traffic = joinTraffic(sites, readings);
     if (!traffic.features.length) throw new Error('The council traffic feed has no current readings.');
     return traffic;
   } finally {
-    clearTimeout(timer);
+    stopTimeLimit();
     signal?.removeEventListener('abort', abort);
     // Stops the other request when one has failed.
     controller.abort();
