@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-30
+- **As of:** 2026-12-31
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,13 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-31: People walking in the 30 largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). The menu has nine places as buttons and the other cities in one list.
+- **Known limits:** a simulation, with shoppers fitted to Glasgow's street cameras. Parks and footpaths stay empty.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-30: Who may live in a building in England or Wales
 - **Asked for:** the owner wants as much data as possible for the whole UK.

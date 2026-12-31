@@ -4,6 +4,7 @@ import BlocksPanel from './BlocksPanel';
 import { BurntList, BurntToggle } from './burnt/BurntPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
+import { MORE_CITIES } from './places';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { EnginesSwitch } from './engines/EnginesCard';
@@ -27,7 +28,7 @@ export default function CityMenu({
 }) {
   return (
     <div id={id} className="city-menu" hidden={!open}>
-      {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
+      {usable && <PlaceMenu places={places} more={MORE_CITIES} disabled={!hasMap} onFly={onFly} />}
       {usable && (
         <div className="city-group">
           <h3>Fire engines</h3>

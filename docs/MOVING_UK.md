@@ -6,13 +6,13 @@ Where the cars outside Glasgow come from, and how far to trust them. It is a sim
 `frontend/fire_website/public/data/moving/sources/cars.json` has the numbers of the committed build.
 
 - All motorways, A roads and B roads of the UK, 110,000 km, and the smaller through roads (`tertiary` on OpenStreetMap) in the cities of `cities.js`.
-- 24,008 junctions and 12,539 crossings with lights, and 141,145 bus stops, where OpenStreetMap has them.
-- 609 files, 35 MB in all, the largest 0.7 MB. The page asks for those in view only, 14 at most.
+- 24,402 junctions and 12,842 crossings with lights, and 148,415 bus stops, where OpenStreetMap has them.
+- 609 files, 36 MB in all, the largest 0.7 MB. The page asks for those in view only, 14 at most.
 
 ## Where the numbers come from
 | What | Source |
 |---|---|
-| Vehicles a day | The nearest [Department for Transport](https://roadtraffic.dft.gov.uk/downloads) figure on the same road, 2025 (43,850 km with London's). Elsewhere the middle value of the 25 nearest counted roads of its kind, marked as estimated (66,913 km) |
+| Vehicles a day | The nearest [Department for Transport](https://roadtraffic.dft.gov.uk/downloads) figure on the same road, 2025 (43,850 km with London's). Elsewhere the middle value of the 25 nearest counted roads of its kind, marked as estimated (69,975 km) |
 | Vehicles a day and average speed in London | The [London emissions inventory 2022](https://data.london.gov.uk/dataset/london-atmospheric-emissions-inventory-laei-2022-2lg5g), copied onto OpenStreetMap's lines. Its own shapes are not published here |
 | Hours of 24 cities and of London's three zones | `data-pipeline/moving_uk/city_hours.json`: Department for Transport counts from 07:00 to 19:00, City of Edinburgh and Lambeth counters, Transport for London |
 | Hours of all other places | The 40 nearest roadside counts by day, with the night of the cities on built-up streets and of Great Britain on open roads |
@@ -31,7 +31,7 @@ At 01:00 on a weekday a street has 13% of its midday traffic in Edinburgh, about
 - Small streets have no cars anywhere.
 
 ## People walking
-In the 12 larger cities outside Glasgow, on 56,000 km of streets; parks and footpaths stay empty. `sources/people.json` has the numbers. The steps are those of Glasgow ([CITY3D.md](CITY3D.md#moving-traffic-and-people)), but for who is in an area by day:
+In all 33 cities of `cities.js` outside Glasgow, on 75,000 km of streets: the 30 largest cities of the UK, by the residents of their council in mid-2025 ([Nomis, ONS](https://www.nomisweb.co.uk/datasets/pestsyoala)), and Dundee, Peterborough, Portsmouth and York. 651 files, 27 MB; parks and footpaths stay empty. `sources/people.json` has the numbers. The steps are those of Glasgow ([CITY3D.md](CITY3D.md#moving-traffic-and-people)), but for who is in an area by day:
 
 - Scotland's census says it. Elsewhere it is worked out as 0.68 x residents + 0.37 x jobs + 2.2 x jobs in education, fitted to that census in Glasgow and Edinburgh. The middle area there is 20% out. Fitted to one of the two cities and tried on the other, the total is 4 to 5% out.
 - Residents and jobs by small area are those of the UK risk map ([UK_RISK.md](UK_RISK.md)). Belfast has no open count of jobs by small area, so its workers and students are missing by day.
@@ -49,4 +49,4 @@ uv run $PINS data-pipeline/moving_uk/city_nights.py
 uv run $PINS data-pipeline/moving_uk/cars.py
 uv run $PINS data-pipeline/moving_uk/people.py
 ```
-In this order, about seven minutes. `cars.py` starts `index.json` anew, so run `people.py` after it. `fetch.py` reads the roads from Overture Maps, which takes its releases down after a while. The travel survey is read from Glasgow's cache (`moving/`). The other three inputs are downloaded by hand from the addresses in the source record into `~/Library/Caches/firesight-3d-src/moving-uk/`. The build checks every input against its SHA-256, and the same inputs give the same files.
+In this order, about seven minutes. A city is added in `cities.js`: `fetch.py` then reads its streets and shops, and the hashes of `STREETS` and `SHOPS` change. `cars.py` starts `index.json` anew, so run `people.py` after it. `fetch.py` reads the roads from Overture Maps, which takes its releases down after a while. The travel survey is read from Glasgow's cache (`moving/`). The other three inputs are downloaded by hand from the addresses in the source record into `~/Library/Caches/firesight-3d-src/moving-uk/`. The build checks every input against its SHA-256, and the same inputs give the same files.

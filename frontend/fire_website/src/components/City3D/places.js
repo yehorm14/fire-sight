@@ -20,11 +20,14 @@ export const PLACES = [
 /** Close enough for the traffic of a whole city centre. */
 const CITY_ZOOM = 11.8;
 
-/** Away from Glasgow, or from high up: the other larger cities, and none of the places inside Glasgow. */
-export const PLACES_ELSEWHERE = [
-  ...PLACES.slice(0, 2),
-  ...CITIES.filter(({ id }) => id !== 'glasgow').map(({ name, centre }) => ({ name, camera: { center: centre, zoom: CITY_ZOOM, pitch: 0, bearing: 0 } })),
-];
+const cameraOf = ({ name, centre }) => ({ name, camera: { center: centre, zoom: CITY_ZOOM, pitch: 0, bearing: 0 } });
+const isShown = ({ id }) => ['edinburgh', 'london', 'birmingham', 'manchester', 'leeds', 'liverpool', 'cardiff'].includes(id);
+
+/** Away from Glasgow, or from high up: the best known of the other cities, and none of the places inside Glasgow. */
+export const PLACES_ELSEWHERE = [...PLACES.slice(0, 2), ...CITIES.filter(isShown).map(cameraOf)];
+
+/** All other cities, by name. */
+export const MORE_CITIES = CITIES.filter((city) => city.id !== 'glasgow' && !isShown(city)).map(cameraOf).sort((a, b) => (a.name < b.name ? -1 : 1));
 
 /** A ward framed whole, north up. The map tilts by itself for its zoom, and shows less at its near corners: zoomOut. */
 export function wardView({ geometry }) {
