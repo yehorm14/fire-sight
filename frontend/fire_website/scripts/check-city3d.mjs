@@ -239,8 +239,8 @@ const focusRing = (page) => page.evaluate(() => {
   const el = active.matches('#city-ward') ? active.closest('.city-ward-name')
     : active.matches('.city-track input') ? document.querySelector('.city-lens') : pill ?? active;
   const box = el.getBoundingClientRect();
-  // 3px outline and 2px offset; the map canvas and the map buttons draw theirs inside.
-  const reach = el.matches('canvas, .maplibregl-ctrl-group button') ? 0 : 5;
+  /** 3px outline and 2px offset; the map canvas, the map buttons and the three questions draw theirs inside. */
+  const reach = el.matches('canvas, .maplibregl-ctrl-group button, .city-questions button') ? 0 : 5;
   const clippedBy = [];
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);
