@@ -2,18 +2,16 @@ import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
 import FiresByYear from './FiresByYear';
 import OutlookPanel from './OutlookPanel';
-import ShopPoints from './ShopPoints';
 import { isLondon } from './london';
 import { CHANCE_BANDS } from './outlook';
-import { scoreOf } from './shopPoints';
 import { AREA_BANDS, MEASURES, RISKIEST_LISTED, bandOf, countLabel, nationName } from './ukRisk';
 
 const DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/UK_RISK.md';
 const percent = (share) => `${Math.round(share * 100)}%`;
 
 function Riskiest({ uk, nightMode, onSelectArea }) {
-  const { council, area, areas, measure, points, manifest, ahead } = uk;
-  const score = (item) => (ahead ? ahead.of(item.area)?.chance ?? 0 : scoreOf(item, measure, points));
+  const { council, area, areas, measure, manifest, ahead } = uk;
+  const score = (item) => (ahead ? ahead.of(item.area)?.chance ?? 0 : item[`${measure}_score`]);
   const bands = ahead ? CHANCE_BANDS : AREA_BANDS;
   const list = [...areas].sort((a, b) => score(b) - score(a) || b[`${measure}_expected`] - a[`${measure}_expected`]).slice(0, RISKIEST_LISTED);
   return (
@@ -54,7 +52,6 @@ export default function UkDetails({ uk, nightMode, onSelectArea }) {
       </details>
       <OutlookPanel uk={uk} />
       <FiresByYear uk={uk} />
-      <ShopPoints uk={uk} />
       <details>
         <summary>How far to trust the scores</summary>
         <div className="uk-trust">

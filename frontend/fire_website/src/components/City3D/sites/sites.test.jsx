@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import SiteCard from './SiteCard';
-import { NearestStations } from './SitesPanel';
+import { StationsNearby } from './SitesPanel';
 import { metresBetween } from '../shape';
 import { distanceLabel, nearestSites } from './sites';
 import { sitesLayer } from './sitesLayer';
@@ -43,7 +43,7 @@ it('describes a power station, and a station without a name', () => {
 });
 
 it('lists the nearest stations for those who do not use the map', () => {
-  render(<NearestStations sites={{ status: 'ready', data }} centre={CENTRE} onShow={null} />);
+  render(<StationsNearby sites={{ status: 'ready', data }} centre={CENTRE} onShow={null} />);
   expect(screen.getAllByRole('button', { hidden: true })[0]).toBeDisabled();
 });
 

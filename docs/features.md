@@ -5,7 +5,7 @@
 - Start: `.venv/bin/python -m uvicorn main:app --app-dir backend --port 8000` and, in a second terminal in `frontend/fire_website`, `npm run dev`
 - Ready when: http://127.0.0.1:8000/api/ready answers with 200 and http://localhost:5173 shows the map
 - Stop: Ctrl-C in both terminals
-- Test data: the committed release. No keys or accounts are needed. The API has no database and writes nothing. Without internet only the streets, their names and live traffic are missing
+- Test data: the committed release. No keys or accounts are needed. The API has no database and writes nothing. Without internet only the streets, and their names are missing
 
 ## What it does
 
@@ -45,10 +45,19 @@
 - Code: `frontend/fire_website/src/components/City3D/sites/useSites.js#useSites`
 - Diagram: none, because it is one file and its signs
 
+### See what is nearest
+
+- Open: http://localhost:5173/?water=1&essentials=1&at=55.86,-4.25,13,0,0
+- Do: open the menu, then "Nearest to here", and press an entry
+- Expect: one list with fire stations, open water, hydrants, care homes, schools and the rest, with distances from the middle of the map
+- Also try: one of the three switches off (its part goes, and a line says how to get it back), all three off (no list), another city
+- Code: `frontend/fire_website/src/components/City3D/NearestPlaces.jsx#NearestPlaces`
+- Diagram: none, because it lists what the layers have already loaded
+
 ### Find water for a fire engine
 
 - Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
-- Do: press a loch, then open "Nearest water for fire crews" in the menu and press one in the list
+- Do: press a loch, then open "Nearest to here" in the menu and press one in the list
 - Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
 - Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
@@ -57,7 +66,7 @@
 ### Find care homes, schools and other key places
 
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
-- Do: press a white sign, then open "Nearest care homes, schools and more" in the menu and press one in the list
+- Do: press a white sign, then open "Nearest to here" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
 - Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds and a tall block of flats its floors, the open sea (nothing listed), the switch off (nothing downloaded)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
@@ -125,15 +134,6 @@
 - Also try: "Commercial buildings", Edinburgh (`?place=S12000036`, 16 years), Cardiff (`?place=W06000015`, no such line, because Wales publishes no fires by small area)
 - Code: `frontend/fire_website/src/components/City3D/uk/FiresByYear.jsx#FiresByYear`, `data-pipeline/uk_risk/history.py#main`
 - Diagram: none, because it reads one file and draws it
-
-### Give areas with certain shops your own points
-
-- Open: http://localhost:5173/?place=E08000035&risk=buildings
-- Do: open the menu, then "Shop points", switch it on, move a slider and press an area
-- Expect: the colours change, and the area's card says "62 = model 57, your shop points +5" with the shops it has
-- Also try: "Homes" (the points do nothing there), an area without such shops, `points=9,9,9,9` in the link (ignored)
-- Code: `frontend/fire_website/src/components/City3D/uk/shopPoints.js#withPoints`, `frontend/fire_website/src/components/City3D/uk/ShopPoints.jsx#ShopPoints`
-- Diagram: none, because it is one rule and one panel
 
 ### See which buildings in London have a raised risk
 
@@ -206,15 +206,6 @@
 - Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)
 - Code: `frontend/fire_website/src/components/City3D/arrivals/RiskyHours.jsx#RiskyHours`, `data-pipeline/city3d/risky_hours.py#rate`
 - Diagram: none, because it is one file that is loaded and drawn
-
-### See the council's live readings
-
-- Open: http://localhost:5173, then Menu
-- Do: switch "Moving traffic" on, then "Live council readings"
-- Expect: readings with their time, or a plain message that the council's service did not answer
-- Also try: switching it off while it loads, no internet
-- Code: `frontend/fire_website/src/components/City3D/traffic/useTraffic.js#useTraffic`
-- Diagram: none, because it is one request to the council that is tried twice
 
 ### Log the city's traffic
 

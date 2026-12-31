@@ -397,74 +397,6 @@ it('shows the fallback when the map cannot start', async () => {
   expect(screen.getByRole('slider')).toBeInTheDocument();
 });
 
-it('says so when the traffic feed is down and leaves the toggle on', async () => {
-  render(<CityView />);
-  await screen.findByRole('slider');
-  openMenu();
-  fireEvent.click(screen.getByLabelText('Moving traffic'));
-  fireEvent.click(screen.getByLabelText('Live council readings'));
-  // The feed is asked a second time, after a pause, before the message shows.
-  expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
-  expect(screen.getByLabelText('Live council readings')).toBeChecked();
-  expect(window.location.search).toContain('traffic=live');
-});
-
-// A council feed with one detector for each flow given, and the pick the map would report for detector A.
-function councilFeed(flows) {
-  const rows = Object.entries(flows);
-  vi.stubGlobal('fetch', vi.fn(async (url) => {
-    if (!url.startsWith('https://api.glasgow.gov.uk/')) return answer(url);
-    const body = url.endsWith('sites')
-      ? rows.map(([siteId]) => ({ siteId, from: { description: `${siteId} Road`, long: '-4.25', lat: '55.86' } }))
-      : rows.map(([groupKey, value]) => ({ groupKey, time: '2026-12-22T19:05:11', measurements: { flow: [{ value }] } }));
-    return { ok: true, text: async () => JSON.stringify(body) };
-  }));
-}
-const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', flow: 5, time: '2026-12-22T19:05:11' }, wardId: null };
-
-async function pickDetector() {
-  councilFeed({ A: 5, B: 1 });
-  window.history.replaceState(null, '', '/?traffic=live');
-  render(<CityView />);
-  const { onPick } = await mapOptions();
-  openMenu();
-  await screen.findByRole('button', { name: 'Load new readings' });
-  act(() => onPick(detectorPick));
-  expect(screen.getByRole('heading', { name: 'Traffic flow 5' })).toBeInTheDocument();
-}
-const detectorCard = () => screen.queryByRole('heading', { name: /^Traffic flow/ });
-
-it('shows the new reading on a picked detector after new readings load', async () => {
-  await pickDetector();
-  councilFeed({ A: 9, B: 1 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  expect(await screen.findByRole('heading', { name: 'Traffic flow 9' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Traffic flow 5' })).not.toBeInTheDocument();
-});
-
-it('drops a detector pick that new readings no longer hold, also if the detector comes back', async () => {
-  await pickDetector();
-  councilFeed({ B: 2 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  await vi.waitFor(() => expect(detectorCard()).not.toBeInTheDocument());
-  councilFeed({ A: 7, B: 2 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  await screen.findByText('2 of 2 council readings have a usable value, time and position.');
-  expect(detectorCard()).not.toBeInTheDocument();
-});
-
-it.each([
-  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live council readings')), () => fireEvent.click(screen.getByLabelText('Live council readings'))],
-  ['Back and Forward', () => go('/'), () => go('/?traffic=live')],
-])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
-  await pickDetector();
-  off();
-  expect(detectorCard()).not.toBeInTheDocument();
-  on();
-  await screen.findByRole('button', { name: 'Load new readings' });
-  expect(detectorCard()).not.toBeInTheDocument();
-});
-
 it('states source, licence and date for the fire and building data', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
@@ -653,7 +585,7 @@ it('brings a station picked from the list to rest above its card on a narrow scr
   render(<CityView />);
   const { onReady } = await mapOptions();
   act(onReady);
-  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  const list = (await within(menu()).findByText('Nearest to here')).closest('details');
   await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
   fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
   expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
@@ -674,14 +606,12 @@ it('says that one finger scrolls the page only where it does', async () => {
 });
 
 it('has one page heading and the menu below it', async () => {
-  window.history.replaceState(null, '', '/?traffic=1');
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   const names = screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent);
   expect(names[0]).toBe('Menu');
-  expect(names).toContain('Traffic');
 });
 
 it('offers nothing that needs the map until there is one, and says nothing it has not done', async () => {
@@ -767,7 +697,7 @@ it('describes the council in the middle of the map from high up, and loads no sm
   expect(screen.getByLabelText('Council')).toHaveValue(LEEDS);
   expect(screen.getByText(/A rank within England, learned from its own fires\. It does not say that a building will burn\./)).toBeInTheDocument();
   expect(screen.queryByRole('slider', { name: 'Financial year' })).not.toBeInTheDocument();
-  await vi.waitFor(() => expect(mapped()).toMatchObject({ elsewhere: true, flood: null, traffic: null, uk: { measure: 'homes', council: LEEDS, areas: null } }));
+  await vi.waitFor(() => expect(mapped()).toMatchObject({ elsewhere: true, flood: null, uk: { measure: 'homes', council: LEEDS, areas: null } }));
   expect(asked(LEEDS)).toEqual([]);
 
   act(() => onRegion(around([-4.25, 55.86], 10, true)));
@@ -890,34 +820,6 @@ it('draws the flood zones outside Glasgow once they are switched on, with their 
   act(() => onRegion(around([-4.25, 55.86], 10, true)));
   expect(mapped().zones).toBe(false);
   expect(screen.queryByRole('group', { name: 'Flood zones key' })).not.toBeInTheDocument();
-});
-
-it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
-  const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
-  const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
-    && table('2026-27.1').rows.find(([id]) => id === code)[6] < 90);
-  const [, name, , , , , score] = table('2026-27.1').rows.find(([id]) => id === area);
-  expect(counts).toEqual([1, 0, 0, 0]);
-  render(<CityView />);
-  const { onRegion, onPick } = await mapOptions();
-  act(() => onRegion(overLeeds));
-  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
-  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
-  openMenu();
-  const details = within(menu()).getByText('Shop points').closest('details');
-  details.open = true;
-  fireEvent(details, new Event('toggle'));
-  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
-  expect(window.location.search).toContain('risk=buildings&points=2,2,2,2');
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 2} out of 100 in England`);
-  expect(screen.getByText(/your shop points/, { selector: '.uk-words p' })).toHaveTextContent(`${score + 2} = model ${score}, your shop points +2. Here: 1 vape shop.`);
-
-  fireEvent.change(await within(details).findByRole('slider', { name: /^Vape shops/ }), { target: { value: '5' } });
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 5} out of 100 in England`);
-  await vi.waitFor(() => expect(mapped().uk).toMatchObject({ measure: 'buildings', points: [5, 2, 2, 2] }));
-  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
-  expect(window.location.search).not.toContain('points');
 });
 
 it("shows London's building levels from close by, and the level of a building that is pressed", async () => {

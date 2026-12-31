@@ -3,7 +3,7 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import { afterEach, expect, it, vi } from 'vitest';
 import { cellsAround } from '../useCells';
 import EssentialCard from './EssentialCard';
-import { EssentialsToggle, NearestEssentials } from './EssentialsPanel';
+import { EssentialsToggle, EssentialsNearby } from './EssentialsPanel';
 import { ESSENTIAL_SIGNS, essentialImage } from './essentialSigns';
 import { KINDS, describe as wordsFor, nearestOf, shapesOf } from './essentials';
 import { essentialsLayer } from './essentialsLayer';
@@ -93,7 +93,7 @@ it('says that the floors of a block of flats come from the open map, and nothing
 
 it('lists them for those who do not use the map, with a switch', () => {
   const [onShow, setOn] = [vi.fn(), vi.fn()];
-  render(<><EssentialsToggle essentials={{ on: false, setOn }} /><NearestEssentials essentials={{ status: 'ready', data }} centre={CENTRE} onShow={onShow} /></>);
+  render(<><EssentialsToggle essentials={{ on: false, setOn }} /><EssentialsNearby essentials={{ status: 'ready', data }} centre={CENTRE} onShow={onShow} /></>);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Care homes, schools and other key places' }));
   expect(setOn).toHaveBeenCalledWith(true);
   fireEvent.click(screen.getByRole('button', { name: 'M8 Services', hidden: true }));

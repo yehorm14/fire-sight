@@ -54,7 +54,7 @@ it('colours a year ahead as its key says', () => {
   for (const n of [0, 9, 10, 24, 25, 49, 50, 100]) {
     expect(expression.evaluate({ zoom: 9 }, { properties: { [chance]: n } })).toBe(keyOf(CHANCE_BANDS, false).find(({ id }) => id === bandOf(CHANCE_BANDS, n).id).color);
   }
-  const uk = { shown: true, measure: 'homes', points: null, councils: 'c', areas: 'a', listed: null, bare: [], council: null, area: null };
+  const uk = { shown: true, measure: 'homes', councils: 'c', areas: 'a', listed: null, bare: [], council: null, area: null };
   const colours = (state) => JSON.stringify(ukLayer.layers({ uk: { ...uk, ...state }, elsewhere: true }).ground.map(({ paint }) => paint['fill-color']));
   expect(colours({ chance })).toContain(chance);
   expect(colours({ chance })).not.toContain('score');

@@ -183,20 +183,10 @@ python -m uk_risk.learn next london_buildings                  # then freeze the
 python -m uk_risk.learn switch london_buildings --owner-says yes
 ```
 
-`uk_risk/rules/` holds the rules, checked with TLA+ and Lean, and how the code is compared with them.
+`uk_risk/rules/` holds the rules, checked with TLA+, and how the code is compared with them.
 
-## Shop points
-A reader can add -5 to +5 points for vape shops, phone shops, shopping centres and firework sellers, starting at +2. It is their adjustment, shown apart from the model's score: "62 = model 57 + your points 5". The rule is in `uk_risk/points.py` and proved in `uk_risk/rules/Points.lean`: at most three shops of a type count, all points together move a score by at most 15, and the result stays in 0 to 100. In tests, 2 points a type made forecasts neither better nor worse, and 5 slightly worse.
-
-Two sets of files beside the releases, made by `python -m uk_risk.points` and `python -m uk_risk.counts`:
-
-| File under `public/data/uk-risk/` | Holds |
-|---|---|
-| `shops-1/types.json` | The types, first points, limits and what was found about each |
-| `shops-1/<nation>/<council>.json` | `{area: [shops per type]}`, only areas that have any |
-| `counts-1/<nation>/<council>.json` | `{area: [people, homes]}` |
-
-A program that shows points must give the answers in `uk_risk/rules/points-examples.json`. The map does, and applies them to the commercial score only ([guide](CITY3D.md#the-view)).
+## People and homes
+`python -m uk_risk.counts` writes `counts-1/<nation>/<council>.json` beside the releases under `public/data/uk-risk/`: `{area: [people, homes]}`.
 
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
