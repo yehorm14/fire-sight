@@ -25,7 +25,7 @@ export const RISKIEST_LISTED = 12;
 
 /** The four reds of the ward map, from dark to pale. */
 const REDS = FORECAST_BANDS.filter(({ dashed }) => !dashed);
-const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
+export const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
 /** An area's score: its place among the areas of its nation, 0 to 100. */
 export const AREA_BANDS = bands([[TOP_TENTH, '90 or more'], [75, '75–89'], [50, '50–74'], [0, '0–49']]);
 /** A council's share of areas in the riskiest tenth of its nation, in percent. A nation as a whole has 10. */

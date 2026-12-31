@@ -1,5 +1,6 @@
 import { GROUND_UNDER_MOVING, MOVING_FROM, MOVING_FULLY, fadeTo, isMoving, over, rising } from '../fade';
 import { LEVELS, LEVELS_ZOOM } from './london';
+import { CHANCE_BANDS } from './outlook';
 import { AREA_BANDS, AREAS_FROM, AREAS_ZOOM, COUNCIL_BANDS, bandColor, levelColor } from './ukRisk';
 
 const colors = (nightMode) => (nightMode
@@ -18,7 +19,8 @@ const GROUND_UNDER_LEVELS = 0.35;
 const GROUND_UNDER_REACH = 0.22;
 
 /**
- * `state.uk` is null until the councils have loaded, else { shown, measure, councils, areas, listed, bare, council, area }.
+ * `state.uk` is null until the councils have loaded, else { shown, measure, chance, councils, areas, listed, bare, council, area }.
+ * `chance` is the property that colours a year ahead (outlook.js), or null for the forecast in use.
  * While the wards' fires are shown it stays in the style, unseen: MapLibre then has it ready, and it can fade in.
  * `listed` holds London's buildings with a level (london.js), or null where none show. `state.levels` is the address of
  * their shapes, which cityMap.js makes out of the street map's.
@@ -45,7 +47,7 @@ export const ukLayer = {
     const ground = reach && elsewhere ? GROUND_UNDER_REACH : 0.85;
     const nearer = isMoving({ moving }) ? Math.min(ground, GROUND_UNDER_MOVING) : ground;
     const closeBy = Math.min(nearer, levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75);
-    const councilColor = bandColor(COUNCIL_BANDS, uk.measure, nightMode);
+    const councilColor = bandColor(COUNCIL_BANDS, uk.chance ?? uk.measure, nightMode);
     return {
       ground: [
         {
@@ -60,7 +62,7 @@ export const ukLayer = {
         {
           id: 'uk-area', type: 'fill', source: 'uk-areas', ...near,
           paint: {
-            'fill-color': bandColor(AREA_BANDS, `${uk.measure}_score`, nightMode),
+            'fill-color': uk.chance ? bandColor(CHANCE_BANDS, uk.chance, nightMode) : bandColor(AREA_BANDS, `${uk.measure}_score`, nightMode),
             ...fadeTo('fill', uk.shown && uk.areas && over(AREAS_FROM, 0, AREAS_ZOOM, ground, MOVING_FROM, ground, MOVING_FULLY, nearer, 13, nearer, 16, closeBy), hills),
           },
         },

@@ -1,30 +1,33 @@
 import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
 import FiresByYear from './FiresByYear';
+import OutlookPanel from './OutlookPanel';
 import { isLondon } from './london';
+import { CHANCE_BANDS } from './outlook';
 import { AREA_BANDS, MEASURES, RISKIEST_LISTED, bandOf, countLabel, nationName } from './ukRisk';
 
 const DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/UK_RISK.md';
 const percent = (share) => `${Math.round(share * 100)}%`;
 
 function Riskiest({ uk, nightMode, onSelectArea }) {
-  const { council, area, areas, measure, manifest } = uk;
-  const score = (item) => item[`${measure}_score`];
+  const { council, area, areas, measure, manifest, ahead } = uk;
+  const score = (item) => (ahead ? ahead.of(item.area)?.chance ?? 0 : item[`${measure}_score`]);
+  const bands = ahead ? CHANCE_BANDS : AREA_BANDS;
   const list = [...areas].sort((a, b) => score(b) - score(a) || b[`${measure}_expected`] - a[`${measure}_expected`]).slice(0, RISKIEST_LISTED);
   return (
     <table className="city-wards">
-      <caption>Score out of 100 for {manifest.forecast_year}. {council.areas > list.length && `The first ${list.length} of ${council.areas} areas.`}</caption>
-      <thead className="city-visually-hidden"><tr><th scope="col">Area</th><th scope="col">Score</th></tr></thead>
+      <caption>{ahead ? `Chance to be in the riskiest tenth in ${ahead.year}` : `Score out of 100 for ${manifest.forecast_year}`}. {council.areas > list.length && `The first ${list.length} of ${council.areas} areas.`}</caption>
+      <thead className="city-visually-hidden"><tr><th scope="col">Area</th><th scope="col">{ahead ? 'Chance' : 'Score'}</th></tr></thead>
       <tbody>
         {list.map((item) => (
           <tr key={item.area}>
             <th scope="row">
               <button type="button" aria-current={item.area === area?.area ? 'true' : undefined} onClick={() => onSelectArea(item)}>
-                <span className="city-dot" style={{ '--bar': wardFill(bandOf(AREA_BANDS, score(item)).band, nightMode) }} />
+                <span className="city-dot" style={{ '--bar': wardFill(bandOf(bands, score(item)).band, nightMode) }} />
                 {item.name}
               </button>
             </th>
-            <td>{score(item)}</td>
+            <td>{score(item)}{ahead && '%'}</td>
           </tr>
         ))}
       </tbody>
@@ -47,6 +50,7 @@ export default function UkDetails({ uk, nightMode, onSelectArea }) {
           {uk.areas && <Riskiest uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         </LayerStatus>
       </details>
+      <OutlookPanel uk={uk} />
       <FiresByYear uk={uk} />
       <details>
         <summary>How far to trust the scores</summary>

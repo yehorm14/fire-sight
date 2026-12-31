@@ -171,7 +171,7 @@ export default function CityLayout({
               : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
                 : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
           </div>
-          {risk ? <RiskStrip uk={uk} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} />}
+          {risk ? <RiskStrip uk={uk} inGlasgow={inGlasgow} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} onFurther={usable ? () => uk.showInGlasgow(true, 5) : null} />}
         </section>
         <button
           ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}

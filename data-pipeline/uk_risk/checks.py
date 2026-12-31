@@ -1,7 +1,7 @@
 """Checks the model must pass before a release is built.
 
     python -m uk_risk.checks [part ...]     parts: leak strict simulate null learn scotland borrowed release loop
-                                            london_past london_leak london_made_up london_release
+                                            london_past london_leak london_made_up london_release outlook
 
 run_checks.sh runs each part in its own sealed container. Exit code 1 if any check fails.
 """
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import nbinom, spearmanr
 
-from . import borrowed as B, england as E, learn as K, london as L, scotland as S
+from . import borrowed as B, england as E, learn as K, london as L, outlook as O, scotland as S
 from .fetch import RAW, open_snapshot
 from .model import CurvedPoisson, blend, explained, predict, steadiness, tenths, top_share
 
@@ -366,8 +366,45 @@ def london_release(_):
           again["3"] + again["2"] > .4, f"{again['3'] + again['2']:.3f}")
 
 
+def outlook(_):
+    """The years ahead: every forecast here knows only the years before it, and the ranges are learned on other fire services."""
+    with np.load(INPUTS / "outlook.npz") as stored:
+        past = {name: stored[name] for name in stored.files}
+    for kind in E.KINDS:
+        for nation in ("england", "scotland"):
+            for years, test in O.track_record(past, nation, kind).items():
+                share, alone = test["share_of_fires_in_top_tenth_of_areas"], test["same_for_past_fires_alone"]
+                check(f"{nation} {kind}, {years} years later: the riskiest tenth holds more fires than past fires alone would find",
+                      share > alone, f"{share:.1%} against {alone:.1%}, {test['tests']} tests")
+        fires, made = past[f"england_{kind}"].astype(float), past[f"england_{kind}_forecasts"].astype(float)
+        council, service = past["england_council"], past["england_service"]
+        half = np.isin(service, np.unique(service)[::2])
+        spread = {"services": O.service_spread(past["services_homes"].astype(float))}
+        for years in (5, 10):
+            areas, councils = [], []
+            for shown, hidden in ((half, ~half), (~half, half)):
+                learned = O.learn(made[:, shown], fires[shown], council[shown], (3, 5, 8, 10)) | spread
+                miss, i = O.level_miss(O.series_of(past), years), np.unique(council[hidden], return_inverse=True)[1]
+                for t in range(5, fires.shape[1] - years):
+                    real = fires[hidden][:, t + years]
+                    q, low, high, _ = O.outlook(made[t, hidden], years, learned, O.level(fires[hidden][:, :t + 1].sum(0), years), miss)
+                    areas.append(((real >= low) & (real <= high)).mean())
+                    ranges = np.array([O.council_range(v, years, learned, miss) for v in np.bincount(i, q)]).T
+                    counted = np.bincount(i, real)
+                    councils.append(((counted >= ranges[0]) & (counted <= ranges[1])).mean())
+            check(f"England {kind}, {years} years later: at least 85% of areas and of councils fall within the range, in fire services it never saw",
+                  min(np.mean(areas), np.mean(councils)) > .85, f"areas {np.mean(areas):.1%}, councils {np.mean(councils):.1%}, worst year {min(councils):.1%}")
+    rng = np.random.default_rng(0)
+    X, fires = rng.normal(size=(400, 2)), rng.poisson(2, (400, 9)).astype(float)
+    later = fires.copy()
+    later[:, 5:] = rng.integers(0, 99, later[:, 5:].shape)
+    groups = [np.arange(400) // 40]
+    check("Years ahead: a past forecast does not change when the years after it are scrambled",
+          (O.forecast_then(X, fires, 4, groups) == O.forecast_then(X, later, 4, groups)).all(), "bit for bit")
+
+
 PARTS = {f.__name__: f for f in (leak, strict, simulate, null, learn, scotland, borrowed, release, loop,
-                                 london_past, london_leak, london_made_up, london_release)}
+                                 london_past, london_leak, london_made_up, london_release, outlook)}
 
 
 def main(parts) -> int:
