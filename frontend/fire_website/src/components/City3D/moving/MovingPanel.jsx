@@ -3,20 +3,22 @@ import HourControl from '../hour/HourControl';
 import { crowdText } from './crowd';
 import './moving.css';
 
-const SWITCHES = [['cars', 'Moving traffic', 'Loading the traffic…'], ['people', 'People walking', 'Loading the people…']];
+const KINDS = [['cars', 'Loading the traffic…'], ['people', 'Loading the people…']];
 const NO_WALKERS = 'No people walking are simulated for this place yet.';
 
-/** The two switches in the menu. */
-export function MovingToggles({ moving }) {
-  return SWITCHES.map(([kind, name, loading]) => (
-    <div key={kind}>
+/** One switch for both in the menu: they are scenery of a typical day, and its name says that neither is real. */
+export function MovingToggle({ moving }) {
+  return (
+    <div>
       <label className="city-toggle">
-        <input type="checkbox" checked={moving[kind].on} onChange={(event) => moving[kind].setOn(event.target.checked)} />
-        {name}
+        <input type="checkbox" checked={moving.on} onChange={(event) => moving.setOn(event.target.checked)} />
+        Moving traffic and people (simulated)
       </label>
-      <LayerStatus status={moving[kind].status} loading={loading} error={moving[kind].error} onRetry={moving[kind].retry} />
+      {KINDS.map(([kind, loading]) => (
+        <LayerStatus key={kind} status={moving[kind].status} loading={loading} error={moving[kind].error} onRetry={moving[kind].retry} />
+      ))}
     </div>
-  ));
+  );
 }
 
 /** What moves on the map, and that none of it is real. With `hours`, also the control for the hour; without, `moment` says which hour it is. */

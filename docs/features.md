@@ -156,9 +156,9 @@
 ### Watch the traffic and the people move
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
-- Do: zoom in on a main street, then play the day or choose the weekend
+- Do: zoom in on a main street, then play the day or choose the weekend. In the menu, "Moving traffic and people (simulated)" switches both off and on together
 - Expect: violet streaks for traffic, with gaps between them, and dark ones for people (white in Night mode), all with an edge that stands out from any ground, over fire colours that turn pale while something moves, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. Outside the 34 cities of the menu, in Reading for example, there are cars only, and that line says so
-- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
+- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone, a link of before with `traffic=1` alone (the cars alone, until the switch is used)
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 

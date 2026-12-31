@@ -10,6 +10,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: One switch for the simulated cars and people
+- **Why:** cars and people are scenery of a typical day, not recorded data, and the menu should say so where they are switched on ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)). The owner asked for both several times, so both stay.
+- **Done:** "Moving traffic" and "People walking" are one switch, "Moving traffic and people (simulated)". A link of before with one of the two still shows that one.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: The list of high buildings in a ward is gone
 - **Why:** it was a list for Glasgow only, and the card of a building already says how high it is and what that means for a crew. The owner chose on 2026-12-31 to cut what does not serve the goal.
 - **Done:** "High buildings in this ward" is removed from the menu. The heights, the building card and the flood lists stay.

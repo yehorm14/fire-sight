@@ -818,7 +818,7 @@ it('lists the riskiest areas and flies to the one chosen', async () => {
   act(() => onRegion(overLeeds));
   await screen.findByTestId('uk-figure');
   openMenu();
-  expect(within(menu()).getByLabelText('Moving traffic')).not.toBeChecked();
+  expect(within(menu()).getByLabelText('Moving traffic and people (simulated)')).not.toBeChecked();
   const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
   details.open = true;
   fireEvent(details, new Event('toggle'));
@@ -886,17 +886,31 @@ describe('moving traffic and people', () => {
     render(<CityView />);
     await mapOptions();
     openMenu();
-    fireEvent.click(screen.getByLabelText('Moving traffic'));
-    fireEvent.click(screen.getByLabelText('People walking'));
+    const both = screen.getByRole('checkbox', { name: 'Moving traffic and people (simulated)' });
+    fireEvent.click(both);
+    expect(window.location.search).toContain('traffic=1');
+    expect(window.location.search).toContain('people=1');
     await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }], people: [{ kind: 'people' }], hour: 8, day: 'weekday' }));
     expect(screen.getByText(/A simulated typical day, not live/)).toBeInTheDocument();
     expect(fetch.mock.calls.flat().filter((url) => /api\.glasgow/.test(url))).toEqual([]);
     fireEvent.change(screen.getByRole('slider', { name: 'Hour' }), { target: { value: '3' } });
     await vi.waitFor(() => expect(mapped().hour).toBe(3));
-    fireEvent.click(screen.getByLabelText('Moving traffic'));
-    fireEvent.click(screen.getByLabelText('People walking'));
+    fireEvent.click(both);
     await vi.waitFor(() => expect(mapped()).toBeNull());
     expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('starts the map with the traffic of a link of before that has it alone, and switches all of it off at once', async () => {
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    const { state } = await mapOptions();
+    expect(state.moving).toMatchObject({ cars: [{ kind: 'cars' }], people: null });
+    openMenu();
+    const both = screen.getByRole('checkbox', { name: 'Moving traffic and people (simulated)' });
+    expect(both).toBeChecked();
+    fireEvent.click(both);
+    await vi.waitFor(() => expect(mapped()).toBeNull());
+    expect(window.location.search).not.toMatch(/traffic|people/);
   });
 
   it('offers Retry when the traffic does not load', async () => {

@@ -9,7 +9,7 @@ import { EnginesSwitch } from './engines/EnginesCard';
 import { EssentialsToggle } from './essentials/EssentialsPanel';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import { ZonesToggle } from './flood/Zones';
-import { MovingToggles } from './moving/MovingPanel';
+import { MovingToggle } from './moving/MovingPanel';
 import NightToggle from '../glass/NightToggle';
 import NearestPlaces from './NearestPlaces';
 import { SitesToggle } from './sites/SitesPanel';
@@ -38,7 +38,7 @@ export default function CityMenu({
       {usable && (
         <div className="city-group">
           <h3>Streets and places</h3>
-          <MovingToggles moving={moving} />
+          <MovingToggle moving={moving} />
           <EssentialsToggle essentials={essentials} />
         </div>
       )}
