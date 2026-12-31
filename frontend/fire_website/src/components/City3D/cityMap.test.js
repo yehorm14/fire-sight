@@ -333,6 +333,68 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   expect(made.map.flyTo).toHaveBeenCalledTimes(1);
 });
 
+it('fits the frame it opened on again once the pieces over the map have grown, unless the reader has moved on', async () => {
+  let bottom = 156;
+  const view = { bounds: [[-8.2, 49.9], [1.8, 60.9]], bearing: 0 };
+  const onCamera = vi.fn();
+  const city = await createCityMap({
+    container: null, state: {}, camera: view, signal: new AbortController().signal,
+    room: () => ({ ...room(), bottom }), onRegion: vi.fn(), onCamera,
+  });
+  const { map } = made;
+  map.centre = { lng: -4.25, lat: 55.85 };
+  map.jumpTo.mockClear();
+  city.fitOpening();
+  expect(map.jumpTo).not.toHaveBeenCalled();
+
+  bottom = 240;
+  city.fitOpening();
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(view.bounds, { padding: { ...room(), bottom: 240 }, bearing: 0 });
+  expect(map.jumpTo).toHaveBeenCalledTimes(1);
+  city.fitOpening();
+  expect(map.jumpTo).toHaveBeenCalledTimes(1);
+  /** The link of a page that nobody has moved stays as it was. */
+  map.emit('moveend');
+  vi.advanceTimersByTime(1000);
+  expect(onCamera).not.toHaveBeenCalled();
+
+  bottom = 300;
+  map.centre = { lng: -1.5, lat: 53.8 };
+  city.fitOpening();
+  expect(map.jumpTo).toHaveBeenCalledTimes(1);
+  map.centre = { lng: -4.25, lat: 55.85 };
+  city.fitOpening();
+  expect(map.jumpTo).toHaveBeenCalledTimes(1);
+});
+
+it('may reach far enough south for a small phone to hold the whole UK above its panel', async () => {
+  await start();
+  const [[, south], [, north]] = made.map.options.maxBounds;
+  expect(south).toBeLessThanOrEqual(5);
+  expect(north).toBeGreaterThanOrEqual(75);
+});
+
+it('leaves the opening frame for good once the map is sent somewhere else', async () => {
+  let bottom = 156;
+  const city = await createCityMap({
+    container: null, state: {}, camera: { bounds: [[-8.2, 49.9], [1.8, 60.9]], bearing: 0 }, signal: new AbortController().signal,
+    room: () => ({ ...room(), bottom }), onRegion: vi.fn(), onCamera: vi.fn(),
+  });
+  made.map.centre = { lng: -4.25, lat: 55.85 };
+  city.fly({ center: [-1.5479, 53.7974], zoom: 11.8 });
+  bottom = 240;
+  made.map.jumpTo.mockClear();
+  city.fitOpening();
+  expect(made.map.jumpTo).not.toHaveBeenCalled();
+});
+
+it('has no frame to fit again where it opened on a camera of its own', async () => {
+  const { map, city } = await start();
+  map.jumpTo.mockClear();
+  city.fitOpening();
+  expect(map.jumpTo).not.toHaveBeenCalled();
+});
+
 it('brings a place to the middle of what a small screen leaves clear, unless it is told where', async () => {
   const { map, city } = await start();
   const leeds = { center: [-1.5479, 53.7974], zoom: 11.8 };

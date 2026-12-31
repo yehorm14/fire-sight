@@ -6,8 +6,14 @@ export const WHOLE_CITY = { bounds: [[-4.39242, 55.78127], [-4.07171, 55.92964]]
 /** Shetland to Scilly. */
 export const WHOLE_UK = { bounds: [[-8.2, 49.9], [1.8, 60.9]], pitch: 0, bearing: 0 };
 
-// The map opens on all of Glasgow, flat, and leans back as the reader zooms in (tilt.js).
-export const OPENING_CAMERA = WHOLE_CITY;
+/** What only Glasgow has. A link with one of them and no place was made over Glasgow. */
+const OF_GLASGOW = ['ward', 'year', 'flood', 'areas'];
+
+/**
+ * Where a link that names no place opens: the whole UK, flat, or all of Glasgow where `entry` of useCityLocation.js
+ * carries something of Glasgow's. The map leans back as the reader zooms in (tilt.js).
+ */
+export const openingCamera = (entry) => (OF_GLASGOW.some((key) => entry[key] !== null) ? WHOLE_CITY : WHOLE_UK);
 
 /** Ways back to something known. The ward menu shows any of the 23 wards. */
 export const PLACES = [

@@ -8,6 +8,7 @@ const LINES = {
   fit: 'M14 5h5v5M19 5l-5 5M10 19H5v-5M5 19l5-5',
   again: 'M5 12a7 7 0 1 0 2.2-5.1M7 3v4.2h4.2',
   next: 'M7 6v12l8.5-6zM18 6v12',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.4 15.4L20 20',
 };
 const SOLID = new Set(['play', 'next']);
 

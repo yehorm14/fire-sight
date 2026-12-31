@@ -10,6 +10,50 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The site opens on the whole UK
+- **Why:** the goal is any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and the site opened on Glasgow's wards, so a reader from Leeds first saw a city that was not theirs. The owner chose the whole UK by fire risk as the opening view on 2026-12-31.
+- **Done:** a link that names no place opens on the whole UK, with the councils in four reds. The panel reads "The whole UK", says what the colours mean and that a press on a council or a search gives its numbers. From that high up no council is singled out; closer in, the one in the middle is named as before. Glasgow keeps its wards and years: a link that names a ward, a year, a flood map or Glasgow's small areas and no place still opens on Glasgow, and "Glasgow" is in the menu and the search. Back to the bare address says "Showing the whole UK."
+- **Fixed on the way:** Forward to a council that was chosen a moment before showed the opening view, because its entry had no camera yet. It frames the council, as its link does.
+- **Joined with the smaller layout on phones:** the whole UK is framed between the bar of questions and the panel, on every screen. What is framed now starts under the bar, which lay over Shetland. The panel gets its words after the map is made and is higher then, so the opening view is fitted once more when the pieces change their size, for as long as nobody has moved the map, and without writing to the link. The map may reach south to 5 degrees north (25 before), which a phone of 320 by 568 pixels needs to hold the UK above its panel.
+- **Changed on purpose:** a link of before with only `reach`, `traffic` or `hour` and no place now opens on the whole UK, where the panel says to zoom in to a city. The page writes the place into a link as soon as the map moves, so few such links exist.
+- **Looked at:** the bare address at laptop size and at 384 by 629 pixels (the owner's phone), by day and at night, with 10 years ahead, a council pressed from the whole UK, and links with arrival times and with moving traffic and no place. Measured at 320x568, 350x550, 360x640, 384x629, 390x844, 768x1024, 844x390, 1366x650 and 1440x900: the UK lies clear of the bar and the panel.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: The three questions on the first screen
+- **Why:** the first screen showed a map and a menu button, and did not say what the site is for. A new reader should see at once what can be asked here, for any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** a bar under the logo and the search reads "For any place in the UK" and asks "Where are fires likely?", "What is there?" and "Who comes, and how fast?". Pressing one opens the menu at that question, with the keyboard on its heading. A question that cannot be answered where the reader is, is not asked. On a phone the bar is slim and slides sideways, and it gives its row to an open card. A question that the keyboard reaches slides into view, with its ring drawn inside the bar. A window lower than 480 pixels has no bar: the questions are in the menu.
+- **Looked at:** laptop and phone size, by day and at night, the page without a map, and 18 window sizes with and without an open card: the bar overlaps no card, button or key, and the flood key is still whole.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: A search on the first screen
+- **Why:** a reader who knows a name and not where it is had to open the menu, find "Who comes to my street?" under the fire engines and be over the right city already. The way in belongs on the first screen ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** a search stands beside the logo. From three letters it lists the cities, the councils, Glasgow's wards and the streets of the city in view, and pressing one shows it on the map: a street with its card of who comes. It says where the streets are searched, and that postcodes are not searched yet. "Who comes to my street?" is gone from the menu, since the search does the same from anywhere.
+- **Checked over real streets:** Glasgow, Leeds and Belfast at laptop and phone size, by day and at night.
+- **Not built yet:** postcodes. They need a file of postcode districts from open data.
+- **Not tested:** a real phone and its keyboard, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: The menu follows the three questions
+- **Why:** the menu was sorted by kind of data ("Fire engines", "Streets and places", "Floods", "Find out more"), so a reader had to know where a thing was kept. The site is arranged by what a reader wants to know ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** the groups are "Where are fires likely?", "What is there?", "Who comes, and how fast?" and "The map". Every switch and list of before is there, under the question it answers: the lists that were all under "Find out more" now sit beside their switches. The title of the page, its description and its heading state the goal in place of "fire risk in Glasgow and across the UK".
+- **Checked over real streets:** Glasgow at laptop size, Leeds at phone size.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: One switch for the simulated cars and people
+- **Why:** cars and people are scenery of a typical day, not recorded data, and the menu should say so where they are switched on ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)). The owner asked for both several times, so both stay.
+- **Done:** "Moving traffic" and "People walking" are one switch, "Moving traffic and people (simulated)". A link of before with one of the two still shows that one.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: The list of high buildings in a ward is gone
+- **Why:** it was a list for Glasgow only, and the card of a building already says how high it is and what that means for a crew. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** "High buildings in this ward" is removed from the menu. The heights, the building card and the flood lists stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+
+### 2026-12-31: The live flood warnings are gone
+- **Why:** the site is about where fires are likely, what is there and who comes. A flood warning is the weather of one day, not the fire risk of a place. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** the switch "Live flood warnings (England)", its list, key, card and circles are removed, with the file of area places, its pipeline step and the permission to ask the Environment Agency's warning service. A link with `warnings=1` still opens the same place. The flood zones stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: A smaller layout on phones
 - **Asked for:** the owner opened the live site on his own Android phone, the first real phone it was seen on, and said that the buttons are far too large there and asked for a different layout with smaller buttons.
 - **Done:** on a phone every pill, the play button and the list of cities are drawn about 32 px high inside the 44 px that they still take to press. Rows of pills lie closer. Away from the wards the number stands beside the name and its sentence runs the whole width. The credit is a low line, the cards and the menu have smaller words. No words were removed. All of it is in `frontend/fire_website/src/components/glass/phone.css`.

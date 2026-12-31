@@ -17,9 +17,28 @@ function Levels({ nightMode }) {
   );
 }
 
+/** From high over the country no council is described: what the colours say, and how to get a place's numbers. */
+function WholeUk({ uk, nightMode, onSelectCouncil }) {
+  const what = uk.measure === 'homes' ? 'home fires' : 'fires in commercial buildings';
+  return (
+    <div className="city-facts uk-facts uk-whole">
+      <CouncilSelect councils={uk.councils} code={null} onSelect={onSelectCouncil} />
+      <p className="city-figure" data-testid="uk-figure">
+        <span>Darker councils {uk.ahead ? 'are likely to have' : 'have'} more areas in the riskiest tenth of their nation for {what}{uk.ahead && ` in ${uk.ahead.year}`}</span>
+      </p>
+      <RiskKey list={COUNCIL_BANDS} value={null} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />
+      <div className="uk-words">
+        <p>Press a council, or search for a place, to see its numbers.</p>
+        <p>A rank within each nation.{uk.ahead && ' The further ahead, the rougher the guide.'} It does not say that a building will burn.</p>
+      </div>
+    </div>
+  );
+}
+
 /** The council in view, or the small area picked on the map: its number, the key, and what the number rests on. */
 export default function UkFigure({ uk, nightMode, onSelectCouncil }) {
   const { council, area, nation, measure, manifest, near } = uk;
+  if (uk.whole) return <WholeUk uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />;
   if (!council || !nation) return <p className="city-wait" role="status">Loading the UK…</p>;
   if (uk.ahead) return <AheadFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />;
   const inNation = nationName(council.nation);

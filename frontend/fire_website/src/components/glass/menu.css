@@ -240,13 +240,12 @@
   padding-block: 4px;
 }
 
-.city-view .city-blocks ol,
 .city-view .city-flood-scroll ol {
   padding: 0;
   list-style: none;
 }
 
-.city-view :is(.city-blocks, .city-flood-scroll) ol li {
+.city-view .city-flood-scroll ol li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -254,7 +253,7 @@
   padding: 4px 0;
 }
 
-.city-view :is(.city-blocks, .city-flood-scroll) ol .city-button {
+.city-view .city-flood-scroll ol .city-button {
   flex: none;
 }
 

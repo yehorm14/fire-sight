@@ -125,6 +125,65 @@
   position: absolute;
   top: var(--gap);
   left: var(--gap);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  /** The search beside the logo ends before the card of a pick, which stands beside the menu button. */
+  max-width: calc(100% - 23.5rem - 8rem - 3 * var(--gap));
+}
+
+/** While the questions are asked, the drop below them may not grow into their row. */
+.city-view .city-main:has(> .city-questions) {
+  --city-asked: 48px;
+}
+
+/** The three questions in one bar under the logo, as wide as the logo's row may be. Longer than that, its row scrolls sideways. */
+.city-view .city-questions {
+  position: absolute;
+  top: calc(var(--gap) + 52px);
+  left: var(--gap);
+  max-width: calc(100% - 23.5rem - 8rem - 3 * var(--gap));
+  border-radius: 22px;
+}
+
+.city-view .city-questions > div {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  border-radius: inherit;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.city-view .city-questions p {
+  flex: none;
+  margin: 0;
+  padding: 0 6px 0 18px;
+  color: var(--city-muted);
+  font-size: .9375rem;
+}
+
+.city-view .city-questions button {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-view .city-questions button:hover {
+  background: var(--city-lit);
+}
+
+/** Inside the bar, whose row would cut a ring around it. */
+.city-view .city-questions button:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
 }
 
 .city-view :is(.city-brand-pill, .city-menu-button) {
@@ -141,6 +200,7 @@
 
 .city-view .city-brand-pill {
   padding: 0 16px 0 6px;
+  flex: none;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -.01em;
@@ -492,7 +552,7 @@
 /* Where the map would be, when there is none. */
 .city-view .city-fallback {
   position: absolute;
-  inset: 80px 0 9.5rem;
+  inset: calc(80px + var(--city-asked, 0px)) 0 9.5rem;
   overflow: auto;
   max-width: 44rem;
   margin: 0 auto;
@@ -605,7 +665,7 @@
   }
 
   /* The menu covers the screen: only the map shows through it. */
-  .city-view .city-menu-open :is(.city-pieces, .city-brand, .city-map-credit, .maplibregl-ctrl-top-right) {
+  .city-view .city-menu-open :is(.city-pieces, .city-brand, .city-questions, .city-map-credit, .maplibregl-ctrl-top-right) {
     visibility: hidden;
   }
 
@@ -626,7 +686,7 @@
 
   .city-view .city-no-map .city-fallback {
     position: static;
-    padding: 80px 20px 60px;
+    padding: calc(80px + var(--city-asked, 0px)) 20px 60px;
   }
 
   .city-view .city-no-map .city-pieces {
@@ -638,6 +698,11 @@
 
 /* A small screen: the figures lie down, so that the map keeps its height. */
 @media (max-width: 960px) {
+  /** A card stands on the glass below, so the search may reach the menu button, and the questions the zoom buttons under it. */
+  .city-view :is(.city-brand, .city-questions) {
+    max-width: calc(100% - 2 * var(--gap) - 7.5rem);
+  }
+
   .city-view .city-pieces {
     grid-template-columns: 14.5rem minmax(0, 36rem);
   }
@@ -655,6 +720,55 @@
 @media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
   .city-view .city-main {
     --gap: 12px;
+  }
+
+  /** Up to the zoom buttons, and over them while the search is in use. */
+  .city-view .city-brand {
+    right: calc(var(--gap) + 52px + 140px);
+    max-width: none;
+  }
+
+  /** The whole row under the buttons, and slim. Its lead is still read out as the name of the three. */
+  .city-view .city-questions {
+    right: var(--gap);
+    max-width: none;
+    height: 36px;
+  }
+
+  .city-view .city-main:has(> .city-questions) {
+    --city-asked: 40px;
+  }
+
+  /** The questions stay 44px high for a finger, a little over the slim bar. */
+  .city-view .city-questions > div {
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  .city-view .city-questions button {
+    padding: 0 12px;
+    font-size: .875rem;
+  }
+
+  .city-view .city-questions button:hover {
+    background: none;
+  }
+
+  .city-view .city-questions button:focus-visible {
+    outline-offset: -7px;
+  }
+
+  .city-view .city-questions p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .city-view .city-brand:has(.city-find:focus-within) {
+    z-index: 4;
+    right: calc(var(--gap) + 52px);
   }
 
   .city-view .city-brand-pill {
@@ -697,7 +811,7 @@
 
   .city-view .city-drop {
     width: 14.5rem;
-    max-height: calc(100dvh - 38px - 65px - 32px - 68px);
+    max-height: calc(100dvh - 38px - 65px - 32px - 68px - var(--city-asked, 0px));
   }
 
   .city-view .city-years {
@@ -796,6 +910,17 @@
 @media (min-width: 560px) and (max-height: 479px) {
   .city-stage .maplibregl-ctrl-group {
     display: flex;
+  }
+}
+
+/** A low window has no height for the row of questions. They stay in the menu. */
+@media (max-height: 479px) {
+  .city-view .city-questions {
+    display: none;
+  }
+
+  .city-view .city-main:has(> .city-questions) {
+    --city-asked: 0px;
   }
 }
 

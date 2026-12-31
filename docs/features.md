@@ -11,7 +11,7 @@
 
 ### See fires per ward and year
 
-- Open: http://localhost:5173
+- Open: http://localhost:5173/?year=2026
 - Do: choose a ward in the list, drag the year, then press play
 - Expect: the ward framed on the map, its number of fires, and the word forecast for years after the last recorded one
 - Also try: 390 px wide, Night mode, keyboard only, reduced motion (play steps one year at a time)
@@ -20,7 +20,7 @@
 
 ### Move from flat to 3D
 
-- Open: http://localhost:5173
+- Open: http://localhost:5173/?at=55.8606,-4.2508,11.2,0,0
 - Do: zoom in on the centre, press a building, then zoom out again
 - Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card opens for the block
 - Also try: tilting by hand first, a browser without WebGL2 (a raised model of the wards)
@@ -81,15 +81,6 @@
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
 - Diagram: none, because it draws the pictures of three public map services
 
-### See the live flood warnings in England
-
-- Open: http://localhost:5173/?warnings=1&at=53.2,-1.8,6,0,0
-- Do: open the menu, then "Flood warnings in England", and press one in the list
-- Expect: a circle for each warning in force, yellow for an alert, orange for a warning, magenta for a severe one, with the count and the time of the last check. The pressed one shows its area in blue and the agency's message
-- Also try: a dry day (it says that none is in force), the switch off (nothing is asked for), no network (it says that it could not load)
-- Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
-- Diagram: none, because it reads one public list and draws it
-
 ### See how many people may live in a building in England or Wales
 
 - Open: http://localhost:5173/?at=53.79513,-1.52726,17,0,0
@@ -111,9 +102,9 @@
 ### See the risk across the UK
 
 - Open: http://localhost:5173
-- Do: zoom out until the whole UK shows, press a council, then zoom in until its small areas show and press one
-- Expect: the councils in four reds, then the areas, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
-- Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
+- Do: read the panel, press a council, then zoom in until its small areas show and press one
+- Expect: the page opens on the whole UK with the councils in four reds, and the panel reads "The whole UK" and says what the colours mean. A pressed council shows its numbers. From closer by the areas show, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
+- Also try: "Commercial buildings", "+10" years, a council from the list in the panel, a place at sea, `?place=E08000035`, `?place=nonsense`, Back to the bare address (the whole UK again), "Glasgow" in the menu and then "Risk by small area", a link of before that names a year, a flood map or a ward of Glasgow and no place (`?year=2020`: it still opens on Glasgow), a phone, Night mode
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
@@ -155,7 +146,7 @@
 
 ### See why a ward stands where it does
 
-- Open: http://localhost:5173, then Menu, then "Why this ward"
+- Open: http://localhost:5173/?ward=S13002976, then Menu, then "Why this ward"
 - Do: press "Show DataZones", then "Explain this ward"
 - Expect: a score out of 100, what it is made of, the DataZones, and a text about the chosen year
 - Also try: the API stopped (it says it is waking the server, then offers Retry), another ward while it loads
@@ -164,7 +155,7 @@
 
 ### See floods
 
-- Open: http://localhost:5173, then Menu
+- Open: http://localhost:5173/?ward=S13002976, then Menu
 - Do: choose a flood map and a likelihood
 - Expect: the water on the map, what the map can't tell you, and lists per ward
 - Also try: `?flood=nonsense`, Night mode, a flood file that fails to load
@@ -174,24 +165,42 @@
 ### Watch the traffic and the people move
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
-- Do: zoom in on a main street, then play the day or choose the weekend
+- Do: zoom in on a main street, then play the day or choose the weekend. In the menu, "Moving traffic and people (simulated)" switches both off and on together
 - Expect: violet streaks for traffic, with gaps between them, and dark ones for people (white in Night mode), all with an edge that stands out from any ground, over fire colours that turn pale while something moves, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. Outside the 34 cities of the menu, in Reading for example, there are cars only, and that line says so
-- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
+- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone, a link of before with `traffic=1` alone (the cars alone, until the switch is used)
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
+### Ask one of the three questions
+
+- Open: http://localhost:5173/
+- Do: press "Who comes, and how fast?" in the bar under the search, then "What is there?"
+- Expect: the bar reads "For any place in the UK" and the three questions. The menu opens at the question that was pressed, and the keyboard is on its heading
+- Also try: a phone (the bar is slim and slides sideways; it makes room while a card is open), a window lower than 480 pixels (no bar, the questions are in the menu), a browser without WebGL2 (only the questions that can be answered there), Night mode
+- Code: `frontend/fire_website/src/components/City3D/questions.js#questionsFor`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Find a place by name
+
+- Open: http://localhost:5173/
+- Do: type "leeds" in the search at the top and press Leeds. Then type "park row" and press the nearest Park Row
+- Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card of who comes, and the keyboard is on the map
+- Also try: a council ("powys"), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
+- Code: `frontend/fire_website/src/components/City3D/find/FindPlace.jsx#FindPlace`, `frontend/fire_website/src/components/City3D/find/find.js#findPlaces`, `frontend/fire_website/src/components/City3D/arrivals/useStreetNames.js#useStreetNames`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
 ### See how soon a fire engine arrives
 
-- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
+- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=55.8606,-4.2508,12.5,0,0
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: the link without its `at` (the whole UK, and the panel says to zoom in to a city), a street by name in the search at the top, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
 ### Start a fire and watch the engines come
 
-- Open: http://localhost:5173, then Menu, then "Start a fire, and watch the engines come"
+- Open: http://localhost:5173/?at=55.8606,-4.2508,14,0,0, then Menu, then "Start a fire, and watch the engines come"
 - Do: press a street, let it run, change the speed, press "Follow", then change the hour
 - Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
 - Also try: London, Birmingham, Manchester, and Crosby in Liverpool at 12:00 and 03:00 (its crew only works by day), a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
@@ -200,7 +209,7 @@
 
 ### See the riskiest hours
 
-- Open: http://localhost:5173, then Menu, then "The riskiest hours"
+- Open: http://localhost:5173/?at=55.86,-4.25,11,0,0, then Menu, then "The riskiest hours"
 - Do: move the hour, or press a bar
 - Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
 - Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)

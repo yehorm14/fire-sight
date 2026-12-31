@@ -98,8 +98,10 @@ export function useMoving({ entry, update, hours, region }) {
     here: carsHere || peopleHere,
     /** Outside Glasgow the walkers come later than the cars. */
     walkersFar: people.on && !boxesMeet(GLASGOW.box, box) && zoom < from + WALKERS_CLOSER,
-    cars: { ...cars, here: carsHere, setOn: (on) => update({ traffic: on ? '1' : null }) },
-    people: { ...people, here: peopleHere, setOn: (on) => update({ people: on ? '1' : null }) },
+    /** Both come and go together. A link of before with one of them keeps showing that one. */
+    setOn: (on) => update({ traffic: on ? '1' : null, people: on ? '1' : null }),
+    cars: { ...cars, here: carsHere },
+    people: { ...people, here: peopleHere },
     mapState,
   };
 }
