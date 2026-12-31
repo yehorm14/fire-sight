@@ -5,15 +5,6 @@ import { nearestHydrants, nearestWaters } from './water';
 
 const LISTED = 5;
 
-export function WaterToggle({ water }) {
-  return (
-    <label className="city-toggle">
-      <input type="checkbox" checked={water.on} onChange={(event) => water.setOn(event.target.checked)} />
-      Hydrants and open water
-    </label>
-  );
-}
-
 /** The water nearest to the middle of the map, for NearestPlaces.jsx. */
 export function WaterNearby({ water, centre, onShow }) {
   const waters = useMemo(() => nearestWaters(water.access, centre, LISTED), [water.access, centre]);

@@ -57,8 +57,8 @@
 ### Find water for a fire engine
 
 - Open: http://localhost:5173/?water=1&at=57.3,-4.45,9.5,0,0
-- Do: press a loch, then open "Nearest to here" in the menu and press one in the list
-- Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore
+- Do: press a loch, then open "Nearest to here" in the menu and press one in the list. Then switch "Key places and water" off and on in the menu, and press "Care homes, schools and other places" under it
+- Expect: each loch labelled with how much it holds, a card that says if that was measured or estimated, and where a road reaches the shore. The one switch brings the water and the key places together, and each of the two buttons under it presses one kind away or back
 - Also try: `?water=1&at=57.148,-2.105,15,60,0` (hydrants in Aberdeen), a pond without a volume, a building while the switch is on, `?water=1&at=54.36,-2.94,10.5,0,0` (Windermere, which has no published volume), Plymouth (`&at=50.375,-4.14,15,0,0`, hydrants)
 - Code: `frontend/fire_website/src/components/City3D/water/useWater.js#useWater`, `data-pipeline/water/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
@@ -68,7 +68,7 @@
 - Open: http://localhost:5173/?essentials=1&at=55.865,-4.28,14.2,55,0
 - Do: press a white sign, then open "Nearest to here" in the menu and press one in the list
 - Expect: white signs with a blue picture, the name of each from closer by, and a card that says what it is, which fire station is nearest and where the entry comes from
-- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds and a tall block of flats its floors, the open sea (nothing listed), the switch off (nothing downloaded)
+- Also try: London (`&at=51.5,-0.12,13,0,0`), where a care home also says its beds and a tall block of flats its floors, the open sea (nothing listed), the switch "Key places and water" off (nothing downloaded), and on again (the water comes with it, until "Hydrants and open water" is pressed away)
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 

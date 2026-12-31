@@ -7,7 +7,7 @@ import { QUESTIONS, groupId, questionsFor } from './questions';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { EnginesSwitch } from './engines/EnginesCard';
-import { EssentialsToggle } from './essentials/EssentialsPanel';
+import { KeyPlacesToggle } from './essentials/KeyPlaces';
 import { FloodChoices, FloodDetail } from './flood/FloodPanel';
 import { ZonesToggle } from './flood/Zones';
 import { MovingToggle } from './moving/MovingPanel';
@@ -15,7 +15,6 @@ import NightToggle from '../glass/NightToggle';
 import NearestPlaces from './NearestPlaces';
 import { SitesToggle } from './sites/SitesPanel';
 import UkDetails from './uk/UkDetails';
-import { WaterToggle } from './water/WaterPanel';
 import WardEvidence from './ward/WardEvidence';
 
 /** What answers one question, under a heading that can take the keyboard when the question is pressed on the first screen. */
@@ -57,8 +56,7 @@ export default function CityMenu({
       </Question>
       {asked.includes('there') && (
         <Question id="there">
-          {usable && <EssentialsToggle essentials={essentials} />}
-          {usable && <WaterToggle water={water} />}
+          {usable && <KeyPlacesToggle essentials={essentials} water={water} />}
           {inGlasgow && <FloodChoices flood={flood} />}
           {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
           {!inGlasgow && usable && <ZonesToggle zones={zones} />}

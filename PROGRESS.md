@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: One switch for key places
+- **Why:** "What is there?" had two switches that answer it together, one for care homes, schools and the like and one for hydrants and open water. [ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md) makes them one switch with a filter.
+- **Done:** the menu has one switch, "Key places and water". It brings both kinds onto the map. While it is on, two buttons under it, "Care homes, schools and other places" and "Hydrants and open water", each press one kind away or back. With both pressed away the switch is off.
+- **Kept:** the links. `?essentials=1` and `?water=1` mean what they meant, so a link of before with one of them shows that kind, with the switch on and the other button not pressed. Nothing is downloaded for a kind that is not shown.
+- **Looked at:** the menu at laptop size in Glasgow and at 384 by 629 pixels at night in Leeds, with the switch on.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: The site opens on the whole UK
 - **Why:** the goal is any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and the site opened on Glasgow's wards, so a reader from Leeds first saw a city that was not theirs. The owner chose the whole UK by fire risk as the opening view on 2026-12-31.
 - **Done:** a link that names no place opens on the whole UK, with the councils in four reds. The panel reads "The whole UK", says what the colours mean and that a press on a council or a search gives its numbers. From that high up no council is singled out; closer in, the one in the middle is named as before. Glasgow keeps its wards and years: a link that names a ward, a year, a flood map or Glasgow's small areas and no place still opens on Glasgow, and "Glasgow" is in the menu and the search. Back to the bare address says "Showing the whole UK."

@@ -68,7 +68,7 @@ it('asks for the hydrants and open water only once they are switched on, and dro
   const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /water\/(access|hydrants)/.test(url));
   expect(asked()).toEqual([]);
   openMenu();
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Key places and water' });
   fireEvent.click(toggle);
   expect(window.location.search).toContain('water=1');
   await vi.waitFor(() => expect(asked().filter((url) => url.endsWith('index.json'))).toHaveLength(2));
@@ -79,6 +79,23 @@ it('asks for the hydrants and open water only once they are switched on, and dro
   expect(screen.queryByRole('heading', { name: 'Loch Ness' })).not.toBeInTheDocument();
 });
 
+it('switches the key places and the water on together, and lets the filter press one kind away', async () => {
+  render(<CityView />);
+  const { onReady } = await mapOptions();
+  act(onReady);
+  openMenu();
+  fireEvent.click(within(menu()).getByRole('checkbox', { name: 'Key places and water' }));
+  expect(window.location.search).toContain('essentials=1');
+  expect(window.location.search).toContain('water=1');
+  fireEvent.click(within(menu()).getByRole('button', { name: 'Hydrants and open water' }));
+  expect(window.location.search).toContain('essentials=1');
+  expect(window.location.search).not.toContain('water=1');
+  expect(within(menu()).getByRole('checkbox', { name: 'Key places and water' })).toBeChecked();
+  fireEvent.click(within(menu()).getByRole('button', { name: 'Care homes, schools and other places' }));
+  expect(within(menu()).getByRole('checkbox', { name: 'Key places and water' })).not.toBeChecked();
+  expect(window.location.search).not.toContain('essentials=1');
+});
+
 it('asks for the essential places only once they are switched on, and shows one of the list with its card', async () => {
   render(<CityView />);
   const { onReady } = await mapOptions();
@@ -86,7 +103,7 @@ it('asks for the essential places only once they are switched on, and shows one 
   const asked = () => fetch.mock.calls.map(([url]) => url).filter((url) => /places\/(index|cells)/.test(url));
   expect(asked()).toEqual([]);
   openMenu();
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Care homes, schools and other key places' });
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Key places and water' });
   fireEvent.click(toggle);
   expect(window.location.search).toContain('essentials=1');
   const list = await within(menu()).findByRole('region', { name: 'Schools', hidden: true });
@@ -330,7 +347,7 @@ it('stops naming a failure of a layer that is off, and starts afresh when it com
   act(() => onSourceError('open-water'));
   expect(screen.getByText(/Some open water could not load/)).toBeInTheDocument();
   openMenu();
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Hydrants and open water' });
+  const toggle = within(menu()).getByRole('checkbox', { name: 'Key places and water' });
   fireEvent.click(toggle);
   expect(screen.queryByText(/Some open water could not load/)).toBeNull();
   fireEvent.click(toggle);
@@ -959,8 +976,8 @@ describe('the menu, by the three questions', () => {
     expect(likely.getByText('The riskiest hours')).toBeInTheDocument();
     expect(await likely.findByText('All 23 wards')).toBeInTheDocument();
     const there = group('What is there?');
-    expect(there.getByLabelText('Care homes, schools and other key places')).toBeInTheDocument();
-    expect(there.getByLabelText('Hydrants and open water')).toBeInTheDocument();
+    expect(there.getByLabelText('Key places and water')).toBeInTheDocument();
+    expect(there.queryByLabelText('Hydrants and open water')).not.toBeInTheDocument();
     expect(there.getByText('Nearest to here')).toBeInTheDocument();
     const comes = group('Who comes, and how fast?');
     expect(comes.getByRole('button', { name: 'Start a fire, and watch the engines come' })).toBeInTheDocument();
