@@ -21,8 +21,6 @@ import { Icon } from '../glass/icons';
 import SiteCard from './sites/SiteCard';
 import BurntCard from './burnt/BurntCard';
 import { BurntKey } from './burnt/BurntPanel';
-import WarningCard from './warnings/WarningCard';
-import { WarningsKey } from './warnings/WarningsPanel';
 import WaterCard, { HydrantCard } from './water/WaterCard';
 import RiskStrip from './uk/RiskStrip';
 import UkFigure from './uk/UkFigure';
@@ -36,7 +34,7 @@ const MENU = 'city-menu';
 export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick,
-  onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
+  onClosePick, fires, onSelectWard, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, streets, areaNameAt,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
@@ -68,7 +66,6 @@ export default function CityLayout({
       {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
-      {warning && <WarningCard warning={warning} areaFailed={warnings.areaFailed} compact={compact} onClose={onClosePick} />}
       {pick?.kind === 'burnt' && <BurntCard ground={pick.properties} onClose={onClosePick} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
       {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}
@@ -102,7 +99,7 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || moving.on || engines.on || flood.status === 'error';
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low', !reaching && !moving.far && isMoving({ moving: moving.mapState }) && 'city-pieces-quiet'].filter(Boolean).join(' ');
@@ -130,7 +127,6 @@ export default function CityLayout({
             <div className="city-notes">
               {compact && cards}
               {usable && inGlasgow && flood.scenario && <FloodKey scenario={flood.scenario} wardText={wardText} nightMode={nightMode} />}
-              {usable && warnings.on && !(compact && warning) && <WarningsKey warnings={warnings} />}
               {usable && burnt.on && !(compact && pick?.kind === 'burnt') && <BurntKey burnt={burnt} nightMode={nightMode} />}
               {usable && zones.drawn && <ZonesKey zones={zones} />}
               {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} />}
@@ -196,7 +192,7 @@ export default function CityLayout({
             {!compact && cards}
             <CityMenu
               open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
-              flood={flood} zones={zones} warnings={warnings} onShowWarning={thenMap(onShowWarning)} burnt={burnt} onShowBurnt={thenMap(onShowBurnt)} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)}
+              flood={flood} zones={zones} burnt={burnt} onShowBurnt={thenMap(onShowBurnt)} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}

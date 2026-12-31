@@ -15,13 +15,12 @@ import NightToggle from '../glass/NightToggle';
 import NearestPlaces from './NearestPlaces';
 import { SitesToggle } from './sites/SitesPanel';
 import UkDetails from './uk/UkDetails';
-import { WarningsList, WarningsToggle } from './warnings/WarningsPanel';
 import { WaterToggle } from './water/WaterPanel';
 import WardEvidence from './ward/WardEvidence';
 
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
-  open, id, usable, places, hasMap, onFly, flood, zones, warnings, onShowWarning, burnt, onShowBurnt, wardText, mapErrors, onShow, nightMode, onNightModeChange,
+  open, id, usable, places, hasMap, onFly, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, nightMode, onNightModeChange,
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, streets, areaNameAt,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
@@ -50,7 +49,6 @@ export default function CityMenu({
           {inGlasgow && <FloodChoices flood={flood} />}
           {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
           {!inGlasgow && usable && <ZonesToggle zones={zones} />}
-          {usable && (warnings.on || !inGlasgow) && <WarningsToggle warnings={warnings} />}
           {usable && (burnt.on || !inGlasgow) && <BurntToggle burnt={burnt} />}
         </div>
       )}
@@ -72,7 +70,6 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
-        {warnings.on && <WarningsList warnings={warnings} onShow={onShowWarning} />}
         {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
         <NearestPlaces
           sites={sites} water={water} essentials={essentials} centre={centre}

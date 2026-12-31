@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
@@ -726,29 +726,6 @@ it('describes a small area once it is pressed, for homes and for commercial buil
 
   go('/');
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
-});
-
-it('shows the live flood warnings once they are switched on, and drops their card with them', async () => {
-  const flood = (code) => ({ floodAreaID: code, severityLevel: 3, description: `Area ${code}`, message: 'Be careful.' });
-  const others = fetch.getMockImplementation();
-  fetch.mockImplementation(async (url, ...rest) => (url.endsWith('/id/floods')
-    ? new Response(JSON.stringify({ items: [flood('011WAFDW'), flood('054WATBT1')] })) : others(url, ...rest)));
-  render(<CityView />);
-  const { onRegion, onPick, onReady } = await mapOptions();
-  act(onReady);
-  act(() => onRegion(overLeeds));
-  openMenu();
-  expect([...asked('flood-monitoring'), ...asked('flood-warnings')]).toEqual([]);
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Live flood warnings (England)' });
-  fireEvent.click(toggle);
-  expect(window.location.search).toContain('warnings=1');
-  expect(await screen.findByText('2 flood alerts in England')).toBeInTheDocument();
-  act(() => onPick({ kind: 'warning', properties: { code: '011WAFDW', name: 'Area 011WAFDW', at: [-3.1, 54.5] }, wardId: null }));
-  expect(screen.getByRole('region', { name: 'Area 011WAFDW' })).toHaveTextContent('Be careful.');
-  await waitFor(() => expect(asked('floodAreas/011WAFDW/polygon')).toHaveLength(1));
-  fireEvent.click(toggle);
-  expect(screen.queryByRole('region', { name: 'Area 011WAFDW' })).not.toBeInTheDocument();
-  expect(mapped().warnings).toBeNull();
 });
 
 it('shows the burnt ground of Scotland once it is switched on, and drops its card with it', async () => {

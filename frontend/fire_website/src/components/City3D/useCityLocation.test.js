@@ -4,7 +4,7 @@ import { formatCamera, parseCamera, readCityLocation, useCityLocation } from './
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
-const NONE = { reach: null, fire: null, people: null, hour: null, day: null, ward: null, year: null, flood: null, zones: null, warnings: null, burnt: null, traffic: null, signs: null, water: null, essentials: null, place: null, risk: null, areas: null, at: null };
+const NONE = { reach: null, fire: null, people: null, hour: null, day: null, ward: null, year: null, flood: null, zones: null, burnt: null, traffic: null, signs: null, water: null, essentials: null, place: null, risk: null, areas: null, at: null };
 
 it('reads every param and drops values in the wrong format', () => {
   expect(readCityLocation('?ward=S13002975&year=2027&flood=river-medium&traffic=1&at=55.86,-4.25,15,60,-24'))
@@ -36,6 +36,14 @@ it('drops what links to the earlier pages carried, but keeps their ward', () => 
   expect(result.current.entry.ward).toBe('S13002975');
   act(() => result.current.update({ traffic: '1' }));
   expect(window.location.search).toBe('?ward=S13002975&traffic=1');
+});
+
+it('drops the live flood warnings from a link of before they went, and keeps the place', () => {
+  window.history.replaceState(null, '', '/?warnings=1&zones=1&at=53.20000,-1.80000,6.00,0,0');
+  const { result } = renderHook(() => useCityLocation());
+  expect(result.current.entry).not.toHaveProperty('warnings');
+  act(() => result.current.update({ burnt: '1' }));
+  expect(window.location.search).toBe('?zones=1&at=53.20000,-1.80000,6.00,0,0&burnt=1');
 });
 
 it('undoes a ward change on Back, with the camera of an entry that has no ward, and keeps the camera between wards', async () => {

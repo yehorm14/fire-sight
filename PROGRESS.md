@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The live flood warnings are gone
+- **Why:** the site is about where fires are likely, what is there and who comes. A flood warning is the weather of one day, not the fire risk of a place. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** the switch "Live flood warnings (England)", its list, key, card and circles are removed, with the file of area places, its pipeline step and the permission to ask the Environment Agency's warning service. A link with `warnings=1` still opens the same place. The flood zones stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Two features fewer, and one list of what is nearest
 - **Asked for:** the owner wants no feature that is there only for its own sake. Asked which should go, the owner chose to remove two and merge the lists.
 - **Removed, shop points:** the points were made up by the reader, and shop counts did not make the forecasts better. Their files, builder and proof are gone too; they stay in the history of the repository.
