@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: How smooth the map is for visitors
+- **Asked for:** the owner chose to measure the map as well as the server.
+- **Done:** when a visitor leaves, the page reports how long the map took, how evenly it moved, how fast it reacted and what failed ([guide](docs/MONITORING.md#the-map), [ADR-015](docs/decisions/ADR-015-smoothness-reports.md)). It does not say who they are or where they looked, and the credits say that it reports. A second dashboard shows it.
+- **Tested:** in Chromium at laptop and phone size against a real Loki and Grafana, on made-up visits.
+- **Needs:** the two settings on Vercel, which only the owner can add. Without them nothing is stored.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Numbers from the live server
 - **Asked for:** the owner wants to see with Grafana and Prometheus how the server is doing and how smooth everything is.
 - **Done:** the API counts and times its requests, and sends the numbers to Grafana Cloud every minute while it is awake ([guide](docs/MONITORING.md), [ADR-014](docs/decisions/ADR-014-prometheus-metrics.md)). Nothing calls it for them, so it still goes to sleep. A dashboard shows whether it is awake, its requests, errors, speed and memory, and how many of Render's free hours it uses.

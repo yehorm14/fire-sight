@@ -61,6 +61,9 @@ export default function SourceCredits() {
         {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps, UKCEH, Department for Transport, Greater London Authority, Transport for London, National Highways, City of Edinburgh Council, Lambeth Council, the Environment Agency, Natural Resources Wales, NatureScot and the European Forest Fire Information System.
         {credits.map((credit) => ` ${credit}.`)}
       </p>
+      <p className="city-muted">
+        When you leave, this page reports how fast it ran and what failed. It does not say who you are or where you looked.
+      </p>
       <details>
         <summary>All sources, licences and limits</summary>
         <div className="city-credits-all">
