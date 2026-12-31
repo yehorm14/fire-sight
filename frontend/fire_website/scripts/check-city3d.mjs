@@ -234,8 +234,10 @@ const focusRing = (page) => page.evaluate(() => {
   const active = document.activeElement;
   if (!active || active === document.body) return null;
   // The ward menu and the slider lie unseen over what they change, which wears their ring.
+  /** The search is one pill, which wears the ring of the field inside it. */
+  const pill = active.closest('.city-find-field');
   const el = active.matches('#city-ward') ? active.closest('.city-ward-name')
-    : active.matches('.city-track input') ? document.querySelector('.city-lens') : active;
+    : active.matches('.city-track input') ? document.querySelector('.city-lens') : pill ?? active;
   const box = el.getBoundingClientRect();
   // 3px outline and 2px offset; the map canvas and the map buttons draw theirs inside.
   const reach = el.matches('canvas, .maplibregl-ctrl-group button') ? 0 : 5;
@@ -1478,6 +1480,8 @@ try {
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
     const keepStill = () => { window.cityMap.panBy = () => window.cityMap; };
     await page.evaluate(keepStill);
+    /** The glass casts a soft shadow on the map below it, which would be in the picture and is not in the click. */
+    await page.evaluate(() => document.querySelector('.city-view').style.setProperty('--glass-fall', '0 0 #0000'));
     await settle(page);
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
