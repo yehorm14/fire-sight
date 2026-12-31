@@ -1,7 +1,7 @@
 {
   "id": "engines",
   "title": "Streets, stations and arrival times for the fire engine simulation",
-  "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, seven other English fire services and the Home Office",
+  "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, other English and Welsh fire services and the Home Office",
   "licences": [
     {
       "for": "Roads",
@@ -30,6 +30,16 @@
       "url": "https://www.avonfire.gov.uk/wp-content/uploads/2025/04/Avon-Fire-Rescue-Service-Response-Strategy.pdf"
     },
     {
+      "for": "Number of engines by station in West Yorkshire, facts read from",
+      "name": "West Yorkshire Fire and Rescue Service, plans of its five districts 2025-26, station pages, and Statement of Assurance 2025-26",
+      "url": "https://www.westyorksfire.gov.uk/sites/default/files/2025-07/Leeds%20District%20Plan%202025-26.pdf"
+    },
+    {
+      "for": "Number of engines by station in Leicestershire and Rutland, facts read from",
+      "name": "Leicestershire Fire and Rescue Service, Community Risk Management Plan 2024 to 2028",
+      "url": "https://leics-fire.gov.uk/uploads/2_669a4bf6b8b92124290967.pdf"
+    },
+    {
       "for": "Number of engines by station in Merseyside, facts read from",
       "name": "Merseyside Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 70",
       "url": "https://www.merseyfire.gov.uk/media/pn4ft0lo/community-risk-management-plan-crmp-2024-27.pdf"
@@ -53,12 +63,72 @@
       "for": "Number of engines by station in South Yorkshire, facts read from",
       "name": "South Yorkshire Fire and Rescue, Community Risk Management Plan 2025 to 2028",
       "url": "https://www.syfire.gov.uk/community-risk-management-plan"
+    },
+    {
+      "for": "Crews by station in and around Brighton, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://esfrs.moderngov.co.uk/documents/s3296/250904%20CFA%20CRMP%202025-2030%20APPENDIX%201.pdf"
+    },
+    {
+      "for": "Crews by station in and around Cardiff, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.southwales-fire.gov.uk/app/uploads/2025/10/MC000972-Annual-Improvement-Plan-2025-2026_E_compressed.pdf"
+    },
+    {
+      "for": "Crews by station in and around Derby, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.derbys-fire.gov.uk/community/your-area/fire-stations/ascot-drive"
+    },
+    {
+      "for": "Crews by station in and around Hull, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://humbersidefire.gov.uk/your-local-area/hull-2/bransholme"
+    },
+    {
+      "for": "Crews by station in and around Milton Keynes, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://bucksfire.gov.uk/wp-content/uploads/2025/11/OIP-Consultation-Evidence-Pack-V1.2.pdf"
+    },
+    {
+      "for": "Crews by station in and around Peterborough, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.cambsfire.gov.uk/find-a-fire-station"
+    },
+    {
+      "for": "Crews by station in and around Plymouth, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.dsfire.gov.uk/about-us/fire-stations/camels-head-fire-station"
+    },
+    {
+      "for": "Crews by station in and around Portsmouth, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.hantsfire.gov.uk/wp-content/uploads/2024/12/HIWFRS-FOI-162-Data.pdf"
+    },
+    {
+      "for": "Crews by station in and around Southampton, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.hantsfire.gov.uk/wp-content/uploads/2024/12/HIWFRS-FOI-162-Data.pdf"
+    },
+    {
+      "for": "Crews by station in and around Stoke-on-Trent, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.staffordshirefire.gov.uk/fire-stations/biddulph/"
+    },
+    {
+      "for": "Crews by station in and around Swansea, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.mawwfire.gov.uk/media/gcxp0jyk/jr1862-wholetime-recruitment-handbook.pdf"
+    },
+    {
+      "for": "Crews by station in and around York, facts read from",
+      "name": "the pages and plans of the fire service",
+      "url": "https://www.northyorksfire.gov.uk/about-us/our-fire-stations"
     }
   ],
   "attribution": "Roads © OpenStreetMap contributors, Overture Maps Foundation. Contains public sector information licensed under the Open Government Licence v3.0: Scottish Fire and Rescue Service, London Fire Brigade and Home Office.",
   "source_url": "https://docs.overturemaps.org/guides/transportation/",
   "source_date": "2026-12-16",
-  "retrieved_on": "2026-12-29",
+  "retrieved_on": "2026-12-31",
   "inputs": [
     {
       "name": "Overture Maps 2026-12-16.0: roads around Glasgow",
@@ -94,6 +164,76 @@
       "name": "Overture Maps 2026-12-16.0: roads around Manchester",
       "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
       "sha256": "10387909eefbb839ce71a0d668ac40328c65382d55c5426eecf14f3521e21770"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Leeds",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "2502dbbad31ed3082f3a88191c734dc37c8f1f5b1fa3b9167b34423aaea10de8"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Leicester",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "cf3a011a96907f332f0c81520538c60434c818976badb6cc064854e5462b1d81"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Brighton",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "61f8cc2e2eeca6e080e6151f241e63e9ad94df699dd4e70e8796b0f5a2dbef5b"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Cardiff",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "988c179115c66b0a5fb47044eab86628887d25d203c60b22d1ea0d5b3ffa91dc"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Derby",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "cf891eeed6343c96325ca0a7185688bda0440673fca50c753c4e8545b1d7540a"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Hull",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "9b5e51b3594e96c9fc9933b4aa3cf4bc702c435e4531578b8d3a3165f3a242b6"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Milton Keynes",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "22ac66ac6071123c766a26b1314774fad0bff7a4467dfa578117b110668193d3"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Peterborough",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "46ffe082c7d35d09a1864c25c53520ba32778e0d1d4e78d939165ffa76889e82"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Plymouth",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "c471a67165b2d2b451642f0b913f035ce2b88c38d1c6fc22e8e409915b0204c8"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Portsmouth",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "d7e96453f59dd0948524a24058bad0156c3fbb93f4c981d3390caa0bb2f89454"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Southampton",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "97b5cbb30c48071f7564741e8e2e12aca411d873ce1ccee16496ef5c0f69bc6d"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Stoke-on-Trent",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "3e9e57f757235d80c2722ae30f326839a19eb0bd781bd51e01588861258e4754"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around Swansea",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "cbc8d90d6f4b3e8cb129ce1dd87e75d4334bb1113aab0edc0af89c3161f6ef82"
+    },
+    {
+      "name": "Overture Maps 2026-12-16.0: roads around York",
+      "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/",
+      "sha256": "837281a76b16040af4d9e506b4ec45d985e7f6d209a29500f61371cea1b0a6a1"
     },
     {
       "name": "Overture Maps 2026-12-16.0: roads around Liverpool",
@@ -152,9 +292,9 @@
     }
   ],
   "outputs": {
-    "files": 1267,
-    "bytes": 50211418,
-    "sha256": "3c948befa67e9e815584bd3dd1ee4ca1f86cc8c33ee00b4041893e976dd498c6"
+    "files": 2195,
+    "bytes": 71812380,
+    "sha256": "489db92d0b8ab3edf99e3afe5a57f459fa652bb542e59eee55526a84fe6d5ef8"
   },
   "services": [
     {
@@ -204,6 +344,56 @@
           "5": 0.023,
           "8": 0.397,
           "10": 0.746
+        }
+      }
+    },
+    {
+      "id": "leeds",
+      "service": "West Yorkshire",
+      "source": "West Yorkshire Fire and Rescue Service, plans of its five districts 2025-26, station pages, and Statement of Assurance 2025-26",
+      "url": "https://www.westyorksfire.gov.uk/sites/default/files/2025-07/Leeds%20District%20Plan%202025-26.pdf",
+      "read_on": "2026-12-31",
+      "fitted": {
+        "call_s": 85,
+        "crew_factor": 0.681,
+        "drive_factor": 1.197,
+        "home_fires": 3174,
+        "typical_seen_s": 459,
+        "typical_model_s": 459,
+        "seen_within_min": {
+          "5": 0.09,
+          "8": 0.561,
+          "10": 0.809
+        },
+        "model_within_min": {
+          "5": 0.068,
+          "8": 0.499,
+          "10": 0.819
+        }
+      }
+    },
+    {
+      "id": "leicester",
+      "service": "Leicestershire",
+      "source": "Leicestershire Fire and Rescue Service, Community Risk Management Plan 2024 to 2028",
+      "url": "https://leics-fire.gov.uk/uploads/2_669a4bf6b8b92124290967.pdf",
+      "read_on": "2026-12-31",
+      "fitted": {
+        "call_s": 88,
+        "crew_factor": 0.917,
+        "drive_factor": 1.167,
+        "home_fires": 1188,
+        "typical_seen_s": 482,
+        "typical_model_s": 483,
+        "seen_within_min": {
+          "5": 0.068,
+          "8": 0.494,
+          "10": 0.72
+        },
+        "model_within_min": {
+          "5": 0.039,
+          "8": 0.414,
+          "10": 0.719
         }
       }
     },
@@ -290,8 +480,8 @@
       "read_on": "2026-12-29",
       "fitted": {
         "call_s": 68,
-        "crew_factor": 1.105,
-        "drive_factor": 1.205,
+        "crew_factor": 1.111,
+        "drive_factor": 1.202,
         "home_fires": 1743,
         "typical_seen_s": 468,
         "typical_model_s": 468,
@@ -302,8 +492,8 @@
         },
         "model_within_min": {
           "5": 0.063,
-          "8": 0.47,
-          "10": 0.766
+          "8": 0.471,
+          "10": 0.767
         }
       }
     },
@@ -328,9 +518,170 @@
         "model_within_min": {
           "5": 0.1,
           "8": 0.576,
-          "10": 0.881
+          "10": 0.882
         }
       }
+    }
+  ],
+  "places": [
+    {
+      "id": "brighton",
+      "service": "East Sussex",
+      "counted": false,
+      "sources": [
+        "https://esfrs.moderngov.co.uk/documents/s3296/250904%20CFA%20CRMP%202025-2030%20APPENDIX%201.pdf",
+        "https://esfrs.moderngov.co.uk/documents/s1188/200903%20Draft%20Integrated%20Risk%20Management%20Plan%20IRMP%202020-2025%20REPORT.pdf",
+        "https://www.westsussex.gov.uk/news/immediate-response-cover-extended-in-burgess-hill-east-grinstead-haywards-heath-and-shoreham/"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "cardiff",
+      "service": null,
+      "counted": false,
+      "sources": [
+        "https://www.southwales-fire.gov.uk/app/uploads/2025/10/MC000972-Annual-Improvement-Plan-2025-2026_E_compressed.pdf"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "derby",
+      "service": "Derbyshire",
+      "counted": false,
+      "sources": [
+        "https://www.derbys-fire.gov.uk/community/your-area/fire-stations/ascot-drive",
+        "https://www.derbys-fire.gov.uk/community/your-area/fire-stations/kingsway",
+        "https://www.derbys-fire.gov.uk/community/your-area/fire-stations/nottingham-road"
+      ],
+      "unknown": [
+        "Duffield",
+        "Melbourne"
+      ],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "hull",
+      "service": "Humberside",
+      "counted": true,
+      "sources": [
+        "https://humbersidefire.gov.uk/your-local-area/hull-2/bransholme",
+        "https://humbersidefire.gov.uk/your-local-area/hull-2/calvert-lane",
+        "https://humbersidefire.gov.uk/your-local-area/hull-2/clough-road",
+        "https://humbersidefire.gov.uk/your-local-area/hull-2/east-hull",
+        "https://humbersidefire.gov.uk/your-local-area/hull-2/hull-central",
+        "https://humbersidefire.gov.uk/your-local-area/east-riding-of-yorkshire/preston",
+        "https://humbersidefire.gov.uk/your-local-area/north-lincolnshire/barton"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "miltonkeynes",
+      "service": "Buckinghamshire",
+      "counted": false,
+      "sources": [
+        "https://bucksfire.gov.uk/wp-content/uploads/2025/11/OIP-Consultation-Evidence-Pack-V1.2.pdf",
+        "https://bucksfire.gov.uk/stations/broughton"
+      ],
+      "unknown": [
+        "Harrold",
+        "Woburn"
+      ],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "peterborough",
+      "service": "Cambridgeshire",
+      "counted": false,
+      "sources": [
+        "https://www.cambsfire.gov.uk/find-a-fire-station"
+      ],
+      "unknown": [
+        "Crowland",
+        "Market Deeping",
+        "Stamford"
+      ],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "plymouth",
+      "service": "Devon and Somerset",
+      "counted": false,
+      "sources": [
+        "https://www.dsfire.gov.uk/about-us/fire-stations/camels-head-fire-station",
+        "https://www.dsfire.gov.uk/about-us/fire-stations/crownhill-fire-station",
+        "https://www.dsfire.gov.uk/about-us/fire-stations/greenbank-fire-station",
+        "https://www.dsfire.gov.uk/about-us/fire-stations/plympton-fire-station",
+        "https://www.dsfire.gov.uk/about-us/fire-stations/plymstock-fire-station",
+        "https://www.cornwall.gov.uk/fire-and-rescue-service/your-local-fire-station/saltash-community-fire-station/",
+        "https://www.cornwall.gov.uk/fire-and-rescue-service/your-local-fire-station/torpoint-community-fire-station/"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "portsmouth",
+      "service": "Hampshire and Isle of Wight",
+      "counted": false,
+      "sources": [
+        "https://www.hantsfire.gov.uk/wp-content/uploads/2024/12/HIWFRS-FOI-162-Data.pdf"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "southampton",
+      "service": "Hampshire and Isle of Wight",
+      "counted": false,
+      "sources": [
+        "https://www.hantsfire.gov.uk/wp-content/uploads/2024/12/HIWFRS-FOI-162-Data.pdf"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "stoke",
+      "service": "Staffordshire",
+      "counted": false,
+      "sources": [
+        "https://www.staffordshirefire.gov.uk/fire-stations/biddulph/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/burslem/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/hanley/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/kidsgrove/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/longton/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/newcastle/",
+        "https://www.staffordshirefire.gov.uk/fire-stations/sandyford/"
+      ],
+      "unknown": [
+        "Alsager"
+      ],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "swansea",
+      "service": null,
+      "counted": false,
+      "sources": [
+        "https://www.mawwfire.gov.uk/media/gcxp0jyk/jr1862-wholetime-recruitment-handbook.pdf",
+        "https://www.mawwfire.gov.uk/eng/your-area/southern-division/"
+      ],
+      "unknown": [
+        "Reynoldston"
+      ],
+      "read_on": "2026-12-31"
+    },
+    {
+      "id": "york",
+      "service": "North Yorkshire",
+      "counted": true,
+      "sources": [
+        "https://www.northyorksfire.gov.uk/about-us/our-fire-stations",
+        "https://www.northyorkshire-pfcc.gov.uk/rrm/consultation/3-response-resource-in-the-york-area/"
+      ],
+      "unknown": [],
+      "read_on": "2026-12-31"
     }
   ],
   "counts": {
@@ -340,24 +691,42 @@
     "dundee": 5,
     "london": 102,
     "birmingham": 38,
-    "manchester": 42,
+    "manchester": 43,
+    "leeds": 43,
+    "leicester": 27,
+    "brighton": 4,
+    "cardiff": 8,
+    "derby": 3,
+    "hull": 7,
+    "miltonkeynes": 4,
+    "peterborough": 6,
+    "plymouth": 7,
+    "portsmouth": 8,
+    "southampton": 9,
+    "stoke": 7,
+    "swansea": 8,
+    "york": 4,
     "liverpool": 27,
     "newcastle": 17,
-    "sheffield": 28,
-    "nottingham": 28,
+    "sheffield": 31,
+    "nottingham": 31,
     "bristol": 24
   },
   "limits": [
     "A simulation. It does not know where engines are, which one control would send, roadworks, weather or today's traffic.",
     "The speed at each hour was learned from London's fire engine trips. On London's home fires of 2025 and 2026 half of its times for the first engine were within 45 seconds. In Scotland they were never checked against real trips.",
     "London's stations have the engines that were sent out at least 60 times in the last 180 days of the brigade's records.",
-    "In the seven other English cities the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
+    "In the English cities with a whole fire service area the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
     "Greater Manchester says it has 52 engines; its map and its news place 51 of them, with a third at Manchester Central.",
     "Avon does not say how many of Bath's three engines and Yate's two have full-time crews: one each is counted, the others as on call.",
     "Merseyside counts engines that are ready only within 30 minutes; they are left out. The hours of its day crews and of South Yorkshire's are not published to the hour.",
     "Retford's day crew is counted as away at night; whether its engine is then on call beside the other one there is not clear from the source.",
     "In Tyne and Wear small vehicles stand in for two engines from 18:00 to 00:00, at stations that are not named; the engines are counted.",
-    "Engines of the services next door are only known between these seven. Near a border one that is not known may be there sooner.",
+    "West Yorkshire gives the engines of each district and says of Bradford, Hunslet and Killingbeck that they have two. Leeds, Dewsbury and Huddersfield are counted with two as well: they have as many firefighters, and the service's 46 engines are then all placed. Kirklees counts one vehicle more than that.",
+    "The hours of day crews in West Yorkshire and Leicestershire are not published to the hour, and are taken as 10:00 to 17:00. Castle Donington may have changed to a day crew since its plan was written.",
+    "Engines of the services next door are only known between these nine. Near a border one that is not known may be there sooner.",
+    "In Brighton, Cardiff, Derby, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent and Swansea the service publishes which stations are staffed, not how many engines they have, so only the first engine is shown.",
+    "In those cities, Hull and York the times rest on London's trips and the mean correction of six other cities, and were never checked against real trips. Some stations next door are left out because their crews are not known.",
     "The way is the quickest on the map. A crew may know a better one, and may go where others may not."
   ]
 }

@@ -1,7 +1,7 @@
-"""How many engines the stations of seven big English fire services have, and how fast those services are (docs/ARRIVALS.md).
+"""How many engines the stations of nine English fire services have, and how fast those services are (docs/ARRIVALS.md).
 
 There is no open national list of engines by station. SERVICES holds what each service itself has published, read by hand on
-2026-12-29, as id: the service's name in the Home Office's tables, its `area` in words, where the numbers stand, `day_hours` and the stations by crew:
+2026-12-29 or 2026-12-31, as id: the service's name in the Home Office's tables, its `area` in words, where the numbers stand, `day_hours` and the stations by crew:
 
     full-time     at the station day and night
     on-call       comes in from home or work first
@@ -34,6 +34,22 @@ SERVICES = {
         "full-time": {"Avonmouth": 2, "Bath": 1, "Bedminster": 2, "Hicks Gate": 1, "Kingswood": 2, "Patchway": 2, "Southmead": 1, "Temple": 2, "Weston-super-Mare": 2, "Yate": 1},
         "on-call": {"Bath": 2, "Blagdon": 1, "Chew Magna": 1, "Clevedon": 2, "Nailsea": 2, "Paulton": 1, "Pill": 1, "Portishead": 2, "Radstock": 1, "Thornbury": 2,
                     "Weston-super-Mare": 1, "Winscombe": 1, "Yate": 1, "Yatton": 1},
+    },
+    "leeds": {
+        "service": "West Yorkshire", "area": "West Yorkshire", "source": "West Yorkshire Fire and Rescue Service, plans of its five districts 2025-26, station pages, and Statement of Assurance 2025-26",
+        "url": "https://www.westyorksfire.gov.uk/sites/default/files/2025-07/Leeds%20District%20Plan%202025-26.pdf", "day_hours": (10, 17),
+        "full-time": {**dict.fromkeys((
+            "Bingley", "Cookridge", "Fairweather Green", "Halifax", "Illingworth", "Keighley", "Moortown", "Odsal", "Ossett", "Pontefract", "Rastrick", "Shipley", "Spen Valley",
+            "Stanningley", "Wakefield"), 1), **dict.fromkeys(("Bradford", "Dewsbury", "Huddersfield", "Hunslet", "Killingbeck", "Leeds"), 2)},
+        "day-on-call": dict.fromkeys(("Castleford", "Garforth", "Morley", "Normanton", "Rawdon", "Rothwell", "South Kirkby", "Todmorden", "Wetherby"), 1),
+        "on-call": dict.fromkeys(("Featherstone", "Holmfirth", "Ilkley", "Meltham", "Mirfield", "Mytholmroyd", "Otley", "Silsden", "Skelmanthorpe", "Slaithwaite"), 1),
+    },
+    "leicester": {
+        "service": "Leicestershire", "area": "Leicestershire and Rutland", "source": "Leicestershire Fire and Rescue Service, Community Risk Management Plan 2024 to 2028",
+        "url": "https://leics-fire.gov.uk/uploads/2_669a4bf6b8b92124290967.pdf", "day_hours": (10, 17),
+        "full-time": {**dict.fromkeys(("Birstall", "Castle Donington", "Coalville", "Hinckley", "Oakham", "Southern", "Western", "Wigston"), 1), "Central": 2, "Eastern": 2, "Loughborough": 2},
+        "day-on-call": {"Lutterworth": 1, "Market Harborough": 1, "Melton Mowbray": 1},
+        "on-call": dict.fromkeys(("Ashby", "Billesdon", "Coalville", "Hinckley", "Kibworth", "Market Bosworth", "Market Harborough", "Melton Mowbray", "Oakham", "Shepshed", "Uppingham", "Wigston"), 1),
     },
     "liverpool": {
         "service": "Merseyside", "area": "Merseyside", "source": "Merseyside Fire and Rescue Service, Community Risk Management Plan 2024 to 2027, page 70",
@@ -79,28 +95,31 @@ SERVICES = {
         "on-call": dict.fromkeys(("Askern", "Birley Moor", "Dearne", "Penistone", "Rossington", "Stocksbridge"), 1),
     },
 }
-ALSO_CALLED = {"Ashton": "Ashton-Under-Lyne", "Kensington": "Kensington Community", "Sheffield Central": "Central", "Speke and Garston": "Speke/Garston", "West Bridgford": "W. Bridgford"}
+ALSO_CALLED = {"Ashton": "Ashton-Under-Lyne", "Kensington": "Kensington Community", "Melton Mowbray": "Melton", "Neath": "Neath- Cimla", "Spen Valley": "Cleckheaton", "Sheffield Central": "Central", "Speke and Garston": "Speke/Garston", "West Bridgford": "W. Bridgford"}
 BESIDE = [
     "Greater Manchester says it has 52 engines; its map and its news place 51 of them, with a third at Manchester Central.",
     "Avon does not say how many of Bath's three engines and Yate's two have full-time crews: one each is counted, the others as on call.",
     "Merseyside counts engines that are ready only within 30 minutes; they are left out. The hours of its day crews and of South Yorkshire's are not published to the hour.",
     "Retford's day crew is counted as away at night; whether its engine is then on call beside the other one there is not clear from the source.",
     "In Tyne and Wear small vehicles stand in for two engines from 18:00 to 00:00, at stations that are not named; the engines are counted.",
-    "Engines of the services next door are only known between these seven. Near a border one that is not known may be there sooner.",
+    "West Yorkshire gives the engines of each district and says of Bradford, Hunslet and Killingbeck that they have two. Leeds, Dewsbury and Huddersfield are counted with two as well: they have as many firefighters, and the service's 46 engines are then all placed. Kirklees counts one vehicle more than that.",
+    "The hours of day crews in West Yorkshire and Leicestershire are not published to the hour, and are taken as 10:00 to 17:00. Castle Donington may have changed to a day crew since its plan was written.",
+    "Engines of the services next door are only known between these nine. Near a border one that is not known may be there sooner.",
 ]
 STEP = 0.005
 LIMITS = (5, 8, 10)
 
 
-def stations_of(signs: list[dict], boxes: dict) -> list[dict]:
-    """The stations of all seven as {name, at, engines, crew, service}, at the places of `signs`, the checked signs on the map. A station with two kinds of crew comes twice."""
+def stations_of(signs: list[dict], boxes: dict, services=SERVICES) -> list[dict]:
+    """The stations of all `services` as {name, at, engines, crew, service}, at the places of `signs`, the checked signs on the map. A station with two kinds of crew comes twice."""
     names = pd.Series([item["properties"]["name"] for item in signs]).str.replace(r"^[A-Z][a-z]{2} - ", "", regex=True)
     keys = station_key(names)
     found = []
-    for region, service in SERVICES.items():
+    for region, service in services.items():
         west, south, east, north = boxes[region]
         places = {key: item["geometry"]["coordinates"] for key, item in zip(keys, signs)
                   if west < item["geometry"]["coordinates"][0] < east and south < item["geometry"]["coordinates"][1] < north}
+        places |= {key: list(at) for key, at in zip(station_key(pd.Series(list(service.get("at", {})), dtype=str)), service.get("at", {}).values())}
         for crew in ("full-time", "on-call", "day", "day-on-call"):
             for name, engines in service.get(crew, {}).items():
                 [key] = station_key(pd.Series([ALSO_CALLED.get(name, name)]))

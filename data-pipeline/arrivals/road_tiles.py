@@ -11,11 +11,12 @@ from high up, and `within` of index.json how many metres of street there are for
 
 REGIONS is id: (name, council codes, box, SHA-256 of the roads read). Fires can start inside those councils; the roads
 and stations go on for AROUND_M, since engines come from next door too. London's stations have as many engines as were
-sent out from them in the last ENGINE_DAYS of the brigade's records, all with full-time crews. The other English cities
-stand for the whole area of their fire service, of english_services.py. Where some of its crews only work by `day`, streets
+sent out from them in the last ENGINE_DAYS of the brigade's records, all with full-time crews. The cities of
+english_services.py stand for the whole area of their fire service, and those of city_stations.py for the city alone, where
+`first_only` says that the numbers of engines are not published, so that nothing is known of the second one. Where some of its crews only work by `day`, streets
 whose engines are others at night, or slower, are listed once more under `night`. The `door` of a station is where it meets
 the streets, so that the page starts on the same side of a dual carriageway.
-A call takes SCOTLAND_CALL_S there, the Scottish service's own median, and in England the Home Office's average for homes.
+A call takes SCOTLAND_CALL_S in Scotland, the Scottish service's own median, and in England the Home Office's average for homes. Wales has England's.
 ON_CALL_S is our assumption, as in data-pipeline/city3d/arrivals.py.
 """
 
@@ -36,6 +37,7 @@ from shapely.ops import substring
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
+from city_stations import PLACES  # noqa: E402
 from english_services import BESIDE, SERVICES, Records, fit, stations_of  # noqa: E402
 from learn import CITIES, FILES, YEARS, average, download, sheet, station_key  # noqa: E402
 from pipeline_io import atomic_text_writer, configure_logging  # noqa: E402
@@ -55,6 +57,20 @@ REGIONS = {
     "london": ("London", LONDON, *CITIES["london"][1:]),
     "birmingham": ("Birmingham", [f"E080000{i}" for i in range(25, 32)], *CITIES["west-midlands"][1:]),
     "manchester": ("Manchester", [f"E080000{i:02d}" for i in range(1, 11)], *CITIES["manchester"][1:]),
+    "leeds": ("Leeds", [f"E080000{i}" for i in range(32, 37)], *CITIES["west-yorkshire"][1:]),
+    "leicester": ("Leicester", ["E06000016", "E06000017", *(f"E07000{i}" for i in range(129, 136))], (-1.75, 52.32, -0.30, 53.06), "cf3a011a96907f332f0c81520538c60434c818976badb6cc064854e5462b1d81"),
+    "brighton": ("Brighton", ["E06000043"], (-0.35, 50.74, 0.09, 50.96), "61f8cc2e2eeca6e080e6151f241e63e9ad94df699dd4e70e8796b0f5a2dbef5b"),
+    "cardiff": ("Cardiff", ["W06000015"], (-3.45, 51.38, -2.96, 51.62), "988c179115c66b0a5fb47044eab86628887d25d203c60b22d1ea0d5b3ffa91dc"),
+    "derby": ("Derby", ["E06000015"], (-1.66, 52.81, -1.28, 53.03), "cf891eeed6343c96325ca0a7185688bda0440673fca50c753c4e8545b1d7540a"),
+    "hull": ("Hull", ["E06000010"], (-0.53, 53.67, -0.14, 53.88), "9b5e51b3594e96c9fc9933b4aa3cf4bc702c435e4531578b8d3a3165f3a242b6"),
+    "miltonkeynes": ("Milton Keynes", ["E06000042"], (-0.99, 51.91, -0.49, 52.26), "22ac66ac6071123c766a26b1314774fad0bff7a4467dfa578117b110668193d3"),
+    "peterborough": ("Peterborough", ["E06000031"], (-0.60, 52.45, 0.09, 52.74), "46ffe082c7d35d09a1864c25c53520ba32778e0d1d4e78d939165ffa76889e82"),
+    "plymouth": ("Plymouth", ["E06000026"], (-4.31, 50.29, -3.91, 50.51), "c471a67165b2d2b451642f0b913f035ce2b88c38d1c6fc22e8e409915b0204c8"),
+    "portsmouth": ("Portsmouth", ["E06000044"], (-1.24, 50.72, -0.92, 50.92), "d7e96453f59dd0948524a24058bad0156c3fbb93f4c981d3390caa0bb2f89454"),
+    "southampton": ("Southampton", ["E06000045"], (-1.58, 50.83, -1.22, 51.02), "97b5cbb30c48071f7564741e8e2e12aca411d873ce1ccee16496ef5c0f69bc6d"),
+    "stoke": ("Stoke-on-Trent", ["E06000021"], (-2.34, 52.88, -1.97, 53.16), "3e9e57f757235d80c2722ae30f326839a19eb0bd781bd51e01588861258e4754"),
+    "swansea": ("Swansea", ["W06000011"], (-4.42, 51.47, -3.74, 51.84), "cbc8d90d6f4b3e8cb129ce1dd87e75d4334bb1113aab0edc0af89c3161f6ef82"),
+    "york": ("York", ["E06000014"], (-1.33, 53.81, -0.82, 54.12), "837281a76b16040af4d9e506b4ec45d985e7f6d209a29500f61371cea1b0a6a1"),
     "liverpool": ("Liverpool", [f"E080000{i}" for i in range(11, 16)], *CITIES["merseyside"][1:]),
     "newcastle": ("Newcastle", ["E08000021", "E08000022", "E08000023", "E08000024", "E08000037"], *CITIES["tyne-and-wear"][1:]),
     "sheffield": ("Sheffield", [f"E080000{i}" for i in range(16, 20)], *CITIES["south-yorkshire"][1:]),
@@ -294,7 +310,7 @@ def region_job(job):
     engines, region, fitted = None, {}, None
     if key not in OWN_FILE:
         speeds = [learned["learned_from"]["speeds_kmh"][kind] for kind in STREET_KINDS]
-        hours = SERVICES[key]["day_hours"] if key in SERVICES else None
+        hours = {**SERVICES, **PLACES}.get(key, {}).get("day_hours")
         shifts = [on_duty(stations, night) for night in ((False, True) if hours else (False,))]
         times = [soonest_engines(found, len(roads.points), shift, places[inside], speeds) for shift in shifts]
         for station, near, share in zip(stations, *doors_of(found, places[inside])):
@@ -306,6 +322,10 @@ def region_job(job):
         region = dict(zip(("within", "within_night"), (within_of(found, seconds, asked) for _, seconds in times)))
         if hours:
             region["day"] = hours
+        if key in PLACES and not PLACES[key]["counted"]:
+            region["first_only"] = True
+            for name in {"within", "within_night"} & set(region):
+                del region[name]["second"]
         if key in SERVICES:
             region["area"] = SERVICES[key]["area"]
             records = Records(folder)
@@ -325,10 +345,10 @@ def text_of(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
-def london_call_s(folder: Path) -> int:
-    """The average from the call to sending an engine to a home fire, weighted by the number of fires."""
+def call_s(folder: Path, service: str) -> int:
+    """The average from the call to sending an engine to a home fire, weighted by the number of fires, of a service or all of England."""
     rows = sheet(folder / "response-times-england.xlsx", "Data - annual")
-    return round(average(rows[rows.FINANCIAL_YEAR.isin(YEARS) & (rows.FIRE_TYPE == "Dwellings")], "Greater London", "CALL_HANDLING_TIME"))
+    return round(average(rows[rows.FINANCIAL_YEAR.isin(YEARS) & (rows.FIRE_TYPE == "Dwellings")], service, "CALL_HANDLING_TIME"))
 
 
 def model_of(learned, call_s: int, crew: float = 1, drive: float = 1) -> dict:
@@ -350,9 +370,11 @@ def main() -> None:
         download(folder, name)
     learned = json.loads(SPEEDS.read_text(encoding="utf-8"))
     tested = learned["tested_on"]
-    models = {"scotland": model_of(learned, SCOTLAND_CALL_S, tested["crew_factor"], tested["drive_factor"]), "london": model_of(learned, london_call_s(folder))}
+    models = {"scotland": model_of(learned, SCOTLAND_CALL_S, tested["crew_factor"], tested["drive_factor"]), "london": model_of(learned, call_s(folder, "Greater London")),
+              **{key: model_of(learned, call_s(folder, place["service"] or "England"), tested["crew_factor"], tested["drive_factor"]) for key, place in PLACES.items()}}
     scotland, england = scottish_stations(), stations_of(fire_signs(), {key: REGIONS[key][2] for key in SERVICES})
-    own = {"london": london_stations(folder), **dict.fromkeys(SERVICES, england)}
+    around = stations_of(fire_signs(), {key: REGIONS[key][2] for key in PLACES}, PLACES)
+    own = {"london": london_stations(folder), **dict.fromkeys(SERVICES, england), **{key: [item for item in around if item["service"] == key] for key in PLACES}}
     with ProcessPoolExecutor(3) as pool:
         done = list(pool.map(region_job, [(folder, key, own.get(key, scotland), learned) for key in REGIONS]))
     texts, regions, fits = {}, [], {}
@@ -382,16 +404,17 @@ def write_record(out: Path, texts, regions, learned, fits) -> None:
     tests = learned["learned_from"]["tests"]
     record = {
         "id": "engines", "title": "Streets, stations and arrival times for the fire engine simulation",
-        "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, seven other English fire services and the Home Office",
+        "publisher": "Fire Sight, from Overture Maps, the Scottish Fire and Rescue Service, the London Fire Brigade, other English and Welsh fire services and the Home Office",
         "licences": [
             {"for": "Roads", "name": "Open Database License v1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/"},
             {"for": "Stations in Scotland", **ogl, "credit": "© Scottish Fire and Rescue Service, 2026"},
             {"for": "Stations, engines and trips in London, places of stations and response times in England", **ogl},
             *({"for": f"Number of engines by station in {service['area']}, facts read from", "name": service["source"], "url": service["url"]} for service in SERVICES.values()),
+            *({"for": f"Crews by station in and around {REGIONS[key][0]}, facts read from", "name": "the pages and plans of the fire service", "url": place["sources"][0]} for key, place in PLACES.items()),
         ],
         "attribution": "Roads © OpenStreetMap contributors, Overture Maps Foundation. Contains public sector information licensed under the "
                        "Open Government Licence v3.0: Scottish Fire and Rescue Service, London Fire Brigade and Home Office.",
-        "source_url": "https://docs.overturemaps.org/guides/transportation/", "source_date": RELEASE[:10], "retrieved_on": "2026-12-29",
+        "source_url": "https://docs.overturemaps.org/guides/transportation/", "source_date": RELEASE[:10], "retrieved_on": "2026-12-31",
         "inputs": [
             *({"name": f"Overture Maps {RELEASE}: roads around {name}", "url": f"s3://overturemaps-us-west-2/release/{RELEASE}/theme=transportation/", "sha256": expected}
               for name, _, _, expected in REGIONS.values()),
@@ -400,15 +423,18 @@ def write_record(out: Path, texts, regions, learned, fits) -> None:
             {"name": "sites.geojson", "url": None, "sha256": hashlib.sha256((PUBLIC / "city3d/sites.geojson").read_bytes()).hexdigest()},
         ],
         "outputs": {"files": len(texts), "bytes": sum(len(text.encode()) for text in texts.values()), "sha256": hashlib.sha256(hashes.encode()).hexdigest()},
-        "services": [{"id": key, **{field: service[field] for field in ("service", "source", "url")}, "read_on": "2026-12-29", "fitted": fits[key]} for key, service in SERVICES.items()],
+        "services": [{"id": key, **{field: service[field] for field in ("service", "source", "url")}, "read_on": "2026-12-31" if key in ("leeds", "leicester") else "2026-12-29", "fitted": fits[key]} for key, service in SERVICES.items()],
+        "places": [{"id": key, **{field: place[field] for field in ("service", "counted", "sources", "unknown")}, "read_on": "2026-12-31"} for key, place in PLACES.items()],
         "counts": {region["id"]: len(region["stations"]) for region in regions},
         "limits": [
             "A simulation. It does not know where engines are, which one control would send, roadworks, weather or today's traffic.",
             "The speed at each hour was learned from London's fire engine trips. On London's home fires of 2025 and 2026 half of its times for the first "
             f"engine were within {max(tests['first-2025']['typical_error_s'], tests['first-2026']['typical_error_s'])} seconds. In Scotland they were never checked against real trips.",
             f"London's stations have the engines that were sent out at least {FEWEST_TRIPS} times in the last {ENGINE_DAYS} days of the brigade's records.",
-            "In the seven other English cities the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
+            "In the English cities with a whole fire service area the time to answer a call, to leave the station and to drive are set so that home fires in the whole area get the service's published averages.",
             *BESIDE,
+            "In Brighton, Cardiff, Derby, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent and Swansea the service publishes which stations are staffed, not how many engines they have, so only the first engine is shown.",
+            "In those cities, Hull and York the times rest on London's trips and the mean correction of six other cities, and were never checked against real trips. Some stations next door are left out because their crews are not known.",
             "The way is the quickest on the map. A crew may know a better one, and may go where others may not.",
         ],
     }
