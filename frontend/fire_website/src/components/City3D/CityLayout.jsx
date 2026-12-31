@@ -138,6 +138,7 @@ export default function CityLayout({
               {questionsFor({ usable, inGlasgow }).map(({ id, name }) => (
                 <button
                   key={id} type="button" aria-controls={MENU}
+                  onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
                   onClick={() => {
                     setOpen(true);
                     setAsked({ id });

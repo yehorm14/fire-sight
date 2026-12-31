@@ -1070,6 +1070,21 @@ describe('the three questions on the first screen', () => {
     expect(menu().contains(screen.getByRole('navigation', { name: 'For any place in the UK' }))).toBe(false);
   });
 
+  it('slides a question that the keyboard reaches into view, since the bar is cut short on a narrow screen', async () => {
+    const slide = vi.fn();
+    Element.prototype.scrollIntoView = slide;
+    try {
+      render(<CityView />);
+      await mapOptions();
+      const last = questions().getByRole('button', { name: 'Who comes, and how fast?' });
+      fireEvent.focus(last);
+      expect(slide.mock.contexts).toEqual([last]);
+      expect(slide).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    } finally {
+      delete Element.prototype.scrollIntoView;
+    }
+  });
+
   it('opens the menu at the question that is pressed, and puts the keyboard on its heading', async () => {
     render(<CityView />);
     await mapOptions();
