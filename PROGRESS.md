@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: A smaller layout on phones
+- **Asked for:** the owner opened the live site on his own Android phone, the first real phone it was seen on, and said that the buttons are far too large there and asked for a different layout with smaller buttons.
+- **Done:** on a phone every pill, the play button and the list of cities are drawn about 32 px high inside the 44 px that they still take to press. Rows of pills lie closer. Away from the wards the number stands beside the name and its sentence runs the whole width. The credit is a low line, the cards and the menu have smaller words. No words were removed. All of it is in `frontend/fire_website/src/components/glass/phone.css`.
+- **Measured at his screen size (384 by 629):** the pieces under the map took 54% of the height on the UK map and take 41%; with arrival times 64% and now 48%; over the wards 41% and now 37%.
+- **Looked at:** the UK map, the wards, arrival times, a building's card, a flood map and the menu at 320, 350, 360, 384, 390 and 600 wide: nothing overlaps, nothing scrolls sideways, and no control is smaller to press than before.
+- **Not tested:** the phone itself, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: The fire prediction reaches 20 years
 - **Asked for:** the owner wants the prediction to be shown to work and to look 5, 10, 15 and 20 years ahead, in every major UK city and wherever there is data.
 - **Done:** away from Glasgow's wards the strip has "This year", "+5", "+10", "+15" and "+20" for every council and small area of the UK. The map shows each area's chance to be in the riskiest tenth by then, the drop the fires expected with a range that widens, and the menu a line of the next 20 years. In Glasgow "+20" beside the years leads there ([guide](docs/UK_RISK.md#years-ahead), [ADR-016](docs/decisions/ADR-016-years-ahead.md)).
