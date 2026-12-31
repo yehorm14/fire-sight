@@ -1,9 +1,10 @@
 const openFreeMap = 'https://tiles.openfreemap.org';
 // The map's optional live traffic feed. Only the two paths under this one, and only for connections.
 const councilTraffic = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
-/** The planning flood zones of England and Wales, asked for only while they are switched on. */
+/** The planning flood zones of England, Wales and Scotland, asked for only while they are switched on. */
 const floodZones = [
   'https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows',
+  'https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/export',
 ];
 /** The Environment Agency's live flood warnings and their areas, asked for only while they are switched on. */
 const floodWarnings = 'https://environment.data.gov.uk/flood-monitoring/id/';

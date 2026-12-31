@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: Flood zones in Scotland
+- **Why:** the flood zones covered England and Wales only, so Edinburgh, Aberdeen and Dundee had none.
+- **Done:** SEPA's flood map, the one that Glasgow's floods come from, draws rivers and the sea at medium (1 in 200 a year) and low likelihood (1 in 1,000) from zoom 11, in the colours of the other two. The pictures come straight from SEPA under the Open Government Licence, so nothing is stored here.
+- **Known limits:** floods from heavy rain are not shown. Northern Ireland is not covered, and the key says so.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Find a street by name in every city
 - **Done:** "Who comes to my street?" worked in Glasgow only. It now works in all 33 cities with arrival times, the nearest street of a name first, with its council and distance ([guide](docs/ARRIVALS.md)). In Belfast and where the map shows no city it says why there is nothing to find.
 - **Checked over real streets:** Bradford at phone size, London at laptop size.

@@ -63,14 +63,14 @@
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
-### See the flood zones of England and Wales
+### See the flood zones of Great Britain
 
 - Open: http://localhost:5173/?at=51.505,-0.09,11.5,0,0
-- Do: open the menu and switch on "Flood zones (England and Wales)"
+- Do: open the menu and switch on "Flood zones (Great Britain)"
 - Expect: dark blue for flood zone 3 and pale blue for zone 2 over the areas, and a key that says what they mean and who made them
-- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
+- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh, Aberdeen and Dundee (`?zones=1&at=55.975,-3.17,13,0,0`: medium and low likelihood from rivers and the sea), Belfast (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
-- Diagram: none, because it draws the pictures of two public map services
+- Diagram: none, because it draws the pictures of three public map services
 
 ### See the live flood warnings in England
 

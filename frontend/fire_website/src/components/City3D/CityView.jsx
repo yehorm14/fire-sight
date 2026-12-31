@@ -44,6 +44,7 @@ const NOTICES = {
   contours: 'The height lines could not load. Everything else works.',
   buildings: 'Some buildings could not load. The counts and lists are not affected.',
   'flood-zones-england': 'Some flood zones of England could not load, so the map may show fewer than there are.',
+  'flood-zones-scotland': 'Some flood zones of Scotland could not load, so the map may show fewer than there are.',
   'flood-zones-wales': 'Some flood zones of Wales could not load, so the map may show fewer than there are.',
   'open-water': 'Some open water could not load. The list of the nearest water is not affected.',
 };
@@ -191,7 +192,7 @@ export default function CityView() {
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
   /** What a layer could not load is no longer missing once the layer is off, and is asked for again when it comes back. */
-  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn };
+  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn, 'flood-zones-scotland': zones.drawn };
   const isGone = (id) => shownSources[id] === false;
   if ([...mapErrors].some(isGone)) setMapErrors(new Set([...mapErrors].filter((id) => !isGone(id))));
 

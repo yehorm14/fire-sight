@@ -883,7 +883,7 @@ it('draws the flood zones outside Glasgow once they are switched on, with their 
   await vi.waitFor(() => expect(mapped().uk?.council).toBe(LEEDS), { timeout: 5000 });
   openMenu();
   expect(mapped().zones).toBe(false);
-  fireEvent.click(within(menu()).getByRole('checkbox', { name: 'Flood zones (England and Wales)' }));
+  fireEvent.click(within(menu()).getByRole('checkbox', { name: 'Flood zones (Great Britain)' }));
   expect(window.location.search).toContain('zones=1');
   expect(mapped().zones).toBe(true);
   expect(screen.getByRole('group', { name: 'Flood zones key' })).toHaveTextContent('Environment Agency');
