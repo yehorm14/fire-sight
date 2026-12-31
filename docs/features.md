@@ -81,6 +81,15 @@
 - Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
 - Diagram: none, because it reads one public list and draws it
 
+### See how many people may live in a building in England or Wales
+
+- Open: http://localhost:5173/?at=53.79513,-1.52726,17,0,0
+- Do: press the long block in the middle, then a house
+- Expect: the block says "About 275 to 370", with "Estimate from the 2021 census. Not a count of who is inside now." The house says "No estimate for this building"
+- Also try: London, Cardiff, Edinburgh and Belfast (no such line at all), a file failing to load (the line is left out)
+- Code: `frontend/fire_website/src/components/City3D/building/people.js#usePeople`, `data-pipeline/residents_ew/build.py#main`
+- Diagram: none, because it reads one fixed file for each part of the map
+
 ### See Scotland's burnt ground since 2018
 
 - Open: http://localhost:5173/?burnt=1&at=57.4,-3.8,10,0,0

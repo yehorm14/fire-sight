@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Who may live in a building in England or Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the card of a pressed building shows how many people may live there, as a range, for 261,314 buildings in England and Wales ([guide](docs/PEOPLE.md)). Only Glasgow had this. It comes from the 2021 census and the ONS's list of addresses.
+- **Known limits:** an estimate, right to within about 5% to 23% in the middle case. Houses, small blocks, halls, new flats and buildings that OpenStreetMap does not have show no number. The ranges were tested on blocks of flats, hardly on rows of houses.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-30: Engines tried over real streets
 - **Asked for:** the owner wants the work on fires and engines to go on, and tested.
 - **Tested:** a fire in each of the twelve cities over real streets, at noon and in ten of them at 03:00, at laptop and phone size; 3,600 fires at random places, 300 in each city. For 608 of those, in open country, no street is within 300 m and no engine is sent. For the others two engines come and their times lie in their ranges. The routes looked at over real streets lie within 1 m of a mapped one. For the 489 fires compared, none of the next eight stations would have been sooner.
