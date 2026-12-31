@@ -995,6 +995,55 @@ describe('the menu, by the three questions', () => {
   });
 });
 
+describe('the three questions on the first screen', () => {
+  const questions = () => within(screen.getByRole('navigation', { name: 'For any place in the UK' }));
+  const asked = () => questions().getAllByRole('button').map((button) => button.textContent);
+
+  it('asks them over the map, outside the menu, under a line that says where they hold', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(asked()).toEqual(['Where are fires likely?', 'What is there?', 'Who comes, and how fast?']);
+    expect(questions().getByText('For any place in the UK')).toBeVisible();
+    expect(menu().contains(screen.getByRole('navigation', { name: 'For any place in the UK' }))).toBe(false);
+  });
+
+  it('opens the menu at the question that is pressed, and puts the keyboard on its heading', async () => {
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(questions().getByRole('button', { name: 'Who comes, and how fast?' }));
+    expect(menu()).toBeVisible();
+    const heading = within(menu()).getByRole('heading', { name: 'Who comes, and how fast?' });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
+    fireEvent.click(questions().getByRole('button', { name: 'What is there?' }));
+    await vi.waitFor(() => expect(within(menu()).getByRole('heading', { name: 'What is there?' })).toHaveFocus());
+    expect(menu()).toBeVisible();
+  });
+
+  it('gives its row to a card on a phone, where the card stands over the map, and takes it back', async () => {
+    narrow(COMPACT);
+    render(<CityView />);
+    const { onPick } = await mapOptions();
+    act(() => onPick({ kind: 'block', properties: block, look, wardId: null }));
+    expect(screen.queryByRole('navigation', { name: 'For any place in the UK' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(asked()).toHaveLength(3);
+  });
+
+  it('stays beside a card on a wide screen', async () => {
+    render(<CityView />);
+    const { onPick } = await mapOptions();
+    act(() => onPick({ kind: 'block', properties: block, look, wardId: null }));
+    expect(asked()).toHaveLength(3);
+  });
+
+  it('asks only what can be answered where the map cannot be shown', async () => {
+    hasWebGL2.mockReturnValue(false);
+    render(<CityView />);
+    await screen.findByRole('slider');
+    expect(asked()).toEqual(['Where are fires likely?', 'What is there?']);
+  });
+});
+
 describe('the search on the first screen', () => {
   const find = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Find a city, council or street' }), { target: { value } });
 

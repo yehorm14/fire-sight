@@ -996,7 +996,7 @@ try {
         hidden: facts.filter((selector) => ![...document.querySelectorAll(selector)].every(seen)),
         key: [...document.querySelectorAll('.city-flood-key p')].filter((part) => !seen(part)).map((part) => part.textContent.slice(0, 30)),
         cut: Boolean(scrolled) && (scrolled.left || scrolled.closed),
-        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand'].filter((selector) => card && overlap(inSight(card), box(selector))),
+        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand', '.city-questions'].filter((selector) => card && overlap(inSight(card), box(selector))),
       };
     });
     await settle(page);
@@ -1037,7 +1037,7 @@ try {
     await settle(page);
     const faults = [];
     const glass = await page.evaluate(() => {
-      const names = ['.city-drop', '.city-years', '.city-brand', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit'];
+      const names = ['.city-drop', '.city-years', '.city-brand', '.city-questions', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit'];
       const boxes = names.map((selector) => document.querySelector(selector).getBoundingClientRect());
       const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       let covered = 0;

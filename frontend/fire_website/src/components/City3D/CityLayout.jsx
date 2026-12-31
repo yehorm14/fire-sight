@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import HourStrip from './arrivals/HourStrip';
 import ReachFigure, { ReachMissing } from './arrivals/ReachFigure';
 import { StreetCard } from './arrivals/WhoComes';
@@ -7,6 +7,7 @@ import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
 import { isMoving } from './fade';
 import { keepFocus } from './keepFocus';
+import { groupId, questionsFor } from './questions';
 import SourceCredits from './credits/SourceCredits';
 import EnginesCard from './engines/EnginesCard';
 import EssentialCard from './essentials/EssentialCard';
@@ -39,6 +40,14 @@ export default function CityLayout({
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
   const [open, setOpen] = useState(false);
+  /** The question pressed on the first screen, { id }: the menu opens at it. */
+  const [asked, setAsked] = useState(null);
+  useEffect(() => {
+    const heading = asked && document.getElementById(groupId(asked.id))?.querySelector('h3');
+    if (!heading) return;
+    heading.scrollIntoView?.({ block: 'start' });
+    heading.focus({ preventScroll: true });
+  }, [asked]);
   const toggle = useRef(null);
   const drop = useRef(null);
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
@@ -102,8 +111,11 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
+  const carded = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || (usable && engines.on);
+  const noted = carded || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || moving.on || engines.on || flood.status === 'error';
+  /** On a small screen a card stands over the map and needs the row of the questions. They stay in the menu. */
+  const asking = !(compact && carded);
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low', !reaching && !moving.far && isMoving({ moving: moving.mapState }) && 'city-pieces-quiet'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
@@ -119,6 +131,24 @@ export default function CityLayout({
           {!compact && credit}
         </div>
         {brand}
+        {asking && (
+          <nav className="city-questions" aria-labelledby="city-questions-lead" inert={covering}>
+            <div>
+              <p id="city-questions-lead">For any place in the UK</p>
+              {questionsFor({ usable, inGlasgow }).map(({ id, name }) => (
+                <button
+                  key={id} type="button" aria-controls={MENU}
+                  onClick={() => {
+                    setOpen(true);
+                    setAsked({ id });
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
         {compact && credit}
         <section
           id="city-controls" ref={controlsRef} tabIndex={-1} inert={covering}

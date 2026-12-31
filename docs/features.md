@@ -171,6 +171,15 @@
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
+### Ask one of the three questions
+
+- Open: http://localhost:5173/
+- Do: press "Who comes, and how fast?" in the bar under the search, then "What is there?"
+- Expect: the bar reads "For any place in the UK" and the three questions. The menu opens at the question that was pressed, and the keyboard is on its heading
+- Also try: a phone (the bar is slim and slides sideways; it makes room while a card is open), a window lower than 480 pixels (no bar, the questions are in the menu), a browser without WebGL2 (only the questions that can be answered there), Night mode
+- Code: `frontend/fire_website/src/components/City3D/questions.js#questionsFor`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
 ### Find a place by name
 
 - Open: http://localhost:5173/

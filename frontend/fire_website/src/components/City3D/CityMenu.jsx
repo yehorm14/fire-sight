@@ -3,6 +3,7 @@ import RiskyHours from './arrivals/RiskyHours';
 import { BurntList, BurntToggle } from './burnt/BurntPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
+import { QUESTIONS, groupId, questionsFor } from './questions';
 import SourceCredits from './credits/SourceCredits';
 import WardTable from './fires/WardTable';
 import { EnginesSwitch } from './engines/EnginesCard';
@@ -17,6 +18,16 @@ import UkDetails from './uk/UkDetails';
 import { WaterToggle } from './water/WaterPanel';
 import WardEvidence from './ward/WardEvidence';
 
+/** What answers one question, under a heading that can take the keyboard when the question is pressed on the first screen. */
+function Question({ id, children }) {
+  return (
+    <div className="city-group" id={groupId(id)}>
+      <h3 tabIndex={-1}>{QUESTIONS.find((question) => question.id === id).name}</h3>
+      {children}
+    </div>
+  );
+}
+
 /**
  * Everything that waits until asked for, under the question it answers (ADR-017), and then what only changes how the map looks.
  * Stays in the page when closed, since the map's keyboard help is in it.
@@ -26,11 +37,11 @@ export default function CityMenu({
   fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
+  const asked = questionsFor({ usable, inGlasgow }).map((question) => question.id);
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
-      <div className="city-group">
-        <h3>Where are fires likely?</h3>
+      <Question id="likely">
         {inGlasgow && usable && (
           <label className="city-toggle">
             <input type="checkbox" checked={uk.active} onChange={(event) => uk.showInGlasgow(event.target.checked)} />
@@ -43,10 +54,9 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
         {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
-      </div>
-      {(usable || inGlasgow) && (
-        <div className="city-group">
-          <h3>What is there?</h3>
+      </Question>
+      {asked.includes('there') && (
+        <Question id="there">
           {usable && <EssentialsToggle essentials={essentials} />}
           {usable && <WaterToggle water={water} />}
           {inGlasgow && <FloodChoices flood={flood} />}
@@ -56,15 +66,14 @@ export default function CityMenu({
             sites={sites} water={water} essentials={essentials} centre={centre}
             onShowSite={onShowSite} onShowWater={onShowWater} onShowEssential={onShowEssential}
           />
-        </div>
+        </Question>
       )}
-      {usable && (
-        <div className="city-group">
-          <h3>Who comes, and how fast?</h3>
+      {asked.includes('comes') && (
+        <Question id="comes">
           <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />
           <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />
           <SitesToggle sites={sites} />
-        </div>
+        </Question>
       )}
       <div className="city-group">
         <h3>The map</h3>

@@ -1,5 +1,5 @@
 /* The glass. The bend at the rim comes from liquidGlass.js, where the browser can draw it. */
-.city-view :is(.city-glass, .city-brand-pill, .city-find-field, .city-menu-button, .city-panels, .city-map-credit, .city-skip),
+.city-view :is(.city-glass, .city-brand-pill, .city-find-field, .city-questions, .city-menu-button, .city-panels, .city-map-credit, .city-skip),
 .city-view .city-stage .maplibregl-ctrl-group {
   border: 0;
   background: none;
@@ -31,7 +31,7 @@
   position: relative;
 }
 
-.city-view :is(.city-glass, .city-brand-pill, .city-find-field, .city-menu-button, .city-panels)::after,
+.city-view :is(.city-glass, .city-brand-pill, .city-find-field, .city-questions, .city-menu-button, .city-panels)::after,
 .city-view .city-stage .maplibregl-ctrl-group::after {
   content: "";
   position: absolute;
@@ -44,7 +44,7 @@
   pointer-events: none;
 }
 
-.city-view :is(.city-brand-pill, .city-find-field, .city-menu-button, .city-map-credit, .city-skip),
+.city-view :is(.city-brand-pill, .city-find-field, .city-questions, .city-menu-button, .city-map-credit, .city-skip),
 .city-view .city-stage .maplibregl-ctrl-group {
   background: rgb(var(--glass-tint) / var(--glass-clear));
 }

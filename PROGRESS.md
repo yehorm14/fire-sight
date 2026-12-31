@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The three questions on the first screen
+- **Why:** the first screen showed a map and a menu button, and did not say what the site is for. A new reader should see at once what can be asked here, for any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** a bar under the logo and the search reads "For any place in the UK" and asks "Where are fires likely?", "What is there?" and "Who comes, and how fast?". Pressing one opens the menu at that question, with the keyboard on its heading. A question that cannot be answered where the reader is, is not asked. On a phone the bar is slim and slides sideways, and it gives its row to an open card. A window lower than 480 pixels has no bar: the questions are in the menu.
+- **Looked at:** laptop and phone size, by day and at night, the page without a map, and 18 window sizes with and without an open card: the bar overlaps no card, button or key, and the flood key is still whole.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: A search on the first screen
 - **Why:** a reader who knows a name and not where it is had to open the menu, find "Who comes to my street?" under the fire engines and be over the right city already. The way in belongs on the first screen ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
 - **Done:** a search stands beside the logo. From three letters it lists the cities, the councils, Glasgow's wards and the streets of the city in view, and pressing one shows it on the map: a street with its card of who comes. It says where the streets are searched, and that postcodes are not searched yet. "Who comes to my street?" is gone from the menu, since the search does the same from anywhere.
