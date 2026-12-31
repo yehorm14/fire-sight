@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { cityStyle } from '../cityStyle';
-import { StreetSearch } from './ArrivalsPanel';
 import {
   LIMITS, changeText, driveWithin, findStreets, minutesText, nearestStretch, placeOf, reachShapes, readArrivals, shareWithin, streetsNamed, stretchesOf, timesFor, whoComes,
 } from './arrivals';
@@ -120,15 +119,9 @@ it('says nothing about a place the file does not reach', () => {
   expect(container).toBeEmptyDOMElement();
 });
 
-it('lists the streets that match what is typed, with their ward', () => {
-  const onShow = vi.fn();
-  const streets = { status: 'ready', where: 'Glasgow', find: (typed) => streetsNamed(arrivals, typed) };
-  render(<StreetSearch streets={streets} areaNameAt={() => 'Calton'} onOpen={() => {}} onShow={onShow} />);
-  fireEvent.change(screen.getByRole('searchbox', { hidden: true }), { target: { value: 'church' } });
-  const item = screen.getByRole('listitem', { hidden: true });
-  expect(item).toHaveTextContent('Church StreetCalton');
-  fireEvent.click(within(item).getByRole('button', { hidden: true }));
-  expect(onShow).toHaveBeenCalledWith({ name: 'Church Street', at: placeOf(church) });
+it('places the streets whose name holds what is typed', () => {
+  expect(streetsNamed(arrivals, 'church')).toEqual([{ name: 'Church Street', at: placeOf(church) }]);
+  expect(streetsNamed(arrivals, 'ch')).toEqual([]);
 });
 
 it('shows the share in reach and changes engine and plan', () => {

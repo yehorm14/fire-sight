@@ -125,6 +125,11 @@
   position: absolute;
   top: var(--gap);
   left: var(--gap);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  /** The search beside the logo ends before the card of a pick, which stands beside the menu button. */
+  max-width: calc(100% - 23.5rem - 8rem - 3 * var(--gap));
 }
 
 .city-view :is(.city-brand-pill, .city-menu-button) {
@@ -141,6 +146,7 @@
 
 .city-view .city-brand-pill {
   padding: 0 16px 0 6px;
+  flex: none;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -.01em;
@@ -638,6 +644,11 @@
 
 /* A small screen: the figures lie down, so that the map keeps its height. */
 @media (max-width: 960px) {
+  /** A card stands on the glass below, so the search may reach the menu button. */
+  .city-view .city-brand {
+    max-width: calc(100% - 2 * var(--gap) - 7.5rem);
+  }
+
   .city-view .city-pieces {
     grid-template-columns: 14.5rem minmax(0, 36rem);
   }
@@ -655,6 +666,17 @@
 @media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
   .city-view .city-main {
     --gap: 12px;
+  }
+
+  /** Up to the zoom buttons, and over them while the search is in use. */
+  .city-view .city-brand {
+    right: calc(var(--gap) + 52px + 140px);
+    max-width: none;
+  }
+
+  .city-view .city-brand:has(.city-find:focus-within) {
+    z-index: 4;
+    right: calc(var(--gap) + 52px);
   }
 
   .city-view .city-brand-pill {

@@ -10,6 +10,35 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: A search on the first screen
+- **Why:** a reader who knows a name and not where it is had to open the menu, find "Who comes to my street?" under the fire engines and be over the right city already. The way in belongs on the first screen ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** a search stands beside the logo. From three letters it lists the cities, the councils, Glasgow's wards and the streets of the city in view, and pressing one shows it on the map: a street with its card of who comes. It says where the streets are searched, and that postcodes are not searched yet. "Who comes to my street?" is gone from the menu, since the search does the same from anywhere.
+- **Checked over real streets:** Glasgow, Leeds and Belfast at laptop and phone size, by day and at night.
+- **Not built yet:** postcodes. They need a file of postcode districts from open data.
+- **Not tested:** a real phone and its keyboard, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: The menu follows the three questions
+- **Why:** the menu was sorted by kind of data ("Fire engines", "Streets and places", "Floods", "Find out more"), so a reader had to know where a thing was kept. The site is arranged by what a reader wants to know ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** the groups are "Where are fires likely?", "What is there?", "Who comes, and how fast?" and "The map". Every switch and list of before is there, under the question it answers: the lists that were all under "Find out more" now sit beside their switches. The title of the page, its description and its heading state the goal in place of "fire risk in Glasgow and across the UK".
+- **Checked over real streets:** Glasgow at laptop size, Leeds at phone size.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-31: One switch for the simulated cars and people
+- **Why:** cars and people are scenery of a typical day, not recorded data, and the menu should say so where they are switched on ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)). The owner asked for both several times, so both stay.
+- **Done:** "Moving traffic" and "People walking" are one switch, "Moving traffic and people (simulated)". A link of before with one of the two still shows that one.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: The list of high buildings in a ward is gone
+- **Why:** it was a list for Glasgow only, and the card of a building already says how high it is and what that means for a crew. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** "High buildings in this ward" is removed from the menu. The heights, the building card and the flood lists stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+
+### 2026-12-31: The live flood warnings are gone
+- **Why:** the site is about where fires are likely, what is there and who comes. A flood warning is the weather of one day, not the fire risk of a place. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** the switch "Live flood warnings (England)", its list, key, card and circles are removed, with the file of area places, its pipeline step and the permission to ask the Environment Agency's warning service. A link with `warnings=1` still opens the same place. The flood zones stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: One goal for the whole site
 - **Asked for:** the owner wants a tool for firefighters to predict fires and see what is out there, and a place for curious people to learn, with one clear goal that every feature revolves around.
 - **Done:** the goal, its three questions (where are fires likely, what is there, who comes and how fast) and a four-part test for features are written down ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and README, `CLAUDE.md` and the architecture guide state them. Documents only: the site is unchanged.

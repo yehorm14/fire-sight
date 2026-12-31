@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
@@ -162,7 +162,7 @@ it('shows the ward chosen in the menu or the table, and again on Back, but not o
   const select = await screen.findByLabelText('Ward');
   const { onPick } = await mapOptions();
   openMenu();
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
 
   fireEvent.change(select, { target: { value: 'S13002975' } });
   expect(city.fly).toHaveBeenCalledTimes(1);
@@ -248,7 +248,7 @@ it('returns to the whole city on Back to the page as it opened', async () => {
   const select = await screen.findByLabelText('Ward');
   const { camera, onCamera } = await mapOptions();
   openMenu();
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.change(select, { target: { value: 'S13002975' } });
   act(() => onCamera('55.85000,-4.22000,12.80,45,0'));
   act(() => {
@@ -288,15 +288,6 @@ it('shows a picked block and follows its ward', async () => {
   expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
 });
 
-it('flies to a listed block and marks it', async () => {
-  render(<CityView />);
-  await mapOptions();
-  openMenu();
-  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: NS56NE_1' }));
-  await vi.waitFor(() => expect(city.setPicked).toHaveBeenCalledWith('NS56NE_1'));
-  expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ center: [-4.2578, 55.8622] }));
-});
-
 it('lets the flood panel move the map to a listed block', async () => {
   window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
@@ -307,6 +298,7 @@ it('lets the flood panel move the map to a listed block', async () => {
   fireEvent.click(item);
   await vi.waitFor(() => expect(city.setPicked).toHaveBeenCalledWith('NS56NE_2'));
   expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ center: [-4.2455, 55.8583] }));
+  await vi.waitFor(() => expect(spoken()).toBe('Showing the block NS56NE_2, on the map.'));
 });
 
 it('keys the map while a flood scenario is on, and not while floods are off', async () => {
@@ -380,7 +372,6 @@ it('keeps every panel working without WebGL2 and never creates the map', async (
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2009/10');
   openMenu();
-  expect(screen.getByText('High buildings in this ward')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
   expect(createCityMap).not.toHaveBeenCalled();
   // There is no map, so nothing to say about moving it.
@@ -539,8 +530,6 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
 
   act(() => onPick({ kind: 'ward', properties: {}, wardId: 'S13002967' }));
   expect(announced()).toHaveTextContent('Selected ward Linn.');
-  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: NS56NE_1' }));
-  expect(announced()).toHaveTextContent('Showing the block NS56NE_1, 32.8 m average height, on the map.');
 });
 
 it('announces Play and Pause, which change the year without moving focus', async () => {
@@ -623,13 +612,12 @@ it('offers nothing that needs the map until there is one, and says nothing it ha
   await mapOptions();
   openMenu();
   const clyde = screen.getByRole('button', { name: 'The Clyde' });
-  const show = await screen.findByRole('button', { name: 'Show on map: NS56NE_1' });
+  const item = await screen.findByRole('button', { name: 'Flood list item' });
   expect(screen.getByText('Loading the map…')).toBeInTheDocument();
   expect(clyde).toBeDisabled();
-  expect(show).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
+  expect(item).toBeDisabled();
   fireEvent.click(clyde);
-  fireEvent.click(show);
+  fireEvent.click(item);
   fireEvent.change(select, { target: { value: 'S13002975' } });
   await act(() => new Promise((done) => setTimeout(done, 300)));
   expect(spoken()).toBe('');
@@ -726,29 +714,6 @@ it('describes a small area once it is pressed, for homes and for commercial buil
 
   go('/');
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
-});
-
-it('shows the live flood warnings once they are switched on, and drops their card with them', async () => {
-  const flood = (code) => ({ floodAreaID: code, severityLevel: 3, description: `Area ${code}`, message: 'Be careful.' });
-  const others = fetch.getMockImplementation();
-  fetch.mockImplementation(async (url, ...rest) => (url.endsWith('/id/floods')
-    ? new Response(JSON.stringify({ items: [flood('011WAFDW'), flood('054WATBT1')] })) : others(url, ...rest)));
-  render(<CityView />);
-  const { onRegion, onPick, onReady } = await mapOptions();
-  act(onReady);
-  act(() => onRegion(overLeeds));
-  openMenu();
-  expect([...asked('flood-monitoring'), ...asked('flood-warnings')]).toEqual([]);
-  const toggle = within(menu()).getByRole('checkbox', { name: 'Live flood warnings (England)' });
-  fireEvent.click(toggle);
-  expect(window.location.search).toContain('warnings=1');
-  expect(await screen.findByText('2 flood alerts in England')).toBeInTheDocument();
-  act(() => onPick({ kind: 'warning', properties: { code: '011WAFDW', name: 'Area 011WAFDW', at: [-3.1, 54.5] }, wardId: null }));
-  expect(screen.getByRole('region', { name: 'Area 011WAFDW' })).toHaveTextContent('Be careful.');
-  await waitFor(() => expect(asked('floodAreas/011WAFDW/polygon')).toHaveLength(1));
-  fireEvent.click(toggle);
-  expect(screen.queryByRole('region', { name: 'Area 011WAFDW' })).not.toBeInTheDocument();
-  expect(mapped().warnings).toBeNull();
 });
 
 it('shows the burnt ground of Scotland once it is switched on, and drops its card with it', async () => {
@@ -853,7 +818,7 @@ it('lists the riskiest areas and flies to the one chosen', async () => {
   act(() => onRegion(overLeeds));
   await screen.findByTestId('uk-figure');
   openMenu();
-  expect(within(menu()).getByLabelText('Moving traffic')).not.toBeChecked();
+  expect(within(menu()).getByLabelText('Moving traffic and people (simulated)')).not.toBeChecked();
   const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
   details.open = true;
   fireEvent(details, new Event('toggle'));
@@ -975,6 +940,141 @@ it('says so when the scores cannot load, and tries again', async () => {
   expect(await screen.findByTestId('uk-figure')).toBeInTheDocument();
 });
 
+describe('the menu, by the three questions', () => {
+  const groups = () => [...menu().querySelectorAll(':scope > .city-group')];
+  const group = (name) => within(groups().find((item) => item.querySelector(':scope > h3').textContent === name));
+
+  it('names its groups after the three questions, and then the map', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(groups().map((item) => item.querySelector(':scope > h3').textContent))
+      .toEqual(['Where are fires likely?', 'What is there?', 'Who comes, and how fast?', 'The map']);
+  });
+
+  it('keeps what Glasgow has under the question it answers', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    const likely = group('Where are fires likely?');
+    expect(likely.getByLabelText('Risk by small area')).toBeInTheDocument();
+    expect(likely.getByText('The riskiest hours')).toBeInTheDocument();
+    expect(await likely.findByText('All 23 wards')).toBeInTheDocument();
+    const there = group('What is there?');
+    expect(there.getByLabelText('Care homes, schools and other key places')).toBeInTheDocument();
+    expect(there.getByLabelText('Hydrants and open water')).toBeInTheDocument();
+    expect(there.getByText('Nearest to here')).toBeInTheDocument();
+    const comes = group('Who comes, and how fast?');
+    expect(comes.getByRole('button', { name: 'Start a fire, and watch the engines come' })).toBeInTheDocument();
+    expect(comes.getByLabelText('How soon fire engines arrive')).toBeInTheDocument();
+    expect(comes.getByLabelText('Fire stations and key sites')).toBeInTheDocument();
+    expect(comes.queryByText('Who comes to my street?')).toBeNull();
+    const map = group('The map');
+    expect(map.getByLabelText('Moving traffic and people (simulated)')).toBeInTheDocument();
+    expect(map.getByLabelText('Night mode')).toBeInTheDocument();
+    expect(map.getByText('How to use the map')).toBeInTheDocument();
+  });
+
+  it('keeps what the rest of the UK has under the question it answers', async () => {
+    render(<CityView />);
+    const { onRegion, onReady } = await mapOptions();
+    act(onReady);
+    act(() => onRegion(overLeeds));
+    await screen.findByTestId('uk-figure');
+    openMenu();
+    const likely = group('Where are fires likely?');
+    expect(likely.getByText('How far to trust the scores')).toBeInTheDocument();
+    expect(likely.getByLabelText('Burnt ground (Scotland)')).toBeInTheDocument();
+    expect(group('What is there?').getByLabelText('Flood zones (Great Britain)')).toBeInTheDocument();
+  });
+
+  it('states the goal as the one heading of the page', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK');
+  });
+});
+
+describe('the search on the first screen', () => {
+  const find = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Find a city, council or street' }), { target: { value } });
+
+  it('stands over the map, outside the menu', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(menu().contains(screen.getByRole('search'))).toBe(false);
+    expect(menu()).not.toBeVisible();
+  });
+
+  it('moves the map to a city found by name, and says so', async () => {
+    render(<CityView />);
+    await mapOptions();
+    find('leeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ center: [-1.5479, 53.7974], zoom: 11.8 }));
+    await vi.waitFor(() => expect(spoken()).toBe('Moved the map to Leeds.'));
+  });
+
+  it('shows a council found by name, and keeps it in the address', async () => {
+    render(<CityView />);
+    const { onReady } = await mapOptions();
+    act(onReady);
+    find('powys');
+    fireEvent.click(await screen.findByRole('button', { name: 'Powys' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ bounds: expect.any(Array) }));
+    expect(window.location.search).toContain('place=W06000023');
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Powys on the map.'));
+  });
+
+  it('shows a ward of Glasgow found by name, and chooses it', async () => {
+    render(<CityView />);
+    await mapOptions();
+    find('calton');
+    fireEvent.click(screen.getByRole('button', { name: 'Calton' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ bounds: boundsOf('S13002975') }));
+    expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Calton on the map.'));
+  });
+
+  it('shows a street of Glasgow found by name, with who comes to it', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(asked('city3d/arrivals.json')).toEqual([]);
+    find('sauchiehall');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Sauchiehall Street' }, { timeout: 5000 }))[0]);
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15 }));
+    expect(await screen.findByRole('heading', { name: 'Sauchiehall Street' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Sauchiehall Street on the map.'));
+  });
+
+  it('gives the keyboard to the map once it shows what was found, which also puts a phone keyboard away', async () => {
+    render(<CityView />);
+    await mapOptions();
+    const canvas = Object.assign(document.createElement('canvas'), { tabIndex: 0 });
+    document.querySelector('.city-map').append(canvas);
+    find('leeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
+    expect(canvas).toHaveFocus();
+    find('sauchiehall');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Sauchiehall Street' }, { timeout: 5000 }))[0]);
+    expect(canvas).toHaveFocus();
+  });
+
+  it('offers nothing to press until there is a map to show it on', async () => {
+    createCityMap.mockReturnValue(new Promise(() => {}));
+    render(<CityView />);
+    await mapOptions();
+    find('leeds');
+    expect(screen.getByRole('button', { name: 'Leeds' })).toBeDisabled();
+  });
+
+  it('is not offered where the map cannot be shown', async () => {
+    hasWebGL2.mockReturnValue(false);
+    render(<CityView />);
+    await screen.findByRole('slider');
+    expect(screen.queryByRole('search')).toBeNull();
+  });
+});
+
 describe('moving traffic and people', () => {
   const mapped = () => city.update.mock.calls.at(-1)?.[0].moving;
 
@@ -991,17 +1091,31 @@ describe('moving traffic and people', () => {
     render(<CityView />);
     await mapOptions();
     openMenu();
-    fireEvent.click(screen.getByLabelText('Moving traffic'));
-    fireEvent.click(screen.getByLabelText('People walking'));
+    const both = screen.getByRole('checkbox', { name: 'Moving traffic and people (simulated)' });
+    fireEvent.click(both);
+    expect(window.location.search).toContain('traffic=1');
+    expect(window.location.search).toContain('people=1');
     await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }], people: [{ kind: 'people' }], hour: 8, day: 'weekday' }));
     expect(screen.getByText(/A simulated typical day, not live/)).toBeInTheDocument();
     expect(fetch.mock.calls.flat().filter((url) => /api\.glasgow/.test(url))).toEqual([]);
     fireEvent.change(screen.getByRole('slider', { name: 'Hour' }), { target: { value: '3' } });
     await vi.waitFor(() => expect(mapped().hour).toBe(3));
-    fireEvent.click(screen.getByLabelText('Moving traffic'));
-    fireEvent.click(screen.getByLabelText('People walking'));
+    fireEvent.click(both);
     await vi.waitFor(() => expect(mapped()).toBeNull());
     expect(screen.queryByRole('slider', { name: 'Hour' })).not.toBeInTheDocument();
+  });
+
+  it('starts the map with the traffic of a link of before that has it alone, and switches all of it off at once', async () => {
+    window.history.replaceState(null, '', '/?traffic=1');
+    render(<CityView />);
+    const { state } = await mapOptions();
+    expect(state.moving).toMatchObject({ cars: [{ kind: 'cars' }], people: null });
+    openMenu();
+    const both = screen.getByRole('checkbox', { name: 'Moving traffic and people (simulated)' });
+    expect(both).toBeChecked();
+    fireEvent.click(both);
+    await vi.waitFor(() => expect(mapped()).toBeNull());
+    expect(window.location.search).not.toMatch(/traffic|people/);
   });
 
   it('offers Retry when the traffic does not load', async () => {

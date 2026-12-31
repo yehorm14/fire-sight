@@ -81,15 +81,6 @@
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
 - Diagram: none, because it draws the pictures of three public map services
 
-### See the live flood warnings in England
-
-- Open: http://localhost:5173/?warnings=1&at=53.2,-1.8,6,0,0
-- Do: open the menu, then "Flood warnings in England", and press one in the list
-- Expect: a circle for each warning in force, yellow for an alert, orange for a warning, magenta for a severe one, with the count and the time of the last check. The pressed one shows its area in blue and the agency's message
-- Also try: a dry day (it says that none is in force), the switch off (nothing is asked for), no network (it says that it could not load)
-- Code: `frontend/fire_website/src/components/City3D/warnings/useWarnings.js#useWarnings`, `data-pipeline/flood_warnings/areas.py#main`
-- Diagram: none, because it reads one public list and draws it
-
 ### See how many people may live in a building in England or Wales
 
 - Open: http://localhost:5173/?at=53.79513,-1.52726,17,0,0
@@ -174,18 +165,27 @@
 ### Watch the traffic and the people move
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
-- Do: zoom in on a main street, then play the day or choose the weekend
+- Do: zoom in on a main street, then play the day or choose the weekend. In the menu, "Moving traffic and people (simulated)" switches both off and on together
 - Expect: violet streaks for traffic, with gaps between them, and dark ones for people (white in Night mode), all with an edge that stands out from any ground, over fire colours that turn pale while something moves, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. Outside the 34 cities of the menu, in Reading for example, there are cars only, and that line says so
-- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
+- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone, a link of before with `traffic=1` alone (the cars alone, until the switch is used)
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
+
+### Find a place by name
+
+- Open: http://localhost:5173/
+- Do: type "leeds" in the search at the top and press Leeds. Then type "park row" and press the nearest Park Row
+- Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card of who comes, and the keyboard is on the map
+- Also try: a council ("powys"), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
+- Code: `frontend/fire_website/src/components/City3D/find/FindPlace.jsx#FindPlace`, `frontend/fire_website/src/components/City3D/find/find.js#findPlaces`, `frontend/fire_website/src/components/City3D/arrivals/useStreetNames.js#useStreetNames`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
 
 ### See how soon a fire engine arrives
 
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: a street by name in the search at the top, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
