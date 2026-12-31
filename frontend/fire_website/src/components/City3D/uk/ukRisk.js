@@ -1,7 +1,6 @@
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
 import { boxOf, inRing, polygonsOf } from '../shape';
-import { shopProperties } from './shopPoints';
 
 /** The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map. */
 export const NATIONS = [
@@ -26,7 +25,7 @@ export const RISKIEST_LISTED = 12;
 
 /** The four reds of the ward map, from dark to pale. */
 const REDS = FORECAST_BANDS.filter(({ dashed }) => !dashed);
-const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
+export const bands = (steps) => steps.map(([min, label], at) => ({ id: REDS[at].id, min, label, band: REDS[at] }));
 /** An area's score: its place among the areas of its nation, 0 to 100. */
 export const AREA_BANDS = bands([[TOP_TENTH, '90 or more'], [75, '75–89'], [50, '50–74'], [0, '0–49']]);
 /** A council's share of areas in the riskiest tenth of its nation, in percent. A nation as a whole has 10. */
@@ -39,10 +38,10 @@ export const keyOf = (list, nightMode) => list.map(({ id, label, band }) => ({ i
 /** The colour of a London building's level, 3 to 1: the ward map's three upper steps. */
 export const levelColor = (level, nightMode) => wardFill(REDS[3 - level], nightMode);
 
-/** MapLibre's colour for a property, or for an expression of its own, by the bands. */
-export function bandColor(list, value, nightMode) {
+/** MapLibre's colour for a property by the bands. */
+export function bandColor(list, property, nightMode) {
   const [first, ...rest] = keyOf(list, nightMode).map(({ color }, at) => [list[at].min, color]).reverse();
-  return ['step', typeof value === 'string' ? ['get', value] : value, first[1], ...rest.flat()];
+  return ['step', ['get', property], first[1], ...rest.flat()];
 }
 
 const share = (council, measure) => Math.round((council[`${measure}_top_tenth_areas`] / council.areas) * 100);
@@ -68,13 +67,13 @@ export function councilShapes(outlines, councils) {
   };
 }
 
-/** One council's numbers (`columns`, `rows`) joined to its outlines, which are in the same order, and its `shops` by area. */
-export function councilAreas(council, table, shapes, shops = {}) {
+/** One council's numbers (`columns`, `rows`) joined to its outlines, which are in the same order. */
+export function councilAreas(council, table, shapes) {
   if (table.rows.length !== shapes.features.length) throw new Error(`The areas of ${council} do not match their outlines.`);
   return table.rows.map((row, at) => {
     const { id, geometry } = shapes.features[at];
     if (row[0] !== id) throw new Error(`The areas of ${council} do not match their outlines.`);
-    return { type: 'Feature', geometry, properties: { council, ...Object.fromEntries(table.columns.map((name, i) => [name, row[i]])), ...shopProperties(shops[id]) } };
+    return { type: 'Feature', geometry, properties: { council, ...Object.fromEntries(table.columns.map((name, i) => [name, row[i]])) } };
   });
 }
 

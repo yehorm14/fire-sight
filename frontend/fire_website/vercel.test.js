@@ -2,8 +2,6 @@ import { expect, it } from 'vitest';
 import { createVercelConfig } from './csp-config.mjs';
 import { headersFor } from './scripts/serve-dist.mjs';
 
-const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
-
 const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/export', 'https://environment.data.gov.uk/flood-monitoring/id/'];
 
 const directives = (values, options) => {
@@ -26,7 +24,7 @@ it('allows exact active origins and keeps executable assets same-origin', () => 
   expect(rules.get('font-src')).toEqual(["'self'"]);
   expect(rules.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
   expect(rules.get('connect-src')).toEqual([
-    "'self'", 'https://api.example.test', 'https://tiles.openfreemap.org', COUNCIL, ...FLOODS,
+    "'self'", 'https://api.example.test', 'https://tiles.openfreemap.org', ...FLOODS,
   ]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://tiles.openfreemap.org']);
   for (const key of ['frame-ancestors', 'base-uri', 'form-action', 'object-src']) {
@@ -34,17 +32,9 @@ it('allows exact active origins and keeps executable assets same-origin', () => 
   }
 });
 
-it.each([{}, { VITE_MAP_BASEMAP: 'boundaries' }])('allows the council traffic feed by its path only, for connections only', (values) => {
-  const rules = directives(values);
-  expect(rules.get('connect-src').filter((source) => source.includes('glasgow'))).toEqual([COUNCIL]);
-  for (const [directive, sources] of rules) {
-    if (directive !== 'connect-src') expect(sources.join(' ')).not.toContain('glasgow');
-  }
-});
-
 it('allows no street map where the deployment shows ward boundaries only', () => {
   const rules = directives({ VITE_MAP_BASEMAP: 'boundaries', VITE_BACKEND_URL: '/api-prefix' });
-  expect(rules.get('connect-src')).toEqual(["'self'", COUNCIL, ...FLOODS]);
+  expect(rules.get('connect-src')).toEqual(["'self'", ...FLOODS]);
   expect(rules.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
 });
 

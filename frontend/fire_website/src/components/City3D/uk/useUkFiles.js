@@ -6,13 +6,12 @@ import { NATIONS, councilAreas, councilIndex, councilShapes } from './ukRisk';
 
 const ROOT = '/data/uk-risk';
 const SHAPES = `${ROOT}/shapes-1`;
-const SHOPS = `${ROOT}/shops-1`;
 const BUILDINGS = '/data/uk-risk-buildings';
 const FAILED = 'The UK risk scores could not load.';
 const EXTERNAL = { external: true };
 const TIMEOUT_MS = 20_000;
 
-async function readJson(path, signal) {
+export async function readJson(path, signal) {
   const response = await fetch(path, { signal });
   if (!response.ok) throw new Error(`${path} could not load.`);
   return response.json();
@@ -115,12 +114,12 @@ export function useFilesByCode(folder, wanted, read, most = Infinity) {
   };
 }
 
-/** The areas of the `wanted` councils, with their numbers and their shops. */
+/** The areas of the `wanted` councils, with their numbers. */
 export function useUkAreas(index, wanted) {
   const read = useMemo(() => (index ? async (code, signal) => {
     const file = `${index.councils.get(code).nation}/${code}.json`;
-    const [table, shapes, shops] = await Promise.all([index.folder, SHAPES, SHOPS].map((folder) => readJson(`${folder}/${file}`, signal)));
-    return councilAreas(code, table, shapes, shops);
+    const [table, shapes] = await Promise.all([index.folder, SHAPES].map((folder) => readJson(`${folder}/${file}`, signal)));
+    return councilAreas(code, table, shapes);
   } : NOTHING), [index]);
   return useFilesByCode(index?.folder ?? null, wanted, read);
 }

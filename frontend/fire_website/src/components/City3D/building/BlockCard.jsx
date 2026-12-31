@@ -4,7 +4,6 @@ import { StartHere } from '../engines/EnginesCard';
 import PickCard from '../PickCard';
 import { NearestList } from '../sites/SiteCard';
 import { nearestSites } from '../sites/sites';
-import { scoreOf, signed } from '../uk/shopPoints';
 import { nationName } from '../uk/ukRisk';
 import { nearestHydrants, nearestWaters } from '../water/water';
 import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, metresText, usesText } from './facts';
@@ -32,8 +31,7 @@ function People({ people, census }) {
 }
 
 function AroundHere({ at, fires, people }) {
-  const { area, council, nation, points } = at;
-  const commercial = scoreOf(area, 'buildings', points);
+  const { area, council, nation } = at;
   const average = averageBlock(people, fires);
   return (
     <>
@@ -50,8 +48,7 @@ function AroundHere({ at, fires, people }) {
           {' '}<strong>{average.years === 1 ? 'about once a year' : `about once in ${average.years} years`}</strong>.
         </p>
       )}
-      <p>This area&apos;s rank in {nationName(council.nation)} by how many fires are expected in it: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
-        {points && ` Of the ${commercial}, the model gives ${area.buildings_score} and your shop points ${signed(commercial - area.buildings_score)}.`}</p>
+      <p>This area&apos;s rank in {nationName(council.nation)} by how many fires are expected in it: homes {area.homes_score}, commercial buildings {area.buildings_score}, out of 100.</p>
       <p className="city-muted">Averages for the area in {at.year}. {nationName(council.nation)}&apos;s numbers rest on {nation.rests_on}. They do not say that a building will burn.</p>
     </>
   );

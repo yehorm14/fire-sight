@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseFire } from './engines/fire';
-import { isPoints } from './uk/shopPoints';
+import { isAhead } from './uk/outlook';
 
 // View state in the URL (ADR-008). Only the format is checked here; each consumer
 // falls back when it does not know an id. Invalid values are dropped on the next write.
@@ -26,7 +26,7 @@ const PARAMS = {
   zones: (value) => value === '1',
   warnings: (value) => value === '1',
   burnt: (value) => value === '1',
-  traffic: (value) => ['1', 'live'].includes(value),
+  traffic: (value) => value === '1',
   reach: (value) => /^(now|after)-(first|second)$/.test(value),
   people: (value) => value === '1',
   fire: (value) => parseFire(value) !== null,
@@ -38,17 +38,19 @@ const PARAMS = {
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
-  points: isPoints,
+  ahead: isAhead,
   at: (value) => parseCamera(value) !== null,
 };
 
 // What links to the pages before ADR-008 also carried. Their ward still opens.
-const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin'];
+const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin', 'points'];
+const RENAMED = { traffic: { live: '1' } };
 
 export function readCityLocation(search = window.location.search) {
   const query = new URLSearchParams(search);
   return Object.fromEntries(Object.entries(PARAMS).map(([key, valid]) => {
-    const value = query.get(key);
+    const written = query.get(key);
+    const value = RENAMED[key]?.[written] ?? written;
     return [key, value !== null && valid(value) ? value : null];
   }));
 }

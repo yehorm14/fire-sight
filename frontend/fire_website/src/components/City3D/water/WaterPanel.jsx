@@ -14,33 +14,29 @@ export function WaterToggle({ water }) {
   );
 }
 
-/** The water nearest to the middle of the map: what the layer shows, for those who don't use the map. */
-export function NearestWater({ water, centre, onShow }) {
+/** The water nearest to the middle of the map, for NearestPlaces.jsx. */
+export function WaterNearby({ water, centre, onShow }) {
   const waters = useMemo(() => nearestWaters(water.access, centre, LISTED), [water.access, centre]);
   const hydrants = useMemo(() => nearestHydrants(water.hydrants, centre, LISTED), [water.hydrants, centre]);
   return (
-    <details>
-      <summary>Nearest water for fire crews</summary>
-      <LayerStatus status={water.accessStatus} loading="Loading the open water…" error="The open water could not load." onRetry={water.retryAccess}>
-        {waters.length > 0 ? (
-          <>
-            <p>Open water that a road or track reaches, in a straight line from the middle of the map:</p>
-            <NearestList sites={waters} onShow={onShow} />
-          </>
-        ) : <p>None on the map within 25 km of the middle.</p>}
-      </LayerStatus>
-      <LayerStatus status={water.hydrantStatus} loading="Loading the hydrants…" error="The hydrants could not load." onRetry={water.retryHydrants}>
-        {hydrants.length > 0 ? (
-          <>
-            <p>Hydrants that volunteers have mapped:</p>
-            <NearestList sites={hydrants} onShow={onShow} />
-          </>
-        ) : <p>No hydrant within 2 km is on the open map. That does not mean that there is none.</p>}
-      </LayerStatus>
-      <p className="city-muted">
-        Dots mark where a road comes within 50 m of the shore: solid for a public road, hollow for a track or private road.
-        A block of water is as tall as the water is deep on average. For planning only.
-      </p>
-    </details>
+    <>
+      <section aria-label="Open water">
+        <h3>Open water that a road or track reaches</h3>
+        <LayerStatus status={water.accessStatus} loading="Loading the open water…" error="The open water could not load." onRetry={water.retryAccess}>
+          {waters.length > 0 ? <NearestList sites={waters} onShow={onShow} /> : <p>None on the map within 25 km of the middle.</p>}
+        </LayerStatus>
+        <p className="city-muted">
+          Dots mark where a road comes within 50 m of the shore: solid for a public road, hollow for a track or private road.
+          A block of water is as tall as the water is deep on average. For planning only.
+        </p>
+      </section>
+      <section aria-label="Hydrants">
+        <h3>Hydrants that volunteers have mapped</h3>
+        <LayerStatus status={water.hydrantStatus} loading="Loading the hydrants…" error="The hydrants could not load." onRetry={water.retryHydrants}>
+          {hydrants.length > 0 ? <NearestList sites={hydrants} onShow={onShow} />
+            : <p>No hydrant within 2 km is on the open map. That does not mean that there is none.</p>}
+        </LayerStatus>
+      </section>
+    </>
   );
 }

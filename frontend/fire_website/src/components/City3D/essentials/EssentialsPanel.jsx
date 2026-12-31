@@ -13,13 +13,11 @@ export function EssentialsToggle({ essentials }) {
   );
 }
 
-/** The places nearest to the middle of the map: what the layer shows, for those who don't use the map. */
-export function NearestEssentials({ essentials, centre, onShow }) {
+/** The places nearest to the middle of the map, for NearestPlaces.jsx. */
+export function EssentialsNearby({ essentials, centre, onShow }) {
   return (
-    <details>
-      <summary>Nearest care homes, schools and more</summary>
+    <>
       <LayerStatus status={essentials.status} loading="Loading the places…" error="The care homes, schools and other places could not load." onRetry={essentials.retry}>
-        <p>In a straight line from the middle of the map. The signs show from close by.</p>
         {KINDS.map(({ id, many }) => {
           const places = nearestOf(essentials.data, id, centre, LISTED);
           return (
@@ -30,7 +28,7 @@ export function NearestEssentials({ essentials, centre, onShow }) {
           );
         })}
       </LayerStatus>
-      <p className="city-muted">Some places are missing, care homes outside England most of all. A sign says that a place is there, and nothing about its risk.</p>
-    </details>
+      <p className="city-muted">Their signs show from close by. Some places are missing, care homes outside England most of all. A sign says that a place is there, and nothing about its risk.</p>
+    </>
   );
 }

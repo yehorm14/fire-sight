@@ -4,7 +4,7 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import { afterEach, expect, it, vi } from 'vitest';
 import { hydrantImage } from './hydrantSign';
 import WaterCard, { HydrantCard } from './WaterCard';
-import { NearestWater, WaterToggle } from './WaterPanel';
+import { WaterNearby, WaterToggle } from './WaterPanel';
 import { useWater } from './useWater';
 import { areaLabel, hydrantShapes, joinAccess, nearestHydrants, nearestWaters, reachesOf, volumeLabel } from './water';
 import { WATER_SOURCE, waterLayer } from './waterLayer';
@@ -86,9 +86,9 @@ it('says who mapped a hydrant and that others are missing', () => {
 });
 
 it('lists the nearest water for those who do not use the map', () => {
-  const { rerender } = render(<NearestWater water={ready} centre={CENTRE} onShow={null} />);
+  const { rerender } = render(<WaterNearby water={ready} centre={CENTRE} onShow={null} />);
   expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(3);
-  rerender(<NearestWater water={ready} centre={[-0.1, 51.5]} onShow={null} />);
+  rerender(<WaterNearby water={ready} centre={[-0.1, 51.5]} onShow={null} />);
   expect(screen.getByText(/None on the map within 25 km/)).toBeInTheDocument();
   expect(screen.getByText(/That does not mean that there is none/)).toBeInTheDocument();
 });

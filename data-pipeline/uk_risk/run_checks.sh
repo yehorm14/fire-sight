@@ -6,7 +6,7 @@ build=(docker build -q -f uk_risk/Dockerfile -t fire-sight-uk-risk-checks)
 [ -n "${CA_FILE:-}" ] && build+=(--network host --secret "id=ca,src=$CA_FILE" --build-arg HTTPS_PROXY)
 "${build[@]}" . || exit 1
 inputs=()
-for name in england scotland wales northern_ireland london; do
+for name in england scotland wales northern_ireland london outlook; do
   inputs+=(-v "$PWD/raw/uk_risk/$name.npz:/data/$name.npz:ro")
 done
 failed=0
@@ -33,6 +33,6 @@ if [ $# -gt 0 ]; then
   run_at_once "$@"
 else
   run_at_once leak simulate learn strict release null scotland borrowed loop
-  run_at_once london_past london_leak london_made_up london_release
+  run_at_once london_past london_leak london_made_up london_release outlook
 fi
 exit $failed
