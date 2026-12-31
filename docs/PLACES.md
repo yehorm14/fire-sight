@@ -1,6 +1,6 @@
 # Care homes, schools and other key places
 
-What the switch "Care homes, schools and other key places" shows, where it comes from, and how far to trust it. It is for planning and training, not for use at a fire: nobody has checked these places on the ground.
+What the switch "Key places and water" shows while its filter "Care homes, schools and other places" is pressed in (the other half is [WATER.md](WATER.md)), where it comes from, and how far to trust it. It is for planning and training, not for use at a fire: nobody has checked these places on the ground.
 
 ## What is on the map
 `frontend/fire_website/public/data/places/sources/places.json` has the counts by nation of the committed build.

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createVercelConfig } from './csp-config.mjs';
 import { headersFor } from './scripts/serve-dist.mjs';
 
-const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/export', 'https://environment.data.gov.uk/flood-monitoring/id/'];
+const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/export'];
 
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);

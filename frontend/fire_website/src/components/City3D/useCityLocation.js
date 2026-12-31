@@ -24,7 +24,6 @@ const PARAMS = {
   year: (value) => /^\d{4}$/.test(value) && between(Number(value), 2009, 2028),
   flood: (value) => /^[a-z][a-z-]{0,39}$/.test(value),
   zones: (value) => value === '1',
-  warnings: (value) => value === '1',
   burnt: (value) => value === '1',
   traffic: (value) => value === '1',
   reach: (value) => /^(now|after)-(first|second)$/.test(value),
@@ -43,7 +42,7 @@ const PARAMS = {
 };
 
 // What links to the pages before ADR-008 also carried. Their ward still opens.
-const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin', 'points'];
+const RETIRED = ['view', 'source', 'fy', 'panel', 'layers', 'pin', 'points', 'warnings'];
 const RENAMED = { traffic: { live: '1' } };
 
 export function readCityLocation(search = window.location.search) {

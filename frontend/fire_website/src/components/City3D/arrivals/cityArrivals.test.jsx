@@ -6,7 +6,7 @@ import { atNight, onDuty, readTile, tilesAround, stationsNear } from '../engines
 import { simulate } from '../engines/simulation';
 import { metresBetween } from '../shape';
 import { driveWithin, nearestStretch, timesFor } from './arrivals';
-import { ReachToggle, StreetSearch } from './ArrivalsPanel';
+import { ReachToggle } from './ArrivalsPanel';
 import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, namedNear, readNames, readStreets, unpublishedAt } from './cityArrivals';
 import ReachFigure, { ReachMissing } from './ReachFigure';
 import { useCityArrivals } from './useCityArrivals';
@@ -226,14 +226,6 @@ it('asks for the names of the city in the middle of the map once somebody looks 
     unmount();
     vi.unstubAllGlobals();
   });
-});
-
-it('says why no street can be found where nothing is known', () => {
-  const { rerender } = render(<StreetSearch streets={{ status: 'ready', where: null, unpublished: 'Belfast', far: false }} onOpen={() => {}} />);
-  expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('There are no arrival times in Belfast');
-  expect(screen.queryByRole('searchbox', { hidden: true })).toBeNull();
-  rerender(<StreetSearch streets={{ status: 'ready', where: null, unpublished: null, far: true }} onOpen={() => {}} />);
-  expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Zoom in to a city');
 });
 
 it('says of Belfast that its service publishes too little', () => {

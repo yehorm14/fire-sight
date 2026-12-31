@@ -37,7 +37,8 @@ const CONTEXT_LOST_MS = 5_000;
 const STREETS_WAIT_MS = 10_000;
 // No footprint reaches further than this past the tile that holds it (backend/tests checks every one).
 const MAX_OVERHANG_M = 200;
-const UK_AND_EUROPE = [[-75, 25], [65, 75]];
+/** As far south as a small phone looks when it holds the whole UK above its panel. */
+const UK_AND_EUROPE = [[-75, 5], [65, 75]];
 /**
  * The map is about Glasgow until it is this much further out than the whole city, in zoom levels, or the city is not in
  * its middle. It has to come some way back in to be about Glasgow again, so that it never flickers.
@@ -308,7 +309,7 @@ export async function createCityMap({
     layers: Object.keys(pickable).filter((id) => kinds.includes(pickable[id]) && map.getLayer(id)),
   });
 
-  const SIGNS = ['warning', 'site', 'hydrant', 'essential'];
+  const SIGNS = ['site', 'hydrant', 'essential'];
   /** What of `kinds` is at a point, with room around it for a finger. */
   function hitsAround({ x, y }, kinds) {
     const room = [[x - FINGER_ROOM_PX, y - FINGER_ROOM_PX], [x + FINGER_ROOM_PX, y + FINGER_ROOM_PX]];
@@ -369,6 +370,8 @@ export async function createCityMap({
     return { ...fitted, zoom, pitch: tiltAt(zoom), ...view };
   }
   if (!still) map.jumpTo(cameraOf(camera));
+  /** The frame that the map opened on, and the room it was fitted to: the pieces over the map fill only later. */
+  let opened = camera.bounds && !still ? { began: JSON.stringify(room()), landing: cameraOf(camera) } : null;
   const rest = () => tilt.rest({ zoom: map.getZoom(), pitch: map.getPitch() });
   rest();
 
@@ -499,9 +502,30 @@ export async function createCityMap({
     map.easeTo({ ...cameraOf(target), duration: reducedMotion() ? 0 : 600 });
   }
 
+  /**
+   * Fits the opening frame to the room there is now, for as long as nobody has moved the map away from it. At once
+   * and without a word to the link: the reader has not moved anything.
+   */
+  function fitOpening() {
+    if (!opened) return;
+    const { lng, lat } = map.getCenter();
+    const [x, y] = [opened.landing.center.lng ?? opened.landing.center[0], opened.landing.center.lat ?? opened.landing.center[1]];
+    if (Math.abs(lng - x) >= LANDED_DEGREES || Math.abs(lat - y) >= LANDED_DEGREES) {
+      opened = null;
+      return;
+    }
+    const began = JSON.stringify(room());
+    if (began === opened.began) return;
+    opened = { began, landing: cameraOf(camera) };
+    tilt.pause();
+    map.jumpTo(opened.landing);
+    lastCamera = cameraNow();
+  }
+
   let landed;
   let landingTimer;
   function fly(target) {
+    opened = null;
     const next = cameraOf(inSight(target));
     const began = JSON.stringify(room());
     clearTimeout(landingTimer);
@@ -532,6 +556,7 @@ export async function createCityMap({
   return {
     map,
     fly,
+    fitOpening,
     reveal,
     setPicked,
     retryStreets,

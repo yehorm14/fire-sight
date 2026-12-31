@@ -1,6 +1,6 @@
 # Hydrants and open water
 
-What the switch "Hydrants and open water" shows, where it comes from, and how far to trust it. It is for planning and training, not for use at a fire: nobody has checked these places on the ground.
+What the switch "Key places and water" shows while its filter "Hydrants and open water" is pressed in (the other half is [PLACES.md](PLACES.md)), where it comes from, and how far to trust it. It is for planning and training, not for use at a fire: nobody has checked these places on the ground.
 
 ## What is on the map
 - **Open water:** 92,089 lakes, lochs, reservoirs and ponds of 1,000 m² and more: 60,507 in England, 25,299 in Scotland, 4,378 in Wales and 1,905 in Northern Ireland. Rivers, canals, docks, marinas, the sea, sewage and basins that are dry between storms are left out.

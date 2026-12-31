@@ -1,9 +1,13 @@
 # Architecture
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-31_
 
 ## Overview
-Fire Sight helps Glasgow fire-safety planners see where dwelling-fire risk concentrates. An offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and MapLibre frontend shows one map of the city, flat from high up and 3D closer in.
+Fire Sight's goal: for any place in the UK, it shows where fires are likely, what is there, and how fire cover reaches it, from open data, and it shows how well each claim has held up ([ADR-017](decisions/ADR-017-one-goal-three-questions.md)). It serves fire and rescue staff and curious readers with the same map.
+
+It started as a Glasgow map of dwelling fires, and this guide still describes that first part in the most detail. The UK forecast, the arrival times and the other layers are static files made by the pipeline and drawn by the page ([map](map.md), [features](features.md)).
+
+For Glasgow, an offline Python pipeline turns public SIMD, housing and SFRS ward fire statistics into two committed releases: a vulnerability score for each of 746 DataZones and annual dwelling-fire forecasts (FY2026/27 to FY2028/29) for each of 23 wards. A read-only FastAPI service loads those files at startup and serves them as JSON and GeoJSON, with optional LLM explanations. A React and MapLibre frontend shows one map of the city, flat from high up and 3D closer in.
 
 ```mermaid
 flowchart LR

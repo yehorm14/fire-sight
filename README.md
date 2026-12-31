@@ -4,9 +4,25 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![React 19](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
 
-A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling-fire forecasts and plain-language explanations.
+A map of fire risk and fire cover in the UK, for fire and rescue staff and for anyone who wants to understand fires where they live.
 
 **Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (the free API can take about a minute to wake up on the first visit; see [Live demo](#live-demo)).
+
+## The goal
+
+For any place in the UK, Fire Sight shows where fires are likely, what is there, and how fire cover reaches it, from open data, and it shows how well each claim has held up.
+
+The site is arranged by three questions:
+
+1. **Where are fires likely?** Recorded fires, and a forecast for 43,494 small areas with its tested error.
+2. **What is there?** Buildings, people, key places, water and hazards such as floods.
+3. **Who comes, and how fast?** Stations, engines and arrival times by street.
+
+Every figure names its source and its date, and a model names its tested error. The forecast ranks areas, it does not foresee a fire: in the test on 2025/26 the riskiest tenth of England's areas held 23.2% of home fires, against 21.7% when areas are ranked by their past fires alone ([UK risk](docs/UK_RISK.md)).
+
+A professional takes away a ranked list and its evidence. A curious reader learns why fires cluster and what a fire service weighs up. It is not a dispatch tool: in an emergency call 999.
+
+A feature belongs only if it answers one of the three questions, is recorded data or a model with a tested error, works where the reader is or says that it does not, and lets a reader learn or act. The reasoning, and what it means for each feature of today, is in [ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md). The site started as a Glasgow map of dwelling fires, and parts of this page and of the site still show that until the changes in ADR-017 are made.
 
 ## Current Glasgow ward forecast
 
@@ -27,8 +43,8 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 
 ## Features
 
-- One [map of the whole city](#the-map): flat from high up, 3D as you zoom in, with dwelling fires by ward and year.
-- Zoom out for the [risk of fire across the UK](docs/UK_RISK.md): 43,494 small areas in four nations, for homes and for commercial buildings.
+- One [map](#the-map) that opens on the whole UK by [risk of fire](docs/UK_RISK.md): 43,494 small areas in four nations, for homes and for commercial buildings. It is flat from high up and 3D as you zoom in.
+- Glasgow keeps its dwelling fires by ward and year, one search or one press away.
 - SEPA flood extents and simulated traffic and people that move by the hour of a typical day, all optional.
 - "Why this ward": the baseline score, what it is made of, and the scored DataZones of each ward (746 in all).
 - "Explain this ward" using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
@@ -36,7 +52,7 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 
 ## The map
 
-The map opens flat on all 23 wards and leans back into 3D by itself as you zoom in, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), and SEPA flood extents. Everything drawn on the map also has a text form. The map needs WebGL2; without it a simple model of the wards stands in its place. It needs no backend: it reads committed files from the frontend and streets from OpenFreeMap. The API is asked only for "Why this ward", when that is opened. A link with `traffic=1` shows the simulated traffic.
+The map opens flat on the whole UK, coloured by the risk of fire in each council, and leans back into 3D by itself as you zoom in. Glasgow has 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), and SEPA flood extents. Everything drawn on the map also has a text form. The map needs WebGL2; without it a simple model of the wards stands in its place. It needs no backend: it reads committed files from the frontend and streets from OpenFreeMap. The API is asked only for "Why this ward", when that is opened. A link with `traffic=1` shows the simulated traffic.
 
 SEPA's map shows where flood extents lie; it is not a forecast for any building or home, and no depth is shown.
 
@@ -77,7 +93,7 @@ flowchart LR
     G --> F
 ```
 
-Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode, the high buildings and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ## Live demo
 

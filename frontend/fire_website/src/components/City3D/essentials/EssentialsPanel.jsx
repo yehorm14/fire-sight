@@ -4,15 +4,6 @@ import { KINDS, nearestOf } from './essentials';
 
 const LISTED = 3;
 
-export function EssentialsToggle({ essentials }) {
-  return (
-    <label className="city-toggle">
-      <input type="checkbox" checked={essentials.on} onChange={(event) => essentials.setOn(event.target.checked)} />
-      Care homes, schools and other key places
-    </label>
-  );
-}
-
 /** The places nearest to the middle of the map, for NearestPlaces.jsx. */
 export function EssentialsNearby({ essentials, centre, onShow }) {
   return (
