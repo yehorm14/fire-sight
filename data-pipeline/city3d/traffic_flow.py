@@ -4,7 +4,8 @@
     uv run $PINS data-pipeline/city3d/traffic_flow.py [--out DIR] [--cache DIR]
 
 Government counts say how many vehicles a main road carries in a day, and a typical day says how they fall over the
-hours: on streets the council's detectors (detector_hours.py), on motorways roadside counts and Great Britain's pattern. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
+hours: on streets roadside counts by day on weekdays and the council's detectors else (weekday), on motorways roadside
+counts and Great Britain's pattern. The page draws one car for each vehicle that is then expected on the road. No real car is followed.
 
 Steps: take the main streets, give each its road's nearest count (or, where there is none, the middle value of
 counted roads of its kind, marked as estimated), halve it by direction, join the streets into long lines, and mark on
@@ -42,6 +43,7 @@ COUNTS = ("dft_traffic_counts_aadf.zip", "5273cf63da4ca8b317bfe972d8a345e7932db0
           "https://storage.googleapis.com/dft-statistics/road-traffic/downloads/data-gov-uk/dft_traffic_counts_aadf.zip")
 DAY = Path(__file__).resolve().parent / "glasgow_hourly_profile.json"
 MEASURED = Path(__file__).resolve().parent / "glasgow_detector_hours.json"
+BY_DAY, DAWN = range(7, 19), (5, 6)
 YEAR = 2025
 COUNCILS = {"Glasgow City", "East Dunbartonshire", "West Dunbartonshire", "Renfrewshire", "East Renfrewshire",
             "North Lanarkshire", "South Lanarkshire"}
@@ -196,6 +198,19 @@ def lines(edges, ground, places):
     return result, counts
 
 
+def weekday(roadside, detectors):
+    """A weekday on the streets: the government's roadside counts in the hours it counts (BY_DAY), the detectors in the rest.
+
+    Main roads fill up earlier than the lanes and turns at lights that the detectors see. As the detectors fall short in
+    the first counted hour, so they are taken to do in the hours before it (DAWN): with that step they come closer to
+    Edinburgh's street counters at 14 of 15 places.
+    """
+    share = sum(detectors[hour] for hour in BY_DAY) / sum(roadside[hour] for hour in BY_DAY)
+    step = roadside[BY_DAY[0]] * share / detectors[BY_DAY[0]]
+    day = [roadside[hour] * share if hour in BY_DAY else value * (step if hour in DAWN else 1) for hour, value in enumerate(detectors)]
+    return [value * 2400 / sum(day) for value in day]
+
+
 def mix(counts, kinds):
     """The share of vans, lorries and buses among the vehicles counted in Glasgow; the rest are cars."""
     here = [count for count in counts if count["council"] == "Glasgow City" and count["kind"] in kinds]
@@ -215,7 +230,9 @@ def main():
     add_flow(pieces, counts)
     result, stops = lines(directed(pieces), Ground(), read_places(pinned(*INFRASTRUCTURE, args.cache)))
     measured = json.loads(MEASURED.read_text(encoding="utf-8"))
-    day = json.loads(DAY.read_text(encoding="utf-8")) | {key: value for key, value in measured.items() if key.startswith("streets_")}
+    counted = json.loads(DAY.read_text(encoding="utf-8"))
+    day = counted | {key: value for key, value in measured.items() if key.startswith("streets_")}
+    day["streets_weekday"] = weekday(counted["streets_weekday"], measured["streets_weekday"])
 
     def hours(kind):
         weekend = [(a + b) / 2 for a, b in zip(day[f"{kind}_saturday"], day[f"{kind}_sunday"])]
@@ -251,8 +268,9 @@ def main():
             f"most worked out by it from earlier counts. The other {km[True]:.0f} km have the middle value of counted "
             "roads of their kind, which can be wrong by half or more.",
             f"Tested on {tested} places in Glasgow: the next figure on the same road was {error:.0%} out in the middle case.",
-            f"The hours on streets are the average of {measured['detectors']} of the council's detectors from October 2021 to September 2023. One street can "
-            "differ from it. On motorways, nights and weekends lean on the pattern of Great Britain.",
+            "The hours on streets are averages, and one street can differ from them: from 07:00 to 19:00 on weekdays roadside counts at "
+            f"{counted['counts']['streets']['count_points']} places, else {measured['detectors']} of the council's detectors from October 2021 to September 2023. "
+            "On motorways, nights and weekends lean on the pattern of Great Britain.",
             f"Speeds are assumed: {OF_LIMIT_STREET:.0%} of the limit on streets, more on motorways. Slip roads are a guess.",
             "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, "
             "so a queue on the map does not mean that there is one in that street.",

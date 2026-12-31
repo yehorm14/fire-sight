@@ -44,8 +44,8 @@
   ],
   "outputs": {
     "files": 1,
-    "bytes": 514137,
-    "sha256": "e500dfaf9d96750e58fe323148b027adba605254979d0544223110f032fe8ff2"
+    "bytes": 514141,
+    "sha256": "6e0f2cb6a88aa5a9bf319296fe0054e520f5d610e340e97226e057fa43baff7a"
   },
   "counts": {
     "lines": 1175,
@@ -61,7 +61,7 @@
     "Simulated from yearly counts and a typical day. No car on the map is a real one, and today's jams, roadworks and closures do not show.",
     "301 km of these streets carry the Department for Transport's 2025 figure for their road, some counted that year and most worked out by it from earlier counts. The other 558 km have the middle value of counted roads of their kind, which can be wrong by half or more.",
     "Tested on 117 places in Glasgow: the next figure on the same road was 28% out in the middle case.",
-    "The hours on streets are the average of 470 of the council's detectors from October 2021 to September 2023. One street can differ from it. On motorways, nights and weekends lean on the pattern of Great Britain.",
+    "The hours on streets are averages, and one street can differ from them: from 07:00 to 19:00 on weekdays roadside counts at 24 places, else 470 of the council's detectors from October 2021 to September 2023. On motorways, nights and weekends lean on the pattern of Great Britain.",
     "Speeds are assumed: 65% of the limit on streets, more on motorways. Slip roads are a guess.",
     "The traffic lights and bus stops are where OpenStreetMap has them. When the lights change and how long buses wait is made up, so a queue on the map does not mean that there is one in that street.",
     "Small residential streets have no counts and stay empty. That does not mean that nobody drives there."

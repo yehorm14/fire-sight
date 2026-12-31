@@ -69,8 +69,8 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * `onPick` gets { kind: 'block' | 'detector' | 'site' | 'street' | 'hydrant' | 'essential' | 'water' | 'ward' | 'area' | 'council', properties, wardId } or null. For a
  * block also `look`, of building/look.js. Outside Glasgow a block has no uid, and a height only where one is mapped.
  * While `state.engines.placing`, a press goes to `onFire` as [lon, lat] instead. `onFollowEnd` hears that the reader took the map back.
- * `onRegion` gets { zoom, box, centre, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
- * now and then on the way.
+ * `onRegion` gets { zoom, box, centre, middle, inGlasgow } when the map has come to rest, as soon as inGlasgow changes, and
+ * now and then on the way. `middle` is that of the map, and `centre` that of the part which nothing covers on a small screen.
  */
 export async function createCityMap({
   container, state: initial, camera, signal, room, onPick, onCamera, onRegion, onSourceError, onReady, onContextLost, onFire, onFollowEnd,
@@ -407,11 +407,18 @@ export async function createCityMap({
     const out = inGlasgow === false ? ENTERS_CITY : LEAVES_CITY;
     return zoom >= wholeCityZoom - out && (holds([lng, lat]) || holds(above));
   }
+  /** On a small screen the glass hides the lower half, so what the reader looks at is above the middle of the map. */
+  function middleInSight() {
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const { top, bottom } = room();
+    return map.unproject([clientWidth / 2, (top + clientHeight - bottom) / 2]).toArray();
+  }
   function tellRegion() {
     inGlasgow = isInGlasgow();
-    const { lng, lat } = map.getCenter();
+    const middle = map.getCenter().toArray();
     toldAt = performance.now();
-    onRegion({ zoom: map.getZoom(), box: map.getBounds().toArray().flat(), centre: [lng, lat], inGlasgow });
+    const centre = window.matchMedia?.(COMPACT).matches ? middleInSight() : middle;
+    onRegion({ zoom: map.getZoom(), box: map.getBounds().toArray().flat(), centre, middle, inGlasgow });
   }
   let toldAt = 0;
   measureCity();
@@ -473,6 +480,13 @@ export async function createCityMap({
     clearTimeout(lostTimer);
   });
 
+  /** On a small screen a place comes to rest in the middle of what the glass leaves free, unless `target` says where. */
+  function inSight(target) {
+    if (target.bounds || target.offset || !window.matchMedia?.(COMPACT).matches) return target;
+    const { top, bottom } = room();
+    return { ...target, offset: [0, (top - bottom) / 2] };
+  }
+
   /**
    * The card for another part of the country can be wider or higher than the one the flight began with, and lie over what
    * was to be seen. So a frame is fitted again where it landed, unless someone has moved the map since.
@@ -489,14 +503,15 @@ export async function createCityMap({
   let landed;
   let landingTimer;
   function fly(target) {
-    const next = cameraOf(target);
+    const next = cameraOf(inSight(target));
     const began = JSON.stringify(room());
     clearTimeout(landingTimer);
     if (landed) map.off('moveend', landed);
     landed = null;
     tilt.pause();
     if (reducedMotion()) {
-      map.jumpTo(next);
+      if (next.offset) map.easeTo({ ...next, duration: 0 });
+      else map.jumpTo(next);
       if (target.bounds) landingTimer = setTimeout(() => fitAgain(target, began, next), CARD_CHANGES_MS);
       return;
     }

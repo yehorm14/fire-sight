@@ -28,28 +28,45 @@ export default function CityMenu({
   return (
     <div id={id} className="city-menu" hidden={!open}>
       {usable && <PlaceMenu places={places} disabled={!hasMap} onFly={onFly} />}
-      {usable && <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />}
+      {usable && (
+        <div className="city-group">
+          <h3>Fire engines</h3>
+          <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />
+          <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />
+          <SitesToggle sites={sites} />
+          <WaterToggle water={water} />
+        </div>
+      )}
+      {(usable || inGlasgow) && (
+        <div className="city-group">
+          <h3>Streets and places</h3>
+          {usable && <MovingToggles moving={moving} />}
+          {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
+          {usable && <EssentialsToggle essentials={essentials} />}
+        </div>
+      )}
+      {(usable || inGlasgow) && (
+        <div className="city-group">
+          <h3>{inGlasgow ? 'Floods' : 'Floods and burnt ground'}</h3>
+          {inGlasgow && <FloodChoices flood={flood} />}
+          {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
+          {!inGlasgow && usable && <ZonesToggle zones={zones} />}
+          {usable && (warnings.on || !inGlasgow) && <WarningsToggle warnings={warnings} />}
+          {usable && (burnt.on || !inGlasgow) && <BurntToggle burnt={burnt} />}
+        </div>
+      )}
       <div className="city-group">
-        {inGlasgow && <FloodChoices flood={flood} />}
-        {usable && <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />}
-        {usable && <SitesToggle sites={sites} />}
-        {usable && <EssentialsToggle essentials={essentials} />}
-        {usable && <WaterToggle water={water} />}
-        {!inGlasgow && usable && <ZonesToggle zones={zones} />}
-        {usable && (warnings.on || !inGlasgow) && <WarningsToggle warnings={warnings} />}
-        {usable && (burnt.on || !inGlasgow) && <BurntToggle burnt={burnt} />}
-        <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
-        {usable && <MovingToggles moving={moving} />}
-        {inGlasgow && (moving.cars.on || !usable) && <TrafficPanel traffic={traffic} />}
+        <h3>The map</h3>
         {inGlasgow && usable && (
           <label className="city-toggle">
             <input type="checkbox" checked={uk.active} onChange={(event) => uk.showInGlasgow(event.target.checked)} />
             Risk by small area
           </label>
         )}
+        <NightToggle nightMode={nightMode} onChange={onNightModeChange} />
       </div>
-      {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
       <div className="city-group">
+        <h3>Find out more</h3>
         {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
         <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}

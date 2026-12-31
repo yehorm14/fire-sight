@@ -80,9 +80,12 @@ describe('a file from elsewhere in the UK', () => {
     expect(filesIn(index, [3, 50, 4, 51])).toEqual([]);
   });
 
-  it('has walkers in every city, fewer at 01:00 than at 12:00', () => {
+  /** Their page says so: see MovingKey. */
+  const NO_WALKERS = ['aberdeen', 'dundee'];
+
+  it('has walkers in every other city, fewer at 01:00 than at 12:00', () => {
     const { people } = JSON.parse(readFileSync('public/data/moving/index.json', 'utf8'));
-    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => city.id !== 'glasgow')) {
+    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => !['glasgow', ...NO_WALKERS].includes(city.id))) {
       const codes = filesIn(people, [lon - 0.01, lat - 0.005, lon + 0.01, lat + 0.005]);
       expect(codes, id).not.toEqual([]);
       const { closer, crowd } = createFleet('people', JSON.parse(readFileSync(`public/data/moving/people/${codes[0]}.json`, 'utf8')));
@@ -218,7 +221,7 @@ describe('day and night', () => {
   it('says it beside the key', () => {
     const moving = { cars, people: { crowd: null } };
     expect(crowdText(moving, { hour: 1, day: 'weekday' })).toBe('At 01:00: 8% of the traffic of the busiest hour.');
-    expect(crowdText({ ...moving, people }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 85% of the traffic and \d+% of the walkers of the busiest hour\.$/);
+    expect(crowdText({ ...moving, people }, { hour: 12, day: 'weekday' })).toMatch(/^At 12:00: 79% of the traffic and \d+% of the walkers of the busiest hour\.$/);
     expect(crowdText({ cars: { crowd: null }, people: { crowd: null } }, { hour: 1, day: 'weekday' })).toBeNull();
   });
 

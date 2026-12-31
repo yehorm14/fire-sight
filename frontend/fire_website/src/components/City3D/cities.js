@@ -13,6 +13,8 @@ export const CITIES = [
   ['nottingham', 'Nottingham', [-1.31, 52.86, -1.02, 53.04], [-1.1496, 52.9533]],
   ['cardiff', 'Cardiff', [-3.35, 51.43, -3.06, 51.56], [-3.1791, 51.4811]],
   ['belfast', 'Belfast', [-6.06, 54.52, -5.79, 54.68], [-5.9301, 54.5968]],
+  ['aberdeen', 'Aberdeen', [-2.21, 57.09, -2.04, 57.21], [-2.0943, 57.1497]],
+  ['dundee', 'Dundee', [-3.1, 56.44, -2.83, 56.51], [-2.9707, 56.462]],
 ].map(([id, name, box, centre]) => ({ id, name, box, centre }));
 
 /** Where to look for a region of the engine simulation: at the city itself where the region is a whole county. */

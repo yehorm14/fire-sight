@@ -19,7 +19,7 @@ export const essentialsLayer = {
         layout: {
           'icon-image': ['concat', 'essential-', ['get', 'kind']],
           'icon-size': over(FROM, 0.5, 15, 0.74, 17, 0.95),
-          'icon-overlap': ['step', ['zoom'], 'never', 14, 'always'],
+          'icon-overlap': ['step', ['zoom'], 'never', 15.5, 'always'],
           'icon-padding': 5,
           'symbol-sort-key': ['match', ['get', 'kind'], 'ambulance', 0, 'battery', 1, 'care', 2, 'fuel', 3, 'flats', 5, 4],
           ...(hasStreets ? {
