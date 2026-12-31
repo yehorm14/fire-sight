@@ -1563,9 +1563,11 @@ try {
       await arrive(page);
     }
     const { search } = new URL(page.url());
+    /** The link may by now hold the camera that the map came to rest on, and nothing else. */
+    const bare = [...new URLSearchParams(search).keys()].every((key) => key === 'at');
     const whole = await page.locator('.uk-whole').count();
     const back = await camera();
-    report(away.every((there) => there[2] > 8 && close(there, away[0])) && close(back, start) && search === '' && whole === 1,
+    report(away.every((there) => there[2] > 8 && close(there, away[0])) && close(back, start) && bare && whole === 1,
       'Back to the page as it opened returns to the whole UK, and Forward to the council', `${search}, ${whole} overview, ${away.map((there) => there.map((value) => value.toFixed(2)).join()).join(' ')}, back at ${back.map((value) => value.toFixed(2)).join()}`);
     quiet.push(...seen.errors);
     await context.close();

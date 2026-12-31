@@ -229,6 +229,15 @@ export default function CityView() {
   useEffect(() => {
     if (mapState) city.current?.update(mapState);
   }, [mapState]);
+  /** The pieces of the opening view get their words and rows as their files arrive, and are higher then. */
+  useEffect(() => {
+    if (!hasMap) return undefined;
+    city.current?.fitOpening();
+    if (!window.ResizeObserver) return undefined;
+    const pieces = new ResizeObserver(() => city.current?.fitOpening());
+    pieces.observe(controls.current);
+    return () => pieces.disconnect();
+  }, [hasMap, hasData, uk.whole]);
 
   const onCamera = useCallback((at) => update({ at }), [update]);
 
@@ -258,8 +267,8 @@ export default function CityView() {
       state: initial,
       camera: linked ? wardView(linked) : opening.camera,
       signal: controller.signal,
-      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name))]
-        .map((element) => element.getBoundingClientRect())),
+      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name)),
+        controls.current.closest('.city-main').querySelector('.city-questions')].map((element) => element?.getBoundingClientRect())),
       onCamera,
       onRegion: setRegion,
       onReady: () => {

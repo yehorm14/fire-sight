@@ -17,3 +17,10 @@ it('takes the whole map where the pieces leave no useful room', () => {
   expect(mapRoom(box(0, 0, 320, 256), box(12, 60, 192, 250), box(12, 340, 296, 95)))
     .toEqual({ top: 24, right: 24, bottom: 24, left: 24 });
 });
+
+it('starts under the bar of questions where there is one', () => {
+  expect(mapRoom(box(0, 0, 1440, 900), box(16, 584, 248, 296), box(278, 760, 688, 120), box(16, 68, 709, 44)))
+    .toEqual({ top: 128, right: 24, bottom: 156, left: 280 });
+  expect(mapRoom(box(0, 0, 390, 844), box(12, 420, 192, 250), box(12, 711, 366, 95), box(12, 64, 366, 36)))
+    .toEqual({ top: 116, right: 24, bottom: 440, left: 24 });
+});

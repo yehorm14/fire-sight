@@ -23,7 +23,7 @@ vi.mock('./flood/FloodPanel', () => ({
 
 const DATA = 'public/data/city3d';
 const json = (body) => ({ ok: true, json: async () => body, headers: new Headers() });
-const city = { map: {}, fly: vi.fn(), reveal: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
+const city = { map: {}, fly: vi.fn(), fitOpening: vi.fn(), reveal: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
 const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
@@ -1043,6 +1043,49 @@ describe('the opening view', () => {
     await go('/');
     expect(city.fly).toHaveBeenLastCalledWith(camera);
     await vi.waitFor(() => expect(spoken()).toBe('Showing the whole UK.'));
+  });
+
+  it('fits the whole UK again once its panel has its words, which make it higher', async () => {
+    render(<CityView />);
+    await mapOptions();
+    await screen.findByText(/Darker councils/);
+    await vi.waitFor(() => expect(city.fitOpening).toHaveBeenCalled());
+  });
+
+  it('fits the whole UK again whenever the pieces over the map change their size', async () => {
+    const watching = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(changed) { this.changed = changed; }
+      observe(element) { watching.push({ element, changed: this.changed }); }
+      disconnect() {}
+    });
+    try {
+      render(<CityView />);
+      await mapOptions();
+      await screen.findByText(/Darker councils/);
+      await vi.waitFor(() => expect(watching.at(-1)?.element).toBe(document.getElementById('city-controls')));
+      city.fitOpening.mockClear();
+      act(() => watching.at(-1).changed());
+      expect(city.fitOpening).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('frames under the bar of questions, which lies over the top of the map', async () => {
+    const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+    const boxes = { 'city-map': box(0, 0, 1440, 900), 'city-drop': box(16, 584, 248, 296), 'uk-strip': box(278, 760, 688, 120), 'city-questions': box(16, 68, 709, 44) };
+    const measured = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
+      return boxes[Object.keys(boxes).find((name) => this.classList.contains(name))] ?? box(0, 0, 0, 0);
+    });
+    try {
+      render(<CityView />);
+      const { room } = await mapOptions();
+      await screen.findByText(/Darker councils/);
+      expect(room()).toEqual({ top: 128, right: 24, bottom: 156, left: 280 });
+    } finally {
+      measured.mockRestore();
+    }
   });
 
   it('frames a chosen council again on Forward, also where its entry has no camera yet', async () => {
