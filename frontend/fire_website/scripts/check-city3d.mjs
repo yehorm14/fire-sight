@@ -1368,40 +1368,10 @@ try {
     await context.close();
   }
 
-  /**
-   * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
-   * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
-   */
+  /** 20: credits. They name every layer with a source, licence and date. No file is missing. */
   if (inPart(5)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
-    await page.getByText('High buildings in this ward').click();
-    const wrong = [];
-    for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
-      const text = readData(`wards/${id}.json`);
-      await page.getByLabel('Ward', { exact: true }).selectOption(id);
-      /** Above 18 m, as in BlocksPanel.jsx. */
-      const want = text.blocks.tallest.filter((uid) => text.block_details[uid].height > 18);
-      await page.waitForFunction(({ uids }) => {
-        const items = [...document.querySelectorAll('.city-blocks li')];
-        return items.length === uids.length && uids.every((uid, at) => items[at].textContent.endsWith(`: ${uid}`));
-      }, { uids: want }).catch(async () => {
-        // What the page shows instead: a lost choice names another ward, and a failed request its error.
-        const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
-        const linked = new URL(page.url()).searchParams.get('ward');
-        const shown = (await page.locator('.city-blocks').innerText()).replace(/\s+/g, ' ').slice(-300);
-        wrong.push(`${name} (${id}) list differs from its file: ward ${chosen} chosen, ${linked} in the link, panel ends "${shown}"`);
-      });
-      if (want.length && text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
-    }
-    report(wrong.length === 0, 'all 23 wards show their high blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
-    const first = readData('wards/S13002976.json').blocks.tallest[0];
-    await page.getByLabel('Ward', { exact: true }).selectOption('S13002976');
-    const home = await moved(page);
-    await page.getByRole('button', { name: new RegExp(`Show on map\\s*:\\s*${first}`) }).click();
-    await page.waitForFunction(() => !window.cityMap.isMoving());
-    report(await moved(page) !== home && (await blockState(page, first)).picked === true, 'Show on map flies to the block and marks it');
-
     await page.getByText('All sources, licences and limits').click();
     const entries = await page.locator('.city-credits li').evaluateAll((items) => items.map((item) => ({
       text: item.textContent,

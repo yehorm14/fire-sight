@@ -77,7 +77,7 @@ flowchart LR
     G --> F
 ```
 
-Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode, the high buildings and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
+Choose a ward by its name, on the map or in the menu's list of all wards. The drop shows its dwelling fires for the chosen year, and the strip at the bottom moves through the years, observed to FY2025/26 and forecast after that. The menu holds the rest: places, floods, traffic, Night mode and "Why this ward". The address keeps the ward, the year and the camera, so a link shows the same view. [Forecast release notes](docs/PIPELINE.md#glasgow-ward-forecast-release).
 
 ## Live demo
 

@@ -1,6 +1,5 @@
 import { ReachToggle, StreetSearch } from './arrivals/ArrivalsPanel';
 import RiskyHours from './arrivals/RiskyHours';
-import BlocksPanel from './BlocksPanel';
 import { BurntList, BurntToggle } from './burnt/BurntPanel';
 import MapHelp from './MapHelp';
 import PlaceMenu from './PlaceMenu';
@@ -69,7 +68,6 @@ export default function CityMenu({
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
-        {inGlasgow && <BlocksPanel ward={fires.ward} wardText={wardText} onShow={onShow} />}
         {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
         <NearestPlaces
           sites={sites} water={water} essentials={essentials} centre={centre}

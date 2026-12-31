@@ -162,7 +162,7 @@ it('shows the ward chosen in the menu or the table, and again on Back, but not o
   const select = await screen.findByLabelText('Ward');
   const { onPick } = await mapOptions();
   openMenu();
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
 
   fireEvent.change(select, { target: { value: 'S13002975' } });
   expect(city.fly).toHaveBeenCalledTimes(1);
@@ -248,7 +248,7 @@ it('returns to the whole city on Back to the page as it opened', async () => {
   const select = await screen.findByLabelText('Ward');
   const { camera, onCamera } = await mapOptions();
   openMenu();
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Show on map: NS56NE_1' })).toBeEnabled());
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.change(select, { target: { value: 'S13002975' } });
   act(() => onCamera('55.85000,-4.22000,12.80,45,0'));
   act(() => {
@@ -288,15 +288,6 @@ it('shows a picked block and follows its ward', async () => {
   expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
 });
 
-it('flies to a listed block and marks it', async () => {
-  render(<CityView />);
-  await mapOptions();
-  openMenu();
-  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: NS56NE_1' }));
-  await vi.waitFor(() => expect(city.setPicked).toHaveBeenCalledWith('NS56NE_1'));
-  expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ center: [-4.2578, 55.8622] }));
-});
-
 it('lets the flood panel move the map to a listed block', async () => {
   window.history.replaceState(null, '', '/?flood=river-high');
   render(<CityView />);
@@ -307,6 +298,7 @@ it('lets the flood panel move the map to a listed block', async () => {
   fireEvent.click(item);
   await vi.waitFor(() => expect(city.setPicked).toHaveBeenCalledWith('NS56NE_2'));
   expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ center: [-4.2455, 55.8583] }));
+  await vi.waitFor(() => expect(spoken()).toBe('Showing the block NS56NE_2, on the map.'));
 });
 
 it('keys the map while a flood scenario is on, and not while floods are off', async () => {
@@ -380,7 +372,6 @@ it('keeps every panel working without WebGL2 and never creates the map', async (
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByTestId('ward-figure')).toHaveTextContent('observed in FY 2009/10');
   openMenu();
-  expect(screen.getByText('High buildings in this ward')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
   expect(createCityMap).not.toHaveBeenCalled();
   // There is no map, so nothing to say about moving it.
@@ -539,8 +530,6 @@ it('says once, politely, what a pick or a flight did, and leaves the card silent
 
   act(() => onPick({ kind: 'ward', properties: {}, wardId: 'S13002967' }));
   expect(announced()).toHaveTextContent('Selected ward Linn.');
-  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: NS56NE_1' }));
-  expect(announced()).toHaveTextContent('Showing the block NS56NE_1, 32.8 m average height, on the map.');
 });
 
 it('announces Play and Pause, which change the year without moving focus', async () => {
@@ -623,13 +612,12 @@ it('offers nothing that needs the map until there is one, and says nothing it ha
   await mapOptions();
   openMenu();
   const clyde = screen.getByRole('button', { name: 'The Clyde' });
-  const show = await screen.findByRole('button', { name: 'Show on map: NS56NE_1' });
+  const item = await screen.findByRole('button', { name: 'Flood list item' });
   expect(screen.getByText('Loading the map…')).toBeInTheDocument();
   expect(clyde).toBeDisabled();
-  expect(show).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Flood list item' })).toBeDisabled();
+  expect(item).toBeDisabled();
   fireEvent.click(clyde);
-  fireEvent.click(show);
+  fireEvent.click(item);
   fireEvent.change(select, { target: { value: 'S13002975' } });
   await act(() => new Promise((done) => setTimeout(done, 300)));
   expect(spoken()).toBe('');

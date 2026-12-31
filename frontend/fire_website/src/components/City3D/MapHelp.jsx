@@ -23,7 +23,7 @@ export default function MapHelp({ pageScrolls }) {
             : 'Touch: one finger moves the map, two fingers zoom and turn it, two fingers dragging up or down tilt it.'}</li>
           <li>The buttons at the top right of the map zoom and turn it back to north.</li>
           <li>Height lines are 10 m apart and bold every 50 m.</li>
-          <li>Without the map: choose a ward by its name or in the list of all wards. The high buildings and the flood lists have a Show on map button for each block.</li>
+          <li>Without the map: choose a ward by its name or in the list of all wards. The flood lists have a Show on map button for each block.</li>
         </ul>
       </details>
     </>

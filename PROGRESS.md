@@ -10,6 +10,11 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The list of high buildings in a ward is gone
+- **Why:** it was a list for Glasgow only, and the card of a building already says how high it is and what that means for a crew. The owner chose on 2026-12-31 to cut what does not serve the goal.
+- **Done:** "High buildings in this ward" is removed from the menu. The heights, the building card and the flood lists stay.
+- **Going live:** not without the owner's yes to the release that removes it.
+
 ### 2026-12-31: The live flood warnings are gone
 - **Why:** the site is about where fires are likely, what is there and who comes. A flood warning is the weather of one day, not the fire risk of a place. The owner chose on 2026-12-31 to cut what does not serve the goal.
 - **Done:** the switch "Live flood warnings (England)", its list, key, card and circles are removed, with the file of area places, its pipeline step and the permission to ask the Environment Agency's warning service. A link with `warnings=1` still opens the same place. The flood zones stay.
