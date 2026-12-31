@@ -5,6 +5,7 @@ import { StreetCard } from './arrivals/WhoComes';
 import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
+import { isMoving } from './fade';
 import { keepFocus } from './keepFocus';
 import SourceCredits from './credits/SourceCredits';
 import EnginesCard from './engines/EnginesCard';
@@ -37,7 +38,7 @@ export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick, detector,
   onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, traffic, wardText, mapErrors, onShow, announcer,
-  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, wardNameAt,
+  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, streets, areaNameAt,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
   const [open, setOpen] = useState(false);
@@ -106,7 +107,7 @@ export default function CityLayout({
   const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || detector || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
-  const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low'].filter(Boolean).join(' ');
+  const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low', !reaching && !moving.far && isMoving({ moving: moving.mapState }) && 'city-pieces-quiet'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
 
   return (
@@ -135,7 +136,7 @@ export default function CityLayout({
               {usable && burnt.on && !(compact && pick?.kind === 'burnt') && <BurntKey burnt={burnt} nightMode={nightMode} />}
               {usable && zones.drawn && <ZonesKey zones={zones} />}
               {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
-              {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} apart={reaching} />}
+              {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} />}
               {unreached && <ReachMissing arrivals={arrivals} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
@@ -203,7 +204,7 @@ export default function CityLayout({
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
-              arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} wardNameAt={wardNameAt} onShowStreet={thenMap(onShowStreet)}
+              arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} streets={streets} areaNameAt={areaNameAt} onShowStreet={thenMap(onShowStreet)}
               water={water} onShowWater={thenMap(onShowWater)}
               essentials={essentials} onShowEssential={thenMap(onShowEssential)}
               engines={engines} onBeginFire={thenMap(onBeginFire, true)}

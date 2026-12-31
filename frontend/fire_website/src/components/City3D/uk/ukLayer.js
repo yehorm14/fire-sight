@@ -1,4 +1,4 @@
-import { fadeTo, over, rising } from '../fade';
+import { GROUND_UNDER_MOVING, MOVING_FROM, MOVING_FULLY, fadeTo, isMoving, over, rising } from '../fade';
 import { LEVELS, LEVELS_ZOOM } from './london';
 import { CHANCE_BANDS } from './outlook';
 import { scoreExpression } from './shopPoints';
@@ -34,7 +34,7 @@ export const ukLayer = {
     'uk-areas': { type: 'geojson', data: uk.areas ?? NO_AREAS },
     ...(levels ? { 'uk-levels': { type: 'geojson', data: levels } } : {}),
   } : {}),
-  layers: ({ uk, levels, nightMode, hasStreets, elsewhere, hills, reach }) => {
+  layers: ({ uk, levels, nightMode, hasStreets, elsewhere, hills, reach, moving }) => {
     if (!uk) return {};
     const color = colors(nightMode);
     const near = { minzoom: AREAS_FROM };
@@ -46,7 +46,8 @@ export const ukLayer = {
       { id, type: 'line', source, filter, ...zooms, layout: rounded, paint: { 'line-color': color.selected, 'line-width': 3, ...fade('line', ...stops) } },
     ];
     const ground = reach && elsewhere ? GROUND_UNDER_REACH : 0.85;
-    const closeBy = ground < 0.85 ? ground : levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75;
+    const nearer = isMoving({ moving }) ? Math.min(ground, GROUND_UNDER_MOVING) : ground;
+    const closeBy = Math.min(nearer, levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75);
     const councilColor = bandColor(COUNCIL_BANDS, uk.chance ?? uk.measure, nightMode);
     return {
       ground: [
@@ -63,7 +64,7 @@ export const ukLayer = {
           id: 'uk-area', type: 'fill', source: 'uk-areas', ...near,
           paint: {
             'fill-color': uk.chance ? bandColor(CHANCE_BANDS, uk.chance, nightMode) : bandColor(AREA_BANDS, scoreExpression(uk.measure, uk.points), nightMode),
-            ...fadeTo('fill', uk.shown && uk.areas && over(AREAS_FROM, 0, AREAS_ZOOM, ground, 13, ground, 16, closeBy), hills),
+            ...fadeTo('fill', uk.shown && uk.areas && over(AREAS_FROM, 0, AREAS_ZOOM, ground, MOVING_FROM, ground, MOVING_FULLY, nearer, 13, nearer, 16, closeBy), hills),
           },
         },
       ],

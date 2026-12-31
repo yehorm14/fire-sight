@@ -4,7 +4,7 @@ import { headersFor } from './scripts/serve-dist.mjs';
 
 const COUNCIL = 'https://api.glasgow.gov.uk/traffic/v1/movement/';
 
-const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://environment.data.gov.uk/flood-monitoring/id/'];
+const FLOODS = ['https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms', 'https://datamap.gov.wales/geoserver/ows', 'https://map.sepa.org.uk/server/rest/services/Open/Flood_Maps/MapServer/export', 'https://environment.data.gov.uk/flood-monitoring/id/'];
 
 const directives = (values, options) => {
   const setup = createVercelConfig(values, options);

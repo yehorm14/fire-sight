@@ -33,8 +33,8 @@ BOX = (-8.7, 49.8, 1.9, 60.95)
 SEGMENTS = ("segments.parquet", "22da5a87703809ef67c7cc222a1dbbc12df4c63d79ae85572f016a3e0a7abf37", SEGMENTS_URL)
 SIGNS = ("infrastructure.parquet", "33f7c149ace048e5564566c9ca3459660f2ca64ef2559f2f4833e6839a5fb4b2", f"s3://overturemaps-us-west-2/release/{RELEASE}/theme=base/type=infrastructure/")
 CITIES = Path(__file__).resolve().parents[2] / "frontend/fire_website/src/components/City3D/cities.js"
-STREETS = ("streets.parquet", "6fbc3476889d83665a7ffb85562044b13269a8d2750556385883d8573dd59495", SEGMENTS_URL)
-SHOPS = ("places.parquet", "342f0be5d083836b81d5a10155acf920b3a74c82b1c56afb0a491688fc87839a", f"s3://overturemaps-us-west-2/release/{RELEASE}/theme=places/type=place/")
+STREETS = ("streets.parquet", "15b4f1ba6c05827b016569a6c70d4a3bb23e91045defd90b7b47fc0234028d2e", SEGMENTS_URL)
+SHOPS = ("places.parquet", "e2bb8f9b9bdcc4ae41c5697c910a441094214867e6a40b237145566bd7b44979", f"s3://overturemaps-us-west-2/release/{RELEASE}/theme=places/type=place/")
 WANTED = {
     "segments.parquet": (COLUMNS, ["motorway", "trunk", "primary", "secondary", "tertiary"]),
     "infrastructure.parquet": (["id", "class", "source_tags", "geometry"], ["bus_stop", "traffic_signals", "crossing"]),

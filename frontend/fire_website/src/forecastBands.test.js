@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reachColors } from './components/City3D/arrivals/arrivalsLayer';
 import { wardFill } from './components/City3D/fires/wardAppearance';
 import { FORECAST_BANDS, getForecastBand } from './forecastBands';
 
@@ -45,5 +46,14 @@ describe.each([['day', false], ['night', true]])('the fire colours by %s', (_, n
       const text = ['middle', 'more'].includes(band.id) ? 1 : luminance(linear('#1f1a1b'));
       expect((Math.max(fill, text) + 0.05) / (Math.min(fill, text) + 0.05), band.id).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe.each([['day', false], ['night', true]])('the arrival times by %s', (_, nightMode) => {
+  it.each(Object.entries(SIGHT))('get a colour each that stays well apart from every other with %s', (__, matrix) => {
+    const seen = reachColors(nightMode).map((color) => lab(times(matrix, linear(color))));
+    seen.forEach((one, i) => seen.slice(i + 1).forEach((other) => {
+      expect(Math.hypot(...one.map((v, at) => v - other[at]))).toBeGreaterThan(20);
+    }));
   });
 });

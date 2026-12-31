@@ -2,6 +2,8 @@ import { flatAround, metresBetween } from '../shape';
 
 /** arrivals.json of docs/ARRIVALS.md: how long an engine needs to each street. Nothing here fetches or knows the map. */
 export const LIMITS = [5, 8, 10];
+/** The minutes between them, as in the key and on the map. */
+export const BANDS = ['0–5', '5–8', '8–10', '10 or more'];
 export const PLANS = [{ id: 'now', label: 'Now' }, { id: 'after', label: 'After the changes' }];
 export const ORDERS = [{ id: 'first', label: 'First engine' }, { id: 'second', label: 'Second engine' }];
 const [DAY_FROM, DAY_UNTIL] = [8, 18];
@@ -152,10 +154,13 @@ export function whoComes(arrivals, stretch, moment) {
   return { now, after, changes };
 }
 
+/** Fewer letters fit too many streets. */
+export const LETTERS = 3;
+
 /** Street names that hold what was typed, those that begin with it first. */
 export function findStreets({ names }, typed, most = 6) {
   const wanted = typed.trim().toLowerCase();
-  if (wanted.length < 3) return [];
+  if (wanted.length < LETTERS) return [];
   const starts = (name) => (name.toLowerCase().startsWith(wanted) ? 0 : 1);
   return names.filter((name) => name.toLowerCase().includes(wanted)).sort((a, b) => starts(a) - starts(b) || a.localeCompare(b)).slice(0, most);
 }
@@ -171,6 +176,9 @@ export function stretchesOf({ stretches }, name) {
   }
   return groups.map((group) => group[Math.floor(group.length / 2)]);
 }
+
+/** Every place of the streets whose name holds what was typed, as [{ name, at }]. */
+export const streetsNamed = (data, typed) => findStreets(data, typed).flatMap((name) => stretchesOf(data, name).map((stretch) => ({ name, at: placeOf(stretch) })));
 
 export const placeOf = ({ line }) => line[Math.floor(line.length / 2)];
 
