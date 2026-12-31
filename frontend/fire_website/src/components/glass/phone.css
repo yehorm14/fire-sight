@@ -1,0 +1,200 @@
+/** A phone: every control is smaller to look at and the same 44px to press, and the pieces over the map are
+    packed closer, so that more of the map shows. The breakpoint is the phone's in layout.css. */
+@media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
+  /** A pill is drawn 32px high inside its 44px. The clear border is still the button. */
+  .city-view .city-main .city-button {
+    border: 6px solid transparent;
+    background-clip: padding-box;
+    font-size: .875rem;
+  }
+
+  .city-view .city-main .city-button:focus-visible {
+    outline-offset: -4px;
+    box-shadow: none;
+  }
+
+  /** Rows of pills lie close: the clear borders already part them. */
+  .city-view .city-main :is(.uk-choices, .city-choices, .city-hour-days, .city-places) {
+    gap: 0;
+  }
+
+  .city-view .city-main .uk-strip {
+    gap: 0;
+    padding: 0 2px;
+  }
+
+  .city-view .city-main :is(.uk-choices + .uk-choices, .city-choices + .city-choices) {
+    margin-top: -10px;
+  }
+
+  .city-view .city-main :is(.city-pieces-uk, .city-pieces:has(.reach-strip)) {
+    gap: 6px;
+  }
+
+  .city-view .city-main .uk-strip .city-button {
+    padding: 0 10px;
+  }
+
+  .city-view .city-main .uk-strip-glass {
+    border-radius: 24px;
+  }
+
+  .city-view .city-main .uk-years > span {
+    padding-right: 10px;
+    font-size: .75rem;
+  }
+
+  /** The drop: less air around the same words. Away from the wards the number stands beside the name, and its
+      sentence runs the whole width under them. */
+  .city-view .city-main .city-pieces .city-drop {
+    padding: 4px 12px 10px;
+    border-radius: 26px 26px 26px 18px;
+  }
+
+  .city-view .city-main .city-pieces-low :is(.uk-facts, .reach-facts) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .city-view .city-main .city-pieces-low :is(.uk-facts, .reach-facts) .city-figure strong {
+    padding-left: 0;
+    font-size: 1.75rem;
+    line-height: 36px;
+  }
+
+  .city-view .city-main .city-pieces-low .uk-facts .city-figure strong {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  .city-view .city-main .city-pieces-low .uk-facts .city-figure > span {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-top: -4px;
+  }
+
+  .city-view .city-main .uk-facts .city-figure > span br {
+    display: none;
+  }
+
+  .city-view .city-main .city-pieces-low .reach-facts .city-figure :is(strong, span) {
+    margin-top: 0;
+  }
+
+  .city-view .city-main .city-pieces-low :is(.uk-words, .reach-words) {
+    padding-top: 6px;
+  }
+
+  .city-view .city-main .city-pieces-low .city-legend {
+    padding-top: 6px;
+  }
+
+  .city-view .city-main .city-choices {
+    margin: 0 -6px;
+  }
+
+  /** A card on the drop: smaller words. */
+  .city-view .city-main .city-notes {
+    font-size: .875rem;
+  }
+
+  .city-view .city-main .city-notes .city-pick h2 {
+    padding-top: 11px;
+    font-size: 1.0625rem;
+  }
+
+  /** The credit is a low line, and the pieces stand closer to the edge. */
+  .city-view .city-main > .city-map-credit {
+    bottom: 3px;
+    padding: 0 7px;
+    font-size: .6875rem;
+    line-height: 17px;
+  }
+
+  .city-view .city-main .city-pieces {
+    bottom: 26px;
+  }
+
+  /** The years and the hours: a lower strip. */
+  .city-view .city-main .city-years {
+    padding: 4px 16px 4px 6px;
+    column-gap: 10px;
+  }
+
+  .city-view .city-main .city-play {
+    border: 5px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .city-view .city-main .city-bars {
+    height: 30px;
+  }
+
+  .city-view .city-main .reach-strip {
+    padding: 2px 12px 4px 6px;
+  }
+
+  .city-view .city-main .reach-strip-glass {
+    border-radius: 24px;
+  }
+
+  .city-view .city-main .city-hour {
+    gap: 0 6px;
+  }
+
+  .city-view .city-main .city-hour-now {
+    font-size: 1.0625rem;
+  }
+
+  .city-view .city-main .city-hour input[type="range"] {
+    margin-top: -6px;
+  }
+
+  /** The menu: smaller words on rows that stay 44px or more. */
+  .city-view .city-main .city-toggle {
+    min-height: 44px;
+    font-size: .9375rem;
+  }
+
+  .city-view .city-main .city-menu-title {
+    font-size: 1.25rem;
+    line-height: 48px;
+  }
+
+  .city-view .city-main .city-choice {
+    min-height: 44px;
+  }
+
+  .city-view .city-main .city-choice select {
+    padding: 0 28px 0 10px;
+    border: 6px solid transparent;
+    background-clip: padding-box;
+    font-size: .875rem;
+  }
+
+  .city-view .city-main .city-choice :is(label, summary),
+  .city-view .city-main .city-menu summary {
+    font-size: .9375rem;
+  }
+
+  .city-view .city-main :is(.city-menu, .city-pick) summary {
+    min-height: 44px;
+  }
+
+  .city-view .city-main .engines-begin {
+    margin: 0;
+  }
+}
+
+/** The narrowest phones have no room for the word after the years. Each button names them when read out. */
+@media (max-width: 359px) {
+  .city-view .city-main .uk-years > span {
+    display: none;
+  }
+}
+
+/** A window zoomed to about 400%, where the pieces follow the map down the page: they keep their own places. */
+@media (max-width: 559px) and (max-height: 479px) {
+  .city-view .city-main .city-pieces,
+  .city-view .city-main > .city-map-credit {
+    bottom: auto;
+  }
+}

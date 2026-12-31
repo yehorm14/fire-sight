@@ -9,10 +9,14 @@ function browserName(agent) {
   return /Safari/.test(agent) ? 'safari' : 'other';
 }
 
-/** What an error says, without the addresses in it: those can hold the place somebody looked at. */
+const ADDRESS = /\b(?:https?|blob):\S+|\/data\/[\w./-]*\w/g;
+/** The code of an area or a ward, a map file of a city such as london/3_4, or a pair of degrees. */
+const PLACE = /\b[ENSW]\d{8}\b|\b[\w-]+\/-?\d+_-?\d+\b|-?\d{1,3}\.\d+,\s*-?\d{1,3}\.\d+/g;
+
+/** What an error says, without the addresses and places in it: those can tell where somebody looked. */
 export function errorText(error) {
   const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  return text.replace(/\b(?:https?|blob):\S+/g, '(address)').slice(0, LONGEST_MESSAGE);
+  return text.replace(ADDRESS, '(address)').replace(PLACE, '(place)').slice(0, LONGEST_MESSAGE);
 }
 
 /**

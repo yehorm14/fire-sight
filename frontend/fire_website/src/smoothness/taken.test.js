@@ -46,6 +46,12 @@ it.each([
   expect(fetch).not.toHaveBeenCalled();
 });
 
+it('takes out what does not print, so that nobody can forge a line or turn the text around', async () => {
+  await post({ ...VISIT, errors: ['Error: no\n2026-12-31 fake\u001b[31m\u202e\u0000'] });
+  const lines = JSON.parse(fetch.mock.calls[0][1].body).resourceLogs[0].scopeLogs[0].logRecords;
+  expect(lines.at(-1).body.stringValue).toBe('Error: no 2026-12-31 fake [31m  ');
+});
+
 it('leaves out what the page never sends', () => {
   expect(readReport(JSON.stringify({ ...VISIT, name: 'Ada' })).visit).not.toHaveProperty('name');
 });
