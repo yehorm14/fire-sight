@@ -1,0 +1,114 @@
+/** The search of the first screen: a pill of the same glass as the logo (glass.css), and what it found on a sheet below it. */
+.city-view .city-find {
+  position: relative;
+  flex: 0 1 auto;
+  width: 21rem;
+  min-width: 0;
+}
+
+.city-view .city-find-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 22px;
+  cursor: text;
+}
+
+.city-view .city-find-field svg {
+  flex: none;
+}
+
+.city-view .city-find-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.city-view .city-find-field input::placeholder {
+  color: var(--city-muted);
+  opacity: 1;
+}
+
+/** The ring goes around the whole pill, which is what takes the keyboard. */
+.city-view .city-find-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.city-view .city-find-field:has(input:focus-visible) {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--city-halo);
+}
+
+.city-view .city-brand:has(.city-find-found) {
+  z-index: 4;
+}
+
+/** Wider than the field: a council's name and what it is fit on one line. */
+.city-view .city-find-found {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  width: 26rem;
+  max-width: calc(100vw - 2 * var(--gap));
+  max-height: min(24rem, 100dvh - 54px - 2 * var(--gap));
+  padding: 10px 18px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px;
+  background: var(--city-surface);
+  box-shadow: var(--glass-fall);
+}
+
+.city-view .city-find-found p {
+  margin: 0 0 4px;
+}
+
+.city-view .city-find-found .city-nearest {
+  margin: 0;
+}
+
+.city-view .city-find-found .city-nearest span {
+  flex: 0 1 auto;
+  color: var(--city-muted);
+  font-size: .9375rem;
+  text-align: right;
+}
+
+@media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
+  .city-view .city-find {
+    flex: 1;
+    width: auto;
+  }
+
+  /** A name above what it is: side by side, both would break. */
+  .city-view .city-find-found .city-nearest li {
+    display: block;
+    padding-bottom: 6px;
+  }
+
+  .city-view .city-find-found .city-nearest span {
+    display: block;
+    margin-top: -8px;
+    text-align: left;
+  }
+
+  /** The whole width of the screen, whatever the width of the field above. */
+  .city-view .city-find-found {
+    position: fixed;
+    width: auto;
+    top: calc(var(--gap) + 54px);
+    left: var(--gap);
+    right: var(--gap);
+  }
+}

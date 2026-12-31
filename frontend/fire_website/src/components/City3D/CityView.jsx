@@ -16,6 +16,7 @@ import { SourcesContext, useSources } from './credits/useSources';
 import { useEngines } from './engines/useEngines';
 import { boxOf, holds } from './shape';
 import { useEssentials } from './essentials/useEssentials';
+import FindPlace from './find/FindPlace';
 import { useFires } from './fires/useFires';
 import { mapRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
@@ -66,6 +67,8 @@ const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
 const HOME = firstRegion({ camera: null, glasgow: GLASGOW });
 const NO_MAP = ['unsupported', 'failed'];
+/** Every city of the list, Glasgow among them, for the search. */
+const CITIES_TO_FIND = PLACES_ELSEWHERE.slice(1);
 
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
@@ -378,6 +381,7 @@ export default function CityView() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new hour changes the times, not what is framed
   }, [engines.result, hasMap]);
 
+  const wardNames = useMemo(() => wards?.features.map(({ properties }) => ({ id: properties.ward_id, name: properties.ward_name })) ?? null, [wards]);
   const wardNameAt = (place) => wards?.features.find(({ geometry }) => holds(geometry, place))?.properties.ward_name;
 
   function showStreet({ name, at }) {
@@ -427,6 +431,19 @@ export default function CityView() {
     fires.selectWard(id);
     showWard(id);
   }
+
+  /** A place of the search: a city of the list, a council or a ward. */
+  function showPlace({ kind, place, code, id }) {
+    if (kind === 'city') flyTo(place);
+    else if (kind === 'council') chooseCouncil(code);
+    else chooseWard(id);
+  }
+
+  /** What the search found is on the map, so the keyboard goes there too. On a phone that puts its keyboard away. */
+  const onMap = (showFound) => (found) => {
+    showFound(found);
+    container.current?.querySelector('canvas')?.focus();
+  };
 
   function flyTo({ name, camera }) {
     movedOn.current = true;
@@ -494,10 +511,12 @@ export default function CityView() {
         onShowBurnt={usable && hasMap ? showBurnt : null}
         moving={moving}
         arrivals={arrivals}
-        streets={streets}
-        areaNameAt={inGlasgow ? wardNameAt : uk.nameAt}
-        onOpenStreets={() => setStreetsWanted(true)}
-        onShowStreet={usable && hasMap ? showStreet : null}
+        findPlace={(
+          <FindPlace
+            cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={compact}
+            onWanted={() => setStreetsWanted(true)} onShowPlace={usable && hasMap ? onMap(showPlace) : null} onShowStreet={usable && hasMap ? onMap(showStreet) : null}
+          />
+        )}
         hours={hours}
         sites={sites}
         onShowSite={usable && hasMap ? (site) => showSign('site', sites.data, site) : null}

@@ -1,4 +1,4 @@
-import { ReachToggle, StreetSearch } from './arrivals/ArrivalsPanel';
+import { ReachToggle } from './arrivals/ArrivalsPanel';
 import RiskyHours from './arrivals/RiskyHours';
 import { BurntList, BurntToggle } from './burnt/BurntPanel';
 import MapHelp from './MapHelp';
@@ -23,7 +23,7 @@ import WardEvidence from './ward/WardEvidence';
  */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, streets, areaNameAt,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
   return (
@@ -64,7 +64,6 @@ export default function CityMenu({
           <EnginesSwitch engines={engines} disabled={!hasMap} onBegin={onBeginFire} />
           <ReachToggle arrivals={arrivals} shown={inGlasgow || Boolean(arrivals.city)} />
           <SitesToggle sites={sites} />
-          <StreetSearch streets={streets} areaNameAt={areaNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />
         </div>
       )}
       <div className="city-group">

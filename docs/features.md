@@ -171,12 +171,21 @@
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
+### Find a place by name
+
+- Open: http://localhost:5173/
+- Do: type "leeds" in the search at the top and press Leeds. Then type "park row" and press the nearest Park Row
+- Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card of who comes, and the keyboard is on the map
+- Also try: a council ("powys"), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
+- Code: `frontend/fire_website/src/components/City3D/find/FindPlace.jsx#FindPlace`, `frontend/fire_website/src/components/City3D/find/find.js#findPlaces`, `frontend/fire_website/src/components/City3D/arrivals/useStreetNames.js#useStreetNames`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
 ### See how soon a fire engine arrives
 
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: a street by name in the search at the top, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 

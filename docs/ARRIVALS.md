@@ -87,7 +87,7 @@ The shares are of the length of all streets in the area, so countryside counts t
 
 From zoom 12 every street in view shows, from the files of the simulation. From further out the main roads show, from one file for the city (`far.json`).
 
-"Who comes to my street?" in the menu finds a street by name in all of them, from `names.json` of the region (`street_names.py`, 0.03 to 0.45 MB compressed, asked for once somebody opens it). Streets of one name count as two from 600 m apart. The very name comes first, then names that begin with it, the nearest to the middle of the map first.
+The search of the first screen finds a street by name in all of them, from `names.json` of the region (`street_names.py`, 0.03 to 0.45 MB compressed, asked for once somebody has typed three letters there). Streets of one name count as two from 600 m apart. The very name comes first, then names that begin with it, the nearest to the middle of the map first.
 
 ### The nine English services
 There is no open national list of engines by station. `data-pipeline/arrivals/english_services.py` holds what each service has published itself, with the address of each document, and the totals agree with what the services say: 41 engines in the West Midlands, 35 in Avon, 25 in Tyne and Wear, 27 in South Yorkshire, 30 in Nottinghamshire, 46 in West Yorkshire, 29 in Leicestershire and Rutland, 26 with a crew at the station in Merseyside, and 50 of Greater Manchester's 52.

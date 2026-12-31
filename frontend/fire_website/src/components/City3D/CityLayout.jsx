@@ -35,7 +35,7 @@ export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick,
   onClosePick, fires, onSelectWard, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
-  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, streets, areaNameAt,
+  uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, findPlace,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
   const [open, setOpen] = useState(false);
@@ -72,7 +72,10 @@ export default function CityLayout({
     </>
   );
   const brand = (
-    <Brand inert={covering}><h1 className="city-visually-hidden">Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK</h1></Brand>
+    <Brand inert={covering}>
+      <h1 className="city-visually-hidden">Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK</h1>
+      {usable && !dataFailed && findPlace}
+    </Brand>
   );
   const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
 
@@ -196,7 +199,7 @@ export default function CityLayout({
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}
-              arrivals={arrivals} hours={hours} onOpenStreets={onOpenStreets} streets={streets} areaNameAt={areaNameAt} onShowStreet={thenMap(onShowStreet)}
+              arrivals={arrivals} hours={hours}
               water={water} onShowWater={thenMap(onShowWater)}
               essentials={essentials} onShowEssential={thenMap(onShowEssential)}
               engines={engines} onBeginFire={thenMap(onBeginFire, true)}

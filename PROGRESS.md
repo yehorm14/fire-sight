@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: A search on the first screen
+- **Why:** a reader who knows a name and not where it is had to open the menu, find "Who comes to my street?" under the fire engines and be over the right city already. The way in belongs on the first screen ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** a search stands beside the logo. From three letters it lists the cities, the councils, Glasgow's wards and the streets of the city in view, and pressing one shows it on the map: a street with its card of who comes. It says where the streets are searched, and that postcodes are not searched yet. "Who comes to my street?" is gone from the menu, since the search does the same from anywhere.
+- **Checked over real streets:** Glasgow, Leeds and Belfast at laptop and phone size, by day and at night.
+- **Not built yet:** postcodes. They need a file of postcode districts from open data.
+- **Not tested:** a real phone and its keyboard, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: The menu follows the three questions
 - **Why:** the menu was sorted by kind of data ("Fire engines", "Streets and places", "Floods", "Find out more"), so a reader had to know where a thing was kept. The site is arranged by what a reader wants to know ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
 - **Done:** the groups are "Where are fires likely?", "What is there?", "Who comes, and how fast?" and "The map". Every switch and list of before is there, under the question it answers: the lists that were all under "Find out more" now sit beside their switches. The title of the page, its description and its heading state the goal in place of "fire risk in Glasgow and across the UK".

@@ -968,7 +968,7 @@ describe('the menu, by the three questions', () => {
     expect(comes.getByRole('button', { name: 'Start a fire, and watch the engines come' })).toBeInTheDocument();
     expect(comes.getByLabelText('How soon fire engines arrive')).toBeInTheDocument();
     expect(comes.getByLabelText('Fire stations and key sites')).toBeInTheDocument();
-    expect(comes.getByText('Who comes to my street?')).toBeInTheDocument();
+    expect(comes.queryByText('Who comes to my street?')).toBeNull();
     const map = group('The map');
     expect(map.getByLabelText('Moving traffic and people (simulated)')).toBeInTheDocument();
     expect(map.getByLabelText('Night mode')).toBeInTheDocument();
@@ -992,6 +992,86 @@ describe('the menu, by the three questions', () => {
     render(<CityView />);
     await mapOptions();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK');
+  });
+});
+
+describe('the search on the first screen', () => {
+  const find = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Find a city, council or street' }), { target: { value } });
+
+  it('stands over the map, outside the menu', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(menu().contains(screen.getByRole('search'))).toBe(false);
+    expect(menu()).not.toBeVisible();
+  });
+
+  it('moves the map to a city found by name, and says so', async () => {
+    render(<CityView />);
+    await mapOptions();
+    find('leeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ center: [-1.5479, 53.7974], zoom: 11.8 }));
+    await vi.waitFor(() => expect(spoken()).toBe('Moved the map to Leeds.'));
+  });
+
+  it('shows a council found by name, and keeps it in the address', async () => {
+    render(<CityView />);
+    const { onReady } = await mapOptions();
+    act(onReady);
+    find('powys');
+    fireEvent.click(await screen.findByRole('button', { name: 'Powys' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ bounds: expect.any(Array) }));
+    expect(window.location.search).toContain('place=W06000023');
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Powys on the map.'));
+  });
+
+  it('shows a ward of Glasgow found by name, and chooses it', async () => {
+    render(<CityView />);
+    await mapOptions();
+    find('calton');
+    fireEvent.click(screen.getByRole('button', { name: 'Calton' }));
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ bounds: boundsOf('S13002975') }));
+    expect(screen.getByLabelText('Ward')).toHaveValue('S13002975');
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Calton on the map.'));
+  });
+
+  it('shows a street of Glasgow found by name, with who comes to it', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(asked('city3d/arrivals.json')).toEqual([]);
+    find('sauchiehall');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Sauchiehall Street' }, { timeout: 5000 }))[0]);
+    expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15 }));
+    expect(await screen.findByRole('heading', { name: 'Sauchiehall Street' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Sauchiehall Street on the map.'));
+  });
+
+  it('gives the keyboard to the map once it shows what was found, which also puts a phone keyboard away', async () => {
+    render(<CityView />);
+    await mapOptions();
+    const canvas = Object.assign(document.createElement('canvas'), { tabIndex: 0 });
+    document.querySelector('.city-map').append(canvas);
+    find('leeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
+    expect(canvas).toHaveFocus();
+    find('sauchiehall');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Sauchiehall Street' }, { timeout: 5000 }))[0]);
+    expect(canvas).toHaveFocus();
+  });
+
+  it('offers nothing to press until there is a map to show it on', async () => {
+    createCityMap.mockReturnValue(new Promise(() => {}));
+    render(<CityView />);
+    await mapOptions();
+    find('leeds');
+    expect(screen.getByRole('button', { name: 'Leeds' })).toBeDisabled();
+  });
+
+  it('is not offered where the map cannot be shown', async () => {
+    hasWebGL2.mockReturnValue(false);
+    render(<CityView />);
+    await screen.findByRole('slider');
+    expect(screen.queryByRole('search')).toBeNull();
   });
 });
 
