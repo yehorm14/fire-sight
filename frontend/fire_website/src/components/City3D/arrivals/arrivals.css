@@ -134,22 +134,6 @@
   padding-left: 1.1rem;
 }
 
-.city-view .reach-search {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.city-view .reach-search input {
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--city-line);
-  border-radius: 22px;
-  background: var(--city-lit);
-  color: inherit;
-  font: inherit;
-}
-
 .city-view .hours-chart {
   position: relative;
   margin: 12px 0 0;

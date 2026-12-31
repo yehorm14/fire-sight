@@ -10,7 +10,7 @@
 .city-view .city-drop {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 38px - 72px);
+  max-height: calc(100dvh - 38px - 72px - var(--city-asked, 0px));
   padding: 18px 18px 18px;
   border-radius: 46px 46px 46px 22px;
 }

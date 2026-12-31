@@ -3,7 +3,7 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import { afterEach, expect, it, vi } from 'vitest';
 import { cellsAround } from '../useCells';
 import EssentialCard from './EssentialCard';
-import { EssentialsToggle, EssentialsNearby } from './EssentialsPanel';
+import { EssentialsNearby } from './EssentialsPanel';
 import { ESSENTIAL_SIGNS, essentialImage } from './essentialSigns';
 import { KINDS, describe as wordsFor, nearestOf, shapesOf } from './essentials';
 import { essentialsLayer } from './essentialsLayer';
@@ -91,11 +91,9 @@ it('says that the floors of a block of flats come from the open map, and nothing
   expect(screen.getByText(/open maps.*many tall blocks are missing.*nothing about its walls or how safe it is/i)).toBeInTheDocument();
 });
 
-it('lists them for those who do not use the map, with a switch', () => {
-  const [onShow, setOn] = [vi.fn(), vi.fn()];
-  render(<><EssentialsToggle essentials={{ on: false, setOn }} /><EssentialsNearby essentials={{ status: 'ready', data }} centre={CENTRE} onShow={onShow} /></>);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Care homes, schools and other key places' }));
-  expect(setOn).toHaveBeenCalledWith(true);
+it('lists them for those who do not use the map', () => {
+  const onShow = vi.fn();
+  render(<EssentialsNearby essentials={{ status: 'ready', data }} centre={CENTRE} onShow={onShow} />);
   fireEvent.click(screen.getByRole('button', { name: 'M8 Services', hidden: true }));
   expect(onShow).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fuel', name: 'M8 Services', at: [-4.24, 55.86] }));
   expect(screen.getByText('None listed within 15 km.')).toBeInTheDocument();

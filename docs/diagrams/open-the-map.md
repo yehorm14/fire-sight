@@ -15,8 +15,9 @@ sequenceDiagram
   alt no WebGL2
     Page->>Fallback: the wards as a model, and the table
   else
-    Page->>Map: create it on the ward of the link, or the whole city
+    Page->>Map: create it on the place of the link, or the whole UK
     Map-->>Page: ready, the panels work already
+    Page->>Map: fit the opening view again when the panels change their size, until someone moves the map
     Map->>Streets: street style
     alt streets fail
       Map-->>Page: a notice with Retry, all else stays

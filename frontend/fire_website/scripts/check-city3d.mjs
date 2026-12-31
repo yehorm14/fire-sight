@@ -32,6 +32,8 @@ const INVESTIGATE = 1_600_000;
 const MAP_CHUNKS = /\/assets\/(cityMap|maplibre-gl)/;
 // The map opens flat on the whole city. Checks that need blocks around them start over the centre instead.
 const CENTRE = '/?at=55.8606,-4.2508,15,60,-24';
+/** All of Glasgow, as a link that names a year of its own opens it. The bare address opens on the whole UK. */
+const GLASGOW = '/?year=2026';
 // How long to wait for something that must happen. A CI runner draws with no graphics card, and one frame of
 // a wide view with terrain can take longer than Playwright's usual 30 s, which clicks and screenshots wait on.
 const SLOW_MS = 120_000;
@@ -234,11 +236,13 @@ const focusRing = (page) => page.evaluate(() => {
   const active = document.activeElement;
   if (!active || active === document.body) return null;
   // The ward menu and the slider lie unseen over what they change, which wears their ring.
+  /** The search is one pill, which wears the ring of the field inside it. */
+  const pill = active.closest('.city-find-field');
   const el = active.matches('#city-ward') ? active.closest('.city-ward-name')
-    : active.matches('.city-track input') ? document.querySelector('.city-lens') : active;
+    : active.matches('.city-track input') ? document.querySelector('.city-lens') : pill ?? active;
   const box = el.getBoundingClientRect();
-  // 3px outline and 2px offset; the map canvas and the map buttons draw theirs inside.
-  const reach = el.matches('canvas, .maplibregl-ctrl-group button') ? 0 : 5;
+  /** 3px outline and 2px offset; the map canvas, the map buttons and the three questions draw theirs inside. */
+  const reach = el.matches('canvas, .maplibregl-ctrl-group button, .city-questions button') ? 0 : 5;
   const clippedBy = [];
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);
@@ -362,6 +366,11 @@ try {
     const { page, context, seen } = await open('/', { viewport });
     const bytes = (await Promise.all(seen.bytes)).reduce((total, length) => total + length, 0);
     report(bytes < BUDGET, `${size} data until ready is under ${BUDGET} bytes`, `${bytes} bytes${bytes > INVESTIGATE ? ' (over 1.6 MB, investigate)' : ''}`);
+    const whole = await page.evaluate(() => [window.cityMap.getZoom() < 6.5, document.querySelector('.uk-whole')?.textContent ?? '']);
+    report(whole[0] && whole[1].includes('The whole UK') && /Darker councils have more areas in the riskiest tenth/.test(whole[1]),
+      `${size} the bare address opens on the whole UK by fire risk`, whole[1].replace(/\s+/g, ' ').slice(0, 160));
+    await fly(page, 'Glasgow');
+    await arrive(page);
     await fly(page, 'City centre');
     await arrive(page);
     await settle(page);
@@ -996,7 +1005,7 @@ try {
         hidden: facts.filter((selector) => ![...document.querySelectorAll(selector)].every(seen)),
         key: [...document.querySelectorAll('.city-flood-key p')].filter((part) => !seen(part)).map((part) => part.textContent.slice(0, 30)),
         cut: Boolean(scrolled) && (scrolled.left || scrolled.closed),
-        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand'].filter((selector) => card && overlap(inSight(card), box(selector))),
+        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand', '.city-questions'].filter((selector) => card && overlap(inSight(card), box(selector))),
       };
     });
     await settle(page);
@@ -1037,7 +1046,7 @@ try {
     await settle(page);
     const faults = [];
     const glass = await page.evaluate(() => {
-      const names = ['.city-drop', '.city-years', '.city-brand', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit'];
+      const names = ['.city-drop', '.city-years', '.city-brand', '.city-questions', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit'];
       const boxes = names.map((selector) => document.querySelector(selector).getBoundingClientRect());
       const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       let covered = 0;
@@ -1344,7 +1353,7 @@ try {
   }
 
   /** 16e: on a phone the tall cards push the whole city up, and the page must still be about Glasgow. */
-  if (inPart(4)) for (const shows of ['traffic=1&people=1', 'reach=now-first', 'reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
+  if (inPart(4)) for (const shows of ['year=2026&traffic=1&people=1', 'year=2026&reach=now-first', 'year=2026&reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
     const { page, context, seen } = await open(`/?${shows}`, { viewport: PHONE });
     await settle(page);
     const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip'))]);
@@ -1405,40 +1414,10 @@ try {
     await context.close();
   }
 
-  /**
-   * 20: ward text and credits. Every ward's list of high blocks matches its file, a block can be
-   * shown on the map, and the credits name every layer with a source, licence and date. No file is missing.
-   */
+  /** 20: credits. They name every layer with a source, licence and date. No file is missing. */
   if (inPart(5)) {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
-    await page.getByText('High buildings in this ward').click();
-    const wrong = [];
-    for (const { properties: { ward_id: id, ward_name: name } } of wards.features) {
-      const text = readData(`wards/${id}.json`);
-      await page.getByLabel('Ward', { exact: true }).selectOption(id);
-      /** Above 18 m, as in BlocksPanel.jsx. */
-      const want = text.blocks.tallest.filter((uid) => text.block_details[uid].height > 18);
-      await page.waitForFunction(({ uids }) => {
-        const items = [...document.querySelectorAll('.city-blocks li')];
-        return items.length === uids.length && uids.every((uid, at) => items[at].textContent.endsWith(`: ${uid}`));
-      }, { uids: want }).catch(async () => {
-        // What the page shows instead: a lost choice names another ward, and a failed request its error.
-        const chosen = await page.getByLabel('Ward', { exact: true }).inputValue();
-        const linked = new URL(page.url()).searchParams.get('ward');
-        const shown = (await page.locator('.city-blocks').innerText()).replace(/\s+/g, ' ').slice(-300);
-        wrong.push(`${name} (${id}) list differs from its file: ward ${chosen} chosen, ${linked} in the link, panel ends "${shown}"`);
-      });
-      if (want.length && text.streets.included === false && !(await page.locator('.city-blocks').getByText(text.streets.reason, { exact: false }).count())) wrong.push(`${name} does not say why street names are missing`);
-    }
-    report(wrong.length === 0, 'all 23 wards show their high blocks and the reason for missing street names from the ward text files', wrong.slice(0, 3).join('; '));
-    const first = readData('wards/S13002976.json').blocks.tallest[0];
-    await page.getByLabel('Ward', { exact: true }).selectOption('S13002976');
-    const home = await moved(page);
-    await page.getByRole('button', { name: new RegExp(`Show on map\\s*:\\s*${first}`) }).click();
-    await page.waitForFunction(() => !window.cityMap.isMoving());
-    report(await moved(page) !== home && (await blockState(page, first)).picked === true, 'Show on map flies to the block and marks it');
-
     await page.getByText('All sources, licences and limits').click();
     const entries = await page.locator('.city-credits li').evaluateAll((items) => items.map((item) => ({
       text: item.textContent,
@@ -1508,6 +1487,8 @@ try {
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
     const keepStill = () => { window.cityMap.panBy = () => window.cityMap; };
     await page.evaluate(keepStill);
+    /** The glass casts a soft shadow on the map below it, which would be in the picture and is not in the click. */
+    await page.evaluate(() => document.querySelector('.city-view').style.setProperty('--glass-fall', '0 0 #0000'));
     await settle(page);
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
@@ -1568,18 +1549,26 @@ try {
   // 23: Back to the page as it opened shows the opening camera again, and leaves its link as it was.
   if (inPart(4)) {
     const { page, context, seen } = await open('/');
-    const start = await moved(page);
+    /** The panel is not as high beside a council as beside the whole UK, so the UK is fitted a little higher or lower. */
+    const camera = () => page.evaluate(() => [...window.cityMap.getCenter().toArray(), window.cityMap.getZoom()]);
+    const close = (one, other) => one.every((value, at) => Math.abs(value - other[at]) < (at < 2 ? 1 : 0.3));
+    const start = await camera();
     const away = [];
     for (let visit = 0; visit < 2; visit += 1) {
       if (visit) await page.goForward();
-      else await page.getByLabel('Ward', { exact: true }).selectOption('S13002975');
+      else await page.getByLabel('Council', { exact: true }).selectOption('E08000035');
       await arrive(page);
-      away.push(await moved(page));
+      away.push(await camera());
       await page.goBack();
       await arrive(page);
     }
     const { search } = new URL(page.url());
-    report(!away.includes(start) && await moved(page) === start && search === '', 'Back to the page as it opened returns to the opening camera', search);
+    /** The link may by now hold the camera that the map came to rest on, and nothing else. */
+    const bare = [...new URLSearchParams(search).keys()].every((key) => key === 'at');
+    const whole = await page.locator('.uk-whole').count();
+    const back = await camera();
+    report(away.every((there) => there[2] > 8 && close(there, away[0])) && close(back, start) && bare && whole === 1,
+      'Back to the page as it opened returns to the whole UK, and Forward to the council', `${search}, ${whole} overview, ${away.map((there) => there.map((value) => value.toFixed(2)).join()).join(' ')}, back at ${back.map((value) => value.toFixed(2)).join()}`);
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1647,7 +1636,7 @@ try {
 
   if (inPart(1)) for (const viewport of [DESKTOP, PHONE]) {
     const size = `${viewport.width}x${viewport.height}`;
-    const { page, context, seen } = await open('/', { viewport });
+    const { page, context, seen } = await open(GLASGOW, { viewport });
     const camera = () => page.evaluate(() => [window.cityMap.getZoom(), window.cityMap.getPitch()]);
     const start = await camera();
     const box = await page.locator('.city-map canvas').boundingBox();

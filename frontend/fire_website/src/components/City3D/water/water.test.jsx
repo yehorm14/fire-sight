@@ -4,7 +4,7 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import { afterEach, expect, it, vi } from 'vitest';
 import { hydrantImage } from './hydrantSign';
 import WaterCard, { HydrantCard } from './WaterCard';
-import { WaterNearby, WaterToggle } from './WaterPanel';
+import { WaterNearby } from './WaterPanel';
 import { useWater } from './useWater';
 import { areaLabel, hydrantShapes, joinAccess, nearestHydrants, nearestWaters, reachesOf, volumeLabel } from './water';
 import { WATER_SOURCE, waterLayer } from './waterLayer';
@@ -91,13 +91,6 @@ it('lists the nearest water for those who do not use the map', () => {
   rerender(<WaterNearby water={ready} centre={[-0.1, 51.5]} onShow={null} />);
   expect(screen.getByText(/None on the map within 25 km/)).toBeInTheDocument();
   expect(screen.getByText(/That does not mean that there is none/)).toBeInTheDocument();
-});
-
-it('has a switch', () => {
-  const setOn = vi.fn();
-  render(<WaterToggle water={{ on: false, setOn }} />);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Hydrants and open water' }));
-  expect(setOn).toHaveBeenCalledWith(true);
 });
 
 it('joins the files around the middle of the map, each with waters of its own', () => {
