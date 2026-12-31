@@ -16,6 +16,14 @@
 - **Going live:** not without the owner's yes to the release that removes it.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-31: The fire prediction reaches 20 years
+- **Asked for:** the owner wants the prediction to be shown to work and to look 5, 10, 15 and 20 years ahead, in every major UK city and wherever there is data.
+- **Done:** away from Glasgow's wards the strip has "This year", "+5", "+10", "+15" and "+20" for every council and small area of the UK. The map shows each area's chance to be in the riskiest tenth by then, the drop the fires expected with a range that widens, and the menu a line of the next 20 years. In Glasgow "+20" beside the years leads there ([guide](docs/UK_RISK.md#years-ahead), [ADR-016](docs/decisions/ADR-016-years-ahead.md)).
+- **Checked:** forecasts made again as they would have been in every year since 2010, against the fires that followed. Ten years later England's riskiest tenth still held 22.0% of home fires (by chance 10%, from past fires alone 20.2%).
+- **Known limits:** small areas could be tested 15 years ahead at most, and only once that far; the page says so. National totals strayed so far in the past that the number for 2046/47 can be less than half of the expected one, or more than twice. A new yearly release needs the years ahead worked out again.
+- **Going live:** the owner said yes on 2026-12-31, once checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Two features fewer, and one list of what is nearest
 - **Asked for:** the owner wants no feature that is there only for its own sake. Asked which should go, the owner chose to remove two and merge the lists.
 - **Removed, shop points:** the points were made up by the reader, and shop counts did not make the forecasts better. Their files, builder and proof are gone too; they stay in the history of the repository.

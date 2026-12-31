@@ -16,7 +16,7 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, release,  # noqa: E402
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, outlook, release,  # noqa: E402
                      release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
@@ -315,3 +315,59 @@ def test_the_history_has_every_area_of_the_release_and_the_official_totals():
                 totals[nation] = totals.get(nation, 0) + homes[-1]
     manifest = json.loads((OUT / current / "manifest.json").read_text(encoding="utf-8"))["nations"]
     assert totals == {nation: manifest[nation]["accuracy"]["homes"]["fires"] for nation in totals}
+
+
+def test_a_national_total_follows_its_trend_less_each_year():
+    falling = 100 * .95 ** np.arange(12)
+    ahead = [outlook.level(falling, lead) for lead in (5, 10, 15, 20)]
+    assert falling[-1] > ahead[0] > ahead[1] > ahead[2] > ahead[3] > falling[-1] * .95 ** 20
+    assert outlook.level(np.full(12, 7.), 20) == pytest.approx(7)
+
+
+def test_a_past_forecast_never_reads_the_years_after_it():
+    X, fires, groups = made_up()
+    scrambled = fires.copy()
+    scrambled[:, 4:] = 99
+    assert (outlook.forecast_then(X, fires, 3, groups) == outlook.forecast_then(X, scrambled, 3, groups)).all()
+
+
+def test_the_chance_to_be_in_the_riskiest_tenth_fades_and_always_adds_up_to_a_tenth():
+    expected = np.random.default_rng(4).gamma(2, .5, 2000)
+    distance, highest = outlook.distance_from_top(expected), []
+    for width in (.2, .5, 1.):
+        chance = outlook.chance_of_top(distance, width)
+        assert chance.mean() == pytest.approx(.1, abs=1e-6)
+        assert (np.diff(chance[np.argsort(expected)]) >= 0).all()
+        highest.append(np.sort(chance)[-20:].mean())
+    assert highest == sorted(highest, reverse=True)
+
+
+def test_committed_years_ahead_belong_to_the_release_and_hold_every_area(released):
+    folder, manifest = released
+    ahead = OUT / outlook.FOLDER
+    about = json.loads((ahead / "manifest.json").read_text())
+    assert about["release"] == manifest["release"] and about["ahead"] == [5, 10, 15, 20]
+    assert {p.relative_to(ahead).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in ahead.rglob("*.json") if p.name != "manifest.json"} == about["files"]
+    councils, seen = json.loads((ahead / "councils.json").read_text()), 0
+    for nation, told in about["nations"].items():
+        chances, sums = [], {"homes": np.zeros(4), "buildings": np.zeros(4)}
+        for council in json.loads((folder / nation / "councils.json").read_text()):
+            code = council["code"]
+            areas = json.loads((ahead / nation / f"{code}.json").read_text())["areas"]
+            assert list(areas) == [row[0] for row in json.loads((folder / nation / f"{code}.json").read_text())["rows"]]
+            numbers = np.array(list(areas.values()))
+            assert (numbers >= 0).all() and (numbers[..., 1] <= numbers[..., 2]).all() and (numbers[..., 3] <= 100).all()
+            chances.append(numbers[..., 3])
+            for kind in sums:
+                expected, low, high, _ = np.array(councils[code][kind]).T
+                assert (low < expected).all() and (expected < high).all()
+                assert (np.diff(high / low) > 0).all() or low.min() < 5
+                sums[kind] += expected
+            seen += len(areas)
+        assert np.concatenate(chances).mean((0,)) == pytest.approx(np.full((2, 4), 10), abs=.2)
+        for kind, total in sums.items():
+            national = np.array(told[kind]["totals"])
+            assert total == pytest.approx(national[:, 0], rel=.003)
+            assert (np.diff(national[:, 2] / national[:, 1]) > 0).all()
+    assert seen == 43_494
