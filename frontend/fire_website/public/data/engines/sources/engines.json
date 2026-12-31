@@ -148,13 +148,13 @@
     {
       "name": "sites.geojson",
       "url": null,
-      "sha256": "8dfcf2361de1932d03b2ea0909cc7067540077b43ac7ea609133baac5dcb0d35"
+      "sha256": "94fee067b877f3c1cf62d89795127ab5b5ac6ba46c2418b3aa9bce98eadd4074"
     }
   ],
   "outputs": {
     "files": 1267,
-    "bytes": 50211900,
-    "sha256": "de1446a4b56b6488e9d014034756b515b41a3f9567eed471c434d92f0d77b850"
+    "bytes": 50211418,
+    "sha256": "3c948befa67e9e815584bd3dd1ee4ca1f86cc8c33ee00b4041893e976dd498c6"
   },
   "services": [
     {
@@ -190,7 +190,7 @@
       "read_on": "2026-12-29",
       "fitted": {
         "call_s": 115,
-        "crew_factor": 0.837,
+        "crew_factor": 0.836,
         "drive_factor": 1.149,
         "home_fires": 1626,
         "typical_seen_s": 494,
@@ -203,7 +203,7 @@
         "model_within_min": {
           "5": 0.023,
           "8": 0.397,
-          "10": 0.747
+          "10": 0.746
         }
       }
     },
@@ -316,7 +316,7 @@
       "fitted": {
         "call_s": 77,
         "crew_factor": 0.849,
-        "drive_factor": 0.981,
+        "drive_factor": 1.001,
         "home_fires": 1953,
         "typical_seen_s": 426,
         "typical_model_s": 426,
@@ -326,9 +326,9 @@
           "10": 0.862
         },
         "model_within_min": {
-          "5": 0.105,
-          "8": 0.584,
-          "10": 0.89
+          "5": 0.1,
+          "8": 0.576,
+          "10": 0.881
         }
       }
     }

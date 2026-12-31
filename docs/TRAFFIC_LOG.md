@@ -1,6 +1,6 @@
 # The log of Glasgow's traffic
 
-Glasgow City Council's open feed holds only the current reading of about 1,000 traffic detectors. The recorder saves it about every 15 minutes. The typical day on the map comes from the same detectors, from October 2021 to September 2023 ([CITY3D.md](CITY3D.md#moving-traffic-and-people)). The log can show whether the days since then look different.
+Glasgow City Council's open feed holds only the current reading of about 1,000 traffic detectors. The recorder saves it about every 15 minutes. The evenings, nights and weekends of the typical day on the map come from the same detectors, from October 2021 to September 2023 ([CITY3D.md](CITY3D.md#moving-traffic-and-people)). The log can show whether the days since then look different.
 
 The council's site says that its [traffic API](https://code.open.glasgow.gov.uk/api/traffic.html) has past readings too. Without an account it refused them on 2026-12-28. If an account gives them, they are the better source and this recorder is a back-up.
 
