@@ -291,6 +291,18 @@ describe('the third-party street style', () => {
   });
 });
 
+it('pales the colours on the ground while something moves on it, from where the first cars show, and only then', () => {
+  const uk = { shown: true, measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', bare: [], council: null, area: null };
+  const opacity = (id, viewState, zoom) => createExpression(cityStyle({ ...state, ...viewState }, null).layers.find((layer) => layer.id === id).paint['fill-opacity'], { type: 'number' }).value.evaluate({ zoom });
+  for (const [id, viewState] of [['ward-observed', { year: wards.years[0] }], ['ward-forecast', { year: wards.years.at(-1) }], ['uk-area', { uk, elsewhere: true }]]) {
+    for (const moving of [{ cars: [{}], people: null }, { cars: null, people: [{}] }]) {
+      expect(opacity(id, { ...viewState, moving }, 13), id).toBeLessThanOrEqual(0.45);
+      expect(opacity(id, { ...viewState, moving }, 9.4), id).toBe(opacity(id, viewState, 9.4));
+    }
+    for (const moving of [null, { cars: [], people: null }]) expect(opacity(id, { ...viewState, moving }, 13), id).toBeGreaterThan(0.8);
+  }
+});
+
 describe('away from Glasgow', () => {
   const uk = { shown: true, measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', bare: ['E08000035'], council: 'E08000035', area: 'E01011264' };
   const elsewhere = { ...state, traffic: null, uk, elsewhere: true };
