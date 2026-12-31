@@ -19,6 +19,13 @@
 - **Checked over real streets:** Glasgow, London, Manchester, Leeds, Cardiff and Belfast, all but Cardiff at phone size, and by night in Glasgow, Manchester and Belfast; with floods, water and key places on at once. The arrival colours stay apart in a test for three kinds of colour blindness.
 - **Known limits:** light green and amber have 2.7 to 2.8 times the contrast of the pale ground, just under the 3 of WCAG; the words on the streets make up for it from zoom 14.
 - **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+
+### 2026-12-31: How smooth the map is for visitors
+- **Asked for:** the owner chose to measure the map as well as the server.
+- **Done:** when a visitor leaves, the page reports how long the map took, how evenly it moved, how fast it reacted and what failed ([guide](docs/MONITORING.md#the-map), [ADR-015](docs/decisions/ADR-015-smoothness-reports.md)). It does not say who they are or where they looked, and the credits say that it reports. A second dashboard shows it.
+- **Tested:** in Chromium at laptop and phone size against a real Loki and Grafana, on made-up visits.
+- **Needs:** the two settings on Vercel, which only the owner can add. Without them nothing is stored.
+- **Going live:** the owner said yes on 2026-12-31.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-31: Numbers from the live server

@@ -18,6 +18,7 @@ import { LEVELS_ZOOM, levelFinder } from './uk/london';
 import { PROTOCOL, answer, hold } from './uk/mapData';
 import { formatCamera } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
+import { watchFrames } from '../../smoothness/smoothness';
 
 setWorkerUrl(workerUrl);
 addProtocol(PROTOCOL, answer);
@@ -101,6 +102,7 @@ export async function createCityMap({
     canvasContextAttributes: { antialias: true },
   });
   const moving = addMoving(map);
+  watchFrames(map);
   const engines = addEngines(map, { onFollowEnd });
   const gestures = (event) => (event.matches ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable());
   scrolls?.addEventListener('change', gestures);
