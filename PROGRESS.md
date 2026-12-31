@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: Find a street by name in every city
+- **Done:** "Who comes to my street?" worked in Glasgow only. It now works in all 33 cities with arrival times, the nearest street of a name first, with its council and distance ([guide](docs/ARRIVALS.md)). In Belfast and where the map shows no city it says why there is nothing to find.
+- **Checked over real streets:** Bradford at phone size, London at laptop size.
+- **Known limits:** only streets that a fire engine can drive on, so pedestrian streets such as Coney Street in York are missing.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Arrival times in the largest cities
 - **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
 - **Done:** arrival times by street and the engine simulation work in 33 of the 34 cities of the menu instead of 12 regions with 17 of them. New are West Yorkshire and Leicestershire with both engines, fitted to the times the services publish, and Brighton, Cardiff, Derby, Hull, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent, Swansea and York ([guide](docs/ARRIVALS.md)).

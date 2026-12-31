@@ -6,12 +6,12 @@ import { useFilesByCode } from '../uk/useUkFiles';
 import { LIMITS, driveWithin, stretchFinder } from './arrivals';
 import { FAR, basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, ordersOf, readStreets, unpublishedAt } from './cityArrivals';
 
-const FAILED = 'The arrival times could not load.';
-const FOLDER = '/data/engines';
+export const FAILED = 'The arrival times could not load.';
+export const FOLDER = '/data/engines';
 /** From further out only the main roads show, from one file. */
 const ALL_STREETS_ZOOM = 12;
 /** From further out the page is about the country, not a city. */
-const CITY_ZOOM = 9;
+export const CITY_ZOOM = 9;
 /** Streets are looked for this far around a pressed place, as nearestStretch does. */
 const AROUND_M = 250;
 const NOWHERE = [];

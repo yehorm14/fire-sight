@@ -1,10 +1,11 @@
 import { CITIES } from '../cities';
 import { atNight, readTile, regionAt } from '../engines/roads';
 import { metresBetween } from '../shape';
-import { LIMITS, ORDERS, driveWithin, timesFor } from './arrivals';
+import { LETTERS, LIMITS, ORDERS, driveWithin, timesFor } from './arrivals';
 
 /** The arrival times of the cities other than Glasgow, from the road files of docs/ARRIVALS.md. Nothing here fetches or knows the map. */
 export const FAR = 'far';
+const DEGREES = 1e5;
 
 /** The region of a [lon, lat] whose streets say which engines are soonest, or null. Glasgow has a file of its own. */
 export function coveredAt(index, place) {
@@ -94,4 +95,27 @@ export function boxAround([lon, lat], metres) {
   const across = metres / metresBetween([lon, lat], [lon + 1, lat]);
   const up = metres / metresBetween([lon, lat], [lon, lat + 1]);
   return [lon - across, lat - up, lon + across, lat + up];
+}
+
+/** names.json of docs/ARRIVALS.md as [{ name, places }], each place a [lon, lat]. */
+export function readNames({ names, sizes, points }) {
+  let [point, x, y] = [0, 0, 0];
+  return names.map((name, i) => ({ name, places: Array.from({ length: sizes[i] }, () => {
+    x += points[point];
+    y += points[point + 1];
+    point += 2;
+    return [x / DEGREES, y / DEGREES];
+  }) }));
+}
+
+/** The streets whose name holds what was typed, as [{ name, at, metres }]: that very name first, then those that begin with it, and the nearest to `centre` first in each. */
+export function namedNear(names, typed, centre, most = 10) {
+  const wanted = typed.trim().toLowerCase();
+  if (wanted.length < LETTERS) return [];
+  return names.flatMap(({ name, places }) => {
+    const found = name.toLowerCase().indexOf(wanted);
+    if (found < 0) return [];
+    const rank = found > 0 ? 2 : Number(name.length !== wanted.length);
+    return places.map((at) => ({ name, at, metres: metresBetween(at, centre), rank }));
+  }).sort((a, b) => a.rank - b.rank || a.metres - b.metres).slice(0, most).map(({ name, at, metres }) => ({ name, at, metres }));
 }

@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "frontend/fire_website/public/data/engines"
-TOTAL_BYTES, FILE_BYTES = 74_000_000, 300_000
+TOTAL_BYTES, FILE_BYTES = 86_000_000, 300_000
 FAR_BYTES = 2_100_000
 DEGREES = 1e5
 
@@ -38,9 +38,9 @@ def test_the_record_matches_the_files_and_the_budgets_hold(index):
     record = json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))
     listing = "".join(f"{name}\n{hashlib.sha256(data).hexdigest()}\n" for name, data in sorted(files.items()))
     assert record["outputs"] == {"files": len(files), "bytes": sum(map(len, files.values())), "sha256": hashlib.sha256(listing.encode()).hexdigest()}
-    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in [*region["tiles"], *(["far"] if "within" in region else [])]}
-    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(len(data) for name, data in files.items() if not name.endswith("far.json")) <= FILE_BYTES
-    assert len(files["london/far.json"]) <= FAR_BYTES
+    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in [*region["tiles"], *(["far", "names"] if "within" in region else [])]}
+    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(len(data) for name, data in files.items() if not name.endswith(("far.json", "names.json"))) <= FILE_BYTES
+    assert max(len(files["london/far.json"]), len(files["london/names.json"])) <= FAR_BYTES
     assert record["counts"] == {region["id"]: len(region["stations"]) for region in index["regions"]}
 
 
@@ -228,3 +228,26 @@ def test_each_larger_city_but_belfast_has_arrival_times(index):
     areas = [shapely.make_valid(shapely.Polygon(ring)) for region in index["regions"] for ring in region["outline"]]
     without = [name for name, _, centre in cities if not any(area.contains(shapely.Point(*map(float, centre.split(",")))) for area in areas)]
     assert without == ["belfast"]
+
+
+def test_two_streets_of_one_name_far_apart_are_two_places():
+    sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
+    from street_names import names_of
+
+    first = {"names": ["Church Street", "Mill Road"], "name": [1, 1, 2, 0, 1], "set": [1, 1, 1, 1, 0], "sizes": [2, 2, 3, 2, 2],
+             "points": [0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 0, 100, 0, 100, 0, 0, 5, 5, 5000, 5000, 5, 5]}
+    second = {"names": ["Church Street"], "name": [1], "set": [1], "sizes": [2], "points": [10, 10, 100, 0]}
+    found = names_of({"0_0": first, "1_0": second, "far": first}, (0.06, 0.04))
+    assert found["names"] == ["Church Street", "Mill Road"] and found["sizes"] == [2, 1]
+    assert found["points"] == [150, 0, 5910, 10, -5860, 40]
+
+
+def test_every_named_street_with_times_can_be_found_by_name(index):
+    for region in index["regions"]:
+        if "within" not in region:
+            continue
+        found = json.loads((OUT / region["id"] / "names.json").read_text(encoding="utf-8"))
+        assert found["names"] == sorted(set(found["names"])) and all(found["names"]) and min(found["sizes"]) > 0
+        assert len(found["names"]) == len(found["sizes"]) and len(found["points"]) == 2 * sum(found["sizes"])
+        files = (json.loads((OUT / region["id"] / f"{name}.json").read_text(encoding="utf-8")) for name in region["tiles"])
+        assert set(found["names"]) == {data["names"][name - 1] for data in files for name, told in zip(data["name"], data["set"]) if name and told}

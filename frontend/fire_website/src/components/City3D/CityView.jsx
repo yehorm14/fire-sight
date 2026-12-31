@@ -6,9 +6,10 @@ import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import Announcer from './Announcer';
 import { buildingTitle } from './building/facts';
-import { minutesText } from './arrivals/arrivals';
+import { minutesText, streetsNamed } from './arrivals/arrivals';
 import { useArrivals } from './arrivals/useArrivals';
 import { useCityArrivals } from './arrivals/useCityArrivals';
+import { useStreetNames } from './arrivals/useStreetNames';
 import { outlineOf } from './cities';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
@@ -160,6 +161,10 @@ export default function CityView() {
   const cityArrivals = useCityArrivals({ entry, update, moment, region: shownRegion, place: cardPlace, hidden: inGlasgow });
   const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street'), hidden: !inGlasgow });
   const arrivals = inGlasgow ? glasgowArrivals : cityArrivals;
+  const cityStreets = useStreetNames({ wanted: streetsWanted && !inGlasgow, region: shownRegion });
+  const streets = inGlasgow
+    ? { status: glasgowArrivals.status, retry: glasgowArrivals.retry, where: 'Glasgow', find: (typed) => (glasgowArrivals.data ? streetsNamed(glasgowArrivals.data, typed) : []) }
+    : cityStreets;
   const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
   const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
@@ -511,7 +516,8 @@ export default function CityView() {
         traffic={traffic}
         moving={moving}
         arrivals={arrivals}
-        wardNameAt={wardNameAt}
+        streets={streets}
+        areaNameAt={inGlasgow ? wardNameAt : uk.nameAt}
         onOpenStreets={() => setStreetsWanted(true)}
         onShowStreet={usable && hasMap ? showStreet : null}
         hours={hours}

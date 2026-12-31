@@ -4,11 +4,13 @@ import { expect, it, vi } from 'vitest';
 import { CITIES, outlineOf } from '../cities';
 import { atNight, onDuty, readTile, tilesAround, stationsNear } from '../engines/roads';
 import { simulate } from '../engines/simulation';
-import { driveWithin, timesFor } from './arrivals';
-import { ReachToggle } from './ArrivalsPanel';
-import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets, unpublishedAt } from './cityArrivals';
+import { metresBetween } from '../shape';
+import { driveWithin, nearestStretch, timesFor } from './arrivals';
+import { ReachToggle, StreetSearch } from './ArrivalsPanel';
+import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, namedNear, readNames, readStreets, unpublishedAt } from './cityArrivals';
 import ReachFigure, { ReachMissing } from './ReachFigure';
 import { useCityArrivals } from './useCityArrivals';
+import { useStreetNames } from './useStreetNames';
 import WhoComes from './WhoComes';
 
 const read = (name) => JSON.parse(readFileSync(`public/data/engines/${name}.json`, 'utf8'));
@@ -191,6 +193,47 @@ it('shows the first engine in such a city though the address asks for the second
     unmount();
     vi.unstubAllGlobals();
   });
+});
+
+it('finds a street of the region by name, the nearest of that name first', () => {
+  const names = readNames(read('leeds/names'));
+  const near = (id) => CITIES.find((city) => city.id === id).centre;
+  const [first, ...others] = namedNear(names, 'church street', near('wakefield'));
+  expect(others.length).toBeGreaterThan(3);
+  expect(others).toHaveLength(new Set(others.map(({ at }) => at.join())).size);
+  const away = [first, ...others].filter(({ name }) => name === 'Church Street').map(({ at }) => metresBetween(at, near('wakefield')));
+  expect(away).toEqual([...away].sort((a, b) => a - b));
+  expect(namedNear(names, 'church street', near('bradford'))[0].at).not.toEqual(first.at);
+  expect(namedNear(names, 'ch', near('leeds'))).toEqual([]);
+  const roads = streets('leeds', `${Math.floor(first.at[0] / index.tile[0])}_${Math.floor(first.at[1] / index.tile[1])}`);
+  expect(nearestStretch({ stretches: roads }, first.at).name).toBe('Church Street');
+});
+
+it('asks for the names of the city in the middle of the map once somebody looks for a street', () => {
+  const asked = [];
+  vi.stubGlobal('fetch', async (url) => {
+    asked.push(url);
+    return new Response(readFileSync(`public${url}`));
+  });
+  const city = CITIES.find(({ id }) => id === 'york');
+  const { result, rerender, unmount } = renderHook(({ wanted }) => useStreetNames({ wanted, region: { zoom: 12, centre: city.centre } }), { initialProps: { wanted: false } });
+  expect(asked).toEqual([]);
+  rerender({ wanted: true });
+  return vi.waitFor(() => {
+    expect(result.current).toMatchObject({ status: 'ready', where: 'York' });
+    expect(result.current.find('bootham')[0].name).toBe('Bootham');
+  }, { timeout: 5000 }).finally(() => {
+    unmount();
+    vi.unstubAllGlobals();
+  });
+});
+
+it('says why no street can be found where nothing is known', () => {
+  const { rerender } = render(<StreetSearch streets={{ status: 'ready', where: null, unpublished: 'Belfast', far: false }} onOpen={() => {}} />);
+  expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('There are no arrival times in Belfast');
+  expect(screen.queryByRole('searchbox', { hidden: true })).toBeNull();
+  rerender(<StreetSearch streets={{ status: 'ready', where: null, unpublished: null, far: true }} onOpen={() => {}} />);
+  expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Zoom in to a city');
 });
 
 it('says of Belfast that its service publishes too little', () => {

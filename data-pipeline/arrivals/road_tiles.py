@@ -7,7 +7,7 @@ Writes public/data/engines/: index.json with the places, their fire stations and
 one file of roads for each tile of TILE degrees. Service roads are left out: a fire is put on the nearest street.
 Outside Glasgow, which has arrivals.json, each street also says which two engines are soonest at its middle and how
 long they drive, for the arrival times on the map. {region}/far.json holds the MAIN roads of the whole city for a view
-from high up, and `within` of index.json how many metres of street there are for each BIN_S seconds of driving.
+from high up, {region}/names.json where each named street is (street_names.py), and `within` of index.json how many metres of street there are for each BIN_S seconds of driving.
 
 REGIONS is id: (name, council codes, box, SHA-256 of the roads read). Fires can start inside those councils; the roads
 and stations go on for AROUND_M, since engines come from next door too. London's stations have as many engines as were
@@ -42,6 +42,7 @@ from english_services import BESIDE, SERVICES, Records, fit, stations_of  # noqa
 from learn import CITIES, FILES, YEARS, average, download, sheet, station_key  # noqa: E402
 from pipeline_io import atomic_text_writer, configure_logging  # noqa: E402
 from roads import CLASSES, RELEASE, TO_METRES, Roads, fetch  # noqa: E402
+from street_names import names_of  # noqa: E402
 
 log = logging.getLogger(__name__)
 ROOT = HERE.parents[1]
@@ -337,6 +338,8 @@ def region_job(job):
             fitted = fit(records, key, learned["learned_from"], weight, [seconds[:, 0] for _, seconds in times], waits * (3 - len(waits)), at_night)
             log.info("%s: %s", key, fitted)
     files = tiles_of(found, roads.points, engines)
+    if engines:
+        files["names"] = names_of(files, TILE)
     border = shapely.transform(area.simplify(60), to_lonlat)
     outline = [[[round(x, 4), round(y, 4)] for x, y in part.exterior.coords] for part in getattr(border, "geoms", [border]) if part.area > 1e-6]
     log.info("%s: %d streets, %d tiles, %.0f KB", key, len(found), len(files), sum(len(json.dumps(f, separators=(",", ":"))) for f in files.values()) / 1000)
@@ -382,7 +385,7 @@ def main() -> None:
     texts, regions, fits = {}, [], {}
     for key, region, files, fitted in done:
         texts |= {f"{key}/{name}.json": text_of(data) for name, data in files.items()}
-        regions.append({**region, "model": key if key in own else "scotland", "tiles": [name for name in files if name != "far"]})
+        regions.append({**region, "model": key if key in own else "scotland", "tiles": [name for name in files if "_" in name]})
         if fitted:
             fits[key] = fitted
             models[key] = model_of(learned, fitted["call_s"], fitted["crew_factor"], fitted["drive_factor"])
@@ -390,7 +393,9 @@ def main() -> None:
         "tile": TILE, "bin_s": BIN_S, "kinds": STREET_KINDS, "speeds_kmh": [learned["learned_from"]["speeds_kmh"][name] for name in STREET_KINDS],
         "models": models, "regions": regions,
     })
-    for old in [*out.glob("*/*_*.json"), *out.glob("*/far.json")]:
+    for old in out.glob("*/*.json"):
+        if old.parent.name == "sources":
+            continue
         old.unlink()
     for name, text in texts.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
