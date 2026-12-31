@@ -2,6 +2,8 @@ import { flatAround, metresBetween } from '../shape';
 
 /** arrivals.json of docs/ARRIVALS.md: how long an engine needs to each street. Nothing here fetches or knows the map. */
 export const LIMITS = [5, 8, 10];
+/** The minutes between them, as in the key and on the map. */
+export const BANDS = ['0–5', '5–8', '8–10', '10 or more'];
 export const PLANS = [{ id: 'now', label: 'Now' }, { id: 'after', label: 'After the changes' }];
 export const ORDERS = [{ id: 'first', label: 'First engine' }, { id: 'second', label: 'Second engine' }];
 const [DAY_FROM, DAY_UNTIL] = [8, 18];

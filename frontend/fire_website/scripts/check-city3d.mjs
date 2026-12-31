@@ -1219,18 +1219,18 @@ try {
     await context.close();
   }
 
-  /** 16a: away from Glasgow the menu reaches every city, by a button or from the list, and each lies whole inside it. */
+  /** 16a: away from Glasgow the menu holds many more places to fly to: two rows of buttons and a list of every city, all whole inside it. */
   if (inPart(4)) for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
     const { page, context, seen } = await open('/?place=E08000035', { viewport: { width, height } });
     await menu(page);
-    const { count, cut } = await page.locator('.city-places').evaluate((group) => {
+    const { count, listed, cut } = await page.locator('.city-places').evaluate((group) => {
+      const list = document.querySelector('#city-all-cities');
       const edge = group.closest('.city-panels-scroll').getBoundingClientRect();
-      const list = document.querySelector('#city-more');
-      const buttons = [...group.children, list].map((node) => ({ name: node.id || node.innerText, box: node.getBoundingClientRect() }));
-      return { count: group.children.length + list.options.length - 1,
+      const buttons = [...group.children, list].map((node) => ({ name: node === list ? 'All cities' : node.innerText, box: node.getBoundingClientRect() }));
+      return { count: buttons.length, listed: list.options.length,
         cut: buttons.filter(({ box }) => box.left - 5 < edge.left || box.right + 5 > edge.right || box.height < 44).map(({ name }) => name) };
     });
-    report(count > 30 && cut.length === 0, `${width}x${height} all ${count} places to fly to lie whole inside the menu`, cut.join(', '));
+    report(count === 7 && listed > 30 && cut.length === 0, `${width}x${height} the places to fly to lie whole inside the menu, with ${listed} in the list`, cut.join(', '));
     quiet.push(...seen.errors);
     await context.close();
   }

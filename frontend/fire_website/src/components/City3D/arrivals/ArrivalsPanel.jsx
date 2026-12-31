@@ -11,7 +11,7 @@ export function ReachToggle({ arrivals, shown }) {
         <input type="checkbox" checked={arrivals.on} onChange={(event) => arrivals.setOn(event.target.checked)} />
         How soon fire engines arrive
       </label>
-      {arrivals.on && !shown && arrivals.status !== 'loading' && <p role="status" className="city-muted">Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, from close enough to see one city.</p>}
+      {arrivals.on && !shown && arrivals.status !== 'loading' && <p role="status" className="city-muted">Shown in all cities of the list above but Belfast, from close enough to see one city.</p>}
     </>
   );
 }

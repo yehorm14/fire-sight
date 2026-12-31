@@ -6,7 +6,7 @@ import { atNight, onDuty, readTile, tilesAround, stationsNear } from '../engines
 import { simulate } from '../engines/simulation';
 import { driveWithin, timesFor } from './arrivals';
 import { ReachToggle } from './ArrivalsPanel';
-import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
+import { basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets, unpublishedAt } from './cityArrivals';
 import ReachFigure, { ReachMissing } from './ReachFigure';
 import { useCityArrivals } from './useCityArrivals';
 import WhoComes from './WhoComes';
@@ -24,7 +24,8 @@ it('covers the cities whose files say who comes, and leaves Glasgow to its own f
   expect(coveredAt(index, [-4.25, 55.86])).toBeNull();
   expect(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map((id) => coveredAt(index, CITIES.find((city) => city.id === id).centre)?.id))
     .toEqual(['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield']);
-  expect(coveredAt(index, [-1.5479, 53.7974])).toBeNull();
+  expect(CITIES.filter(({ centre }) => !coveredAt(index, centre)).map(({ id }) => id)).toEqual(['glasgow', 'belfast']);
+  expect(coveredAt(index, [-0.9733, 51.4551])).toBeNull();
   expect(coveredAt(null, ANGEL)).toBeNull();
 });
 
@@ -38,11 +39,13 @@ const middle = (id) => {
   const [lon, lat] = CITIES.find((city) => city.id === id).centre;
   return [id, `${Math.floor(lon / index.tile[0])}_${Math.floor(lat / index.tile[1])}`];
 };
-const ENGLISH = ['birmingham', 'bristol', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map(middle);
+const ENGLISH = ['birmingham', 'bristol', 'leeds', 'leicester', 'liverpool', 'manchester', 'newcastle', 'nottingham', 'sheffield'].map(middle);
+const SHIFTS = ['brighton', 'swansea'].map(middle);
+const ALONE = ['cardiff', 'derby', 'hull', 'miltonkeynes', 'peterborough', 'plymouth', 'portsmouth', 'southampton', 'stoke', 'york'].map(middle);
 
 it.each([
-  ['by day', NOON, [['london', '-2_1288'], ['edinburgh', '-54_1398'], ['aberdeen', '-36_1428'], ['dundee', '-50_1411'], ...ENGLISH]],
-  ['at night', { hour: 3, day: 'weekend' }, ENGLISH],
+  ['by day', NOON, [['london', '-2_1288'], ['edinburgh', '-54_1398'], ['aberdeen', '-36_1428'], ['dundee', '-50_1411'], ...ENGLISH, ...SHIFTS, ...ALONE]],
+  ['at night', { hour: 3, day: 'weekend' }, [...ENGLISH, ...SHIFTS]],
 ])('says of each street what the simulation of a fire there says, %s', (_, moment, places) => {
   for (const [id, name] of places) {
     const model = index.models[region(id).model];
@@ -57,7 +60,8 @@ it.each([
       const { engines } = simulate({ index, region: region(id), roads, place, moment });
       const told = cityEngines(region(id), model, street, moment);
       expect(Math.abs(told.first.usual - engines[0].arrives), `${id} ${street.name}`).toBeLessThan(8);
-      expect(Math.abs(told.second.usual - engines[1].arrives), `${id} ${street.name}`).toBeLessThan(12);
+      expect(engines.map(({ order }) => order)).toEqual(Object.keys(told));
+      if (told.second) expect(Math.abs(told.second.usual - engines[1].arrives), `${id} ${street.name}`).toBeLessThan(12);
     }
   }
 }, 60_000);
@@ -158,9 +162,47 @@ it('names the city beside its share and offers no choice of stations there', () 
   expect(screen.queryByRole('group', { name: 'Which stations' })).toBeNull();
 });
 
+it('shows the first engine only, and says why, where the numbers of engines are not published', () => {
+  const derby = region('derby');
+  const [street] = streets(...middle('derby'));
+  const now = cityEngines(derby, index.models.derby, street, NOON);
+  expect(Object.keys(now)).toEqual(['first']);
+  const figure = { on: true, plan: 'now', order: 'first', moment: NOON, status: 'ready', shares: [20, 80, 95], city: derby, chooseOrder: vi.fn() };
+  const { unmount } = render(<ReachFigure arrivals={figure} nightMode={false} />);
+  expect(screen.queryByRole('group', { name: 'Which engine' })).toBeNull();
+  expect(screen.getByText(/does not publish how many engines each station has/)).toBeInTheDocument();
+  unmount();
+  render(<WhoComes arrivals={{ ...figure, data: null, at: () => ({ stretch: street, now, basis: basisOf(derby) }) }} place={ANGEL} />);
+  expect(screen.queryByText('Second engine')).toBeNull();
+  expect(screen.getByText(/does not publish how many engines each station has/)).toBeInTheDocument();
+  expect(screen.getByText(/never checked against real times here/)).toBeInTheDocument();
+  expect(['york', 'cardiff', 'leeds', 'dundee', 'london'].map((id) => basisOf(region(id)))).toEqual(['elsewhere', 'elsewhere', 'england', 'scotland', 'london']);
+});
+
+it('shows the first engine in such a city though the address asks for the second', () => {
+  vi.stubGlobal('fetch', async (url) => new Response(readFileSync(`public${url}`)));
+  const { centre, box } = CITIES.find(({ id }) => id === 'derby');
+  const { result, unmount } = renderHook(() => useCityArrivals({ entry: { reach: 'now-second' }, update: vi.fn(), moment: NOON, region: { zoom: 11, box, centre }, place: null, hidden: false }));
+  return vi.waitFor(() => {
+    expect(result.current.order).toBe('first');
+    expect(result.current.shares[1]).toBeGreaterThan(20);
+    expect(result.current.mapState).toBeTruthy();
+  }, { timeout: 5000 }).finally(() => {
+    unmount();
+    vi.unstubAllGlobals();
+  });
+});
+
+it('says of Belfast that its service publishes too little', () => {
+  expect(unpublishedAt([-5.9301, 54.5968])).toBe('Belfast');
+  expect(unpublishedAt(ANGEL)).toBeNull();
+  render(<ReachMissing arrivals={{ status: 'idle', far: false, unpublished: 'Belfast' }} />);
+  expect(screen.getByRole('status')).toHaveTextContent('There are no arrival times in Belfast: the fire service there does not publish');
+});
+
 it('says where the times are shown when the map is elsewhere', () => {
   const { rerender } = render(<ReachToggle arrivals={{ on: true, status: 'idle' }} shown={false} />);
-  expect(screen.getByRole('status')).toHaveTextContent('Shown in Glasgow, Edinburgh, Aberdeen, Dundee, London, Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield');
+  expect(screen.getByRole('status')).toHaveTextContent('Shown in all cities of the list above but Belfast, from close enough to see one city.');
   rerender(<ReachToggle arrivals={{ on: true, status: 'ready' }} shown />);
   expect(screen.queryByRole('status')).toBeNull();
 });

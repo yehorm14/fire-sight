@@ -322,6 +322,8 @@ def region_job(job):
         region = dict(zip(("within", "within_night"), (within_of(found, seconds, asked) for _, seconds in times)))
         if hours:
             region["day"] = hours
+        if key in PLACES:
+            region["basis"] = "elsewhere"
         if key in PLACES and not PLACES[key]["counted"]:
             region["first_only"] = True
             for name in {"within", "within_night"} & set(region):

@@ -1,3 +1,4 @@
+import { CITIES } from '../cities';
 import { atNight, readTile, regionAt } from '../engines/roads';
 import { metresBetween } from '../shape';
 import { LIMITS, ORDERS, driveWithin, timesFor } from './arrivals';
@@ -11,8 +12,18 @@ export function coveredAt(index, place) {
   return region?.within ? region : null;
 }
 
-/** What the times of a region rest on: London's own trips, Scotland's correction, or the averages of the fire service in the rest of England. */
-export const basisOf = ({ model }) => (['london', 'scotland'].includes(model) ? model : 'england');
+/** What the times of a region rest on: London's own trips, Scotland's correction, the averages of the fire service, or, 'elsewhere', trips in other cities alone. */
+export const basisOf = ({ model, basis }) => basis ?? (['london', 'scotland'].includes(model) ? model : 'england');
+
+/** The engines that can be told of: not the second where nobody publishes how many each station has. */
+export const ordersOf = (region) => (region?.first_only ? ORDERS.slice(0, 1) : ORDERS);
+export const FIRST_ONLY = 'Only the first engine is shown, as the fire service does not publish how many engines each station has.';
+
+/** The city of a [lon, lat] whose fire service publishes neither the crews nor the engines of its stations, by name, or null. */
+export function unpublishedAt([lon, lat]) {
+  const { name, box: [west, south, east, north] } = CITIES.find(({ id }) => id === 'belfast');
+  return lon >= west && lon <= east && lat >= south && lat <= north ? name : null;
+}
 
 /** The region's files that a box [west, south, east, north] touches. A street that starts in a file may end in the next. */
 export function filesIn({ tiles }, [width, height], [west, south, east, north]) {
@@ -70,10 +81,10 @@ export function cityShares(region, binSeconds, model, order, moment) {
   });
 }
 
-/** Who comes to a street at an hour, as `now` of whoComes. */
+/** Who comes to a street at an hour, as `now` of whoComes, without the second engine where it is not known. */
 export function cityEngines(region, model, street, moment) {
   const engines = atNight(region, moment.hour) ? street.night : street.engines;
-  return Object.fromEntries(ORDERS.map(({ id }, i) => [
+  return Object.fromEntries(ordersOf(region).map(({ id }, i) => [
     id, { station: region.stations[engines[i].station].name, ...timesFor(model, id, moment, engines[i].drive) },
   ]));
 }

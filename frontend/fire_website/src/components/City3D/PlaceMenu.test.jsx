@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import PlaceMenu from './PlaceMenu';
-import { CITIES } from './cities';
-import { MORE_CITIES, PLACES, PLACES_ELSEWHERE } from './places';
+import { PLACES, PLACES_ELSEWHERE } from './places';
 
 it('offers the places as buttons and flies to the one chosen', () => {
   const onFly = vi.fn();
@@ -16,16 +15,16 @@ it('offers the places as buttons and flies to the one chosen', () => {
 it('cannot be used while the data has not loaded', () => {
   render(<PlaceMenu places={PLACES} disabled onFly={() => {}} />);
   expect(screen.getByRole('button', { name: 'Glasgow' })).toBeDisabled();
+  expect(screen.getByRole('combobox', { name: 'All cities' })).toBeDisabled();
 });
 
-it('reaches every city: the largest by a button and all others from one list, in the order of the alphabet', () => {
-  const names = PLACES_ELSEWHERE.concat(MORE_CITIES).map(({ name }) => name);
-  expect([...names].sort()).toEqual(['UK', ...CITIES.map(({ name }) => name)].sort());
-  expect(MORE_CITIES.map(({ name }) => name)).toEqual(MORE_CITIES.map(({ name }) => name).sort());
+it('keeps two rows of buttons however many cities there are, and lists every city by name', () => {
   const onFly = vi.fn();
-  render(<PlaceMenu places={PLACES_ELSEWHERE} more={MORE_CITIES} onFly={onFly} />);
-  const list = screen.getByRole('combobox', { name: 'More cities' });
-  fireEvent.change(list, { target: { value: 'York' } });
-  expect(onFly).toHaveBeenCalledWith(MORE_CITIES.find(({ name }) => name === 'York'));
-  expect(list).toHaveValue('');
+  render(<PlaceMenu places={PLACES_ELSEWHERE} onFly={onFly} />);
+  expect(screen.getAllByRole('button')).toHaveLength(6);
+  const list = screen.getByRole('combobox', { name: 'All cities' });
+  const names = [...list.options].slice(1).map(({ value }) => value);
+  expect(names).toEqual(PLACES_ELSEWHERE.slice(1).map(({ name }) => name).sort((a, b) => a.localeCompare(b)));
+  fireEvent.change(list, { target: { value: 'Dundee' } });
+  expect(onFly).toHaveBeenCalledWith(PLACES_ELSEWHERE.find(({ name }) => name === 'Dundee'));
 });

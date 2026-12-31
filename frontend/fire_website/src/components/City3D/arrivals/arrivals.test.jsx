@@ -146,6 +146,13 @@ it('draws nothing while off, and steps up at the limits while on', () => {
   expect(line.paint['line-color'].filter(Number.isFinite)).toEqual([100, 200, 300]);
 });
 
+it('says the minutes of a street in words once there are letters, in the bands of the key', () => {
+  const reach = { shapes: 'uk-risk://reach/1', limits: [100, 200, 300] };
+  expect(arrivalsLayer.layers({ reach, hasStreets: false }).labels).toEqual([]);
+  const [words] = arrivalsLayer.layers({ reach, hasStreets: true }).labels;
+  expect(words.layout['text-field']).toEqual(['step', ['get', 'drive'], '0–5 min', 100, '5–8 min', 200, '8–10 min', 300, '10+ min']);
+});
+
 it('makes the wards pale while the streets carry the colours', () => {
   const state = { nightMode: false, wards: { features: [] }, year: { year: '2025/2026' }, wardId: 'S13002975' };
   const wards = (reach) => cityStyle({ ...state, reach }, null).layers.find(({ id }) => id === 'ward-observed').paint['fill-opacity'];

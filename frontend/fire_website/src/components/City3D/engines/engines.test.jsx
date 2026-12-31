@@ -170,6 +170,16 @@ it('tells what each engine does as time goes by, with a range and a caution', ()
   expect(screen.getByText(/first engine is here soonest at/)).toBeInTheDocument();
 });
 
+it('sends one engine, and says why, where the numbers of engines are not published', () => {
+  const place = [-1.4757, 52.9225];
+  const result = fireAt('derby', place, FIVE_PM);
+  expect(result.engines.map(({ order }) => order)).toEqual(['first']);
+  const clock = createClock(result.ends + 15, { wait: () => {} });
+  show({ status: 'ready', place, result, clock, region: region('derby') });
+  expect(screen.getByText(/does not publish how many engines each station has/)).toBeInTheDocument();
+  expect(screen.getByText(/never checked against real times here/)).toBeInTheDocument();
+});
+
 it('steps from event to event for readers who want less motion', () => {
   const result = fireAt('glasgow', GEORGE_SQUARE, FIVE_PM);
   const clock = createClock(result.ends + 15, { wait: () => {} });

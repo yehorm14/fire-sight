@@ -3,6 +3,7 @@ import { StartHere } from '../engines/EnginesCard';
 import LayerStatus from '../LayerStatus';
 import PickCard from '../PickCard';
 import { ORDERS, changeText, minutesText } from './arrivals';
+import { FIRST_ONLY } from './cityArrivals';
 import './arrivals.css';
 
 const range = ({ low, high }) => `usually ${Math.max(1, Math.round(low / 60))} to ${minutesText(high)}`;
@@ -43,7 +44,7 @@ export default function WhoComes({ arrivals, place }) {
     <div className="reach-who">
       <h3>Who comes to a fire here{later && ', after the changes'}</h3>
       <dl>
-        {ORDERS.map(({ id, label }) => (
+        {ORDERS.filter(({ id }) => engines[id]).map(({ id, label }) => (
           <div key={id}>
             <dt>{label}</dt>
             <dd>{engines[id].station}, about {minutesText(engines[id].usual)}<small>{range(engines[id])}</small></dd>
@@ -51,6 +52,7 @@ export default function WhoComes({ arrivals, place }) {
         ))}
       </dl>
       <p className="city-muted">From the 999 call, at {hourLabel(hour)} on a {day}. An engine may be out, and another comes instead.</p>
+      {!engines.second && <p className="city-muted">{FIRST_ONLY}</p>}
       <details className="city-more">
         <summary>{answer.after ? 'What the changes do, and how sure' : 'How sure is this?'}</summary>
         {answer.after && <After answer={answer} stations={arrivals.data.stations} />}
@@ -67,7 +69,14 @@ export default function WhoComes({ arrivals, place }) {
             station has comes from the service too. A crew that only works by day counts as away at night. Eight in ten fires should fall in the range shown.
           </p>
         )}
-        {answer.basis !== 'london' && answer.basis !== 'england' && (
+        {answer.basis === 'elsewhere' && (
+          <p>
+            Nobody publishes real times by street here. These are worked out from the roads, with speeds learned from London&apos;s
+            fire engines and tested on six other cities, but never checked against real times here. Which stations have a crew day and night
+            comes from the fire service. A crew that only works by day counts as away at night.
+          </p>
+        )}
+        {!['london', 'england', 'elsewhere'].includes(answer.basis) && (
           <p>
             Nobody publishes real times by street. These are worked out from the roads, with speeds learned from London&apos;s
             fire engines, and tested on six other cities. Eight in ten fires should fall in the range shown.

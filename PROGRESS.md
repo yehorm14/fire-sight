@@ -12,8 +12,19 @@
 
 ### 2026-12-31: People walking in the 30 largest cities
 - **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
-- **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). The menu has nine places as buttons and the other cities in one list.
+- **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). All are in the list of cities in the menu.
 - **Known limits:** a simulation, with shoppers fitted to Glasgow's street cameras. Parks and footpaths stay empty.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Maps that can be told apart
+- **Asked for:** the owner found people and cars hard to see over the fire forecast, and could not tell 5 from 8 minutes on the map of arrival times.
+- **Done, arrival times:** two greens for within 8 minutes, amber and brown for later, in place of four teals, and the minutes in words on the streets from close by ([guide](docs/CITY3D.md)).
+- **Done, cars and people:** they are wider and have an edge that shows on every ground; people have one colour, dark by day and white at night, on every map. While they move, the fire colours and their key turn pale. Close in, each stands on a pale patch.
+- **Done, forecast years:** the stripes are two tones of one colour, and no longer drown the streets.
+- **Done, menu:** six places as buttons and every city in one list, so that more cities do not push the switches out of sight.
+- **Checked over real streets:** Glasgow, London, Manchester, Leeds, Cardiff and Belfast, all but Cardiff at phone size, and by night in Glasgow, Manchester and Belfast; with floods, water and key places on at once. The arrival colours stay apart in a test for three kinds of colour blindness.
+- **Known limits:** light green and amber have 2.7 to 2.8 times the contrast of the pale ground, just under the 3 of WCAG; the words on the streets make up for it from zoom 14.
 - **Going live:** the owner said yes on 2026-12-31, once all checks pass.
 - **Not tested:** a real phone, Safari itself, Firefox.
 

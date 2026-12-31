@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Icon } from '../../glass/icons';
 import { minutesText, timesFor } from '../arrivals/arrivals';
-import { basisOf } from '../arrivals/cityArrivals';
+import { FIRST_ONLY, basisOf } from '../arrivals/cityArrivals';
 import HourControl from '../hour/HourControl';
 import { hourLabel } from '../hour/useHour';
 import LayerStatus from '../LayerStatus';
@@ -14,6 +14,7 @@ import './engines.css';
 const BASES = {
   london: '',
   scotland: ' and corrected on six other cities, as the Scottish service publishes no times by street',
+  elsewhere: ' and corrected on six other cities, but never checked against real times here',
   england: ', and set to the average times that the fire service here publishes',
 };
 const NAMES = { first: 'First engine', second: 'Second engine' };
@@ -135,6 +136,7 @@ export default function EnginesCard({ engines, reached, hours, showHours, follow
         {status === 'outside' && <><p>The simulation does not reach this place yet. Try one of these cities:</p>{cities}</>}
         {status === 'nowhere' && <p>No engine can drive here. Choose a place nearer to a street.</p>}
         {result && <Running engines={engines} model={model} moment={hours} follow={follow} onFollow={onFollow} />}
+        {result && engines.region.first_only && <p className="city-muted">{FIRST_ONLY}</p>}
         {result && showHours && <HourControl hours={hours} />}
         <p><button type="button" className="city-button" onClick={onBegin}>Another fire</button></p>
         {result && (
