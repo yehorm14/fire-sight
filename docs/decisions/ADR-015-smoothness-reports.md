@@ -10,7 +10,7 @@ Since ADR-008 the map is the whole site, and almost all of it is static files. T
 ## Decision
 When a visitor puts the page away, it sends one small report to `/api/smoothness` on its own site: how long the map took, frames per second while it moved, the slowest press, the wait for the server, the parts that did not load, and up to five error messages. A function on Vercel checks it and passes it to Grafana Cloud as log lines, with the key it already has for the API.
 
-The report names the kind of browser and whether the screen is small. It holds no place, ward, address, cookie or number that could join two visits. Web addresses are cut out of error messages. The page says so beside the credits.
+The report names the kind of browser and whether the screen is small. It holds no place, ward, address, cookie or number that could join two visits. Web addresses, codes of areas and coordinates are cut out of error messages. The page says so beside the credits.
 
 This is the site's first address that takes data. It accepts only known fields within bounds, up to 4 KB, from pages of the same site, and answers with nothing.
 
