@@ -28,7 +28,7 @@ export default defineConfig([
   },
   {
     // Build config, Vercel header policy and CI scripts run in Node, not the browser.
-    files: ['*.{js,mjs}', 'scripts/**/*.{js,mjs}'],
+    files: ['*.{js,mjs}', 'api/**/*.js', 'scripts/**/*.{js,mjs}'],
     languageOptions: {
       globals: globals.node,
     },

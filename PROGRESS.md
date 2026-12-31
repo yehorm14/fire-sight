@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-30
+- **As of:** 2026-12-31
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,62 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-31: Flood zones in Scotland
+- **Why:** the flood zones covered England and Wales only, so Edinburgh, Aberdeen and Dundee had none.
+- **Done:** SEPA's flood map, the one that Glasgow's floods come from, draws rivers and the sea at medium (1 in 200 a year) and low likelihood (1 in 1,000) from zoom 11, in the colours of the other two. The pictures come straight from SEPA under the Open Government Licence, so nothing is stored here.
+- **Known limits:** floods from heavy rain are not shown. Northern Ireland is not covered, and the key says so.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Find a street by name in every city
+- **Done:** "Who comes to my street?" worked in Glasgow only. It now works in all 33 cities with arrival times, the nearest street of a name first, with its council and distance ([guide](docs/ARRIVALS.md)). In Belfast and where the map shows no city it says why there is nothing to find.
+- **Checked over real streets:** Bradford at phone size, London at laptop size.
+- **Known limits:** only streets that a fire engine can drive on, so pedestrian streets such as Coney Street in York are missing.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Arrival times in the largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** arrival times by street and the engine simulation work in 33 of the 34 cities of the menu instead of 12 regions with 17 of them. New are West Yorkshire and Leicestershire with both engines, fitted to the times the services publish, and Brighton, Cardiff, Derby, Hull, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent, Swansea and York ([guide](docs/ARRIVALS.md)).
+- **Where data is missing the map says so:** ten of those services do not publish how many engines each station has, so only the first engine shows. Belfast's publishes nothing on its stations, so it has no times.
+- **Checked over real streets:** Derby and Leicester at laptop size, Bradford, Cardiff, Swansea, Brighton and Belfast at phone size.
+- **Known limits:** worked out, not recorded. In the twelve cities on their own the times were never checked against real ones.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: People walking in the 30 largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). All are in the list of cities in the menu.
+- **Known limits:** a simulation, with shoppers fitted to Glasgow's street cameras. Parks and footpaths stay empty.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Maps that can be told apart
+- **Asked for:** the owner found people and cars hard to see over the fire forecast, and could not tell 5 from 8 minutes on the map of arrival times.
+- **Done, arrival times:** two greens for within 8 minutes, amber and brown for later, in place of four teals, and the minutes in words on the streets from close by ([guide](docs/CITY3D.md)).
+- **Done, cars and people:** they are wider and have an edge that shows on every ground; people have one colour, dark by day and white at night, on every map. While they move, the fire colours and their key turn pale. Close in, each stands on a pale patch.
+- **Done, forecast years:** the stripes are two tones of one colour, and no longer drown the streets.
+- **Done, menu:** six places as buttons and every city in one list, so that more cities do not push the switches out of sight.
+- **Checked over real streets:** Glasgow, London, Manchester, Leeds, Cardiff and Belfast, all but Cardiff at phone size, and by night in Glasgow, Manchester and Belfast; with floods, water and key places on at once. The arrival colours stay apart in a test for three kinds of colour blindness.
+- **Known limits:** light green and amber have 2.7 to 2.8 times the contrast of the pale ground, just under the 3 of WCAG; the words on the streets make up for it from zoom 14.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+
+### 2026-12-31: How smooth the map is for visitors
+- **Asked for:** the owner chose to measure the map as well as the server.
+- **Done:** when a visitor leaves, the page reports how long the map took, how evenly it moved, how fast it reacted and what failed ([guide](docs/MONITORING.md#the-map), [ADR-015](docs/decisions/ADR-015-smoothness-reports.md)). It does not say who they are or where they looked, and the credits say that it reports. A second dashboard shows it.
+- **Tested:** in Chromium at laptop and phone size against a real Loki and Grafana, on made-up visits.
+- **Needs:** the two settings on Vercel, which only the owner can add. Without them nothing is stored.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Numbers from the live server
+- **Asked for:** the owner wants to see with Grafana and Prometheus how the server is doing and how smooth everything is.
+- **Done:** the API counts and times its requests, and sends the numbers to Grafana Cloud every minute while it is awake ([guide](docs/MONITORING.md), [ADR-014](docs/decisions/ADR-014-prometheus-metrics.md)). Nothing calls it for them, so it still goes to sleep. A dashboard shows whether it is awake, its requests, errors, speed and memory, and how many of Render's free hours it uses.
+- **Tested:** with a real Prometheus and Grafana, on a made-up week of traffic; a store that refuses the numbers does not disturb the API.
+- **Needs:** two settings on Render, which only the owner can add. Without them nothing is sent.
+- **Known limits:** since the one-map release only "Why this ward" asks the API, so this says little about the map itself.
+- **Going live:** the owner said yes on 2026-12-31.
 
 ### 2026-12-30: Who may live in a building in England or Wales
 - **Asked for:** the owner wants as much data as possible for the whole UK.

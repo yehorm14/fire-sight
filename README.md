@@ -91,7 +91,7 @@ To publish your own copy, follow the checklist in [docs/DEPLOY.md](docs/DEPLOY.m
 - Data pipeline: pandas and NumPy (not installed with the API)
 - Frontend: React 19, Vite, MapLibre GL
 - Data: SIMD 2020, SFRS fire statistics
-- Tooling: pytest, GitHub Actions, Render and Vercel configs
+- Tooling: pytest, GitHub Actions, Docker Compose, Prometheus, Grafana, Render and Vercel configs
 
 ## Run locally
 
@@ -106,6 +106,16 @@ cd frontend/fire_website && cp .env.example .env.local && npm ci && npm run dev 
 ```
 
 Open http://localhost:5173. Environment variables and deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Monitoring
+
+The API counts its requests, errors and response times. Given a key, it sends them to Grafana Cloud while it is awake. The same dashboard also runs on your own computer, with Docker:
+
+```bash
+docker compose -f monitoring/compose.yaml up --build
+```
+
+Open http://localhost:3000. How to watch the live server, and how it works: [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Tests
 

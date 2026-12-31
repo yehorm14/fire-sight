@@ -5,7 +5,7 @@ import { FLOW_FRAGMENT, FLOW_VERTEX, MODEL_FRAGMENT, MODEL_VERTEX, PATCH_FRAGMEN
 const RIBBON = TAIL * 3 + 3;
 const INSTANCE = 9;
 const FLOAT = 4;
-const RIM_PX = 1.1;
+const RIM_PX = { day: 1.5, night: 1.1 };
 const LIFT_M = { cars: 1.2, people: 1, engines: 1.2 };
 const MODELS = { cars: [CAR_MODELS, CAR_SHADOWS], people: [PEOPLE_MODELS, PEOPLE_SHADOWS], engines: [ENGINE_MODELS, ENGINE_SHADOWS] };
 /** Things on the ground count as this much higher when compared with it, since the ground is drawn more coarsely. */
@@ -29,11 +29,13 @@ const STRIPE = flat(...Array(4).fill('#e8f000'));
 const LAMPS = flat('#4fa3ff', '#1a2c55', '#4fa3ff', '#1a2c55');
 const SECOND_PAINTS = { cars: BOX_BODY, people: TROUSERS, engines: STRIPE };
 const SUN = [-0.42, -0.55, 0.72];
+/** Neither is a colour of any layer below. The rim, white by day and dark at night, keeps them apart from every ground. */
+const RIM = { day: '#ffffff', night: '#17101f' };
+/** A pale patch under each, so that dark clothes and dark cars show on a dark ground: how far it reaches, and how pale it is. */
+const GLOW = { cars: [1.5, 0.7], people: [2.6, 0.85], engines: [1.5, 0.7] };
 const FLOWS = {
-  cars: { day: ['#8a3dff', '#7a14ff'], rim: '#4306a8', night: ['#a95cff', '#e6ccff'], nightRim: '#25054f', pixels: [3.8, 5.6] },
-  people: { day: ['#3fd6bb', '#a8ffec'], rim: '#063f37', night: ['#5fe3c6', '#d5fff4'], pixels: [2.4, 4.6] },
-  /** Where the streets themselves are coloured, by how soon fire engines arrive. */
-  apart: { day: ['#ffc21a', '#ffe06a'], rim: '#2a1040', night: ['#f6b04a', '#ffe9b0'] },
+  cars: { day: ['#8a3dff', '#6a00f4'], night: ['#a95cff', '#d3a6ff'], pixels: [5.2, 7.6] },
+  people: { day: ['#2b3350', '#0d1328'], night: ['#fff3d1', '#ffffff'], pixels: [3.8, 5.8] },
 };
 
 function link(gl, vertex, fragment) {
@@ -153,8 +155,8 @@ export function createPainter(gl, kind) {
     },
   };
 
-  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. With `apart`, walkers are yellow. */
-  function paint({ matrix, screen, nightMode, amount, apart }) {
+  /** `matrix` is for metres around the middle of the map; `screen` its size in CSS pixels. */
+  function paint({ matrix, screen, nightMode, amount }) {
     const night = nightMode ? 1 : 0;
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -180,6 +182,8 @@ export function createPainter(gl, kind) {
     };
     gl.depthMask(false);
     if (full.length) {
+      const [reach, pale] = GLOW[kind];
+      if (!nightMode || people) patches([1, 1, 1, nightMode ? pale / 2 : pale], 0, ([length, width]) => [length * reach, width * reach, 0]);
       patches([0.05, 0.04, 0.08, nightMode ? 0.55 : 0.4], 0, ([length, width]) => [length * 1.12, width * 1.25, 0]);
       if (nightMode && !people) patches([1, 0.88, 0.62, 0.5], 1, ([length]) => [11, 6, length / 2 + 5.2]);
       const { model } = programs;
@@ -209,13 +213,13 @@ export function createPainter(gl, kind) {
       gl.uniform2f(flow.at('screen'), ...screen);
       gl.uniform1f(flow.at('lift'), LIFT_M[kind]);
       gl.uniform1f(flow.at('bias'), BIAS_M);
-      const { day, rim, night: dark, nightRim } = FLOWS[apart && people ? 'apart' : kind];
+      const { day, night: dark } = FLOWS[kind];
       const [tail, head] = nightMode ? dark : day;
       gl.uniform4f(flow.at('tail_colour'), ...rgb(tail), amount);
       gl.uniform4f(flow.at('head_colour'), ...rgb(head), amount);
-      const edge = nightMode ? nightRim : rim;
-      gl.uniform1f(flow.at('rim'), edge ? RIM_PX : 0);
-      gl.uniform3f(flow.at('rim_colour'), ...rgb(edge ?? rim));
+      const mode = nightMode ? 'night' : 'day';
+      gl.uniform1f(flow.at('rim'), RIM_PX[mode]);
+      gl.uniform3f(flow.at('rim_colour'), ...rgb(RIM[mode]));
       gl.bindVertexArray(ribbonArray);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, TAIL * 2, ribbons.count);
     }

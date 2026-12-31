@@ -12,6 +12,14 @@ export const fadeTo = (kind, opacity, hills) => ({
   [`${kind}-opacity`]: opacity || 0, [`${kind}-opacity-transition`]: { duration: hills ? 0 : FADE_MS, delay: 0 },
 });
 
+/** Whether the files of any cars or people that move along the streets are here. */
+export const isMoving = ({ moving }) => [moving?.cars, moving?.people].some((fleets) => fleets?.length);
+
+/** The most that colours on the ground may cover it with while something moves on it, so that what moves is seen first. */
+export const GROUND_UNDER_MOVING = 0.45;
+/** It gets that pale between these zooms, where the first cars come into sight (showsFrom of moving/place.js). */
+export const [MOVING_FROM, MOVING_FULLY] = [9.5, 10.5];
+
 /** Three quarters of the way up is done in the first third of a zoom level. */
 const QUICK_START = 0.01;
 /**

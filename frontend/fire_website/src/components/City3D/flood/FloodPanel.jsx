@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import Choice from '../Choice';
 import LayerStatus from '../LayerStatus';
 import Limits from '../credits/Limits';
 import { SourcesContext } from '../credits/useSources';
@@ -7,15 +8,6 @@ import FloodLists from './FloodLists';
 import Statements from './Statements';
 import { NOT_PROPERTIES } from './keyLimits';
 import './flood.css';
-
-function Choice({ id, label, value, onChange, children }) {
-  return (
-    <div className="city-choice">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
-    </div>
-  );
-}
 
 /** A source whose dataset statements are not carried has an incomplete credit. */
 function creditGap(scenarios) {

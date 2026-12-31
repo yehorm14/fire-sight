@@ -1,10 +1,15 @@
 import { Component } from 'react';
+import { smoothness } from './smoothness/smoothness';
 
 export default class ErrorBoundary extends Component {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    smoothness.error(error);
   }
 
   render() {

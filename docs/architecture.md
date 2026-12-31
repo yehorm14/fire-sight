@@ -49,11 +49,15 @@ flowchart LR
 | `backend/loaders.py` | Load GeoJSON, premises, zones, ward forecasts, lookup; record problems instead of raising | model_csv | `test_startup_resilience.py` |
 | `backend/data_contract.py` | Validate releases against manifest and release JSON; CLI writes the manifest | model_csv | `test_data_contract.py` |
 | `backend/ward_aggregation.py` | DataZone to ward aggregation, high-score concentration | stdlib csv | `test_ward_aggregation.py` |
+| `backend/metrics.py` | Prometheus metrics and the middleware that records requests (ADR-014) | prometheus-client | `test_metrics.py` |
+| `backend/metrics_push.py` | Sends the metrics to Grafana Cloud every minute while the API is awake (ADR-014) | metrics | `test_metrics_push.py` |
 | `backend/response_headers.py` | Security and cache headers, plain-text 500 | | `test_response_headers.py` |
 | `data-pipeline/` | Download, score DataZones, forecast wards, evaluate, audit | pandas, openpyxl | via `backend/tests/test_*pipeline*.py` and others |
 | `data-pipeline/uk_risk/` | UK fire risk by small area (ADR-009): downloads, model, sealed checks, release into `public/data/uk-risk/`. Drawn by the map, not read by the API. London buildings go into `public/data/uk-risk-buildings/` (ADR-010), drawn by the map from close by. [Guide](UK_RISK.md) | pandas, scikit-learn, shapely, pyogrio, pyproj | `test_uk_risk.py`, `uk_risk/run_checks.sh` |
 | `frontend/fire_website/src/components/City3D/` | The page (ADR-008): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/`. `tilt.js` leans the map back with the zoom; `ward/` holds "Why this ward" (the only part that asks the API) and the model of the wards for browsers without WebGL2 | maplibre | co-located tests, `npm run check:city3d` |
 | `src/components/glass/` | The glass and its colours, layout and breakpoints, the drop, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
+| `monitoring/` | Local Docker stack: the API, Prometheus and Grafana, and the dashboard that also works in Grafana Cloud ([guide](MONITORING.md)) | Docker | `test_metrics.py` (names, data source, ports) |
+| `src/smoothness/`, `api/smoothness.js` | Measures how smooth a visit is; a function on Vercel passes the report to Grafana Cloud (ADR-015) | | `src/smoothness/*.test.js` |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
 ## Data flow
@@ -96,6 +100,7 @@ flowchart LR
 | OpenFreeMap | Streets and names (OpenStreetMap data) | `VITE_MAP_BASEMAP=boundaries` leaves them out |
 | Glasgow City Council traffic API | Optional live traffic, and the [log of readings](TRAFFIC_LOG.md) | none (hard-coded, attributed) |
 | GitHub Actions | Runs the log of readings four times an hour | none (the token of the run) |
+| `monitoring/` | Local Docker stack: the API, Prometheus and Grafana, and the dashboard that also works in Grafana Cloud ([guide](MONITORING.md)) | Docker | `test_metrics.py` (names, data source, ports) |
 
 ## Running and deploying
 Locally: Python 3.13 venv, `pip install -r requirements.txt`, `python -m uvicorn main:app --app-dir backend --reload --port 8000`; in `frontend/fire_website`, `npm ci` and `npm run dev`. Deploy: Render builds from `render.yaml`; Vercel builds `frontend/fire_website`; then set `CORS_ORIGINS` and run `python scripts/smoke_check.py --api ... --frontend ...`. See `docs/DEPLOY.md`.

@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { cityStyle } from '../cityStyle';
 import { StreetSearch } from './ArrivalsPanel';
 import {
-  LIMITS, changeText, driveWithin, findStreets, minutesText, nearestStretch, placeOf, reachShapes, readArrivals, shareWithin, stretchesOf, timesFor, whoComes,
+  LIMITS, changeText, driveWithin, findStreets, minutesText, nearestStretch, placeOf, reachShapes, readArrivals, shareWithin, streetsNamed, stretchesOf, timesFor, whoComes,
 } from './arrivals';
 import { arrivalsLayer } from './arrivalsLayer';
 import ReachFigure from './ReachFigure';
@@ -122,7 +122,8 @@ it('says nothing about a place the file does not reach', () => {
 
 it('lists the streets that match what is typed, with their ward', () => {
   const onShow = vi.fn();
-  render(<StreetSearch arrivals={shown()} wardNameAt={() => 'Calton'} onOpen={() => {}} onShow={onShow} />);
+  const streets = { status: 'ready', where: 'Glasgow', find: (typed) => streetsNamed(arrivals, typed) };
+  render(<StreetSearch streets={streets} areaNameAt={() => 'Calton'} onOpen={() => {}} onShow={onShow} />);
   fireEvent.change(screen.getByRole('searchbox', { hidden: true }), { target: { value: 'church' } });
   const item = screen.getByRole('listitem', { hidden: true });
   expect(item).toHaveTextContent('Church StreetCalton');
@@ -144,6 +145,13 @@ it('draws nothing while off, and steps up at the limits while on', () => {
   expect(arrivalsLayer.layers({ reach: null })).toEqual({});
   const [line] = arrivalsLayer.layers({ reach: { shapes: 'uk-risk://reach/1', limits: [100, 200, 300] } }).overStreets;
   expect(line.paint['line-color'].filter(Number.isFinite)).toEqual([100, 200, 300]);
+});
+
+it('says the minutes of a street in words once there are letters, in the bands of the key', () => {
+  const reach = { shapes: 'uk-risk://reach/1', limits: [100, 200, 300] };
+  expect(arrivalsLayer.layers({ reach, hasStreets: false }).labels).toEqual([]);
+  const [words] = arrivalsLayer.layers({ reach, hasStreets: true }).labels;
+  expect(words.layout['text-field']).toEqual(['step', ['get', 'drive'], '0–5 min', 100, '5–8 min', 200, '8–10 min', 300, '10+ min']);
 });
 
 it('makes the wards pale while the streets carry the colours', () => {

@@ -1,19 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { Icon } from '../../glass/icons';
 import { minutesText, timesFor } from '../arrivals/arrivals';
-import { basisOf } from '../arrivals/cityArrivals';
+import { FIRST_ONLY, basisOf } from '../arrivals/cityArrivals';
+import Choice from '../Choice';
+import { CITIES } from '../cities';
 import HourControl from '../hour/HourControl';
 import { hourLabel } from '../hour/useHour';
 import LayerStatus from '../LayerStatus';
 import PickCard from '../PickCard';
 import { RATES } from './clock';
-import { stationsNear } from './roads';
+import { regionAt, stationsNear } from './roads';
 import { clock as timeText, engineAt } from './simulation';
 import './engines.css';
 
 const BASES = {
   london: '',
   scotland: ' and corrected on six other cities, as the Scottish service publishes no times by street',
+  elsewhere: ' and corrected on six other cities, but never checked against real times here',
   england: ', and set to the average times that the fire service here publishes',
 };
 const NAMES = { first: 'First engine', second: 'Second engine' };
@@ -104,13 +107,21 @@ function Running({ engines, model, moment, follow, onFollow }) {
   );
 }
 
+/** The cities of the map that lie in one of the `regions`, each as its region under its own name, in the order of the alphabet. */
+const citiesIn = (regions) => CITIES.flatMap(({ id, name, centre }) => {
+  const region = regionAt({ regions }, centre);
+  return region ? [{ ...region, id, name }] : [];
+}).sort((a, b) => a.name.localeCompare(b.name));
+
 /** Where the reader says where the fire is, and then watches. `reached` says whether the map shows a place it works in. `onFly` gets a region, and `onMiddle` starts a fire in the middle of the map. */
 export default function EnginesCard({ engines, reached, hours, showHours, follow, onFollow, onBegin, onMiddle, onFly, model }) {
   const { status, placing, result, regions } = engines;
+  const known = useMemo(() => (regions ? citiesIn(regions) : []), [regions]);
   const cities = regions && (
-    <div className="engines-cities" role="group" aria-label="Cities">
-      {regions.map((region) => <button key={region.id} type="button" className="city-button" onClick={() => onFly(region)}>{region.name}</button>)}
-    </div>
+    <Choice id="engines-city" label="City" value="" onChange={(name) => onFly(known.find((city) => city.name === name))}>
+      <option value="" disabled>Choose a city</option>
+      {known.map(({ id, name }) => <option key={id} value={name}>{name}</option>)}
+    </Choice>
   );
   if (placing) {
     return (
@@ -120,7 +131,7 @@ export default function EnginesCard({ engines, reached, hours, showHours, follow
           <p><button type="button" className="city-button" onClick={onMiddle}>In the middle of the map</button></p>
           {cities && (
             <details open={!reached}>
-              <summary>It works in {regions.length} cities</summary>
+              <summary>It works in {known.length} cities</summary>
               {cities}
             </details>
           )}
@@ -132,9 +143,10 @@ export default function EnginesCard({ engines, reached, hours, showHours, follow
     <PickCard title={result?.street ? `Fire on ${result.street}` : 'A simulated fire'} onClose={engines.close}>
       <div className="engines-card">
         <LayerStatus status={status} loading="Finding the way for the engines…" error={engines.error} onRetry={engines.retry} />
-        {status === 'outside' && <><p>The simulation does not reach this place yet. Try one of these cities:</p>{cities}</>}
+        {status === 'outside' && <><p>The simulation does not reach this place yet. Try another city:</p>{cities}</>}
         {status === 'nowhere' && <p>No engine can drive here. Choose a place nearer to a street.</p>}
         {result && <Running engines={engines} model={model} moment={hours} follow={follow} onFollow={onFollow} />}
+        {result && engines.region.first_only && <p className="city-muted">{FIRST_ONLY}</p>}
         {result && showHours && <HourControl hours={hours} />}
         <p><button type="button" className="city-button" onClick={onBegin}>Another fire</button></p>
         {result && (

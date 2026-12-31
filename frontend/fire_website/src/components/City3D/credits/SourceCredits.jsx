@@ -12,7 +12,7 @@ const LAYERS = [
   ['uk_risk', 'Risk across the UK'],
   ['london_buildings', 'Single buildings in London'],
   ['floods', 'Flood extents'],
-  ['flood_zones', 'Flood zones of England and Wales'],
+  ['flood_zones', 'Flood zones of Great Britain'],
   ['flood_warnings', 'Live flood warnings in England'],
   ['burnt_ground', 'Burnt ground in Scotland'],
   ['wards_text', 'Ward text (block lists and street names)'],
@@ -60,6 +60,9 @@ export default function SourceCredits() {
         {' '}© <Link href="https://openmaptiles.org/">OpenMapTiles</Link>, served by <Link href="https://openfreemap.org/">OpenFreeMap</Link>.
         {' '}Also University of Glasgow, Scottish Government, SFRS, ONS, SEPA, Glasgow City Council, NRS, MHCLG, NISRA, VOA, FSA, mySociety, DESNZ, London Fire Brigade, Overture Maps, UKCEH, Department for Transport, Greater London Authority, Transport for London, National Highways, City of Edinburgh Council, Lambeth Council, the Environment Agency, Natural Resources Wales, NatureScot and the European Forest Fire Information System.
         {credits.map((credit) => ` ${credit}.`)}
+      </p>
+      <p className="city-muted">
+        When you leave, this page reports how fast it ran and what failed. It does not say who you are or where you looked.
       </p>
       <details>
         <summary>All sources, licences and limits</summary>

@@ -26,6 +26,12 @@ it('drops an entry that is not as documented, and refuses an answer that is no l
   expect(warningsOf({}, AREAS)).toBeNull();
 });
 
+it('gives no place to a code that the file of areas does not hold, whatever it is called', () => {
+  const list = warningsOf({ items: [flood('constructor', 1), flood('__proto__', 2)] }, AREAS);
+  expect(list.map(({ code, at }) => [code, at])).toEqual([['constructor', null], ['__proto__', null]]);
+  expect(warningShapes(list).features).toEqual([]);
+});
+
 it('draws the area of the picked warning, and nothing while off', () => {
   expect(warningsLayer.sources({ warnings: null })).toEqual({});
   expect(warningsLayer.layers({ warnings: null })).toEqual({});

@@ -63,14 +63,14 @@
 - Code: `frontend/fire_website/src/components/City3D/essentials/useEssentials.js#useEssentials`, `data-pipeline/places/build.py#main`
 - Diagram: none, because it reads fixed files and draws them
 
-### See the flood zones of England and Wales
+### See the flood zones of Great Britain
 
 - Open: http://localhost:5173/?at=51.505,-0.09,11.5,0,0
-- Do: open the menu and switch on "Flood zones (England and Wales)"
+- Do: open the menu and switch on "Flood zones (Great Britain)"
 - Expect: dark blue for flood zone 3 and pale blue for zone 2 over the areas, and a key that says what they mean and who made them
-- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
+- Also try: Cardiff (`?zones=1&at=51.485,-3.18,12.6,0,0`), zooming out past 10 (the key asks to zoom in), Edinburgh, Aberdeen and Dundee (`?zones=1&at=55.975,-3.17,13,0,0`: medium and low likelihood from rivers and the sea), Belfast (the key says there is no such map), Glasgow (SEPA's own flood map is in the menu instead)
 - Code: `frontend/fire_website/src/components/City3D/flood/zones.js#useZones`
-- Diagram: none, because it draws the pictures of two public map services
+- Diagram: none, because it draws the pictures of three public map services
 
 ### See the live flood warnings in England
 
@@ -166,8 +166,8 @@
 
 - Open: http://localhost:5173/?traffic=1&people=1&hour=8&day=weekday&at=55.8609,-4.2518,13,30,0
 - Do: zoom in on a main street, then play the day or choose the weekend
-- Expect: violet streaks for traffic, with gaps between them, and teal ones for people, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. In Aberdeen and Dundee there are cars only, and that line says so
-- Also try: Edinburgh, London or another city from the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
+- Expect: violet streaks for traffic, with gaps between them, and dark ones for people (white in Night mode), all with an edge that stands out from any ground, over fire colours that turn pale while something moves, flowing along the streets from high up; from close by cars, vans, lorries and buses that queue at red lights with their brake lights on, and people who walk at their own pace, some in pairs; more at 08:00 than at 03:00, and a line that says it is simulated. Outside the 34 cities of the menu, in Reading for example, there are cars only, and that line says so
+- Also try: Bradford, York or another city from "All cities" in the menu, at 01:00 and at 12:00 (http://localhost:5173/?traffic=1&people=1&hour=1&day=weekday&at=55.9505,-3.1905,13,0,0), Night mode (headlights), reduced motion (everything stands still), a phone
 - Code: `frontend/fire_website/src/components/City3D/moving/useMoving.js#useMoving`, `frontend/fire_website/src/components/City3D/moving/movingLayer.js#addMoving`, `frontend/fire_website/src/components/City3D/moving/drive.js#createDriving`, `frontend/fire_website/src/components/City3D/moving/turns.js#exitsOf`, `frontend/fire_website/src/components/City3D/moving/crossing.js#createCrossing`, `frontend/fire_website/src/components/City3D/hour/useHour.js#useHour`, `data-pipeline/city3d/traffic_flow.py#add_flow`, `data-pipeline/city3d/traffic_lights.py#add_lights`, `data-pipeline/city3d/people_flow.py#walking_share`, `data-pipeline/moving_uk/cars.py#add_flow`, `data-pipeline/moving_uk/people.py#by_day`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
@@ -175,8 +175,8 @@
 
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
-- Expect: streets in four steps of teal, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: it says that there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
+- Also try: "Who comes to my street?" in the menu, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
@@ -224,3 +224,22 @@
 - Also try: `scripts/smoke_check.py` against the live site
 - Code: `backend/main.py#readiness_report`, `backend/data_contract.py#check_all`
 - Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See how the server is doing
+
+- Start: `docker compose -f monitoring/compose.yaml up --build`, with Docker running and ports 8000, 9090 and 3000 free
+- Open: http://localhost:3000
+- Do: choose "Last 15 minutes", then send the test traffic from [the guide](MONITORING.md#try-the-servers-dashboard-on-your-own-computer)
+- Expect: Awake, Ready, and requests that rise within a minute
+- Also try: stopping the API (Asleep within two minutes), sample data only (Not ready, and failed requests)
+- Code: `backend/metrics.py#Metrics`, `backend/metrics_push.py#MetricsPusher`
+- Diagram: [How it works](MONITORING.md#how-it-works)
+
+### See how smooth the map is for visitors
+
+- Open: the live map, then the "Fire Sight map" dashboard in Grafana Cloud
+- Do: move the map for a moment, switch to another tab, and reload the dashboard
+- Expect: one more visit, with its loading time and frames per second
+- Also try: a phone, and "Why this ward" after the server has slept (a wait of up to a minute)
+- Code: `frontend/fire_website/src/smoothness/smoothness.js#createSmoothness`, `frontend/fire_website/api/smoothness.js#POST`
+- Diagram: [How it works](MONITORING.md#how-it-works)

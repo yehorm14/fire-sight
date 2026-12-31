@@ -1,14 +1,15 @@
 import { ORDERS, timesFor } from '../arrivals/arrivals';
+import { ordersOf } from '../arrivals/cityArrivals';
 import { driveAlong } from './drive';
 import { onDuty, stationsNear, streetNear, waysTo } from './roads';
 
-/** Two engines on their way to a fire (docs/ARRIVALS.md). Nothing here fetches or knows the map. */
+/** Two engines, or one where no more is known of, on their way to a fire (docs/ARRIVALS.md). Nothing here fetches or knows the map. */
 const STATION_M = 600;
 /** Nobody gets out of a station sooner. */
 const QUICKEST_CREW_S = 20;
 
-/** The two engines that are there soonest, as [{ station, way, extra }]. */
-function soonest(roads, stations, fire, speeds, model) {
+/** The `most` engines that are there soonest, as [{ station, way, extra }]. */
+function soonest(roads, stations, fire, speeds, model, most) {
   const from = waysTo(roads, fire, speeds);
   return stations.flatMap((station) => {
     const start = streetNear(roads, station.door ?? station.at, STATION_M);
@@ -16,7 +17,7 @@ function soonest(roads, stations, fire, speeds, model) {
     if (!way) return [];
     const extra = station.crew === 'full-time' ? 0 : model.on_call_s;
     return Array.from({ length: Math.min(2, station.engines) }, () => ({ station, way, extra }));
-  }).sort((a, b) => a.way.seconds + a.extra - b.way.seconds - b.extra).slice(0, 2);
+  }).sort((a, b) => a.way.seconds + a.extra - b.way.seconds - b.extra).slice(0, most);
 }
 
 /**
@@ -30,7 +31,7 @@ export function simulate({ index, region, roads, place, moment }) {
   const model = index.models[region.model];
   const speeds = index.speeds_kmh;
   const cell = moment.hour + (moment.day === 'weekend' ? 24 : 0);
-  const engines = soonest(roads, stationsNear(onDuty(region, moment.hour), place), fire, speeds, model).map(({ station, way, extra }, i) => {
+  const engines = soonest(roads, stationsNear(onDuty(region, moment.hour), place), fire, speeds, model, ordersOf(region).length).map(({ station, way, extra }, i) => {
     const { low, usual, high } = timesFor(model, ORDERS[i].id, moment, way.seconds + extra);
     const onTheRoad = model.lines.first['0.5'][1] * model.slower[cell] * (model.lost_s + way.seconds);
     const drive = driveAlong(way.parts, speeds, Math.min(onTheRoad, usual - model.call_s - QUICKEST_CREW_S));
