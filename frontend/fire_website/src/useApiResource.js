@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { describeFailure } from './apiError';
 import { BACKEND_URL } from './config';
+import { smoothness } from './smoothness/smoothness';
 import { startTimeLimit } from './startTimeLimit';
 
 const WAKE_DELAY_MS = 4_000;
@@ -104,10 +105,14 @@ export function useApiResource(path, failureMessage, {
       timers.forEach(clearTimeout);
       timers.clear();
     };
-    const publish = (state) => {
-      if (!cancelled) setResult({ request, state });
-    };
     const startedAt = Date.now();
+    const fromServer = BACKEND_URL !== null && url.startsWith(BACKEND_URL);
+    const publish = (state) => {
+      if (cancelled) return;
+      if (fromServer && state.status === 'ready') smoothness.serverAnswered(Date.now() - startedAt);
+      if (fromServer && state.status === 'error') smoothness.serverFailed();
+      setResult({ request, state });
+    };
     let waking = false;
     let retryIndex = 0;
 

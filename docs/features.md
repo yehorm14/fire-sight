@@ -233,3 +233,22 @@
 - Also try: `scripts/smoke_check.py` against the live site
 - Code: `backend/main.py#readiness_report`, `backend/data_contract.py#check_all`
 - Diagram: [From public data to the site](diagrams/data-release.md)
+
+### See how the server is doing
+
+- Start: `docker compose -f monitoring/compose.yaml up --build`, with Docker running and ports 8000, 9090 and 3000 free
+- Open: http://localhost:3000
+- Do: choose "Last 15 minutes", then send the test traffic from [the guide](MONITORING.md#try-the-servers-dashboard-on-your-own-computer)
+- Expect: Awake, Ready, and requests that rise within a minute
+- Also try: stopping the API (Asleep within two minutes), sample data only (Not ready, and failed requests)
+- Code: `backend/metrics.py#Metrics`, `backend/metrics_push.py#MetricsPusher`
+- Diagram: [How it works](MONITORING.md#how-it-works)
+
+### See how smooth the map is for visitors
+
+- Open: the live map, then the "Fire Sight map" dashboard in Grafana Cloud
+- Do: move the map for a moment, switch to another tab, and reload the dashboard
+- Expect: one more visit, with its loading time and frames per second
+- Also try: a phone, and "Why this ward" after the server has slept (a wait of up to a minute)
+- Code: `frontend/fire_website/src/smoothness/smoothness.js#createSmoothness`, `frontend/fire_website/api/smoothness.js#POST`
+- Diagram: [How it works](MONITORING.md#how-it-works)

@@ -15,6 +15,8 @@
 | [ADR-011](ADR-011-learning-loop.md) | The model learns every year, and a rival may replace it only by winning | proposed | 2026-12-28 |
 | [ADR-012](ADR-012-traffic-readings-in-a-release.md) | Save the council's traffic readings with GitHub, in a release | accepted (how its runs start: ADR-013) | 2026-12-28 |
 | [ADR-013](ADR-013-each-recorder-run-starts-the-next.md) | Each run of the traffic recorder starts the next | accepted | 2026-12-30 |
+| [ADR-014](ADR-014-prometheus-metrics.md) | Prometheus metrics from the API, sent out while it is awake | accepted | 2026-12-31 |
+| [ADR-015](ADR-015-smoothness-reports.md) | The page reports how smooth a visit was, through a function on Vercel | accepted | 2026-12-31 |
 | [ADR-016](ADR-016-years-ahead.md) | Look 5, 10, 15 and 20 years ahead, with a range that widens | accepted | 2026-12-31 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
