@@ -1,15 +1,12 @@
-import ColourKey from '../../glass/ColourKey';
+import AheadFigure from './AheadFigure';
 import CouncilSelect from './CouncilSelect';
+import RiskKey from './RiskKey';
 import { LEVELS } from './london';
 import { scoreOf, shopsText, signed } from './shopPoints';
-import { AREA_BANDS, COUNCIL_BANDS, bandOf, countLabel, keyOf, levelColor, nationName } from './ukRisk';
+import { AREA_BANDS, COUNCIL_BANDS, countLabel, levelColor, nationName } from './ukRisk';
 
 /** What burns, in the words of the release: Scotland counts more kinds of building than the others. */
 const kindOf = (uk) => uk.nation.accuracy[uk.measure].what;
-
-function Key({ list, value, nightMode, label, caption }) {
-  return <ColourKey steps={keyOf(list, nightMode)} chosen={bandOf(list, value)?.id} chosenLabel="the one described" caption={caption} label={label} />;
-}
 
 /** What the colours of London's single buildings mean. */
 function Levels({ nightMode }) {
@@ -25,6 +22,7 @@ function Levels({ nightMode }) {
 export default function UkFigure({ uk, nightMode, onSelectCouncil }) {
   const { council, area, nation, measure, points, manifest, near } = uk;
   if (!council || !nation) return <p className="city-wait" role="status">Loading the UK…</p>;
+  if (uk.ahead) return <AheadFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />;
   const inNation = nationName(council.nation);
   const year = manifest.forecast_year;
   const modelScore = area?.[`${measure}_score`];
@@ -39,8 +37,8 @@ export default function UkFigure({ uk, nightMode, onSelectCouncil }) {
           : <><strong>{share}<small>%</small></strong>{' '}<span>of its areas are in the riskiest <br />tenth of {inNation}</span></>}
       </p>
       {near
-        ? <Key list={AREA_BANDS} value={score} nightMode={nightMode} label="Colours: risk score of an area" caption="score" />
-        : <Key list={COUNCIL_BANDS} value={share} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />}
+        ? <RiskKey list={AREA_BANDS} value={score} nightMode={nightMode} label="Colours: risk score of an area" caption="score" />
+        : <RiskKey list={COUNCIL_BANDS} value={share} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />}
       <div className="uk-words">
         {area ? (
           <p>

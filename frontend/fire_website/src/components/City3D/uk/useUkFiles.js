@@ -12,7 +12,7 @@ const FAILED = 'The UK risk scores could not load.';
 const EXTERNAL = { external: true };
 const TIMEOUT_MS = 20_000;
 
-async function readJson(path, signal) {
+export async function readJson(path, signal) {
   const response = await fetch(path, { signal });
   if (!response.ok) throw new Error(`${path} could not load.`);
   return response.json();

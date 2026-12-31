@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseFire } from './engines/fire';
+import { isAhead } from './uk/outlook';
 import { isPoints } from './uk/shopPoints';
 
 // View state in the URL (ADR-008). Only the format is checked here; each consumer
@@ -38,6 +39,7 @@ const PARAMS = {
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
+  ahead: isAhead,
   points: isPoints,
   at: (value) => parseCamera(value) !== null,
 };

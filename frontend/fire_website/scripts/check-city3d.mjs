@@ -1316,6 +1316,43 @@ try {
   }
 
   /**
+   * 16e: the years ahead repaint the areas and change the figure, each choice is large enough for a finger, the strip and
+   * the drop stay apart and inside the window, and the chart opens. "This year" brings the scores back.
+   */
+  if (inPart(2)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open('/?at=53.7950,-1.7600,11,0,0', { viewport, hasTouch: viewport === PHONE });
+    const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')));
+    const number = page.getByTestId('uk-figure');
+    const choices = page.getByRole('group', { name: 'Years ahead' }).getByRole('button');
+    await choices.first().waitFor();
+    await page.waitForFunction(() => window.cityMap.getLayer('uk-area'));
+    const before = await colours();
+    const figures = [];
+    for (const years of [5, 20]) {
+      await page.getByRole('button', { name: `${years} years ahead`, exact: true }).click();
+      await page.waitForFunction((chance) => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')).includes(chance), `homes_ahead_${years}`);
+      await page.waitForFunction((chance) => window.cityMap.queryRenderedFeatures({ layers: ['uk-area'] }).some(({ properties }) => properties[chance] >= 0), `homes_ahead_${years}`);
+      figures.push((await number.textContent()).trim());
+    }
+    const boxes = await choices.evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ width, height }) => Math.min(width, height)));
+    const apart = await page.evaluate(() => {
+      const [drop, strip] = ['.city-drop', '.uk-strip'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+      return drop.top >= 0 && strip.right <= innerWidth && strip.bottom <= innerHeight && (strip.left >= drop.right || strip.top >= drop.bottom);
+    });
+    if (shots) await page.screenshot({ path: join(shots, `check-years-ahead-${size}.png`) });
+    await page.getByRole('button', { name: 'This year', exact: true }).click();
+    await page.waitForFunction((old) => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')) === old, before);
+    await menu(page);
+    await page.getByText('The next 20 years in Bradford').click();
+    const chart = await page.getByTestId('uk-ahead-year').textContent();
+    report(/2031\/32$/.test(figures[0]) && /2046\/47$/.test(figures[1]) && /^2046\/47: .* likely/.test(chart), `${size} the map looks 5 and 20 years ahead, and back`, `${figures.join(' | ')} | ${chart}`);
+    report(apart && boxes.length === 5 && boxes.every((side) => side >= 44), `${size} the years ahead fit the window, each 44 pixels or more`, boxes.map(Math.round).join(', '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /**
    * 16d: London's listed buildings have the colour of their level on the street map's own building, up to its roof, for
    * the commercial score only. Outside London no building has one.
    */
