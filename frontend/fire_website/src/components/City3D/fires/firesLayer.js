@@ -30,7 +30,6 @@ export function stripeImage(color) {
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext('2d');
-  // The band's own colour, paler, between the stripes: against bare ground they were louder than anything on the streets.
   context.fillStyle = color;
   context.globalAlpha = BETWEEN_STRIPES;
   context.fillRect(0, 0, size, size);

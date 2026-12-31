@@ -45,7 +45,6 @@
   line-height: 1.35;
 }
 
-/* A small screen needs the room for the map. */
 .city-view .city-pieces-low .city-moving-pace {
   display: none;
 }

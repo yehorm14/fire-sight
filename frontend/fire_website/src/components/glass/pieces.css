@@ -137,7 +137,6 @@
   background: var(--paint);
 }
 
-/* As pale as the map while something moves on it: GROUND_UNDER_MOVING of fade.js over the ground of cityStyle.js. */
 .city-view .city-pieces-quiet .city-legend li {
   --paint: color-mix(in srgb, var(--step) 45%, #f3f1f0);
   color: #2b1840;
