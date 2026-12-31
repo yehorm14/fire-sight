@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import HourStrip from './arrivals/HourStrip';
+import HourControl from './hour/HourControl';
 import ReachFigure, { ReachMissing } from './arrivals/ReachFigure';
 import { StreetCard } from './arrivals/WhoComes';
 import BlockCard from './building/BlockCard';
@@ -23,17 +24,18 @@ import SiteCard from './sites/SiteCard';
 import BurntCard from './burnt/BurntCard';
 import { BurntKey } from './burnt/BurntPanel';
 import WaterCard, { HydrantCard } from './water/WaterCard';
-import RiskStrip from './uk/RiskStrip';
+import RiskStrip, { RiskChoices } from './uk/RiskStrip';
 import UkFigure from './uk/UkFigure';
 
 const MENU = 'city-menu';
 
 /**
  * The map fills the window. Two pieces of clear glass lie over it: a tall drop with the ward, its number and the
- * colours, and a long low one with the years. One button opens everything else.
+ * colours, and a long low one with the years. One button opens everything else. On a phone (`bar`) the questions and
+ * that button are tabs along one edge, and the drop holds the choices of the low piece.
  */
 export default function CityLayout({
-  nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
+  nightMode, onNightModeChange, compact, bar, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick,
   onClosePick, fires, onSelectWard, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, findPlace,
@@ -86,7 +88,25 @@ export default function CityLayout({
       {usable && !dataFailed && findPlace}
     </Brand>
   );
-  const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
+  const root = ['app-container city-view', nightMode && 'night-mode', bar && 'city-tabbed'].filter(Boolean).join(' ');
+  const ask = (id) => {
+    setOpen(true);
+    setAsked({ id });
+  };
+  /** Fire risk and Engines each show their map. What is there has many layers, so its tab opens their list. */
+  const tabs = bar && (
+    <nav className="city-tabs" aria-label="For any place in the UK" inert={covering}>
+      {questionsFor({ usable, inGlasgow }).map(({ id, short }) => (
+        <button
+          key={id} type="button" className="city-tab"
+          {...(id === 'there' ? { 'aria-controls': MENU } : { 'aria-pressed': arrivals.on === (id === 'comes') })}
+          onClick={() => (id === 'there' ? ask(id) : arrivals.setOn(id === 'comes'))}
+        >
+          <Icon name={id} />{short}
+        </button>
+      ))}
+    </nav>
+  );
 
   if (dataFailed) {
     return (
@@ -115,7 +135,7 @@ export default function CityLayout({
   const noted = carded || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || moving.on || engines.on || flood.status === 'error';
   /** On a small screen a card stands over the map and needs the row of the questions. They stay in the menu. */
-  const asking = !(compact && carded);
+  const asking = !bar && !(compact && carded);
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low', !reaching && !moving.far && isMoving({ moving: moving.mapState }) && 'city-pieces-quiet'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
@@ -139,10 +159,7 @@ export default function CityLayout({
                 <button
                   key={id} type="button" aria-controls={MENU}
                   onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
-                  onClick={() => {
-                    setOpen(true);
-                    setAsked({ id });
-                  }}
+                  onClick={() => ask(id)}
                 >
                   {name}
                 </button>
@@ -201,14 +218,16 @@ export default function CityLayout({
                 </p>
               ))}
             </div>
-            {risk ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} />
-              : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} />
+            {risk ? <UkFigure uk={uk} nightMode={nightMode} onSelectCouncil={onSelectCouncil} choices={bar && <RiskChoices uk={uk} inGlasgow={inGlasgow} />} />
+              : reaching ? <ReachFigure arrivals={arrivals} nightMode={nightMode} dense={bar} />
                 : <WardFigure fires={fires} nightMode={nightMode} onSelectWard={onSelectWard} />}
+            {bar && reaching && <HourControl hours={hours} dense />}
           </div>
-          {risk ? <RiskStrip uk={uk} inGlasgow={inGlasgow} /> : reaching ? <HourStrip hours={hours} /> : <YearStrip fires={fires} onFurther={usable ? () => uk.showInGlasgow(true, 5) : null} />}
+          {risk ? !bar && <RiskStrip uk={uk} inGlasgow={inGlasgow} /> : reaching ? !bar && <HourStrip hours={hours} /> : <YearStrip fires={fires} onFurther={usable ? () => uk.showInGlasgow(true, 5) : null} />}
         </section>
+        {tabs}
         <button
-          ref={toggle} type="button" className="city-menu-button" aria-expanded={open} aria-controls={MENU}
+          ref={toggle} type="button" className={`city-menu-button${bar && !open ? ' city-tab' : ''}`} aria-expanded={open} aria-controls={MENU}
           onClick={() => setOpen(!open)}
         >
           <Icon name={open ? 'close' : 'menu'} />{open ? 'Close' : 'Menu'}

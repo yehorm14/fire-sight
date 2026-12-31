@@ -153,7 +153,7 @@ const setNight = async (page, on) => {
 const uidOf = (text) => text.match(/One outline \((\S+)\)/)[1];
 async function pickBlock(page) {
   const box = await page.locator('.city-map canvas').boundingBox();
-  for (const [dx, dy] of [[0.5, 0.6], [0.45, 0.55], [0.55, 0.65], [0.5, 0.75], [0.35, 0.6], [0.65, 0.5], [0.7, 0.45], [0.5, 0.35], [0.6, 0.3], [0.4, 0.3], [0.6, 0.22]]) {
+  for (const [dx, dy] of [[0.5, 0.6], [0.45, 0.55], [0.55, 0.65], [0.5, 0.75], [0.35, 0.6], [0.65, 0.5], [0.7, 0.45], [0.5, 0.35], [0.6, 0.3], [0.4, 0.3], [0.6, 0.22], [0.5, 0.17], [0.35, 0.16]]) {
     const [x, y] = [box.x + box.width * dx, box.y + box.height * dy];
     if (!await page.evaluate((at) => document.elementFromPoint(...at)?.tagName === 'CANVAS', [x, y])) continue;
     await page.mouse.click(x, y);
@@ -237,12 +237,13 @@ const focusRing = (page) => page.evaluate(() => {
   if (!active || active === document.body) return null;
   // The ward menu and the slider lie unseen over what they change, which wears their ring.
   /** The search is one pill, which wears the ring of the field inside it. */
-  const pill = active.closest('.city-find-field');
+  /** A short list on a phone's card lies unseen over its pill in the same way. */
+  const pill = active.closest('.city-find-field') ?? active.closest('.city-list-pill')?.querySelector('.city-list-face');
   const el = active.matches('#city-ward') ? active.closest('.city-ward-name')
     : active.matches('.city-track input') ? document.querySelector('.city-lens') : pill ?? active;
   const box = el.getBoundingClientRect();
-  /** 3px outline and 2px offset; the map canvas, the map buttons and the three questions draw theirs inside. */
-  const reach = el.matches('canvas, .maplibregl-ctrl-group button, .city-questions button') ? 0 : 5;
+  /** 3px outline and 2px offset; the map canvas, the map buttons, the three questions, and a phone's tabs and logo draw theirs inside. */
+  const reach = el.matches('canvas, .maplibregl-ctrl-group button, .city-questions button, .city-tab, .city-tabbed .city-brand-pill') ? 0 : 5;
   const clippedBy = [];
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);
@@ -1005,7 +1006,7 @@ try {
         hidden: facts.filter((selector) => ![...document.querySelectorAll(selector)].every(seen)),
         key: [...document.querySelectorAll('.city-flood-key p')].filter((part) => !seen(part)).map((part) => part.textContent.slice(0, 30)),
         cut: Boolean(scrolled) && (scrolled.left || scrolled.closed),
-        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand', '.city-questions'].filter((selector) => card && overlap(inSight(card), box(selector))),
+        cardOver: ['#city-ward', '.city-legend', '.city-years', '.city-menu-button', '.city-brand', '.city-questions', '.city-tabs'].filter((selector) => card && overlap(inSight(card), box(selector))),
       };
     });
     await settle(page);
@@ -1046,7 +1047,9 @@ try {
     await settle(page);
     const faults = [];
     const glass = await page.evaluate(() => {
-      const names = ['.city-drop', '.city-years', '.city-brand', '.city-questions', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit'];
+      /** A phone has its tabs in place of the row of questions. */
+      const names = ['.city-drop', '.city-years', '.city-brand', '.city-questions', '.city-tabs', '.city-menu-button', '.maplibregl-ctrl-group', '.city-map-credit']
+        .filter((selector) => document.querySelector(selector));
       const boxes = names.map((selector) => document.querySelector(selector).getBoundingClientRect());
       const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       let covered = 0;
@@ -1259,20 +1262,29 @@ try {
     const area = await number.textContent();
     report(/% of its areas/.test(council) && /^\d+ out of 100 in England$/.test(area), `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area}`);
     if (shots) await page.screenshot({ path: join(shots, `check-uk-area-${size}.png`) });
-    const commercial = page.getByRole('button', { name: 'Commercial buildings' });
-    await commercial.click();
-    await page.waitForTimeout(500);
-    const [chosen, ink] = await commercial.evaluate((button) => {
-      const pressed = getComputedStyle(button).backgroundColor;
-      button.style.background = 'var(--city-ink)';
-      button.style.transition = 'none';
-      return [pressed, getComputedStyle(button).backgroundColor];
-    });
-    report(chosen === ink, `${size} the chosen score stays readable while the pointer rests on it`, `its glass is ${chosen}, chosen buttons have ${ink}`);
+    /** On a phone the choice is a short list on the card, and the card is the only piece. */
+    const listed = page.getByRole('combobox', { name: 'Fires in' });
+    if (await listed.count()) {
+      await listed.selectOption('buildings');
+      await page.waitForFunction(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')).includes('buildings_score'));
+      report(/out of 100 in England/.test(await number.textContent()) && await listed.evaluate((list) => list.closest('.city-drop') && list.getBoundingClientRect().height >= 44),
+        `${size} the score for commercial buildings is chosen from a list on the card, 44 pixels high`);
+    } else {
+      const commercial = page.getByRole('button', { name: 'Commercial buildings' });
+      await commercial.click();
+      await page.waitForTimeout(500);
+      const [chosen, ink] = await commercial.evaluate((button) => {
+        const pressed = getComputedStyle(button).backgroundColor;
+        button.style.background = 'var(--city-ink)';
+        button.style.transition = 'none';
+        return [pressed, getComputedStyle(button).backgroundColor];
+      });
+      report(chosen === ink, `${size} the chosen score stays readable while the pointer rests on it`, `its glass is ${chosen}, chosen buttons have ${ink}`);
+    }
     await fly(page, 'UK');
     await arrive(page);
     await drawn('uk-council');
-    const pieces = await page.evaluate(() => ['.city-drop', '.uk-strip'].map((selector) => document.querySelector(selector).getBoundingClientRect())
+    const pieces = await page.evaluate(() => ['.city-drop', '.uk-strip'].flatMap((selector) => document.querySelector(selector)?.getBoundingClientRect() ?? [])
       .every((box) => box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight));
     report(pieces, `${size} the pieces stay on the screen with the whole UK in view`);
     if (shots) await page.screenshot({ path: join(shots, `check-uk-${size}.png`) });
@@ -1293,30 +1305,35 @@ try {
     const { page, context, seen } = await open('/?at=53.7950,-1.7600,11,0,0', { viewport, hasTouch: viewport === PHONE });
     const colours = () => page.evaluate(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')));
     const number = page.getByTestId('uk-figure');
-    const choices = page.getByRole('group', { name: 'Years ahead' }).getByRole('button');
+    /** A phone has the years as one short list on the card. */
+    const listed = viewport === PHONE && page.getByRole('combobox', { name: 'Years ahead' });
+    const choices = listed || page.getByRole('group', { name: 'Years ahead' }).getByRole('button');
     await choices.first().waitFor();
     await page.waitForFunction(() => window.cityMap.getLayer('uk-area'));
     const before = await colours();
     const figures = [];
     for (const years of [5, 20]) {
-      await page.getByRole('button', { name: `${years} years ahead`, exact: true }).click();
+      if (listed) await listed.selectOption(String(years));
+      else await page.getByRole('button', { name: `${years} years ahead`, exact: true }).click();
       await page.waitForFunction((chance) => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')).includes(chance), `homes_ahead_${years}`);
       await page.waitForFunction((chance) => window.cityMap.queryRenderedFeatures({ layers: ['uk-area'] }).some(({ properties }) => properties[chance] >= 0), `homes_ahead_${years}`);
       figures.push((await number.textContent()).trim());
     }
     const boxes = await choices.evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ width, height }) => Math.min(width, height)));
     const apart = await page.evaluate(() => {
-      const [drop, strip] = ['.city-drop', '.uk-strip'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+      const [drop, strip, tabs] = ['.city-drop', '.uk-strip', '.city-tabs'].map((selector) => document.querySelector(selector)?.getBoundingClientRect());
+      if (!strip) return drop.top >= 0 && drop.bottom <= tabs.top;
       return drop.top >= 0 && strip.right <= innerWidth && strip.bottom <= innerHeight && (strip.left >= drop.right || strip.top >= drop.bottom);
     });
     if (shots) await page.screenshot({ path: join(shots, `check-years-ahead-${size}.png`) });
-    await page.getByRole('button', { name: 'This year', exact: true }).click();
+    if (listed) await listed.selectOption('');
+    else await page.getByRole('button', { name: 'This year', exact: true }).click();
     await page.waitForFunction((old) => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')) === old, before);
     await menu(page);
     await page.getByText('The next 20 years in Bradford').click();
     const chart = await page.getByTestId('uk-ahead-year').textContent();
     report(/2031\/32$/.test(figures[0]) && /2046\/47$/.test(figures[1]) && /^2046\/47: .* likely/.test(chart), `${size} the map looks 5 and 20 years ahead, and back`, `${figures.join(' | ')} | ${chart}`);
-    report(apart && boxes.length === 5 && boxes.every((side) => side >= 44), `${size} the years ahead fit the window, each 44 pixels or more`, boxes.map(Math.round).join(', '));
+    report(apart && boxes.length === (listed ? 1 : 5) && boxes.every((side) => side >= 44), `${size} the years ahead fit the window, each 44 pixels or more`, boxes.map(Math.round).join(', '));
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1356,7 +1373,7 @@ try {
   if (inPart(4)) for (const shows of ['year=2026&traffic=1&people=1', 'year=2026&reach=now-first', 'year=2026&reach=now-first&traffic=1&people=1', 'traffic=1&people=1&at=55.7517,-4.2321,9.49,0,0']) {
     const { page, context, seen } = await open(`/?${shows}`, { viewport: PHONE });
     await settle(page);
-    const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip'))]);
+    const about = await page.evaluate(() => [Boolean(document.querySelector('.uk-facts')), Boolean(document.querySelector('[data-testid="ward-figure"], .reach-strip, .reach-facts'))]);
     report(!about[0] && about[1], `a phone that opens on the whole city with ${shows} shows Glasgow's own card`);
     quiet.push(...seen.errors);
     await context.close();

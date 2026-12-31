@@ -6,3 +6,4 @@ import './pieces.css';
 import './layout.css';
 import '../City3D/uk/uk.css';
 import './phone.css';
+import './bar.css';

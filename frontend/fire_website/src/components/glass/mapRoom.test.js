@@ -24,3 +24,10 @@ it('starts under the bar of questions where there is one', () => {
   expect(mapRoom(box(0, 0, 390, 844), box(12, 420, 192, 250), box(12, 711, 366, 95), box(12, 64, 366, 36)))
     .toEqual({ top: 116, right: 24, bottom: 440, left: 24 });
 });
+
+it('frames above the one card of a phone with the bar of tabs, and beside it when the phone lies on its side', () => {
+  expect(mapRoom(box(0, 0, 384, 629), box(10, 380, 364, 171), undefined, box(10, 10, 364, 44)))
+    .toEqual({ top: 72, right: 24, bottom: 265, left: 24 });
+  expect(mapRoom(box(0, 0, 780, 300), box(88, 90, 272, 200), undefined, box(88, 10, 272, 44)))
+    .toEqual({ top: 72, right: 24, bottom: 24, left: 376 });
+});

@@ -34,7 +34,7 @@ import { useWater } from './water/useWater';
 import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
 import { parseCamera, useCityLocation } from './useCityLocation';
-import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
+import { BAR, COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 import { smoothness } from '../../smoothness/smoothness';
 
@@ -93,6 +93,7 @@ export default function CityView() {
   const [pick, setPick] = useState(null);
   const [message, announce] = useAnnouncer();
   const compact = useMedia(COMPACT);
+  const bar = useMedia(BAR);
   const pageScrolls = useMedia(PAGE_SCROLLS);
   const container = useRef(null);
   const controls = useRef(null);
@@ -267,8 +268,11 @@ export default function CityView() {
       state: initial,
       camera: linked ? wardView(linked) : opening.camera,
       signal: controller.signal,
-      room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name)),
-        controls.current.closest('.city-main').querySelector('.city-questions')].map((element) => element?.getBoundingClientRect())),
+      room: () => {
+        const main = controls.current.closest('.city-main');
+        return mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name)),
+          main.querySelector('.city-questions') ?? main.closest('.city-tabbed')?.querySelector('.city-brand')].map((element) => element?.getBoundingClientRect()));
+      },
       onCamera,
       onRegion: setRegion,
       onReady: () => {
@@ -492,6 +496,7 @@ export default function CityView() {
         nightMode={nightMode}
         onNightModeChange={changeNightMode}
         compact={compact}
+        bar={bar}
         pageScrolls={pageScrolls}
         // The map: put `mapElement` in the page exactly once. It fills its nearest positioned parent.
         mapElement={<div ref={container} className="city-map" data-map-state={mapStatus} />}
@@ -523,7 +528,7 @@ export default function CityView() {
         arrivals={arrivals}
         findPlace={(
           <FindPlace
-            cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={compact}
+            cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={compact && !bar}
             onWanted={() => setStreetsWanted(true)} onShowPlace={usable && hasMap ? onMap(showPlace) : null} onShowStreet={usable && hasMap ? onMap(showStreet) : null}
           />
         )}
