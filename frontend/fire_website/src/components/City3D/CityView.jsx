@@ -37,6 +37,7 @@ import { useAnnouncer } from './useAnnouncer';
 import { parseCamera, useCityLocation } from './useCityLocation';
 import { COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
+import { smoothness } from '../../smoothness/smoothness';
 
 const NOTICES = {
   openmaptiles: 'Streets and names could not load. Everything else works.',
@@ -245,6 +246,7 @@ export default function CityView() {
   const onCamera = useCallback((at) => update({ at }), [update]);
 
   useEffect(() => {
+    if (!supported) smoothness.mapFailed('unsupported');
     if (!supported || !hasData) return undefined;
     const controller = new AbortController();
     let created;
@@ -260,6 +262,7 @@ export default function CityView() {
     const fail = (reason) => {
       setFailure(reason);
       setMapStatus('failed');
+      smoothness.mapFailed(reason);
     };
     const initial = latestState.current;
     const linked = findWard(initial.wards, opening.wardId);
@@ -274,10 +277,14 @@ export default function CityView() {
       onRegion: setRegion,
       onReady: () => {
         setMapStatus('ready');
+        smoothness.mapReady();
         // Once, for a link that opens on its ward.
         if (linked && !movedOn.current) latestAnnounce.current(`Showing ${linked.properties.ward_name} on the map.`);
       },
-      onSourceError: (id) => setMapErrors((known) => (known.has(id) ? known : new Set(known).add(id))),
+      onSourceError: (id) => {
+        setMapErrors((known) => (known.has(id) ? known : new Set(known).add(id)));
+        smoothness.layerFailed(id);
+      },
       onFire: (at) => latestStartFire.current(at),
       onFollowEnd: () => setFollow(false),
       onContextLost: () => {

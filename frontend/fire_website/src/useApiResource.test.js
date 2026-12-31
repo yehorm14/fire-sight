@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { smoothness } from './smoothness/smoothness';
 import { WAKE_WINDOW_MS, useApiResource } from './useApiResource';
 
 const failure = 'Could not load the forecast.';
@@ -196,4 +197,17 @@ it('revalidates only a retried URL and uses the normal cache after the URL chang
   rerender({ path: '/second' });
   await waitFor(() => expect(result.current.data).toBe('next'));
   expect(fetch.mock.calls[2][1].cache).toBeUndefined();
+});
+
+it('tells how long a visitor waited for the server, with its waking up, and nothing about other files', async () => {
+  vi.useFakeTimers();
+  const answered = vi.spyOn(smoothness, 'serverAnswered');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(ok({})));
+  renderHook(() => useApiResource('/api/status', failure));
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  expect(answered.mock.calls).toEqual([[2_000]]);
+  renderHook(() => useApiResource('/data/fires.json', failure, { external: true }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(answered).toHaveBeenCalledTimes(1);
+  answered.mockRestore();
 });
