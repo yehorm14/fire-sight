@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { placeOf, readArrivals, whoComes } from '../arrivals/arrivals';
+import { CITIES, outlineOf } from '../cities';
 import { metresBetween } from '../shape';
 import { createClock } from './clock';
 import EnginesCard from './EnginesCard';
@@ -146,8 +147,14 @@ it('asks where the fire is, and offers the middle of the map for those who do no
   const { onMiddle, onFly } = show({ placing: true });
   fireEvent.click(screen.getByRole('button', { name: 'In the middle of the map' }));
   expect(onMiddle).toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'London' }));
+  const list = screen.getByRole('combobox', { name: 'City' });
+  const names = [...list.options].slice(1).map(({ value }) => value);
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  expect(CITIES.map(({ name }) => name).filter((name) => !names.includes(name))).toEqual(['Belfast']);
+  fireEvent.change(list, { target: { value: 'London' } });
   expect(onFly).toHaveBeenCalledWith(region('london'));
+  fireEvent.change(list, { target: { value: 'Bradford' } });
+  expect(outlineOf(onFly.mock.lastCall[0])[0][0]).toEqual(CITIES.find(({ id }) => id === 'bradford').box.slice(0, 2));
 });
 
 it.each([[true, false], [false, true]])('lists the cities openly only where the simulation does not reach (reached: %s)', (reached, open) => {
@@ -168,6 +175,16 @@ it('tells what each engine does as time goes by, with a range and a caution', ()
   expect(screen.getAllByText('At the fire')).toHaveLength(2);
   expect(screen.getByText(/In an emergency call 999/)).toBeInTheDocument();
   expect(screen.getByText(/first engine is here soonest at/)).toBeInTheDocument();
+});
+
+it('sends one engine, and says why, where the numbers of engines are not published', () => {
+  const place = [-1.4757, 52.9225];
+  const result = fireAt('derby', place, FIVE_PM);
+  expect(result.engines.map(({ order }) => order)).toEqual(['first']);
+  const clock = createClock(result.ends + 15, { wait: () => {} });
+  show({ status: 'ready', place, result, clock, region: region('derby') });
+  expect(screen.getByText(/does not publish how many engines each station has/)).toBeInTheDocument();
+  expect(screen.getByText(/never checked against real times here/)).toBeInTheDocument();
 });
 
 it('steps from event to event for readers who want less motion', () => {

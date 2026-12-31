@@ -10,6 +10,36 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: Flood zones in Scotland
+- **Why:** the flood zones covered England and Wales only, so Edinburgh, Aberdeen and Dundee had none.
+- **Done:** SEPA's flood map, the one that Glasgow's floods come from, draws rivers and the sea at medium (1 in 200 a year) and low likelihood (1 in 1,000) from zoom 11, in the colours of the other two. The pictures come straight from SEPA under the Open Government Licence, so nothing is stored here.
+- **Known limits:** floods from heavy rain are not shown. Northern Ireland is not covered, and the key says so.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Find a street by name in every city
+- **Done:** "Who comes to my street?" worked in Glasgow only. It now works in all 33 cities with arrival times, the nearest street of a name first, with its council and distance ([guide](docs/ARRIVALS.md)). In Belfast and where the map shows no city it says why there is nothing to find.
+- **Checked over real streets:** Bradford at phone size, London at laptop size.
+- **Known limits:** only streets that a fire engine can drive on, so pedestrian streets such as Coney Street in York are missing.
+- **Going live:** the owner said yes on 2026-12-31 to more UK data, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: Arrival times in the largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** arrival times by street and the engine simulation work in 33 of the 34 cities of the menu instead of 12 regions with 17 of them. New are West Yorkshire and Leicestershire with both engines, fitted to the times the services publish, and Brighton, Cardiff, Derby, Hull, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent, Swansea and York ([guide](docs/ARRIVALS.md)).
+- **Where data is missing the map says so:** ten of those services do not publish how many engines each station has, so only the first engine shows. Belfast's publishes nothing on its stations, so it has no times.
+- **Checked over real streets:** Derby and Leicester at laptop size, Bradford, Cardiff, Swansea, Brighton and Belfast at phone size.
+- **Known limits:** worked out, not recorded. In the twelve cities on their own the times were never checked against real ones.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-31: People walking in the 30 largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). All are in the list of cities in the menu.
+- **Known limits:** a simulation, with shoppers fitted to Glasgow's street cameras. Parks and footpaths stay empty.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Maps that can be told apart
 - **Asked for:** the owner found people and cars hard to see over the fire forecast, and could not tell 5 from 8 minutes on the map of arrival times.
 - **Done, arrival times:** two greens for within 8 minutes, amber and brown for later, in place of four teals, and the minutes in words on the streets from close by ([guide](docs/CITY3D.md)).

@@ -80,12 +80,9 @@ describe('a file from elsewhere in the UK', () => {
     expect(filesIn(index, [3, 50, 4, 51])).toEqual([]);
   });
 
-  /** Their page says so: see MovingKey. */
-  const NO_WALKERS = ['aberdeen', 'dundee'];
-
   it('has walkers in every other city, fewer at 01:00 than at 12:00', () => {
     const { people } = JSON.parse(readFileSync('public/data/moving/index.json', 'utf8'));
-    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => !['glasgow', ...NO_WALKERS].includes(city.id))) {
+    for (const { id, centre: [lon, lat] } of CITIES.filter((city) => city.id !== 'glasgow')) {
       const codes = filesIn(people, [lon - 0.01, lat - 0.005, lon + 0.01, lat + 0.005]);
       expect(codes, id).not.toEqual([]);
       const { closer, crowd } = createFleet('people', JSON.parse(readFileSync(`public/data/moving/people/${codes[0]}.json`, 'utf8')));

@@ -4,28 +4,29 @@ import { atNight } from '../engines/roads';
 import { hold } from '../uk/mapData';
 import { useFilesByCode } from '../uk/useUkFiles';
 import { LIMITS, driveWithin, stretchFinder } from './arrivals';
-import { FAR, basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, readStreets } from './cityArrivals';
+import { FAR, basisOf, boxAround, cityEngines, cityShapes, cityShares, coveredAt, filesIn, ordersOf, readStreets, unpublishedAt } from './cityArrivals';
 
-const FAILED = 'The arrival times could not load.';
-const FOLDER = '/data/engines';
+export const FAILED = 'The arrival times could not load.';
+export const FOLDER = '/data/engines';
 /** From further out only the main roads show, from one file. */
 const ALL_STREETS_ZOOM = 12;
 /** From further out the page is about the country, not a city. */
-const CITY_ZOOM = 9;
+export const CITY_ZOOM = 9;
 /** Streets are looked for this far around a pressed place, as nearestStretch does. */
 const AROUND_M = 250;
 const NOWHERE = [];
 
 /**
  * How far fire engines get in a city other than Glasgow: the same as useArrivals, without `plan`, since no station there is about to change.
- * `region` is the one of the map, { zoom, box, centre, middle }, `place` a [lon, lat] that a card is open for. `city` is what the map shows.
+ * `region` is the one of the map, { zoom, box, centre, middle }, `place` a [lon, lat] that a card is open for. `city` is what the map shows, and `unpublished` names a city that cannot have times.
  */
 export function useCityArrivals({ entry, update, moment, region, place, hidden }) {
   const on = Boolean(entry.reach) && !hidden;
-  const [plan, order] = (entry.reach ?? 'now-first').split('-');
+  const [plan, chosen] = (entry.reach ?? 'now-first').split('-');
   const file = useApiResource(!hidden && (on || place) ? `${FOLDER}/index.json` : null, FAILED, { external: true });
   const index = file.data?.regions ? file.data : null;
   const city = useMemo(() => (on && region.zoom >= CITY_ZOOM ? coveredAt(index, region.centre) ?? coveredAt(index, region.middle ?? region.centre) : null), [on, region, index]);
+  const order = ordersOf(city).some(({ id }) => id === chosen) ? chosen : 'first';
   const placed = useMemo(() => (place && !hidden ? coveredAt(index, place) : null), [index, place, hidden]);
   const near = region.zoom >= ALL_STREETS_ZOOM;
   const shown = useMemo(() => {
@@ -64,14 +65,14 @@ export function useCityArrivals({ entry, update, moment, region, place, hidden }
     return wanted.length ? 'ready' : 'idle';
   };
   return {
-    on, plan, order, moment, shares, mapState, city, far: region.zoom < CITY_ZOOM, data: null, status: status(),
+    on, plan, order, moment, shares, mapState, city, far: region.zoom < CITY_ZOOM, unpublished: unpublishedAt(region.centre), data: null, status: status(),
     retry: () => {
       if (lost) file.retry();
       retry();
     },
-    setOn: (value) => update({ reach: value ? `now-${order}` : null }),
+    setOn: (value) => update({ reach: value ? `now-${chosen}` : null }),
     chooseOrder: (id) => update({ reach: `${plan}-${id}` }),
-    /** { stretch, now, basis } for the `place` of the card, where `basis` is the model behind it: 'london', 'scotland' or 'england'. */
+    /** { stretch, now, basis } for the `place` of the card, where `basis` is of basisOf. */
     at: (asked) => {
       const stretch = asked && nearest?.(asked);
       return stretch ? { stretch, now: cityEngines(placed, index.models[placed.model], stretch, moment), basis: basisOf(placed) } : null;

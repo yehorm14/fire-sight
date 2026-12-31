@@ -22,7 +22,7 @@ import WardEvidence from './ward/WardEvidence';
 /** Everything that waits until asked for. Stays in the page when closed, since the map's keyboard help is in it. */
 export default function CityMenu({
   open, id, usable, places, hasMap, onFly, flood, zones, warnings, onShowWarning, burnt, onShowBurnt, wardText, mapErrors, onShow, traffic, nightMode, onNightModeChange,
-  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, wardNameAt,
+  fires, onSelectWard, pageScrolls, uk, inGlasgow, onSelectArea, sites, onShowSite, centre, moving, arrivals, hours, onOpenStreets, onShowStreet, streets, areaNameAt,
   water, onShowWater, essentials, onShowEssential, engines, onBeginFire,
 }) {
   return (
@@ -67,7 +67,7 @@ export default function CityMenu({
       </div>
       <div className="city-group">
         <h3>Find out more</h3>
-        {inGlasgow && usable && <StreetSearch arrivals={arrivals} wardNameAt={wardNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
+        {usable && <StreetSearch streets={streets} areaNameAt={areaNameAt} onOpen={onOpenStreets} onShow={onShowStreet} />}
         <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}

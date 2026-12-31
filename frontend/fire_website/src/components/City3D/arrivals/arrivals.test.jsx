@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { cityStyle } from '../cityStyle';
 import { StreetSearch } from './ArrivalsPanel';
 import {
-  LIMITS, changeText, driveWithin, findStreets, minutesText, nearestStretch, placeOf, reachShapes, readArrivals, shareWithin, stretchesOf, timesFor, whoComes,
+  LIMITS, changeText, driveWithin, findStreets, minutesText, nearestStretch, placeOf, reachShapes, readArrivals, shareWithin, streetsNamed, stretchesOf, timesFor, whoComes,
 } from './arrivals';
 import { arrivalsLayer } from './arrivalsLayer';
 import ReachFigure from './ReachFigure';
@@ -122,7 +122,8 @@ it('says nothing about a place the file does not reach', () => {
 
 it('lists the streets that match what is typed, with their ward', () => {
   const onShow = vi.fn();
-  render(<StreetSearch arrivals={shown()} wardNameAt={() => 'Calton'} onOpen={() => {}} onShow={onShow} />);
+  const streets = { status: 'ready', where: 'Glasgow', find: (typed) => streetsNamed(arrivals, typed) };
+  render(<StreetSearch streets={streets} areaNameAt={() => 'Calton'} onOpen={() => {}} onShow={onShow} />);
   fireEvent.change(screen.getByRole('searchbox', { hidden: true }), { target: { value: 'church' } });
   const item = screen.getByRole('listitem', { hidden: true });
   expect(item).toHaveTextContent('Church StreetCalton');

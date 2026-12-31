@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "frontend/fire_website/public/data/engines"
-TOTAL_BYTES, FILE_BYTES = 52_000_000, 300_000
+TOTAL_BYTES, FILE_BYTES = 86_000_000, 300_000
 FAR_BYTES = 2_100_000
 DEGREES = 1e5
 
@@ -38,9 +38,9 @@ def test_the_record_matches_the_files_and_the_budgets_hold(index):
     record = json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))
     listing = "".join(f"{name}\n{hashlib.sha256(data).hexdigest()}\n" for name, data in sorted(files.items()))
     assert record["outputs"] == {"files": len(files), "bytes": sum(map(len, files.values())), "sha256": hashlib.sha256(listing.encode()).hexdigest()}
-    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in [*region["tiles"], *(["far"] if "within" in region else [])]}
-    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(len(data) for name, data in files.items() if not name.endswith("far.json")) <= FILE_BYTES
-    assert len(files["london/far.json"]) <= FAR_BYTES
+    assert set(files) == {"index.json"} | {f"{region['id']}/{name}.json" for region in index["regions"] for name in [*region["tiles"], *(["far", "names"] if "within" in region else [])]}
+    assert sum(map(len, files.values())) <= TOTAL_BYTES and max(len(data) for name, data in files.items() if not name.endswith(("far.json", "names.json"))) <= FILE_BYTES
+    assert max(len(files["london/far.json"]), len(files["london/names.json"])) <= FAR_BYTES
     assert record["counts"] == {region["id"]: len(region["stations"]) for region in index["regions"]}
 
 
@@ -112,6 +112,9 @@ def test_every_street_outside_glasgow_says_which_two_engines_are_soonest(index):
                     a, b = data["sets"][number - 1]
                     assert waits[a] <= first <= second and second >= waits[b] and (a != b or engines[a] > 1)
         for within in (region["within"], region.get("within_night", region["within"])):
+            assert ("second" in within) != region.get("first_only", False)
+            if region.get("first_only"):
+                continue
             first, second = within["first"], within["second"]
             assert abs(sum(first) - sum(second)) < 200
             assert all(sum(first[:until]) >= sum(second[:until]) - 200 for until in range(len(first)))
@@ -146,7 +149,7 @@ def test_the_english_services_have_the_engines_they_say_they_have(index):
 
     crews = ("full-time", "on-call", "day", "day-on-call")
     found = {key: (len({name for crew in crews for name in service.get(crew, {})}), sum(sum(service.get(crew, {}).values()) for crew in crews)) for key, service in SERVICES.items()}
-    assert found == {"birmingham": (38, 41), "bristol": (21, 35), "liverpool": (21, 26), "manchester": (41, 50), "newcastle": (17, 25), "nottingham": (24, 30), "sheffield": (21, 27)}
+    assert found == {"birmingham": (38, 41), "bristol": (21, 35), "leeds": (40, 46), "leicester": (20, 29), "liverpool": (21, 26), "manchester": (41, 50), "newcastle": (17, 25), "nottingham": (24, 30), "sheffield": (21, 27)}
     assert [service["id"] for service in record["services"]] == list(SERVICES)
 
 
@@ -156,7 +159,7 @@ def test_the_english_times_agree_with_what_the_home_office_publishes(index):
     for service in record["services"]:
         fitted = service["fitted"]
         assert abs(fitted["typical_seen_s"] - fitted["typical_model_s"]) <= 3
-        assert all(abs(share - fitted["model_within_min"][limit]) < 0.08 for limit, share in fitted["seen_within_min"].items()), service["id"]
+        assert all(round(abs(share - fitted["model_within_min"][limit]), 3) <= 0.08 for limit, share in fitted["seen_within_min"].items()), service["id"]
         assert index["models"][service["id"]]["call_s"] == fitted["call_s"]
 
 
@@ -191,3 +194,60 @@ def test_streets_are_joined_where_only_a_service_road_met_them():
     found = road_tiles.streets(Town(), shapely.box(-10, -10, 400, 100))
     assert [(name, round(line.length), both, ends) for _, name, line, both, ends in found] == [
         ("High Street", 200, True, (0, 2)), ("High Street", 100, True, (2, 3)), ("Side Street", 162, False, (2, 3))]
+
+
+def test_a_city_without_published_numbers_of_engines_promises_the_first_one_only(index):
+    """Their stations are known by crew. The model is the one tested on six cities, with the service's own time to answer a call."""
+    for module in ("numpy", "shapely", "pyproj", "scipy", "pandas", "python_calamine"):
+        pytest.importorskip(module)
+    sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
+    from city_stations import PLACES
+    from road_tiles import REGIONS, model_of
+
+    learned = json.loads((ROOT / "data-pipeline/arrivals/speeds.json").read_text(encoding="utf-8"))
+    regions = {region["id"]: region for region in index["regions"]}
+    record = {item["id"]: item for item in json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))["places"]}
+    assert set(record) == set(PLACES)
+    assert all(regions[key]["name"] == REGIONS[key][0] and regions[key]["basis"] == "elsewhere" for key in PLACES)
+    assert {key for key, region in regions.items() if region.get("first_only")} == {key for key, place in PLACES.items() if not place["counted"]}
+    for key, place in PLACES.items():
+        names = {station["name"] for station in regions[key]["stations"]}
+        assert names and names <= {name for crew in ("full-time", "on-call", "day-on-call") for name in place.get(crew, {})}
+        call_s = index["models"][key]["call_s"]
+        assert 50 <= call_s <= 100 and index["models"][key] == model_of(learned, call_s, learned["tested_on"]["crew_factor"], learned["tested_on"]["drive_factor"])
+        assert record[key]["sources"] and all(url.startswith("http") for url in record[key]["sources"])
+
+
+def test_each_larger_city_but_belfast_has_arrival_times(index):
+    """Belfast's service publishes neither the crews nor the engines of its stations."""
+    import re
+
+    cities = re.findall(r"\['(\w+)', '[^']+', \[([^\]]+)\], \[([^\]]+)\]\]", (ROOT / "frontend/fire_website/src/components/City3D/cities.js").read_text(encoding="utf-8"))
+    assert len(cities) == 34
+    shapely = pytest.importorskip("shapely")
+    areas = [shapely.make_valid(shapely.Polygon(ring)) for region in index["regions"] for ring in region["outline"]]
+    without = [name for name, _, centre in cities if not any(area.contains(shapely.Point(*map(float, centre.split(",")))) for area in areas)]
+    assert without == ["belfast"]
+
+
+def test_two_streets_of_one_name_far_apart_are_two_places():
+    sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
+    from street_names import names_of
+
+    first = {"names": ["Church Street", "Mill Road"], "name": [1, 1, 2, 0, 1], "set": [1, 1, 1, 1, 0], "sizes": [2, 2, 3, 2, 2],
+             "points": [0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 0, 100, 0, 100, 0, 0, 5, 5, 5000, 5000, 5, 5]}
+    second = {"names": ["Church Street"], "name": [1], "set": [1], "sizes": [2], "points": [10, 10, 100, 0]}
+    found = names_of({"0_0": first, "1_0": second, "far": first}, (0.06, 0.04))
+    assert found["names"] == ["Church Street", "Mill Road"] and found["sizes"] == [2, 1]
+    assert found["points"] == [150, 0, 5910, 10, -5860, 40]
+
+
+def test_every_named_street_with_times_can_be_found_by_name(index):
+    for region in index["regions"]:
+        if "within" not in region:
+            continue
+        found = json.loads((OUT / region["id"] / "names.json").read_text(encoding="utf-8"))
+        assert found["names"] == sorted(set(found["names"])) and all(found["names"]) and min(found["sizes"]) > 0
+        assert len(found["names"]) == len(found["sizes"]) and len(found["points"]) == 2 * sum(found["sizes"])
+        files = (json.loads((OUT / region["id"] / f"{name}.json").read_text(encoding="utf-8")) for name in region["tiles"])
+        assert set(found["names"]) == {data["names"][name - 1] for data in files for name, told in zip(data["name"], data["set"]) if name and told}

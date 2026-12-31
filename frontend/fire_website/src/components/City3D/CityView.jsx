@@ -6,9 +6,10 @@ import { storedNightMode } from '../../storedNightMode';
 import { useApiResource } from '../../useApiResource';
 import Announcer from './Announcer';
 import { buildingTitle } from './building/facts';
-import { minutesText } from './arrivals/arrivals';
+import { minutesText, streetsNamed } from './arrivals/arrivals';
 import { useArrivals } from './arrivals/useArrivals';
 import { useCityArrivals } from './arrivals/useCityArrivals';
+import { useStreetNames } from './arrivals/useStreetNames';
 import { outlineOf } from './cities';
 import CityLayout from './CityLayout';
 import { SourcesContext, useSources } from './credits/useSources';
@@ -44,6 +45,7 @@ const NOTICES = {
   contours: 'The height lines could not load. Everything else works.',
   buildings: 'Some buildings could not load. The counts and lists are not affected.',
   'flood-zones-england': 'Some flood zones of England could not load, so the map may show fewer than there are.',
+  'flood-zones-scotland': 'Some flood zones of Scotland could not load, so the map may show fewer than there are.',
   'flood-zones-wales': 'Some flood zones of Wales could not load, so the map may show fewer than there are.',
   'open-water': 'Some open water could not load. The list of the nearest water is not affected.',
 };
@@ -161,6 +163,10 @@ export default function CityView() {
   const cityArrivals = useCityArrivals({ entry, update, moment, region: shownRegion, place: cardPlace, hidden: inGlasgow });
   const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street'), hidden: !inGlasgow });
   const arrivals = inGlasgow ? glasgowArrivals : cityArrivals;
+  const cityStreets = useStreetNames({ wanted: streetsWanted && !inGlasgow, region: shownRegion });
+  const streets = inGlasgow
+    ? { status: glasgowArrivals.status, retry: glasgowArrivals.retry, where: 'Glasgow', find: (typed) => (glasgowArrivals.data ? streetsNamed(glasgowArrivals.data, typed) : []) }
+    : cityStreets;
   const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
   const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
@@ -187,7 +193,7 @@ export default function CityView() {
   if (WATER_CARDS.includes(pick?.kind) && !water.on) setPick(null);
 
   /** What a layer could not load is no longer missing once the layer is off, and is asked for again when it comes back. */
-  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn };
+  const shownSources = { 'open-water': water.on, 'flood-zones-england': zones.drawn, 'flood-zones-wales': zones.drawn, 'flood-zones-scotland': zones.drawn };
   const isGone = (id) => shownSources[id] === false;
   if ([...mapErrors].some(isGone)) setMapErrors(new Set([...mapErrors].filter((id) => !isGone(id))));
 
@@ -518,7 +524,8 @@ export default function CityView() {
         traffic={traffic}
         moving={moving}
         arrivals={arrivals}
-        wardNameAt={wardNameAt}
+        streets={streets}
+        areaNameAt={inGlasgow ? wardNameAt : uk.nameAt}
         onOpenStreets={() => setStreetsWanted(true)}
         onShowStreet={usable && hasMap ? showStreet : null}
         hours={hours}

@@ -1230,7 +1230,7 @@ try {
       return { count: buttons.length, listed: list.options.length,
         cut: buttons.filter(({ box }) => box.left - 5 < edge.left || box.right + 5 > edge.right || box.height < 44).map(({ name }) => name) };
     });
-    report(count === 7 && listed > 10 && cut.length === 0, `${width}x${height} the places to fly to lie whole inside the menu, with ${listed} in the list`, cut.join(', '));
+    report(count === 7 && listed > 30 && cut.length === 0, `${width}x${height} the places to fly to lie whole inside the menu, with ${listed} in the list`, cut.join(', '));
     quiet.push(...seen.errors);
     await context.close();
   }

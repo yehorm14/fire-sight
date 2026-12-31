@@ -156,6 +156,8 @@ export function useUk({ region, entry, update, mapReady = false, building = null
       const chosen = formatPlace(councilId, area);
       if (chosen !== entry.place) update({ place: chosen }, { push: true });
     },
+    /** The name of the council around a [lon, lat], or null. */
+    nameAt: (place) => (data ? data.councils.get(councilAt(place, data.shapes, data.councils))?.name ?? null : null),
     /** The camera for a place, or null while its outline is not known. */
     viewOf: (chosen) => {
       const { council: id, area } = parsePlace(chosen);

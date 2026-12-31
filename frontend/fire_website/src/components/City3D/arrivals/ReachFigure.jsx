@@ -3,6 +3,7 @@ import { hourLabel } from '../hour/useHour';
 import LayerStatus from '../LayerStatus';
 import { BANDS, LIMITS, ORDERS, PLANS } from './arrivals';
 import { reachColors } from './arrivalsLayer';
+import { FIRST_ONLY } from './cityArrivals';
 import './arrivals.css';
 
 const SHOWN = LIMITS.indexOf(8);
@@ -18,8 +19,9 @@ function Choice({ label, options, chosen, onChoose }) {
 }
 
 /** Why the arrival times are switched on and none show where the map is now. */
-export function ReachMissing({ arrivals: { status, far, retry } }) {
+export function ReachMissing({ arrivals: { status, far, unpublished, retry } }) {
   if (status === 'error') return <LayerStatus status={status} error="The arrival times could not load." onRetry={retry} />;
+  if (unpublished && !far) return <p role="status">There are no arrival times in {unpublished}: the fire service there does not publish how its stations are staffed.</p>;
   return <p role="status">{far ? 'Zoom in to a city to see how soon fire engines arrive.' : 'There are no arrival times for this place yet.'}</p>;
 }
 
@@ -29,7 +31,7 @@ export default function ReachFigure({ arrivals, nightMode }) {
   const steps = BANDS.map((label, i) => ({ id: label, label, color: reachColors(nightMode)[i] })).reverse();
   return (
     <div className="city-facts reach-facts">
-      <Choice label="Which engine" options={ORDERS} chosen={order} onChoose={arrivals.chooseOrder} />
+      {!city?.first_only && <Choice label="Which engine" options={ORDERS} chosen={order} onChoose={arrivals.chooseOrder} />}
       {!city && <Choice label="Which stations" options={PLANS} chosen={plan} onChoose={arrivals.choosePlan} />}
       {shares ? (
         <>
@@ -43,6 +45,7 @@ export default function ReachFigure({ arrivals, nightMode }) {
             {city && status === 'error' && <LayerStatus status={status} error="Some streets could not load." onRetry={retry} />}
             <p>Within 5 minutes: {shares[0]}%. Within 10: {shares[2]}%.</p>
             <p>Worked out, not recorded, with every engine at its station. Press a street to see who comes.</p>
+            {city?.first_only && <p>{FIRST_ONLY}</p>}
             <p>For learning and planning. It does not know where engines are. <b>In an emergency call 999.</b></p>
           </div>
         </>
