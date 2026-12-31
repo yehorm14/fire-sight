@@ -117,6 +117,15 @@
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
+### Look up to 20 years ahead
+
+- Open: http://localhost:5173/?at=53.795,-1.76,11,0,0
+- Do: press "+5", "+10", "+15" and "+20", press an area, then open the menu and "The next 20 years in Bradford"
+- Expect: fewer dark areas with each step, because less is known; a chance, the fires expected and a range that widens; from "+15" the words "A rough guide". In the menu a line with the counted years, the expected ones and the likely range
+- Also try: "+20" beside the years of Glasgow's wards and then "Wards", "Commercial buildings", Cardiff, Belfast, a phone, the numbers as a table
+- Code: `frontend/fire_website/src/components/City3D/uk/useOutlook.js#useOutlook`, `data-pipeline/uk_risk/outlook.py#release`
+- Diagram: none, because it reads fixed files and draws them
+
 ### See the fires of past years in England and Scotland
 
 - Open: http://localhost:5173/?place=E08000035

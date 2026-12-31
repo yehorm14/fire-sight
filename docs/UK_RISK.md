@@ -64,13 +64,14 @@ Known limits: deprivation is from the 2025 index for the release (the checks abo
 ```bash
 bash data-pipeline/uk_risk/run_checks.sh          # or name the parts to run
 ```
-They need the five `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Thirteen containers without a network, about seven minutes, four of them for London's buildings, which need about 3 GB of memory each, and one for the learning loop. They check that:
+They need the six `.npz` files of `data-pipeline/raw/uk_risk/`. Behind a proxy, `CA_FILE=<path>` adds its certificate. Fourteen containers without a network, about ten minutes, four of them for London's buildings, which need about 3 GB of memory each, and one for the learning loop. They check that:
 - scrambling the predicted year and everything after it changes nothing, and that the same test catches a model that peeks;
 - with only data published before each year, England's model beats past fires in all six years, for both kinds;
 - Scotland's model explains more than past fires in all five years and never reads the two years not yet known;
 - the model lent to Wales and Northern Ireland holds up in English fire services it never saw, and its totals agree with the published ones;
 - in made-up fires with a known cause it finds the planted effect, ignores noise, and finds nothing where nothing was planted;
 - when risk trebles somewhere, forecasts move towards it every year, and more years of learning always help;
+- 1 to 15 years later the riskiest tenth still holds more fires than past fires alone would find, and the ranges hold in fire services that they were not learned from;
 - the published files can be rebuilt from the inputs.
 
 Small versions of these run in CI (`backend/tests/test_uk_risk.py`), with checks of every committed file.
@@ -85,6 +86,8 @@ python -m uk_risk.scotland
 python -m uk_risk.borrowed                               # Wales and Northern Ireland
 python -m uk_risk.release 2026-27.1 --date 2026-12-28    # writes the files, refuses to change an old release
 python -m uk_risk.council_outlines                       # only when the area outlines have changed
+python -m uk_risk.outlook build                          # past forecasts, three minutes
+python -m uk_risk.outlook release                        # the years ahead of the release in use, two minutes
 bash uk_risk/run_checks.sh                               # all must pass before the files are committed
 ```
 
@@ -102,9 +105,45 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `<release>/<nation>/areas.csv` | Every area. This is the forecast that is marked when the year's fires are published |
 | `shapes-1/<nation>/<council>.json` | Outlines (GeoJSON, `id` is the area code), in the same order as the rows |
 | `history-1/<nation>/<council>.json` | The fires really counted: `years`, and for each area its home fires and its fires in other buildings, one number a year. England from 2017/18, Scotland from 2009/10, made by `python -m uk_risk.history`. The same counts the model learns from |
+| `outlook-1/manifest.json` | The release the years ahead belong to, the national totals, what was learned and how the tests went |
+| `outlook-1/councils.json` | For each council, `homes` and `buildings`: for 5, 10, 15 and 20 years ahead the fires expected, low, high, and the percentage of its areas expected in the riskiest tenth |
+| `outlook-1/<nation>/<council>.json` | `areas`: for each area home fires, then fires in other buildings, each with the same four numbers for the four years. The last is the area's own chance, in percent |
 | `shapes-1/councils.json` | One simplified outline per council (`id` is its code), for the map from high up |
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
+
+## Years ahead
+`uk_risk/outlook.py` looks 5, 10, 15 and 20 years past the forecast in use, to 2046/47 ([ADR-016](decisions/ADR-016-years-ahead.md)). It learns from the past how quickly a forecast goes stale: the forecasts of every year since 2010 were made again with only what was known then, and compared with the fires that followed.
+
+**Does it work?** The share of fires in the tenth of areas ranked riskiest, so many years later. In brackets what past fires alone would find; by chance it would be 10%.
+
+| Years later | Tests | England, homes | England, commercial | Scotland, homes | Scotland, other buildings |
+|---|---|---|---|---|---|
+| 1 | 15 | 23.6% (22.6%) | 43.2% (42.5%) | 29.8% (28.8%) | 44.7% (43.6%) |
+| 5 | 11 | 22.9% (21.5%) | 41.7% (41.0%) | 28.1% (27.1%) | 43.4% (41.9%) |
+| 10 | 6 | 22.0% (20.2%) | 39.9% (38.6%) | 26.7% (25.0%) | 41.5% (38.3%) |
+| 15 | 1 | 20.8% (17.2%) | 36.8% (33.8%) | 26.2% (22.6%) | 39.2% (32.8%) |
+
+Of the areas in England's riskiest tenth for home fires, 78% were still in it five years later and 66% after ten.
+
+**The range** should hold nine years in ten. Learned in half of England's fire services and tried in the other half, 5 and 10 years later, it held for 97% to 98% of areas. For councils it held for 95% and 98% with home fires, and for 86% and 95% with commercial building fires. The worst was forecasts for the first year of the pandemic, when 74% of councils fell inside.
+
+**National totals** can be tested over 20 years and more. The typical miss after 5, 10, 15 and 20 years was 14%, 31%, 56% and 89% in England. After 20 years the fading trend did no better than saying that nothing changes. So the range for 2046/47 runs from less than half of the expected number to more than twice.
+
+| Home fires expected | 2026/27 | 2031/32 | 2036/37 | 2041/42 | 2046/47 | Range for 2046/47 |
+|---|---|---|---|---|---|---|
+| England | 26,173 | 23,894 | 22,905 | 22,340 | 22,013 | 9,662 to 50,151 |
+| Scotland | 4,104 | 3,444 | 3,224 | 3,101 | 3,031 | 1,280 to 7,177 |
+| Wales | 1,381 | 1,256 | 1,203 | 1,172 | 1,154 | 507 to 2,629 |
+| Northern Ireland | 819 | 733 | 696 | 675 | 663 | 291 to 1,510 |
+
+**Limits**
+- Beyond 15 years nothing could be tested by small area. What was learned is drawn on in a straight line, held up only by whole fire services, whose fires are known since 2001/02.
+- Wales and Northern Ireland publish no fires by small area. They borrow what England teaches, with a wider range.
+- Scotland's past forecasts use the deprivation index of 2020, so they knew a little more than they could have.
+- It knows nothing of new homes, demolitions, new laws or new habits. Population growth was tried and left out: even with the population that really came, councils were not predicted better.
+
+The page colours the map by the chance that an area is then among the riskiest tenth, not by a score. With each step fewer areas are dark, because less is known.
 
 ## Single buildings in London
 London is the only place whose fires are published to the metre, so only there can a single building get a level ([ADR-010](decisions/ADR-010-london-building-risk.md)). A small neural network, trained on the last five years, gives each of 1.6 million buildings a chance of a fire. Homes are left out.
@@ -153,6 +192,7 @@ python -m uk_risk.learn switch london_buildings --owner-says yes
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
 
 - Fires: Ministry of Housing, Communities and Local Government, [incident level datasets](https://www.gov.uk/government/statistical-data-sets/fire-statistics-incident-level-datasets)
+- For the years ahead, home fires by nation since 1981/82 and fires by fire service since 2001/02: [fire statistics data tables](https://www.gov.uk/government/statistical-data-sets/fire-statistics-data-tables), FIRE0102 and FIRE0201
 - [English indices of deprivation 2025](https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025) and [2019](https://www.gov.uk/government/statistics/english-indices-of-deprivation-2019)
 - Valuation Office Agency, [council tax stock of properties 2026](https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026) and [business premises 2026](https://www.gov.uk/government/statistics/non-domestic-rating-stock-of-properties-march-2026)
 - Scotland: [Scottish Index of Multiple Deprivation 2020](https://www.gov.scot/collections/scottish-index-of-multiple-deprivation-2020/) and data zone outlines, Scottish Government; fires, Scottish Fire and Rescue Service
