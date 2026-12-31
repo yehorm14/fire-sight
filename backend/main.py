@@ -19,6 +19,8 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BeforeValidator
 
+from metrics import METRICS_PATH, Metrics, MetricsMiddleware
+from metrics_push import push_configured, pusher_from_env
 from response_headers import ResponseHeadersMiddleware, unhandled_server_error
 
 try:
@@ -49,6 +51,7 @@ from model_csv import read_model_csv  # noqa: E402
 # Without it, missing or malformed model data is reported as a failure by /api/ready.
 MOCK_MODE_ENV = "FIRE_SIGHT_MOCK_MODE"
 ENABLE_API_DOCS_ENV = "FIRE_SIGHT_ENABLE_API_DOCS"
+ENABLE_METRICS_ENV = "FIRE_SIGHT_ENABLE_METRICS"
 
 # Comma-separated list of allowed browser origins, e.g.
 # CORS_ORIGINS=https://<your-frontend-host>,http://localhost:5173
@@ -65,6 +68,12 @@ SAMPLE_ONLY_REASON = "this deployment is configured for sample data only (FIRE_S
 
 def _production_environment() -> bool:
     return bool(os.getenv("RENDER")) or os.getenv("ENVIRONMENT") == "production"
+
+
+def metrics_enabled() -> bool:
+    """On locally, off in production unless set to 1: /metrics has no login (ADR-014)."""
+    setting = os.getenv(ENABLE_METRICS_ENV, "").strip()
+    return setting == "1" if setting else not _production_environment()
 
 
 def resolve_cors_origins() -> List[str]:
@@ -1281,7 +1290,11 @@ def readiness_report(ward_forecast_data: WardForecastData, cached_problems: List
 
 
 def _report_for(request: Request) -> Dict[str, Any]:
-    state = request.app.state
+    return _report_of(request.app)
+
+
+def _report_of(app: FastAPI) -> Dict[str, Any]:
+    state = app.state
     return readiness_report(state.ward_forecasts, state.readiness_problems)
 
 
@@ -1545,11 +1558,14 @@ def explain(
         )
         if can_use_provider else None
     )
+    explanation_source = "live" if live_text else "fallback"
+    if request.app.state.metrics is not None:
+        request.app.state.metrics.explanations.labels(mode, explanation_source).inc()
     return {
         "id": record_id,
         "mode": mode,
         **resolved,
-        "source": "live" if live_text else "fallback",
+        "source": explanation_source,
         **forecast_fields,
         "text": live_text or fallback,
     }
@@ -1606,6 +1622,25 @@ def get_zone(request: Request, zoneid: str):
     return zone
 
 
+def observe_metrics(app: FastAPI):
+    """The metrics registry with the current state of the model data in it."""
+    return app.state.metrics.observe(
+        model_ready=_report_of(app)["mode"] == "model",
+        records={
+            "wards": len(wards_by_id),
+            "premises": len(premises),
+            "zones": len(zones),
+            "ward_forecasts": len(app.state.ward_forecasts.rows),
+        },
+    )
+
+
+def metrics_endpoint(request: Request):
+    """Prometheus metrics. Registered by create_app only when metrics_enabled()."""
+    observe_metrics(request.app)
+    return request.app.state.metrics.response()
+
+
 def create_app(
     *,
     ward_forecasts_csv: Path = WARD_FORECASTS_CSV,
@@ -1626,7 +1661,15 @@ def create_app(
         app.state.ward_forecasts = data
         app.state.manifest_path = manifest_path
         app.state.readiness_problems = readiness_problems(data, manifest_path, data.zone_problems)
+        pusher = None
+        if app.state.metrics is not None:
+            app.state.metrics.started(route.path for route in router.routes)
+            pusher = pusher_from_env(lambda: observe_metrics(app))
+        if pusher is not None:
+            pusher.start()
         yield
+        if pusher is not None:
+            pusher.stop()
 
     api_docs_enabled = not _production_environment() or os.getenv(ENABLE_API_DOCS_ENV, "").strip() == "1"
     app = FastAPI(
@@ -1644,6 +1687,11 @@ def create_app(
     app.add_middleware(ResponseHeadersMiddleware)
     app.add_exception_handler(500, unhandled_server_error)
     app.include_router(router)
+    app.state.metrics = Metrics() if metrics_enabled() or push_configured() else None
+    if metrics_enabled():
+        app.add_api_route(METRICS_PATH, metrics_endpoint, include_in_schema=False)
+    if app.state.metrics is not None:
+        app.add_middleware(MetricsMiddleware, metrics=app.state.metrics)
     return app
 
 
