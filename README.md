@@ -45,14 +45,14 @@ Fire services cannot visit every home, so home fire safety visits have to go whe
 
 - One [map of the whole city](#the-map): flat from high up, 3D as you zoom in, with dwelling fires by ward and year.
 - Zoom out for the [risk of fire across the UK](docs/UK_RISK.md): 43,494 small areas in four nations, for homes and for commercial buildings.
-- SEPA flood extents, simulated traffic and people that move by the hour of a typical day, and live council traffic readings, all optional.
+- SEPA flood extents and simulated traffic and people that move by the hour of a typical day, all optional.
 - "Why this ward": the baseline score, what it is made of, and the scored DataZones of each ward (746 in all).
 - "Explain this ward" using OpenAI when `OPENAI_API_KEY` is set and `EXPLAIN_LIVE_ENABLED=1`, template text otherwise (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 - Night mode.
 
 ## The map
 
-The map opens flat on all 23 wards and leans back into 3D by itself as you zoom in, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), SEPA flood extents and optional live council traffic. Everything drawn on the map also has a text form. The map needs WebGL2; without it a simple model of the wards stands in its place. It needs no backend: it reads committed files from the frontend, streets from OpenFreeMap and, only while its readings are switched on, the council feed. The API is asked only for "Why this ward", when that is opened. A link with `traffic=live` asks the council when it opens; `traffic=1` shows the simulated traffic only.
+The map opens flat on all 23 wards and leans back into 3D by itself as you zoom in, with 61,470 building blocks on LiDAR terrain, dwelling fires by year (observed to FY2025/26, forecast to FY2028/29), and SEPA flood extents. Everything drawn on the map also has a text form. The map needs WebGL2; without it a simple model of the wards stands in its place. It needs no backend: it reads committed files from the frontend and streets from OpenFreeMap. The API is asked only for "Why this ward", when that is opened. A link with `traffic=1` shows the simulated traffic.
 
 SEPA's map shows where flood extents lie; it is not a forecast for any building or home, and no depth is shown.
 
@@ -186,7 +186,6 @@ The [map](#the-map) also uses the sources below. The page shows the attribution,
 - Moving traffic outside Glasgow: Department for Transport, Greater London Authority, Transport for London, City of Edinburgh Council, Lambeth Council and National Highways, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets and under the same licence as above ([guide](docs/MOVING_UK.md)).
 - People walking: Scotland's Census 2022, National Records of Scotland, and the National Travel Survey 2025, Department for Transport, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets.
 - People walking in other cities: residents and jobs from the Office for National Statistics, National Records of Scotland and NISRA, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), on the same streets ([guide](docs/MOVING_UK.md#people-walking)).
-- Live traffic readings: Glasgow City Council, [Traffic API: real time movement](https://open-data-design-glasgowgis.hub.arcgis.com/documents/a3f0b3d4ec154dca9771e0fa4ede23ca), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Source: Glasgow City Council.
 - Streets, river and names on the map: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); tile schema [© OpenMapTiles](https://openmaptiles.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); served by [OpenFreeMap](https://openfreemap.org/).
 
 The code ("Code") in this repository was created solely by the student teams during a coding competition hosted by JPMorgan Chase Bank, N.A. ("JPMC"). JPMC did not create or contribute to the development of the Code. This Code is provided AS IS and JPMC makes no warranty of any kind, express or implied, as to the Code, including but not limited to, merchantability, satisfactory quality, non-infringement, title or fitness for a particular purpose or use.

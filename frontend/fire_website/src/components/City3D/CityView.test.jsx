@@ -397,74 +397,6 @@ it('shows the fallback when the map cannot start', async () => {
   expect(screen.getByRole('slider')).toBeInTheDocument();
 });
 
-it('says so when the traffic feed is down and leaves the toggle on', async () => {
-  render(<CityView />);
-  await screen.findByRole('slider');
-  openMenu();
-  fireEvent.click(screen.getByLabelText('Moving traffic'));
-  fireEvent.click(screen.getByLabelText('Live council readings'));
-  // The feed is asked a second time, after a pause, before the message shows.
-  expect(await screen.findByText(/feed is not available right now/, {}, { timeout: 4_000 })).toBeInTheDocument();
-  expect(screen.getByLabelText('Live council readings')).toBeChecked();
-  expect(window.location.search).toContain('traffic=live');
-});
-
-// A council feed with one detector for each flow given, and the pick the map would report for detector A.
-function councilFeed(flows) {
-  const rows = Object.entries(flows);
-  vi.stubGlobal('fetch', vi.fn(async (url) => {
-    if (!url.startsWith('https://api.glasgow.gov.uk/')) return answer(url);
-    const body = url.endsWith('sites')
-      ? rows.map(([siteId]) => ({ siteId, from: { description: `${siteId} Road`, long: '-4.25', lat: '55.86' } }))
-      : rows.map(([groupKey, value]) => ({ groupKey, time: '2026-12-22T19:05:11', measurements: { flow: [{ value }] } }));
-    return { ok: true, text: async () => JSON.stringify(body) };
-  }));
-}
-const detectorPick = { kind: 'detector', properties: { id: 'A', name: 'A Road', flow: 5, time: '2026-12-22T19:05:11' }, wardId: null };
-
-async function pickDetector() {
-  councilFeed({ A: 5, B: 1 });
-  window.history.replaceState(null, '', '/?traffic=live');
-  render(<CityView />);
-  const { onPick } = await mapOptions();
-  openMenu();
-  await screen.findByRole('button', { name: 'Load new readings' });
-  act(() => onPick(detectorPick));
-  expect(screen.getByRole('heading', { name: 'Traffic flow 5' })).toBeInTheDocument();
-}
-const detectorCard = () => screen.queryByRole('heading', { name: /^Traffic flow/ });
-
-it('shows the new reading on a picked detector after new readings load', async () => {
-  await pickDetector();
-  councilFeed({ A: 9, B: 1 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  expect(await screen.findByRole('heading', { name: 'Traffic flow 9' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Traffic flow 5' })).not.toBeInTheDocument();
-});
-
-it('drops a detector pick that new readings no longer hold, also if the detector comes back', async () => {
-  await pickDetector();
-  councilFeed({ B: 2 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  await vi.waitFor(() => expect(detectorCard()).not.toBeInTheDocument());
-  councilFeed({ A: 7, B: 2 });
-  fireEvent.click(screen.getByRole('button', { name: 'Load new readings' }));
-  await screen.findByText('2 of 2 council readings have a usable value, time and position.');
-  expect(detectorCard()).not.toBeInTheDocument();
-});
-
-it.each([
-  ['the toggle', () => fireEvent.click(screen.getByLabelText('Live council readings')), () => fireEvent.click(screen.getByLabelText('Live council readings'))],
-  ['Back and Forward', () => go('/'), () => go('/?traffic=live')],
-])('forgets a detector pick when traffic goes off and on by %s', async (name, off, on) => {
-  await pickDetector();
-  off();
-  expect(detectorCard()).not.toBeInTheDocument();
-  on();
-  await screen.findByRole('button', { name: 'Load new readings' });
-  expect(detectorCard()).not.toBeInTheDocument();
-});
-
 it('states source, licence and date for the fire and building data', async () => {
   render(<CityView />);
   await screen.findByRole('slider');
@@ -653,7 +585,7 @@ it('brings a station picked from the list to rest above its card on a narrow scr
   render(<CityView />);
   const { onReady } = await mapOptions();
   act(onReady);
-  const list = (await within(menu()).findByText('Nearest fire stations')).closest('details');
+  const list = (await within(menu()).findByText('Nearest to here')).closest('details');
   await vi.waitFor(() => expect(within(list).getAllByRole('button', { hidden: true })[0]).toBeEnabled());
   fireEvent.click(within(list).getAllByRole('button', { hidden: true })[0]);
   expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15.5, offset: [0, -240] }));
@@ -674,14 +606,12 @@ it('says that one finger scrolls the page only where it does', async () => {
 });
 
 it('has one page heading and the menu below it', async () => {
-  window.history.replaceState(null, '', '/?traffic=1');
   render(<CityView />);
   await screen.findByRole('slider');
   openMenu();
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   const names = screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent);
   expect(names[0]).toBe('Menu');
-  expect(names).toContain('Traffic');
 });
 
 it('offers nothing that needs the map until there is one, and says nothing it has not done', async () => {
@@ -767,7 +697,7 @@ it('describes the council in the middle of the map from high up, and loads no sm
   expect(screen.getByLabelText('Council')).toHaveValue(LEEDS);
   expect(screen.getByText(/A rank within England, learned from its own fires\. It does not say that a building will burn\./)).toBeInTheDocument();
   expect(screen.queryByRole('slider', { name: 'Financial year' })).not.toBeInTheDocument();
-  await vi.waitFor(() => expect(mapped()).toMatchObject({ elsewhere: true, flood: null, traffic: null, uk: { measure: 'homes', council: LEEDS, areas: null } }));
+  await vi.waitFor(() => expect(mapped()).toMatchObject({ elsewhere: true, flood: null, uk: { measure: 'homes', council: LEEDS, areas: null } }));
   expect(asked(LEEDS)).toEqual([]);
 
   act(() => onRegion(around([-4.25, 55.86], 10, true)));
@@ -892,34 +822,6 @@ it('draws the flood zones outside Glasgow once they are switched on, with their 
   expect(screen.queryByRole('group', { name: 'Flood zones key' })).not.toBeInTheDocument();
 });
 
-it("adds the reader's points for shops to the commercial scores, and shows them apart from the model's", async () => {
-  const table = (folder) => JSON.parse(readFileSync(`public/data/uk-risk/${folder}/england/${LEEDS}.json`, 'utf8'));
-  const [area, counts] = Object.entries(table('shops-1')).find(([code, [vape, phone, centre, fireworks]]) => vape === 1 && phone + centre + fireworks === 0
-    && table('2026-27.1').rows.find(([id]) => id === code)[6] < 90);
-  const [, name, , , , , score] = table('2026-27.1').rows.find(([id]) => id === area);
-  expect(counts).toEqual([1, 0, 0, 0]);
-  render(<CityView />);
-  const { onRegion, onPick } = await mapOptions();
-  act(() => onRegion(overLeeds));
-  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
-  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
-  openMenu();
-  const details = within(menu()).getByText('Shop points').closest('details');
-  details.open = true;
-  fireEvent(details, new Event('toggle'));
-  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
-  expect(window.location.search).toContain('risk=buildings&points=2,2,2,2');
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 2} out of 100 in England`);
-  expect(screen.getByText(/your shop points/, { selector: '.uk-words p' })).toHaveTextContent(`${score + 2} = model ${score}, your shop points +2. Here: 1 vape shop.`);
-
-  fireEvent.change(await within(details).findByRole('slider', { name: /^Vape shops/ }), { target: { value: '5' } });
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score + 5} out of 100 in England`);
-  await vi.waitFor(() => expect(mapped().uk).toMatchObject({ measure: 'buildings', points: [5, 2, 2, 2] }));
-  fireEvent.click(within(details).getByLabelText('Count shops in the score'));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
-  expect(window.location.search).not.toContain('points');
-});
-
 it("shows London's building levels from close by, and the level of a building that is pressed", async () => {
   window.history.replaceState(null, '', '/?risk=buildings');
   render(<CityView />);
@@ -989,6 +891,76 @@ it('shows the small areas in Glasgow too when asked', async () => {
   expect(await screen.findByLabelText('Council')).toHaveValue('S12000049');
   expect(window.location.search).toContain('areas=1');
   await vi.waitFor(() => expect(mapped()).toMatchObject({ elsewhere: false, uk: { council: 'S12000049' } }));
+});
+
+it('looks up to 20 years ahead, for a council and for an area, and says how far that was tested', async () => {
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  const buttons = within(await screen.findByRole('group', { name: 'Years ahead' }));
+  expect(buttons.getByRole('button', { name: 'This year' })).toHaveAttribute('aria-pressed', 'true');
+  expect(asked('outlook-1')).toEqual(['/data/uk-risk/outlook-1/manifest.json']);
+
+  const council = JSON.parse(readFileSync('public/data/uk-risk/outlook-1/councils.json', 'utf8'))[LEEDS].homes;
+  const { areas } = JSON.parse(readFileSync(`public/data/uk-risk/outlook-1/england/${LEEDS}.json`, 'utf8'));
+  const [area, [homes, buildings]] = Object.entries(areas)[0];
+  fireEvent.click(buttons.getByRole('button', { name: '10 years ahead' }));
+  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${Math.round(council[1][3])}% of its areas likely in the riskiest tenth of England in 2036/37`));
+  expect(screen.getByText(/Forecasts this far ahead were tested on past years\./)).toBeInTheDocument();
+  expect(window.location.search).toContain('ahead=10');
+  await vi.waitFor(() => expect(mapped().uk).toMatchObject({ chance: 'homes_ahead_10', areas: expect.any(String) }), { timeout: 5000 });
+
+  act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name: 'Here' }, wardId: null }));
+  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${homes[1][3]}% chance to be in the riskiest tenth of England in 2036/37`));
+  fireEvent.click(buttons.getByRole('button', { name: '20 years ahead' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Commercial buildings' }));
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${buildings[3][3]}% chance`);
+  expect(screen.getByText(new RegExp(`commercial building fires expected in 2046/47, likely ${buildings[3][1]} to ${buildings[3][2]}\\.`))).toBeInTheDocument();
+  expect(screen.getByText(/small areas could be tested 15 years ahead at most/)).toBeInTheDocument();
+
+  fireEvent.click(buttons.getByRole('button', { name: 'This year' }));
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent('out of 100 in England');
+  expect(window.location.search).not.toContain('ahead');
+  await vi.waitFor(() => expect(mapped().uk.chance).toBeNull());
+});
+
+it('offers no years ahead that belong to another release', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) => (url.includes('outlook-1/manifest') ? json({ release: 'another' }) : answer(url))));
+  window.history.replaceState(null, '', '/?ahead=10');
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  expect(await screen.findByTestId('uk-figure')).toHaveTextContent('are in the riskiest');
+  await vi.waitFor(() => expect(asked('outlook-1')).toHaveLength(1));
+  expect(screen.queryByRole('group', { name: 'Years ahead' })).not.toBeInTheDocument();
+});
+
+it('goes from the years of the wards to 20 years ahead, and back', async () => {
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(around([-4.25, 55.86], 12, true)));
+  fireEvent.click(await screen.findByRole('button', { name: '5 to 20 years ahead' }));
+  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent('tenth of Scotland in 2031/32'));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to the wards' }));
+  expect(screen.getByLabelText('Ward')).toBeInTheDocument();
+  expect(window.location.search).not.toMatch(/areas|ahead/);
+});
+
+it('draws the next 20 years of a council after the years that were counted, with a table', async () => {
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await screen.findByRole('group', { name: 'Years ahead' });
+  openMenu();
+  const panel = within(menu()).getByText('The next 20 years in Leeds').closest('details');
+  panel.open = true;
+  fireEvent(panel, new Event('toggle'));
+  const slider = await within(panel).findByRole('slider', { name: 'Year of the chart' });
+  expect(slider).toHaveAttribute('aria-valuetext', expect.stringMatching(/^2046\/47, [\d,]+ home fires expected, likely [\d,]+ to [\d,]+$/));
+  fireEvent.change(slider, { target: { value: 0 } });
+  expect(within(panel).getByTestId('uk-ahead-year')).toHaveTextContent(/home fires counted\.$/);
+  expect(within(panel).getAllByText('2046/47')).not.toHaveLength(0);
+  expect(within(panel).getByText('15 (one test only)')).toBeInTheDocument();
 });
 
 it('says so when the scores cannot load, and tries again', async () => {

@@ -75,7 +75,7 @@ function useFleets(kind, on, { box, near }) {
 }
 
 /**
- * The cars (?traffic=1, or ?traffic=live with the council's readings too) and the people (?people=1) that move along
+ * The cars (?traffic=1) and the people (?people=1) that move along
  * the streets at the hour of `hours`. Each file is asked for when it is switched on and its place is in view of
  * `region`. `here` says if any of them are, and `far` that the map must come closer to show them.
  */

@@ -183,7 +183,6 @@
   font-weight: 600;
 }
 
-.city-view .city-traffic,
 .city-view .city-flood-detail,
 .city-view .city-menu details {
   font-size: .9375rem;
@@ -192,10 +191,6 @@
 .city-view .city-menu .city-muted,
 .city-view .city-credits {
   font-size: .875rem;
-}
-
-.city-view .city-traffic > .city-muted {
-  margin-top: -8px;
 }
 
 .city-view :is(.city-menu, .city-pick) summary {

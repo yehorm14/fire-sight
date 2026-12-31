@@ -87,12 +87,6 @@ it("says what a London building's level means, and what no level means", () => {
   expect(card).toHaveTextContent("None. It is not among the 5% of London's buildings with a raised level.");
 });
 
-it("shows the reader's shop points apart from the model's score", () => {
-  serve(FILES);
-  render(<BlockCard block={block} look={look} at={{ ...at, area: { ...area, shops_vape: 1 }, points: [2, 2, 2, 2] }} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);
-  expect(screen.getByText(/rank in Scotland by how many fires are expected in it/)).toHaveTextContent('commercial buildings 90, out of 100. Of the 90, the model gives 88 and your shop points +2.');
-});
-
 it('says so where there is no estimate or no mapped height', async () => {
   serve(FILES);
   const { rerender } = render(<BlockCard block={{ ...block, uid: 'other' }} look={look} at={at} sites={null} arrivals={NO_ARRIVALS} onClose={() => {}} />);

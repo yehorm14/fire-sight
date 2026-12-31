@@ -37,9 +37,121 @@
 .city-view .uk-strip {
   position: relative;
   justify-self: start;
-  display: flex;
+  display: grid;
   gap: 4px;
   padding: 8px;
+}
+
+.city-view .uk-choices {
+  position: relative;
+  display: flex;
+  gap: 4px;
+}
+
+.city-view .uk-trust .city-wards + p {
+  margin-top: 14px;
+}
+
+.city-view .city-years:has(.city-further) {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  padding-right: 16px;
+}
+
+.city-view .city-further {
+  position: relative;
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: center;
+  min-width: 44px;
+  white-space: nowrap;
+}
+
+.city-view .uk-years > span {
+  align-self: center;
+  padding-right: 14px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.city-view .uk-strip .uk-years .city-button {
+  min-width: 44px;
+  padding: 5px 12px;
+}
+
+.city-view .uk-ahead-plot {
+  position: relative;
+  height: 110px;
+  border-bottom: 1px solid var(--city-line);
+}
+
+.city-view .uk-ahead-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.city-view .uk-ahead-plot :is(polyline, line) {
+  fill: none;
+  stroke: var(--city-bar);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.city-view .uk-ahead-plot line {
+  stroke: var(--city-ink);
+  stroke-width: 1;
+}
+
+.city-view .uk-ahead-plot polygon,
+.city-view .uk-ahead-range {
+  fill: color-mix(in srgb, var(--city-bar) 26%, transparent);
+  background: color-mix(in srgb, var(--city-bar) 26%, transparent);
+}
+
+.city-view .uk-ahead-plot .uk-ahead-expected {
+  stroke-dasharray: 5 4;
+}
+
+.city-view .uk-ahead-plot i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: var(--city-sun);
+  box-shadow: 0 0 0 2px var(--city-on-sun);
+}
+
+.city-view .uk-ahead-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: .8125rem;
+  list-style: none;
+}
+
+.city-view .uk-ahead-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.city-view .uk-ahead-key span {
+  width: 18px;
+  border-top: 2px solid var(--city-bar);
+}
+
+.city-view .uk-ahead-key .uk-ahead-dashed {
+  border-top-style: dashed;
+}
+
+.city-view .uk-ahead-key .uk-ahead-range {
+  height: 12px;
+  border: 0;
+  border-radius: 3px;
 }
 
 .city-view .uk-strip-glass {
@@ -85,6 +197,28 @@
   .city-view .city-pieces-uk .city-drop {
     width: auto;
   }
+
+  .city-view .city-years:has(.city-further) {
+    column-gap: 12px;
+    padding-right: 8px;
+  }
+
+  .city-view .uk-strip {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .city-view .uk-strip .uk-choices .city-button {
+    padding: 5px 10px;
+  }
+
+  .city-view .city-further {
+    padding: 5px 8px;
+  }
+
+  .city-view .city-further span {
+    display: none;
+  }
 }
 
 .city-view .uk-levels > span {
@@ -99,39 +233,6 @@
   width: 12px;
   height: 12px;
   border-radius: 4px;
-}
-
-.city-view .uk-points ul {
-  display: grid;
-  gap: 14px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.city-view .uk-points li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-}
-
-.city-view .uk-points :is(li label, output) {
-  font-weight: 600;
-}
-
-.city-view .uk-points :is(input[type="range"], small) {
-  grid-column: 1 / -1;
-}
-
-.city-view .uk-points input[type="range"] {
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  accent-color: var(--city-sun);
-  cursor: pointer;
-}
-
-.city-view .uk-points small {
-  font-size: .8125rem;
 }
 
 .city-view .fires-axis {

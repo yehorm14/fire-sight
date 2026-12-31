@@ -112,7 +112,7 @@ vi.mock('./cityStyle', () => ({
   cityStyle: ({ hills, building, levels, ...state }, basemap) => ({ ...state, ...(building ? { building } : {}), ...(levels ? { levels } : {}), ...(hills ? { terrain: true } : {}), ...(basemap ? { streets: basemap.name } : {}) }), loadBasemap: vi.fn(),
 }));
 vi.mock('./cityLayers', () => ({ CITY_LAYERS: [{
-  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', traffic: 'detector', signs: 'site', hydrants: 'hydrant', lochs: 'water', heather: 'burnt', 'uk-area': 'area', 'uk-council': 'council' },
+  flaggedBlocks: (state) => state.flooded, imageIds: ['stripe-a'], missingImage: () => ({}), pickable: { wards: 'ward', signs: 'site', hydrants: 'hydrant', lochs: 'water', heather: 'burnt', 'uk-area': 'area', 'uk-council': 'council' },
 }] }));
 
 const media = { matches: false, touch: true, scrolls: false, listeners: new Set() };
@@ -228,9 +228,8 @@ it('never lets MapLibre slice the tiles, which would cut blocks that reach past 
   expect(map.options.zoomLevelsToOverscale).toBeUndefined();
 });
 
-it('picks a detector over a block, a block over its ward, and else the ward', async () => {
+it('picks a block over its ward, and else the ward', async () => {
   const { map, onPick } = await start();
-  const detector = { layer: { id: 'traffic' }, properties: { flow: 9 } };
   const ward = { layer: { id: 'wards' }, properties: { ward_id: 'w' } };
   const block = { properties: { uid: 'NS56NE_1', ward_id: 'v' } };
   blockAt.mockReturnValue(block);
@@ -239,14 +238,11 @@ it('picks a detector over a block, a block over its ward, and else the ward', as
   expect(blockAt).toHaveBeenLastCalledWith('p', 'g');
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, look: 'look', wardId: 'v' });
   expect(map.states.get('NS56NE_1')).toEqual({ picked: true });
-  map.hits = [detector, ward];
-  map.emit('click', { point: {} });
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'detector', properties: detector.properties, wardId: 'w' });
-  expect(map.states.get('NS56NE_1')).toEqual({ picked: false });
   blockAt.mockReturnValue(null);
   map.hits = [ward];
   map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith({ kind: 'ward', properties: ward.properties, wardId: 'w' });
+  expect(map.states.get('NS56NE_1')).toEqual({ picked: false });
   map.hits = [];
   map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith(null);
