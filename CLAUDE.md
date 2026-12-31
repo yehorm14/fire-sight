@@ -1,6 +1,6 @@
 # Fire Sight
 
-Glasgow dwelling-fire risk dashboard: a FastAPI API serving precomputed DataZone vulnerability scores and ward-level annual fire forecasts, and a React/MapLibre map for planners.
+A map of fire risk and fire cover in the UK, for fire and rescue staff and for anyone curious. The goal: for any place in the UK, it shows where fires are likely, what is there, and how fire cover reaches it, from open data, and it shows how well each claim has held up ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)). Built as a React/MapLibre map over precomputed static files, a Python data pipeline, and a small read-only FastAPI API.
 
 ## Read first
 - `PROGRESS.md`: where things stand and what is next. Read before doing anything.
@@ -27,6 +27,7 @@ Python 3.13 is required (CI and Render use 3.13; 3.9 cannot install the pins). W
 - No secrets in code, logs or commits. Config comes from environment variables (see `backend/.env.example`, `frontend/fire_website/.env.example`, `docs/DEPLOY.md`).
 - Released data in `data-pipeline/output/` and `backend/data/` is hash-pinned by `manifest.json` and the release JSON. Never edit it by hand; regenerate it with the pipeline and refresh the manifest (`python backend/data_contract.py --write-manifest`).
 - Keep changes scoped to the task. Note other problems as follow-ups instead of fixing them on the side.
+- A feature belongs only if it passes the test in ADR-017: it answers one of the three questions (where are fires likely, what is there, who comes and how fast); it is recorded data or a model with a tested error, and anything else looks like scenery; it works where the reader is or says that it does not; a reader can learn from it or act on it.
 - UI work follows the accessibility and visual rules in the open design issues (#63, #65, #87): WCAG 2.2 AA, 44x44 primary touch targets, no decorative gradients or AI-styled accents.
 - Dates as YYYY-MM-DD. No em dashes in docs.
 

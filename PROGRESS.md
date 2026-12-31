@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: One goal for the whole site
+- **Asked for:** the owner wants a tool for firefighters to predict fires and see what is out there, and a place for curious people to learn, with one clear goal that every feature revolves around.
+- **Done:** the goal, its three questions (where are fires likely, what is there, who comes and how fast) and a four-part test for features are written down ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and README, `CLAUDE.md` and the architecture guide state them. Documents only: the site is unchanged.
+- **Decided:** the owner chose "Goal, cuts and a new first screen" on 2026-12-31. ADR-017 lists what stays, goes or is folded in.
+- **Next:** one pull request per verdict of ADR-017, then the first screen with a purpose line, a search and the three questions, with a registry of layers. No new layer before that.
+- **Going live:** nothing is removed from the live site without the owner's yes to that release.
+
 ### 2026-12-31: Flood zones in Scotland
 - **Why:** the flood zones covered England and Wales only, so Edinburgh, Aberdeen and Dundee had none.
 - **Done:** SEPA's flood map, the one that Glasgow's floods come from, draws rivers and the sea at medium (1 in 200 a year) and low likelihood (1 in 1,000) from zoom 11, in the colours of the other two. The pictures come straight from SEPA under the Open Government Licence, so nothing is stored here.

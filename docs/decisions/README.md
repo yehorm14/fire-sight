@@ -17,6 +17,7 @@
 | [ADR-013](ADR-013-each-recorder-run-starts-the-next.md) | Each run of the traffic recorder starts the next | accepted | 2026-12-30 |
 | [ADR-014](ADR-014-prometheus-metrics.md) | Prometheus metrics from the API, sent out while it is awake | accepted | 2026-12-31 |
 | [ADR-015](ADR-015-smoothness-reports.md) | The page reports how smooth a visit was, through a function on Vercel | accepted | 2026-12-31 |
+| [ADR-017](ADR-017-one-goal-three-questions.md) | One goal, three questions, and a test for every feature | accepted | 2026-12-31 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
