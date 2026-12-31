@@ -11,7 +11,7 @@
 
 ### See fires per ward and year
 
-- Open: http://localhost:5173
+- Open: http://localhost:5173/?year=2026
 - Do: choose a ward in the list, drag the year, then press play
 - Expect: the ward framed on the map, its number of fires, and the word forecast for years after the last recorded one
 - Also try: 390 px wide, Night mode, keyboard only, reduced motion (play steps one year at a time)
@@ -20,7 +20,7 @@
 
 ### Move from flat to 3D
 
-- Open: http://localhost:5173
+- Open: http://localhost:5173/?at=55.8606,-4.2508,11.2,0,0
 - Do: zoom in on the centre, press a building, then zoom out again
 - Expect: the map leans back from zoom 12 to 14.5 and lies flat again when far out, and a card opens for the block
 - Also try: tilting by hand first, a browser without WebGL2 (a raised model of the wards)
@@ -102,9 +102,9 @@
 ### See the risk across the UK
 
 - Open: http://localhost:5173
-- Do: zoom out until the whole UK shows, press a council, then zoom in until its small areas show and press one
-- Expect: the councils in four reds, then the areas, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
-- Also try: "Commercial buildings", a place at sea, `?place=E08000035`, `?place=nonsense`, "Risk by small area" in Glasgow
+- Do: read the panel, press a council, then zoom in until its small areas show and press one
+- Expect: the page opens on the whole UK with the councils in four reds, and the panel reads "The whole UK" and says what the colours mean. A pressed council shows its numbers. From closer by the areas show, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
+- Also try: "Commercial buildings", "+10" years, a council from the list in the panel, a place at sea, `?place=E08000035`, `?place=nonsense`, Back to the bare address (the whole UK again), "Glasgow" in the menu and then "Risk by small area", a link of before that names a year, a flood map or a ward of Glasgow and no place (`?year=2020`: it still opens on Glasgow), a phone, Night mode
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
@@ -146,7 +146,7 @@
 
 ### See why a ward stands where it does
 
-- Open: http://localhost:5173, then Menu, then "Why this ward"
+- Open: http://localhost:5173/?ward=S13002976, then Menu, then "Why this ward"
 - Do: press "Show DataZones", then "Explain this ward"
 - Expect: a score out of 100, what it is made of, the DataZones, and a text about the chosen year
 - Also try: the API stopped (it says it is waking the server, then offers Retry), another ward while it loads
@@ -155,7 +155,7 @@
 
 ### See floods
 
-- Open: http://localhost:5173, then Menu
+- Open: http://localhost:5173/?ward=S13002976, then Menu
 - Do: choose a flood map and a likelihood
 - Expect: the water on the map, what the map can't tell you, and lists per ward
 - Also try: `?flood=nonsense`, Night mode, a flood file that fails to load
@@ -191,16 +191,16 @@
 
 ### See how soon a fire engine arrives
 
-- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
+- Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=55.8606,-4.2508,12.5,0,0
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: a street by name in the search at the top, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: the link without its `at` (the whole UK, and the panel says to zoom in to a city), a street by name in the search at the top, in Glasgow and in another city ("church" in Bradford), a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 
 ### Start a fire and watch the engines come
 
-- Open: http://localhost:5173, then Menu, then "Start a fire, and watch the engines come"
+- Open: http://localhost:5173/?at=55.8606,-4.2508,14,0,0, then Menu, then "Start a fire, and watch the engines come"
 - Do: press a street, let it run, change the speed, press "Follow", then change the hour
 - Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
 - Also try: London, Birmingham, Manchester, and Crosby in Liverpool at 12:00 and 03:00 (its crew only works by day), a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
@@ -209,7 +209,7 @@
 
 ### See the riskiest hours
 
-- Open: http://localhost:5173, then Menu, then "The riskiest hours"
+- Open: http://localhost:5173/?at=55.86,-4.25,11,0,0, then Menu, then "The riskiest hours"
 - Do: move the hour, or press a bar
 - Expect: most fires from 16:00 to 20:00, most deaths for each fire at night, the counts for the chosen hour, and a table
 - Also try: Leeds (`?at=53.8,-1.55,11,0,0`), which shows England's own hours, Cardiff (`?at=51.48,-3.18,11,0,0`), where the panel is not there, and the hours file failing to load (it offers Retry)

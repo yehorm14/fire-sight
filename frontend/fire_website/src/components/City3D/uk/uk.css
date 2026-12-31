@@ -16,6 +16,23 @@
   white-space: normal;
 }
 
+/** The whole country has no number: its sentence stands in the number's place, beside the key. */
+.city-view .uk-whole .city-figure > span {
+  grid-area: 2 / 1;
+  align-self: center;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.city-view .city-pieces-low .uk-whole .city-ward-name {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+.city-view .city-pieces-low .uk-whole .city-figure > span {
+  grid-area: 2 / 1 / 3 / 3;
+  font-size: .8125rem;
+}
+
 .city-view .uk-words {
   grid-column: 1 / -1;
   display: grid;

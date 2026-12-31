@@ -24,7 +24,7 @@ import { useZones } from './flood/zones';
 import { useHour } from './hour/useHour';
 import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
-import { OPENING_CAMERA, PLACES, PLACES_ELSEWHERE, WHOLE_CITY, wardView } from './places';
+import { PLACES, PLACES_ELSEWHERE, WHOLE_CITY, WHOLE_UK, openingCamera, wardView } from './places';
 import { useSites } from './sites/useSites';
 import { formatPlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
@@ -105,7 +105,7 @@ export default function CityView() {
   const onRestore = useRef(null);
   const { entry, update } = useCityLocation((restored, left) => onRestore.current?.(restored, left));
   const [opening] = useState(() => ({ 
-    camera: parseCamera(entry.at), wardId: entry.at || entry.place ? null : entry.ward, place: entry.at ? null : entry.place,
+    camera: parseCamera(entry.at) ?? openingCamera(entry), wardId: entry.at || entry.place ? null : entry.ward, place: entry.at ? null : entry.place,
   }));
   const [region, setRegion] = useState(() => firstRegion({ camera: opening.camera, glasgow: GLASGOW }));
   const shownRegion = NO_MAP.includes(mapStatus) ? HOME : region;
@@ -218,11 +218,12 @@ export default function CityView() {
     latestAnnounce.current = announce;
     latestStartFire.current = startFire;
     onRestore.current = (restored, left) => {
-      if (restored.place !== left.place) show(parseCamera(restored.at) ?? OPENING_CAMERA, 'Showing that view again.');
+      const home = openingCamera(restored);
+      if (restored.place !== left.place) show(parseCamera(restored.at) ?? (restored.place && uk.viewOf(restored.place)) ?? home, 'Showing that view again.');
       else if (restored.ward) {
         if (restored.ward !== left.ward) showWard(restored.ward);
       } else if (restored.at) show(parseCamera(restored.at), 'Showing that view again.');
-      else show(OPENING_CAMERA, 'Showing all of Glasgow.');
+      else show(home, home === WHOLE_UK ? 'Showing the whole UK.' : 'Showing all of Glasgow.');
     };
   });
   useEffect(() => {
@@ -255,7 +256,7 @@ export default function CityView() {
     import('./cityMap').then(({ createCityMap }) => createCityMap({
       container: container.current,
       state: initial,
-      camera: linked ? wardView(linked) : opening.camera ?? OPENING_CAMERA,
+      camera: linked ? wardView(linked) : opening.camera,
       signal: controller.signal,
       room: () => mapRoom(...[container.current, ...['.city-drop', '.city-years, .uk-strip, .reach-strip'].map((name) => controls.current.querySelector(name))]
         .map((element) => element.getBoundingClientRect())),

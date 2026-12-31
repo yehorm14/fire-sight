@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getForecastBand } from '../../forecastBands';
 import CityView from './CityView';
 import { createCityMap } from './cityMap';
-import { WHOLE_CITY } from './places';
+import { WHOLE_CITY, WHOLE_UK } from './places';
 import { wardTextFixture } from './testData';
 import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
@@ -32,8 +32,11 @@ const answer = async (url) => {
   return { ok: false, headers: new Headers() };
 };
 
+/** All of Glasgow, as the page opened before the whole UK became the opening view. */
+const GLASGOW = '/?at=55.85546,-4.23207,10.50,0,0';
+
 beforeEach(() => {
-  window.history.replaceState(null, '', '/');
+  window.history.replaceState(null, '', GLASGOW);
   hasWebGL2.mockReturnValue(true);
   createCityMap.mockResolvedValue(city);
   vi.stubGlobal('fetch', vi.fn(answer));
@@ -109,11 +112,6 @@ it('opens on the latest recorded year and marks forecast years as forecasts', as
   expect(window.location.search).toContain('year=2026');
   await vi.waitFor(() => expect(city.update).toHaveBeenLastCalledWith(
     expect.objectContaining({ year: { year: '2026/2027', forecast: true } })));
-});
-
-it('opens on the whole city, flat', async () => {
-  render(<CityView />);
-  expect((await mapOptions()).camera).toEqual({ bounds: expect.any(Array), pitch: 0, bearing: 0 });
 });
 
 it('reproduces the view in the URL and falls back quietly on unknown ids', async () => {
@@ -208,7 +206,7 @@ it('goes Back to a chosen default ward, not to the camera of the ward it was cho
   await vi.waitFor(() => expect(spoken()).toBe('Showing Anderston/City/Yorkhill on the map.'));
 });
 
-it.each(['', '?at=55.84685,-4.21638,14.00,45,0'])('goes Back to the default ward chosen in the table from %s, and then to that view', async (link) => {
+it.each(['?year=2026', '?at=55.84685,-4.21638,14.00,45,0'])('goes Back to the default ward chosen in the table from %s, and then to that view', async (link) => {
   window.history.replaceState(null, '', `/${link}`);
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
@@ -239,26 +237,25 @@ it('adds no history entry for a pick of the default ward where the link names no
   const { onPick } = await mapOptions();
   act(() => onPick({ kind: 'ward', properties: {}, wardId: 'S13002976' }));
   expect(push).not.toHaveBeenCalled();
-  expect(window.location.search).toBe('');
+  expect(window.location.search).toBe(GLASGOW.slice(1));
   push.mockRestore();
 });
 
-it('returns to the whole city on Back to the page as it opened', async () => {
+it('returns to the whole city on Back to a page that opened over Glasgow with no view of its own', async () => {
+  window.history.replaceState(null, '', '/?year=2026');
   render(<CityView />);
   const select = await screen.findByLabelText('Ward');
   const { camera, onCamera } = await mapOptions();
+  expect(camera).toEqual(WHOLE_CITY);
   openMenu();
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'The Clyde' })).toBeEnabled());
   fireEvent.change(select, { target: { value: 'S13002975' } });
   act(() => onCamera('55.85000,-4.22000,12.80,45,0'));
-  act(() => {
-    window.history.replaceState(null, '', '/');
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  await go('/?year=2026');
   expect(city.fly).toHaveBeenLastCalledWith(camera);
   await vi.waitFor(() => expect(spoken()).toBe('Showing all of Glasgow.'));
   act(() => onCamera('55.87000,-4.25080,15.00,60,-24'));
-  expect(window.location.search).toBe('?at=55.87000,-4.25080,15.00,60,-24');
+  expect(window.location.search).toContain('at=55.87000,-4.25080,15.00,60,-24');
 });
 
 it('frames a ward chosen from the table', async () => {
@@ -326,7 +323,7 @@ it('names the layer that failed and keeps the slider', async () => {
 });
 
 it('stops naming a failure of a layer that is off, and starts afresh when it comes back', async () => {
-  window.history.replaceState(null, '', '/?water=1');
+  window.history.replaceState(null, '', `${GLASGOW}&water=1`);
   render(<CityView />);
   await screen.findByRole('slider');
   const { onSourceError } = await mapOptions();
@@ -343,7 +340,7 @@ it('stops naming a failure of a layer that is off, and starts afresh when it com
 it('says with the menu closed that the essential places did not load, and asks again', async () => {
   let broken = true;
   vi.stubGlobal('fetch', vi.fn((url) => (broken && url.includes('/places/') ? Promise.resolve({ ok: false, headers: new Headers() }) : answer(url))));
-  window.history.replaceState(null, '', '/?essentials=1');
+  window.history.replaceState(null, '', `${GLASGOW}&essentials=1`);
   render(<CityView />);
   const retry = await screen.findByRole('button', { name: 'Retry places' });
   expect(retry.closest('[role="status"]')).toHaveTextContent('The care homes, schools and other places could not load.');
@@ -633,11 +630,12 @@ it('offers nothing that needs the map until there is one, and says nothing it ha
 it('shows what Back asks for before there is a map, once there is one', async () => {
   let made;
   createCityMap.mockReturnValue(new Promise((done) => { made = done; }));
+  window.history.replaceState(null, '', '/?year=2026');
   render(<CityView />);
   fireEvent.change(await screen.findByLabelText('Ward'), { target: { value: 'S13002975' } });
   await mapOptions();
   act(() => {
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', '/?year=2026');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await act(() => new Promise((done) => setTimeout(done, 300)));
@@ -788,7 +786,7 @@ it('draws the flood zones outside Glasgow once they are switched on, with their 
 });
 
 it("shows London's building levels from close by, and the level of a building that is pressed", async () => {
-  window.history.replaceState(null, '', '/?risk=buildings');
+  window.history.replaceState(null, '', `${GLASGOW}&risk=buildings`);
   render(<CityView />);
   const { onRegion, onPick } = await mapOptions();
   const CITY_OF_LONDON = 'E09000001';
@@ -891,7 +889,7 @@ it('looks up to 20 years ahead, for a council and for an area, and says how far 
 
 it('offers no years ahead that belong to another release', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url) => (url.includes('outlook-1/manifest') ? json({ release: 'another' }) : answer(url))));
-  window.history.replaceState(null, '', '/?ahead=10');
+  window.history.replaceState(null, '', `${GLASGOW}&ahead=10`);
   render(<CityView />);
   const { onRegion } = await mapOptions();
   act(() => onRegion(overLeeds));
@@ -992,6 +990,71 @@ describe('the menu, by the three questions', () => {
     render(<CityView />);
     await mapOptions();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK');
+  });
+});
+
+describe('the opening view', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/'));
+
+  it('is the whole UK by fire risk where the link names no place, and says what the colours are', async () => {
+    render(<CityView />);
+    const { camera, state } = await mapOptions();
+    expect(camera).toEqual(WHOLE_UK);
+    expect(state).toMatchObject({ elsewhere: true });
+    expect(await screen.findByTestId('uk-figure')).toHaveTextContent('Darker councils have more areas in the riskiest tenth of their nation for home fires');
+    expect(screen.getByText('Press a council, or search for a place, to see its numbers.')).toBeInTheDocument();
+    expect(screen.getByText(/It does not say that a building will burn\./)).toBeInTheDocument();
+    expect(screen.getByLabelText('Council')).toHaveValue('');
+    expect(screen.queryByRole('slider', { name: 'Financial year' })).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(mapped()).toMatchObject({ uk: { measure: 'homes', council: null } }));
+  });
+
+  it('describes a council chosen from the whole UK, and the commercial buildings when they are asked for', async () => {
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(await screen.findByRole('button', { name: 'Commercial buildings' }));
+    expect(screen.getByTestId('uk-figure')).toHaveTextContent('for fires in commercial buildings');
+    fireEvent.change(screen.getByLabelText('Council'), { target: { value: LEEDS } });
+    expect(screen.getByTestId('uk-figure')).toHaveTextContent(/^\d+% of its areas are in the riskiest tenth of England$/);
+    expect(screen.getByLabelText('Council')).toHaveValue(LEEDS);
+  });
+
+  it('describes the council in the middle again once the map is closer than a whole nation', async () => {
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    await screen.findByText(/Darker councils/);
+    act(() => onRegion(overLeeds));
+    expect(await screen.findByLabelText('Council')).toHaveValue(LEEDS);
+  });
+
+  it.each(['?year=2020', '?flood=river-high', '?areas=1'])('is still Glasgow from a link made over Glasgow, %s', async (link) => {
+    window.history.replaceState(null, '', `/${link}`);
+    render(<CityView />);
+    const { camera, state } = await mapOptions();
+    expect(camera).toEqual(WHOLE_CITY);
+    expect(state).toMatchObject({ elsewhere: false });
+  });
+
+  it('returns to the whole UK on Back to the bare address', async () => {
+    render(<CityView />);
+    const { camera, onCamera, onRegion } = await mapOptions();
+    act(() => onRegion(overLeeds));
+    act(() => onCamera('53.80100,-1.54900,11.00,0,0'));
+    await go('/');
+    expect(city.fly).toHaveBeenLastCalledWith(camera);
+    await vi.waitFor(() => expect(spoken()).toBe('Showing the whole UK.'));
+  });
+
+  it('frames a chosen council again on Forward, also where its entry has no camera yet', async () => {
+    render(<CityView />);
+    const { camera } = await mapOptions();
+    fireEvent.change(await screen.findByLabelText('Council'), { target: { value: LEEDS } });
+    const [leeds] = city.fly.mock.calls.at(-1);
+    expect(leeds).not.toEqual(camera);
+    await go('/');
+    expect(city.fly).toHaveBeenLastCalledWith(camera);
+    await go(`/?place=${LEEDS}`);
+    expect(city.fly).toHaveBeenLastCalledWith(leeds);
   });
 });
 
@@ -1136,7 +1199,7 @@ describe('moving traffic and people', () => {
   });
 
   it('puts both on the map at the chosen hour, says that they are simulated, and asks the council nothing', async () => {
-    window.history.replaceState(null, '', '/?hour=8&day=weekday');
+    window.history.replaceState(null, '', `${GLASGOW}&hour=8&day=weekday`);
     render(<CityView />);
     await mapOptions();
     openMenu();
@@ -1155,7 +1218,7 @@ describe('moving traffic and people', () => {
   });
 
   it('starts the map with the traffic of a link of before that has it alone, and switches all of it off at once', async () => {
-    window.history.replaceState(null, '', '/?traffic=1');
+    window.history.replaceState(null, '', `${GLASGOW}&traffic=1`);
     render(<CityView />);
     const { state } = await mapOptions();
     expect(state.moving).toMatchObject({ cars: [{ kind: 'cars' }], people: null });
@@ -1169,7 +1232,7 @@ describe('moving traffic and people', () => {
 
   it('offers Retry when the traffic does not load', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => (/traffic\.json/.test(url) ? { ok: false, headers: new Headers() } : answer(url))));
-    window.history.replaceState(null, '', '/?traffic=1');
+    window.history.replaceState(null, '', `${GLASGOW}&traffic=1`);
     render(<CityView />);
     await mapOptions();
     openMenu();
@@ -1185,7 +1248,7 @@ describe('moving traffic and people', () => {
       if (/traffic\.json/.test(url) && (asked += 1) === 1) throw new TypeError('Failed to fetch');
       return answer(url);
     }));
-    window.history.replaceState(null, '', '/?traffic=1');
+    window.history.replaceState(null, '', `${GLASGOW}&traffic=1`);
     render(<CityView />);
     await mapOptions();
     await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }] }), { timeout: 4000 });

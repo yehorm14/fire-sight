@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The site opens on the whole UK
+- **Why:** the goal is any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and the site opened on Glasgow's wards, so a reader from Leeds first saw a city that was not theirs. The owner chose the whole UK by fire risk as the opening view on 2026-12-31.
+- **Done:** a link that names no place opens on the whole UK, with the councils in four reds. The panel reads "The whole UK", says what the colours mean and that a press on a council or a search gives its numbers. From that high up no council is singled out; closer in, the one in the middle is named as before. Glasgow keeps its wards and years: a link that names a ward, a year, a flood map or Glasgow's small areas and no place still opens on Glasgow, and "Glasgow" is in the menu and the search. Back to the bare address says "Showing the whole UK."
+- **Fixed on the way:** Forward to a council that was chosen a moment before showed the opening view, because its entry had no camera yet. It frames the council, as its link does.
+- **Changed on purpose:** a link of before with only `reach`, `traffic` or `hour` and no place now opens on the whole UK, where the panel says to zoom in to a city. The page writes the place into a link as soon as the map moves, so few such links exist.
+- **Looked at:** the bare address at laptop size and at 384 by 629 pixels (the owner's phone), by day and at night, with 10 years ahead, a council pressed from the whole UK, and links with arrival times and with moving traffic and no place.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: The three questions on the first screen
 - **Why:** the first screen showed a map and a menu button, and did not say what the site is for. A new reader should see at once what can be asked here, for any place in the UK ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
 - **Done:** a bar under the logo and the search reads "For any place in the UK" and asks "Where are fires likely?", "What is there?" and "Who comes, and how fast?". Pressing one opens the menu at that question, with the keyboard on its heading. A question that cannot be answered where the reader is, is not asked. On a phone the bar is slim and slides sideways, and it gives its row to an open card. A window lower than 480 pixels has no bar: the questions are in the menu.

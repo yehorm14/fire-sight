@@ -19,6 +19,8 @@ const COVERED_MS = 700;
 const READY_COUNCILS = 6;
 const READY_ZOOM = 12;
 const NONE = [];
+/** From this many degrees of latitude in view the map is about the whole country, and no single council is described. */
+const WHOLE_SPAN = 4.5;
 /** Marks a list of drawn councils whose areas carry the chances of the years ahead. */
 const CHANCES = '+';
 
@@ -72,7 +74,9 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const middle = inSight ?? inMiddle;
   /** At sea, the council last described stays. */
   const [last, setLast] = useState(null);
-  const code = shown ?? middle ?? last;
+  /** The whole country is in view and nothing in it was chosen. */
+  const whole = active && picked.council === null && view[3] - view[1] > WHOLE_SPAN;
+  const code = whole ? null : shown ?? middle ?? last;
   if (code !== last) setLast(code);
 
   const inView = useMemo(
@@ -144,11 +148,13 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     manifest: data?.manifest ?? null,
     nation: council && data ? data.manifest.nations[council.nation] : null,
     council,
+    /** The map is about the whole country, and `council` is null. */
+    whole: whole && data !== null && data !== undefined,
     /** Null for the forecast in use, else { years, year, council, of }: figures of outlook.js, null until they have come. */
     ahead: ahead && {
       years: ahead,
       year: yearAhead(data.manifest.forecast_year, ahead),
-      council: councilAhead(outlook.councils, code, measure, ahead),
+      council: code && councilAhead(outlook.councils, code, measure, ahead),
       of: (id) => areaAhead(outlook.areas.get(code), id, measure, ahead),
     },
     /** What the page says about the years ahead, or null where none are offered. */
@@ -190,9 +196,13 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   };
 }
 
-/** What the map shows before there is one, from the camera it will open with. */
+/** What the map shows before there is one, from the camera it will open with: a view, or `bounds` to fit. */
 export function firstRegion({ camera, glasgow }) {
-  if (!camera?.center) return { zoom: 10, box: glasgow, centre: [(glasgow[0] + glasgow[2]) / 2, (glasgow[1] + glasgow[3]) / 2], inGlasgow: true };
+  if (!camera?.center) {
+    const box = camera?.bounds.flat() ?? glasgow;
+    const inGlasgow = box.every((side, at) => side === glasgow[at]);
+    return { zoom: inGlasgow ? 10 : 5, box, centre: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], inGlasgow };
+  }
   const [lon, lat] = camera.center;
   const reach = 360 / 2 ** camera.zoom;
   return {
