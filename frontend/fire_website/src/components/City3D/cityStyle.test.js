@@ -12,9 +12,8 @@ const DATA = 'public/data/city3d';
 const read = (name) => JSON.parse(readFileSync(`${DATA}/${name}`, 'utf8'));
 const wards = read('wards.geojson');
 const DRAPED = new Set(['background', 'fill', 'line', 'raster', 'hillshade', 'color-relief']);
-const traffic = { type: 'FeatureCollection', features: [] };
 const state = {
-  nightMode: false, wards, year: wards.years.at(-1), wardId: 'S13002976', flood: null, traffic,
+  nightMode: false, wards, year: wards.years.at(-1), wardId: 'S13002976', flood: null,
 };
 
 describe.each([['with streets', basemapFixture], ['without streets', null]])('the city style %s', (_, basemap) => {
@@ -40,7 +39,7 @@ describe.each([['with streets', basemapFixture], ['without streets', null]])('th
 
 it('draws ward fills under water and streets, and ward outlines over them', () => {
   const ids = cityStyle(state, basemapFixture).layers.map(({ id }) => id);
-  const order = ['park', 'ward-observed', 'water', 'road_minor', 'ward-line', 'highway_name', 'buildings', 'traffic', 'label_village', 'ward-names'];
+  const order = ['park', 'ward-observed', 'water', 'road_minor', 'ward-line', 'highway_name', 'buildings', 'label_village', 'ward-names'];
   expect(ids.filter((id) => order.includes(id))).toEqual(order);
 });
 
@@ -59,10 +58,6 @@ it('names each loch once: the street map leaves lochs to the open water layer wh
   };
   expect(names(state)).toEqual(['lake', 'bay']);
   expect(names({ ...state, water })).toEqual(['bay']);
-});
-
-it('leaves the traffic source out when the layer is off', () => {
-  expect(cityStyle({ ...state, traffic: null }, null).sources).not.toHaveProperty('traffic');
 });
 
 it('matches terrain.json', () => {
@@ -305,7 +300,7 @@ it('pales the colours on the ground while something moves on it, from where the 
 
 describe('away from Glasgow', () => {
   const uk = { shown: true, measure: 'homes', councils: 'uk-risk://councils/1', areas: 'uk-risk://areas/1', bare: ['E08000035'], council: 'E08000035', area: 'E01011264' };
-  const elsewhere = { ...state, traffic: null, uk, elsewhere: true };
+  const elsewhere = { ...state, uk, elsewhere: true };
 
   it.each([['with streets', basemapFixture], ['without streets', null]])('is a style MapLibre accepts, %s', (_, basemap) => {
     for (const nightMode of [false, true]) {

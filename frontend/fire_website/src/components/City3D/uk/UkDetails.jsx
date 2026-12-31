@@ -1,17 +1,15 @@
 import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
 import FiresByYear from './FiresByYear';
-import ShopPoints from './ShopPoints';
 import { isLondon } from './london';
-import { scoreOf } from './shopPoints';
 import { AREA_BANDS, MEASURES, RISKIEST_LISTED, bandOf, countLabel, nationName } from './ukRisk';
 
 const DOCS = 'https://github.com/yehorm14/fire-sight/blob/main/docs/UK_RISK.md';
 const percent = (share) => `${Math.round(share * 100)}%`;
 
 function Riskiest({ uk, nightMode, onSelectArea }) {
-  const { council, area, areas, measure, points, manifest } = uk;
-  const score = (item) => scoreOf(item, measure, points);
+  const { council, area, areas, measure, manifest } = uk;
+  const score = (item) => item[`${measure}_score`];
   const list = [...areas].sort((a, b) => score(b) - score(a) || b[`${measure}_expected`] - a[`${measure}_expected`]).slice(0, RISKIEST_LISTED);
   return (
     <table className="city-wards">
@@ -50,7 +48,6 @@ export default function UkDetails({ uk, nightMode, onSelectArea }) {
         </LayerStatus>
       </details>
       <FiresByYear uk={uk} />
-      <ShopPoints uk={uk} />
       <details>
         <summary>How far to trust the scores</summary>
         <div className="uk-trust">

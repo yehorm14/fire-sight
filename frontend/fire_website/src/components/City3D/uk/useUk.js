@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { holds } from '../shape';
 import { hold } from './mapData';
 import { LEVELS_FROM, MOST_BOROUGHS, isLondon, levelOf } from './london';
-import { FIRST, formatPoints, parsePoints } from './shopPoints';
 import { useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
 import {
   AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
@@ -34,9 +33,9 @@ function useGathered(value, ms = GATHER_MS) {
 const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
 
 /** `state.uk` of ukLayer.js, the same object until something in it changes. */
-const useMapState = ({ shown, measure, points, councils, areas, listed, bare, council, area }) => useMemo(
-  () => (councils ? { shown, measure, points, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
-  [shown, measure, points, councils, areas, listed, bare, council, area],
+const useMapState = ({ shown, measure, councils, areas, listed, bare, council, area }) => useMemo(
+  () => (councils ? { shown, measure, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
+  [shown, measure, councils, areas, listed, bare, council, area],
 );
 
 /** Those `codes` whose file has arrived, together, as text. */
@@ -56,7 +55,6 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const near = zoom >= AREAS_ZOOM;
   const ready = !active && mapReady && zoom < READY_ZOOM;
   const measure = entry.risk ?? MEASURES[0].id;
-  const points = useMemo(() => parsePoints(entry.points), [entry.points]);
   const place = building?.at ?? null;
   const index = useUkIndex(active || mapReady || entry.place !== null);
   const { data } = index;
@@ -108,8 +106,8 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const at = useMemo(() => {
     const found = place && councilFiles.files.get(around)?.find(({ geometry }) => holds(geometry, place));
     const about = data?.councils.get(around);
-    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year, points } : null;
-  }, [place, around, data, councilFiles.files, points]);
+    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year } : null;
+  }, [place, around, data, councilFiles.files]);
   /** { level, manifest } of a picked building in London, or null. */
   const ownLevel = useMemo(() => {
     const borough = isLondon(around) && london.files.get(around);
@@ -117,7 +115,7 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   }, [building, around, london.files, london.manifest]);
 
   const mapState = useMapState({
-    shown: active, measure, points, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
+    shown: active, measure, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
   });
 
   return {
@@ -127,7 +125,6 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     error: index.error,
     retry: index.retry,
     measure,
-    points,
     /** London's listed buildings show on the map. */
     leveled: londonListed !== null,
     councils: data?.councils ?? null,
@@ -148,8 +145,6 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     mapState,
     setListed,
     selectMeasure: (id) => update({ risk: id === MEASURES[0].id ? null : id }),
-    /** Whole numbers for each kind of shop, true for the first ones, or false for none. They are about commercial buildings. */
-    setPoints: (next) => update(next ? { points: formatPoints(next === true ? FIRST : next), risk: 'buildings' } : { points: null }),
     showInGlasgow: (on) => update({ areas: on ? '1' : null }),
     /** Picking what is already picked changes nothing. */
     pick: (councilId, area = null) => {

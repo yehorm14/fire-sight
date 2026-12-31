@@ -369,22 +369,6 @@
   flex: 1 1 9rem;
 }
 
-.city-view .city-traffic-key {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.city-view .city-traffic-key span {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid #2a2022;
-  border-radius: 50%;
-  /* As trafficLayer.js draws it. */
-  background: #ffd23f;
-}
-
 /* Every menu of choices: its own arrow. */
 .city-view select {
   appearance: none;
