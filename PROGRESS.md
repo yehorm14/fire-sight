@@ -30,7 +30,7 @@
 - **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
 - **Checked:** at places left out of the average, 4.0% of the vehicles by day are in the wrong hour, against 5.6% before.
 - **Known limits:** nobody counts by the road at weekends, so early weekend mornings may be too quiet as well.
-- **Not live:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-31.
 
 ### 2026-12-30: Nights in the other cities of the UK
 - **Asked for:** the owner wants traffic in all major cities to be realistic, and 01:00 to differ clearly from midday.
@@ -39,7 +39,7 @@
 - **Checked:** against Edinburgh's own counters and Lambeth's in London, the measured night fits better on weekdays, Saturdays and Sundays. At 05:00 and 06:00 on weekdays it did not, so those two hours are Edinburgh's alone.
 - **Also:** the build gives Aberdeen and Dundee cars on their smaller through roads, since both are now in the list of cities.
 - **Known limits:** still borrowed: no other city publishes its nights.
-- **Not live:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-31.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-30: Traffic that is seen to move
@@ -59,7 +59,7 @@
 - **Fixed, data:** 38 West Midlands stations lose the code before their name ("Lad - Ladywood"). The inputs are the same.
 - **Also:** Aberdeen and Dundee are in the menu. The card of a building says that an area's rank counts fires, not fires for each home.
 - **Known limits:** no walkers in Aberdeen and Dundee; no arrival times in Leeds, Cardiff and Belfast. From middling heights some walkers in covered markets show through a low roof.
-- **Not live yet:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-31.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 
 ### 2026-12-30: Every feature looked at, and polished
@@ -68,7 +68,7 @@
 - **Also in it:** on a phone, a place chosen from a list lands clear of the card (PR #247).
 - **Then, over real streets:** on a laptop a fire or an engine could start behind the card at the left (4 of 8 places tried), and is now framed clear of it. On a phone the card of a building is shorter. Signs of key places wait until there is room, and no longer lie on top of each other.
 - **Looked at:** every feature at laptop and phone size, some at tablet size, by day and night, over real streets in Glasgow, Edinburgh, London, Manchester, Birmingham and Bristol.
-- **Not live yet:** it waits for the owner.
+- **Going live:** the owner said yes on 2026-12-31.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox. The fade is not drawn by browsers without scroll timelines.
 
 ### 2026-12-30: Measured hours for Glasgow's streets
