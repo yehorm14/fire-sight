@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-30
+- **As of:** 2026-12-31
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,17 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2026-12-31: Maps that can be told apart
+- **Asked for:** the owner found people and cars hard to see over the fire forecast, and could not tell 5 from 8 minutes on the map of arrival times.
+- **Done, arrival times:** two greens for within 8 minutes, amber and brown for later, in place of four teals, and the minutes in words on the streets from close by ([guide](docs/CITY3D.md)).
+- **Done, cars and people:** they are wider and have an edge that shows on every ground; people have one colour, dark by day and white at night, on every map. While they move, the fire colours and their key turn pale. Close in, each stands on a pale patch.
+- **Done, forecast years:** the stripes are two tones of one colour, and no longer drown the streets.
+- **Done, menu:** six places as buttons and every city in one list, so that more cities do not push the switches out of sight.
+- **Checked over real streets:** Glasgow, London, Manchester, Leeds, Cardiff and Belfast, all but Cardiff at phone size, and by night in Glasgow, Manchester and Belfast; with floods, water and key places on at once. The arrival colours stay apart in a test for three kinds of colour blindness.
+- **Known limits:** light green and amber have 2.7 to 2.8 times the contrast of the pale ground, just under the 3 of WCAG; the words on the streets make up for it from zoom 14.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-30: Who may live in a building in England or Wales
 - **Asked for:** the owner wants as much data as possible for the whole UK.

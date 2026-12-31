@@ -104,7 +104,8 @@
   place-content: center;
   height: 20px;
   border-radius: 4px;
-  background: var(--step);
+  --paint: var(--step);
+  background: var(--paint);
   box-shadow: inset 0 0 0 1px rgb(43 24 64 / .45);
   color: #2b1840;
   font-size: .8125rem;
@@ -127,13 +128,24 @@
 
 /* Striped as on the map, with a clear patch for the number. */
 .city-view .city-legend .city-striped {
-  background: repeating-linear-gradient(135deg, var(--step) 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(135deg, var(--paint) 0 4px, color-mix(in srgb, var(--paint) 60%, transparent) 4px 7px);
 }
 
 .city-view .city-legend .city-striped > span:first-child {
   padding: 0 4px;
   border-radius: 4px;
-  background: var(--step);
+  background: var(--paint);
+}
+
+/* As pale as the map while something moves on it: GROUND_UNDER_MOVING of fade.js over the ground of cityStyle.js. */
+.city-view .city-pieces-quiet .city-legend li {
+  --paint: color-mix(in srgb, var(--step) 45%, #f3f1f0);
+  color: #2b1840;
+}
+
+.city-view.night-mode .city-pieces-quiet .city-legend li {
+  --paint: color-mix(in srgb, var(--step) 45%, #1b1a1f);
+  color: #fff;
 }
 
 .city-view .city-legend .city-legend-on {

@@ -1,11 +1,10 @@
 import ColourKey from '../../glass/ColourKey';
 import { hourLabel } from '../hour/useHour';
 import LayerStatus from '../LayerStatus';
-import { LIMITS, ORDERS, PLANS } from './arrivals';
+import { BANDS, LIMITS, ORDERS, PLANS } from './arrivals';
 import { reachColors } from './arrivalsLayer';
 import './arrivals.css';
 
-const STEPS = ['0–5', '5–8', '8–10', '10 or more'];
 const SHOWN = LIMITS.indexOf(8);
 
 function Choice({ label, options, chosen, onChoose }) {
@@ -27,7 +26,7 @@ export function ReachMissing({ arrivals: { status, far, retry } }) {
 /** In place of the ward's number while the streets show how soon an engine usually gets there. */
 export default function ReachFigure({ arrivals, nightMode }) {
   const { shares, moment, plan, order, status, retry, city } = arrivals;
-  const steps = STEPS.map((label, i) => ({ id: label, label, color: reachColors(nightMode)[i] })).reverse();
+  const steps = BANDS.map((label, i) => ({ id: label, label, color: reachColors(nightMode)[i] })).reverse();
   return (
     <div className="city-facts reach-facts">
       <Choice label="Which engine" options={ORDERS} chosen={order} onChoose={arrivals.chooseOrder} />

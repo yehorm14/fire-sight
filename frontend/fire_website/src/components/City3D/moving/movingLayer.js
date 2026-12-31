@@ -103,7 +103,7 @@ function runner(kind) {
         else part.crossing?.forget();
       }
     },
-    draw(gl, { main, centre, corners, box, zoom, hills, screen, nightMode, apart, slow }) {
+    draw(gl, { main, centre, corners, box, zoom, hills, screen, nightMode, slow }) {
       drawn = { flow: 0, shapes: 0 };
       for (const part of parts.values()) part.near = null;
       if (!parts.size || amount <= 0) return;
@@ -134,7 +134,7 @@ function runner(kind) {
         } else driving?.forget();
         const starts = from + (fleet.closer ? WALKERS_CLOSER : 0);
         const seen = smooth(starts, starts + SHOWS_FULLY_AFTER, zoom) * amount * (nightMode ? 0.95 : 0.9);
-        painter.paint({ matrix: view.matrix, screen, nightMode, apart, amount: seen * own });
+        painter.paint({ matrix: view.matrix, screen, nightMode, amount: seen * own });
         const { flow, shapes } = painter.counts();
         drawn = { flow: drawn.flow + flow, shapes: drawn.shapes + shapes };
         return count;
@@ -158,7 +158,7 @@ function runner(kind) {
  */
 export function addMoving(map) {
   const runners = Object.fromEntries(KINDS.map((kind) => [kind, runner(kind)]));
-  let [nightMode, still, apart] = [false, false, false];
+  let [nightMode, still] = [false, false];
   let [frame, last, lateness, skipped] = [0, 0, 0, false];
 
   const visible = () => map.getZoom() >= showsFrom(map.getCanvas().clientWidth) && KINDS.some((kind) => runners[kind].within(map.getBounds().toArray().flat()));
@@ -177,7 +177,7 @@ export function addMoving(map) {
       const seen = {
         main: defaultProjectionData.mainMatrix, centre: mercator(lng, lat), zoom: map.getZoom(), hills: Boolean(map.getTerrain()),
         box: bounds.toArray().flat(), corners: [bounds.getSouthWest(), bounds.getNorthEast()].map((corner) => mercator(corner.lng, corner.lat)),
-        screen: [clientWidth, clientHeight], nightMode, apart, slow: lateness > SLOW_FRAME_MS,
+        screen: [clientWidth, clientHeight], nightMode, slow: lateness > SLOW_FRAME_MS,
       };
       for (const kind of KINDS) runners[kind].draw(gl, seen);
     },
@@ -223,7 +223,6 @@ export function addMoving(map) {
   return {
     sync(state) {
       ({ nightMode } = state);
-      apart = Boolean(state.reach);
       still = Boolean(state.moving?.still);
       for (const kind of KINDS) {
         runners[kind].set({ fleets: state.moving?.[kind] ?? null, still, hour: state.moving?.hour ?? 0, day: state.moving?.day ?? 'weekday' });

@@ -21,33 +21,31 @@
 
 .city-view .city-moving-key i {
   width: 18px;
-  height: 5px;
+  height: 6px;
   border-radius: 3px;
-  background: #7a14ff;
-  box-shadow: 0 0 0 1px #4306a8;
+  background: #6a00f4;
+  box-shadow: 0 0 0 1.5px #fff;
 }
 
 .city-view .city-moving-key .city-moving-people {
-  background: #3fd6bb;
+  background: #0d1328;
 }
 
 .city-view.night-mode .city-moving-key i {
-  box-shadow: none;
-}
-
-.city-view.night-mode .city-moving-key .city-moving-cars {
-  background: #a95cff;
-  box-shadow: 0 0 0 1px #25054f;
+  background: #c48dff;
+  box-shadow: 0 0 0 1.5px #17101f;
 }
 
 .city-view.night-mode .city-moving-key .city-moving-people {
-  background: #5fe3c6;
+  background: #fff;
 }
 
-.city-view .city-moving-key .city-moving-people.city-moving-apart {
-  background: #ffc21a;
+.city-view .city-moving .city-muted {
+  font-size: .8125rem;
+  line-height: 1.35;
 }
 
-.city-view.night-mode .city-moving-key .city-moving-people.city-moving-apart {
-  background: #f6b04a;
+/* A small screen needs the room for the map. */
+.city-view .city-pieces-low .city-moving-pace {
+  display: none;
 }
