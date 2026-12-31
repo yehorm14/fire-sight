@@ -54,6 +54,19 @@ it('keeps at most five different errors, without the addresses in them', () => {
   expect(errorText('x'.repeat(900))).toHaveLength(200);
 });
 
+it.each([
+  ['The years ahead of S01009758 are missing.', 'The years ahead of (place) are missing.'],
+  ['E08000025/E01008881 could not load.', '(place)/(place) could not load.'],
+  ['/data/engines/london/3_4.json: 404', '(address): 404'],
+  ['Failed to load "/data/people/manchester.json"', 'Failed to load "(address)"'],
+  ['london/3_4 could not load.', '(place) could not load.'],
+  ['No street near 55.86123, -4.25012', 'No street near (place)'],
+  ['No street near [-4.25012,55.86123]', 'No street near [(place)]'],
+  ['fps/frames is 2.5, not 3', 'fps/frames is 2.5, not 3'],
+])('names no place that somebody looked at: %s', (said, kept) => {
+  expect(errorText(new Error(said))).toBe(`Error: ${kept}`);
+});
+
 it('asks for frames only while the map moves', () => {
   const steps = [];
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((step) => steps.push(step));

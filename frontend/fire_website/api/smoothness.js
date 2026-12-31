@@ -11,6 +11,8 @@ const CHOICES = {
 export const NUMBERS = ['first_ms', 'ready_ms', 'fps', 'longest_frame_ms', 'press_ms', 'server_ms', 'server_failed'];
 const LARGEST = 3_600_000;
 const LAYER = /^[\w-]{1,40}$/;
+/** Line ends, colour codes, signs that turn text around, and halves of characters. */
+const UNPRINTABLE = /\p{C}/gu;
 
 const attributes = (values) => Object.entries(values).map(([key, value]) => ({ key, value: { stringValue: String(value) } }));
 const listOf = (value, most, fits) => Array.isArray(value) && value.length <= most && value.every((item) => typeof item === 'string' && fits(item));
@@ -36,7 +38,7 @@ export function readReport(text) {
   }
   const { layers, errors } = sent;
   if (!listOf(layers, 40, (item) => LAYER.test(item)) || !listOf(errors, 5, (item) => item.length <= 200)) return null;
-  return { visit, layers, errors };
+  return { visit, layers, errors: errors.map((error) => error.replace(UNPRINTABLE, ' ')) };
 }
 
 /** The report as OTLP log lines: one for the visit, and one for each thing that failed. */
