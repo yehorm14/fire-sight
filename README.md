@@ -4,9 +4,25 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![React 19](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
 
-A Glasgow fire-risk map for fire and rescue planners: ward risk scores, dwelling-fire forecasts and plain-language explanations.
+A map of fire risk and fire cover in the UK, for fire and rescue staff and for anyone who wants to understand fires where they live.
 
 **Live demo: [fire-sight-five.vercel.app](https://fire-sight-five.vercel.app)** (the free API can take about a minute to wake up on the first visit; see [Live demo](#live-demo)).
+
+## The goal
+
+For any place in the UK, Fire Sight shows where fires are likely, what is there, and how fire cover reaches it, from open data, and it shows how well each claim has held up.
+
+The site is arranged by three questions:
+
+1. **Where are fires likely?** Recorded fires, and a forecast for 43,494 small areas with its tested error.
+2. **What is there?** Buildings, people, key places, water and hazards such as floods.
+3. **Who comes, and how fast?** Stations, engines and arrival times by street.
+
+Every figure names its source and its date, and a model names its tested error. The forecast ranks areas, it does not foresee a fire: in the test on 2025/26 the riskiest tenth of England's areas held 23.2% of home fires, against 21.7% when areas are ranked by their past fires alone ([UK risk](docs/UK_RISK.md)).
+
+A professional takes away a ranked list and its evidence. A curious reader learns why fires cluster and what a fire service weighs up. It is not a dispatch tool: in an emergency call 999.
+
+A feature belongs only if it answers one of the three questions, is recorded data or a model with a tested error, works where the reader is or says that it does not, and lets a reader learn or act. The reasoning, and what it means for each feature of today, is in [ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md). The site started as a Glasgow map of dwelling fires, and parts of this page and of the site still show that until the changes in ADR-017 are made.
 
 ## Current Glasgow ward forecast
 

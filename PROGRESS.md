@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: One goal for the whole site
+- **Asked for:** the owner wants a tool for firefighters to predict fires and see what is out there, and a place for curious people to learn, with one clear goal that every feature revolves around.
+- **Done:** the goal, its three questions (where are fires likely, what is there, who comes and how fast) and a four-part test for features are written down ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and README, `CLAUDE.md` and the architecture guide state them. Documents only: the site is unchanged.
+- **Decided:** the owner chose "Goal, cuts and a new first screen" on 2026-12-31. ADR-017 lists what stays, goes or is folded in.
+- **Next:** one pull request per verdict of ADR-017, then the first screen with a purpose line, a search and the three questions, with a registry of layers. No new layer before that.
+- **Going live:** nothing is removed from the live site without the owner's yes to that release.
+
 ### 2026-12-31: The fire prediction reaches 20 years
 - **Asked for:** the owner wants the prediction to be shown to work and to look 5, 10, 15 and 20 years ahead, in every major UK city and wherever there is data.
 - **Done:** away from Glasgow's wards the strip has "This year", "+5", "+10", "+15" and "+20" for every council and small area of the UK. The map shows each area's chance to be in the riskiest tenth by then, the drop the fires expected with a range that widens, and the menu a line of the next 20 years. In Glasgow "+20" beside the years leads there ([guide](docs/UK_RISK.md#years-ahead), [ADR-016](docs/decisions/ADR-016-years-ahead.md)).

@@ -18,6 +18,7 @@
 | [ADR-014](ADR-014-prometheus-metrics.md) | Prometheus metrics from the API, sent out while it is awake | accepted | 2026-12-31 |
 | [ADR-015](ADR-015-smoothness-reports.md) | The page reports how smooth a visit was, through a function on Vercel | accepted | 2026-12-31 |
 | [ADR-016](ADR-016-years-ahead.md) | Look 5, 10, 15 and 20 years ahead, with a range that widens | accepted | 2026-12-31 |
+| [ADR-017](ADR-017-one-goal-three-questions.md) | One goal, three questions, and a test for every feature | accepted | 2026-12-31 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
