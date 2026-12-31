@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseFire } from './engines/fire';
+import { isAhead } from './uk/outlook';
 
 // View state in the URL (ADR-008). Only the format is checked here; each consumer
 // falls back when it does not know an id. Invalid values are dropped on the next write.
@@ -36,6 +37,7 @@ const PARAMS = {
   place: (value) => /^[ENSW]\d{8}(\.[ENSW]\d{8})?$/.test(value),
   risk: (value) => value === 'buildings',
   areas: (value) => value === '1',
+  ahead: isAhead,
   at: (value) => parseCamera(value) !== null,
 };
 

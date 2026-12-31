@@ -3,6 +3,7 @@ import { SourcesContext } from '../credits/useSources';
 import { canBend, useLiquidGlass } from '../../glass/liquidGlass';
 import { useGlide } from '../../glass/useGlide';
 import { Icon } from '../../glass/icons';
+import { keepFocus } from '../keepFocus';
 import { yearLabel } from './firesLayer';
 
 const short = (year) => yearLabel(year).replace('FY ', '');
@@ -20,8 +21,8 @@ function Bars({ fires }) {
   );
 }
 
-/** The long low piece: the years as bars, and over them a small lens that is dragged to a year. */
-export default function YearStrip({ fires }) {
+/** The long low piece: the years as bars, and over them a small lens that is dragged to a year. `onFurther` opens the years after them. */
+export default function YearStrip({ fires, onFurther = null }) {
   const { ward, years, year, index, counts, playing, reducedMotion } = fires;
   const [bends] = useState(canBend);
   const strip = useRef(null);
@@ -68,6 +69,17 @@ export default function YearStrip({ fires }) {
             {year.forecast && <span>{issued && `issued ${issued}, `}no uncertainty range<span> published</span></span>}
           </span>
         </p>
+      )}
+      {onFurther && (
+        <button
+          type="button" className="city-button city-further" aria-label="5 to 20 years ahead" title="5 to 20 years ahead"
+          onClick={(event) => {
+            keepFocus(event.currentTarget, 'main', '#city-controls');
+            onFurther();
+          }}
+        >
+          +20<span> years</span>
+        </button>
       )}
     </div>
   );

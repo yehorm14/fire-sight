@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { holds } from '../shape';
 import { hold } from './mapData';
 import { LEVELS_FROM, MOST_BOROUGHS, isLondon, levelOf } from './london';
+import { areaAhead, chanceOf, councilAhead, yearAhead } from './outlook';
+import { useAreasAhead, useOutlook } from './useOutlook';
 import { useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
 import {
   AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
@@ -17,6 +19,8 @@ const COVERED_MS = 700;
 const READY_COUNCILS = 6;
 const READY_ZOOM = 12;
 const NONE = [];
+/** Marks a list of drawn councils whose areas carry the chances of the years ahead. */
+const CHANCES = '+';
 
 /** `value` once it has stood still for a moment. */
 function useGathered(value, ms = GATHER_MS) {
@@ -33,13 +37,13 @@ function useGathered(value, ms = GATHER_MS) {
 const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
 
 /** `state.uk` of ukLayer.js, the same object until something in it changes. */
-const useMapState = ({ shown, measure, councils, areas, listed, bare, council, area }) => useMemo(
-  () => (councils ? { shown, measure, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
-  [shown, measure, councils, areas, listed, bare, council, area],
+const useMapState = ({ shown, measure, chance, councils, areas, listed, bare, council, area }) => useMemo(
+  () => (councils ? { shown, measure, chance, councils, areas, listed, bare: bare ? bare.split(',') : NONE, council, area } : null),
+  [shown, measure, chance, councils, areas, listed, bare, council, area],
 );
 
 /** Those `codes` whose file has arrived, together, as text. */
-const useArrived = (codes, files) => useGathered(useMemo(() => codes.filter((id) => files.has(id)).sort().join(), [codes, files]));
+const useArrived = (codes, files, mark = '') => useGathered(useMemo(() => mark + codes.filter((id) => files.has(id)).sort().join(), [codes, files, mark]));
 
 /**
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
@@ -79,26 +83,35 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const [listed, setListed] = useState(false);
   const around = useMiddle(place && data, place);
   const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
-  const councilFiles = useUkAreas(data, [...inView, ...extra]);
+  const wanted = [...inView, ...extra];
+  const councilFiles = useUkAreas(data, wanted);
+  const asked = active && entry.ahead ? Number(entry.ahead) : null;
+  const outlook = useOutlook(active ? data : null, asked, wanted);
+  /** How many years after the forecast in use the page looks, or null for the forecast itself. */
+  const ahead = outlook.manifest ? asked : null;
+  const files = useAreasAhead(councilFiles.files, outlook.areas, ahead !== null);
 
-  const drawn = useArrived(inView, councilFiles.files);
+  const arrived = useArrived(inView, files, ahead ? CHANCES : '');
+  const drawn = arrived.replace(CHANCES, '');
+  /** The colours change once what is drawn carries them. */
+  const chance = ahead && outlook.councilsUrl && arrived.startsWith(CHANCES) ? chanceOf(measure, ahead) : null;
   const areaShapes = useMemo(() => (drawn ? {
-    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => councilFiles.files.get(id) ?? NONE),
+    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => files.get(id) ?? NONE),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
-  } : null), [drawn]);
+  } : null), [arrived]);
   const bare = useGathered(drawn, COVERED_MS);
 
-  const leveled = active && measure === 'buildings' && zoom >= LEVELS_FROM;
+  const leveled = active && measure === 'buildings' && !ahead && zoom >= LEVELS_FROM;
   const inLondon = useMemo(() => (leveled ? inView.filter(isLondon).slice(0, MOST_BOROUGHS) : NONE), [leveled, inView]);
   const london = useBoroughs([...new Set([...inLondon, ...(isLondon(around) ? [around] : NONE)])]);
   const boroughs = useArrived(inLondon, london.files);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a borough's levels never change once read
   const londonListed = useMemo(() => (boroughs ? boroughs.split(',').map((id) => london.files.get(id)).filter(Boolean) : null), [boroughs]);
-  const councilsUrl = data ? hold('councils', data.shapes) : null;
+  const councilsUrl = outlook.councilsUrl ?? (data ? hold('councils', data.shapes) : null);
   const areasUrl = areaShapes && hold('areas', areaShapes);
 
   const council = data?.councils.get(code) ?? null;
-  const areas = councilFiles.files.get(code) ?? null;
+  const areas = files.get(code) ?? null;
   const find = (id) => areas?.find(({ properties }) => properties.area === id) ?? null;
   const pickedArea = near && code === picked.council ? find(picked.area) : null;
   const areaId = pickedArea?.properties.area ?? null;
@@ -115,7 +128,7 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   }, [building, around, london.files, london.manifest]);
 
   const mapState = useMapState({
-    shown: active, measure, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
+    shown: active, measure, chance, councils: councilsUrl, areas: areasUrl, listed: londonListed, bare, council: code, area: areaId,
   });
 
   return {
@@ -131,21 +144,32 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     manifest: data?.manifest ?? null,
     nation: council && data ? data.manifest.nations[council.nation] : null,
     council,
+    /** Null for the forecast in use, else { years, year, council, of }: figures of outlook.js, null until they have come. */
+    ahead: ahead && {
+      years: ahead,
+      year: yearAhead(data.manifest.forecast_year, ahead),
+      council: councilAhead(outlook.councils, code, measure, ahead),
+      of: (id) => areaAhead(outlook.areas.get(code), id, measure, ahead),
+    },
+    /** What the page says about the years ahead, or null where none are offered. */
+    outlook: outlook.manifest,
+    selectAhead: (years) => update({ ahead: years ? String(years) : null }),
     /** The properties of the picked area, or null. */
     area: pickedArea?.properties ?? null,
     areas: areas?.map(({ properties }) => properties) ?? null,
     /** { area, council, nation, year } around the picked building, or null. */
     at,
     ownLevel,
-    areasFailed: councilFiles.failed || london.failed,
+    areasFailed: councilFiles.failed || london.failed || outlook.failed,
     retryAreas: () => {
       councilFiles.retry();
       london.retry();
+      outlook.retry();
     },
     mapState,
     setListed,
     selectMeasure: (id) => update({ risk: id === MEASURES[0].id ? null : id }),
-    showInGlasgow: (on) => update({ areas: on ? '1' : null }),
+    showInGlasgow: (on, years = null) => update({ areas: on ? '1' : null, ahead: years ? String(years) : null }),
     /** Picking what is already picked changes nothing. */
     pick: (councilId, area = null) => {
       const chosen = formatPlace(councilId, area);
