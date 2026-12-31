@@ -35,7 +35,7 @@ Conventions found in the repo:
 ## Security
 - No secrets in the repo. Use environment variables and keep `backend/.env.example` and `frontend/fire_website/.env.example` current. `VITE_*` values are public by design.
 - Validate all external input (query params, ward and zone IDs, external event feeds, downloaded archives).
-- The API is read-only and unauthenticated by design (GET only, CORS allow-list). Any new write or admin route needs an ADR.
+- The API is read-only and unauthenticated by design (GET only, CORS allow-list). Any new write or admin route needs an ADR. The one address that takes data is `/api/smoothness` on Vercel ([ADR-015](decisions/ADR-015-smoothness-reports.md)).
 - Live LLM explanations stay opt-in (`EXPLAIN_LIVE_ENABLED`) with per-client, concurrency and daily limits. Never log keys or prompts.
 - New dependencies need a reason in the PR and, if runtime, an ADR. CI audits Python (`pip-audit`) and npm dependencies: production (`npm audit --omit=dev --audit-level=high`) and the full lockfile including development tools (`scripts/npm-audit-summary.mjs`, results in the job summary). High and critical findings in either scope fail CI.
 - This repository is public: exploitable findings go to the owner privately, never in issues.

@@ -57,6 +57,7 @@ flowchart LR
 | `frontend/fire_website/src/components/City3D/` | The page (ADR-008): MapLibre core, one folder per layer, text panels; reads static files in `public/data/city3d/`. `tilt.js` leans the map back with the zoom; `ward/` holds "Why this ward" (the only part that asks the API) and the model of the wards for browsers without WebGL2 | maplibre | co-located tests, `npm run check:city3d` |
 | `src/components/glass/` | The glass and its colours, layout and breakpoints, the drop, the colour key, the ward choice, the menu, the logo pill, and `mapRoom.js`, which frames a ward clear of the glass. `styles.js` loads their styles in one fixed order | | co-located tests |
 | `monitoring/` | Local Docker stack: the API, Prometheus and Grafana, and the dashboard that also works in Grafana Cloud ([guide](MONITORING.md)) | Docker | `test_metrics.py` (names, data source, ports) |
+| `src/smoothness/`, `api/smoothness.js` | Measures how smooth a visit is; a function on Vercel passes the report to Grafana Cloud (ADR-015) | | `src/smoothness/*.test.js` |
 | `scripts/smoke_check.py` | Post-deploy API and frontend check | | `test_smoke_check.py` |
 
 ## Data flow
