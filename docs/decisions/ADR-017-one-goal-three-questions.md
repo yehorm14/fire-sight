@@ -67,9 +67,8 @@ What the test decides for the features of 2026-12-31. Each line is its own pull 
 | "Who comes to my street?" | Becomes the search on the first screen |
 | The engine simulation | Stays as the showpiece of the third question |
 | Hydrants and open water | Stay. Hydrants only where they are mapped |
-| Moving cars | Scenery of the hour control, not a layer of data |
-| People walking | Go, or share one switch with the cars that says "simulated" |
-| The traffic recorder | Stops: the site does not use it |
+| Moving cars and people walking | Stay, as one switch that says "a typical day, simulated": scenery of the hour control, not a layer of data. The owner asked for both several times |
+| The traffic recorder | Open. The review would stop it, since the site does not use its readings. The owner chose on 2026-12-30 to keep it, and it stays until he says otherwise |
 | The three "Nearest" lists | One list (the owner's yes of 2026-12-31) |
 | Night mode, links, text lists, sources, monitoring | Stay |
 
