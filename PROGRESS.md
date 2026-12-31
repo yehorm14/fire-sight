@@ -10,6 +10,14 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: Two features fewer, and one list of what is nearest
+- **Asked for:** the owner wants no feature that is there only for its own sake. Asked which should go, the owner chose to remove two and merge the lists.
+- **Removed, shop points:** the points were made up by the reader, and shop counts did not make the forecasts better. Their files, builder and proof are gone too; they stay in the history of the repository.
+- **Removed, live council readings:** the yellow circles over Glasgow, many of them from dead detectors. The page no longer asks the council for anything. The moving traffic and the recorder of readings stay.
+- **Merged:** the nearest fire stations, water and key places are one list, "Nearest to here". It covers the switches that are on.
+- **Old links:** `traffic=live` shows the moving traffic, and `points` is dropped.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: Flood zones in Scotland
 - **Why:** the flood zones covered England and Wales only, so Edinburgh, Aberdeen and Dundee had none.
 - **Done:** SEPA's flood map, the one that Glasgow's floods come from, draws rivers and the sea at medium (1 in 200 a year) and low likelihood (1 in 1,000) from zoom 11, in the colours of the other two. The pictures come straight from SEPA under the Open Government Licence, so nothing is stored here.

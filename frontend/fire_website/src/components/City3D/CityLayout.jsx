@@ -19,7 +19,6 @@ import Brand from '../glass/Brand';
 import { useLiquidGlass } from '../glass/liquidGlass';
 import { Icon } from '../glass/icons';
 import SiteCard from './sites/SiteCard';
-import DetectorCard from './traffic/DetectorCard';
 import BurntCard from './burnt/BurntCard';
 import { BurntKey } from './burnt/BurntPanel';
 import WarningCard from './warnings/WarningCard';
@@ -36,8 +35,8 @@ const MENU = 'city-menu';
  */
 export default function CityLayout({
   nightMode, onNightModeChange, compact, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
-  onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick, detector,
-  onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, traffic, wardText, mapErrors, onShow, announcer,
+  onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick,
+  onClosePick, fires, onSelectWard, flood, zones, warnings, warning, onShowWarning, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, onOpenStreets, onShowStreet, streets, areaNameAt,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
@@ -73,7 +72,6 @@ export default function CityLayout({
       {pick?.kind === 'burnt' && <BurntCard ground={pick.properties} onClose={onClosePick} />}
       {pick?.kind === 'water' && <WaterCard water={pick.properties} access={water.access} onClose={onClosePick} onShow={onShowWater} />}
       {pick?.kind === 'hydrant' && <HydrantCard hydrant={pick.properties} onClose={onClosePick} />}
-      {detector && <DetectorCard detector={detector.properties} onClose={onClosePick} />}
     </>
   );
   const brand = (
@@ -104,8 +102,8 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || detector || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
-    || traffic.data || moving.on || engines.on || [traffic.status, flood.status].includes('error');
+  const noted = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || zones.drawn || warnings.on || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
+    || moving.on || engines.on || flood.status === 'error';
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
   const pieces = ['city-pieces', risk && !moving.on ? 'city-pieces-uk' : wide && 'city-pieces-wide', (wide || compact) && 'city-pieces-low', !reaching && !moving.far && isMoving({ moving: moving.mapState }) && 'city-pieces-quiet'].filter(Boolean).join(' ');
   const main = ['city-main', open && 'city-menu-open', !usable && 'city-no-map'].filter(Boolean).join(' ');
@@ -135,11 +133,9 @@ export default function CityLayout({
               {usable && warnings.on && !(compact && warning) && <WarningsKey warnings={warnings} />}
               {usable && burnt.on && !(compact && pick?.kind === 'burnt') && <BurntKey burnt={burnt} nightMode={nightMode} />}
               {usable && zones.drawn && <ZonesKey zones={zones} />}
-              {usable && inGlasgow && traffic.data && <p className="city-traffic-key"><span aria-hidden="true" />Live traffic: bigger circles, higher flow</p>}
               {usable && moving.on && <MovingKey moving={moving} hours={reaching ? null : hours} moment={hours} />}
               {unreached && <ReachMissing arrivals={arrivals} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
-              {!open && traffic.status === 'error' && <p role="status">Live traffic could not load. Try again from the menu.</p>}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
               {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
                 <p role="status">Some flood areas could not load, so the map may show less than SEPA&apos;s. Try again from the menu.</p>
@@ -200,7 +196,7 @@ export default function CityLayout({
             {!compact && cards}
             <CityMenu
               open={open} id={MENU} usable={usable} pageScrolls={pageScrolls} places={places} hasMap={hasMap} onFly={thenMap(onFly)}
-              flood={flood} zones={zones} warnings={warnings} onShowWarning={thenMap(onShowWarning)} burnt={burnt} onShowBurnt={thenMap(onShowBurnt)} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)} traffic={traffic}
+              flood={flood} zones={zones} warnings={warnings} onShowWarning={thenMap(onShowWarning)} burnt={burnt} onShowBurnt={thenMap(onShowBurnt)} wardText={wardText} mapErrors={mapErrors} onShow={thenMap(onShow)}
               nightMode={nightMode} onNightModeChange={onNightModeChange} fires={fires} onSelectWard={thenMap(onSelectWard)}
               uk={uk} inGlasgow={inGlasgow} onSelectArea={thenMap(onSelectArea)}
               sites={sites} onShowSite={thenMap(onShowSite)} centre={centre} moving={moving}

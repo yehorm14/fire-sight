@@ -14,15 +14,14 @@ export function SitesToggle({ sites }) {
   );
 }
 
-/** The fire stations nearest to the middle of the map: the signs, for those who don't use the map. */
-export function NearestStations({ sites, centre, onShow }) {
+/** The fire stations nearest to the middle of the map, for NearestPlaces.jsx. */
+export function StationsNearby({ sites, centre, onShow }) {
   return (
-    <details>
-      <summary>Nearest fire stations</summary>
+    <section aria-label="Fire stations">
+      <h3>Fire stations</h3>
       <LayerStatus status={sites.status} loading="Loading the fire stations…" error="The fire stations could not load." onRetry={sites.retry}>
-        <p>In a straight line from the middle of the map:</p>
         <NearestList sites={nearestSites(sites.data, 'fire', centre, LISTED)} onShow={onShow} />
       </LayerStatus>
-    </details>
+    </section>
   );
 }
