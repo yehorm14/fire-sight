@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { placeOf, readArrivals, whoComes } from '../arrivals/arrivals';
+import { CITIES, outlineOf } from '../cities';
 import { metresBetween } from '../shape';
 import { createClock } from './clock';
 import EnginesCard from './EnginesCard';
@@ -146,8 +147,14 @@ it('asks where the fire is, and offers the middle of the map for those who do no
   const { onMiddle, onFly } = show({ placing: true });
   fireEvent.click(screen.getByRole('button', { name: 'In the middle of the map' }));
   expect(onMiddle).toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'London' }));
+  const list = screen.getByRole('combobox', { name: 'City' });
+  const names = [...list.options].slice(1).map(({ value }) => value);
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  expect(CITIES.map(({ name }) => name).filter((name) => !names.includes(name))).toEqual(['Belfast']);
+  fireEvent.change(list, { target: { value: 'London' } });
   expect(onFly).toHaveBeenCalledWith(region('london'));
+  fireEvent.change(list, { target: { value: 'Bradford' } });
+  expect(outlineOf(onFly.mock.lastCall[0])[0][0]).toEqual(CITIES.find(({ id }) => id === 'bradford').box.slice(0, 2));
 });
 
 it.each([[true, false], [false, true]])('lists the cities openly only where the simulation does not reach (reached: %s)', (reached, open) => {

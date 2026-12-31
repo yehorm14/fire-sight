@@ -10,6 +10,15 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: Arrival times in the largest cities
+- **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
+- **Done:** arrival times by street and the engine simulation work in 33 of the 34 cities of the menu instead of 12 regions with 17 of them. New are West Yorkshire and Leicestershire with both engines, fitted to the times the services publish, and Brighton, Cardiff, Derby, Hull, Milton Keynes, Peterborough, Plymouth, Portsmouth, Southampton, Stoke-on-Trent, Swansea and York ([guide](docs/ARRIVALS.md)).
+- **Where data is missing the map says so:** ten of those services do not publish how many engines each station has, so only the first engine shows. Belfast's publishes nothing on its stations, so it has no times.
+- **Checked over real streets:** Derby and Leicester at laptop size, Bradford, Cardiff, Swansea, Brighton and Belfast at phone size.
+- **Known limits:** worked out, not recorded. In the twelve cities on their own the times were never checked against real ones.
+- **Going live:** the owner said yes on 2026-12-31, once all checks pass.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-31: People walking in the 30 largest cities
 - **Asked for:** the owner wants every feature in the 30 largest cities of the UK, and wherever else there is data.
 - **Done:** people walk, and the smaller through roads have cars, in 34 cities instead of 13 and 15. New are Bradford, Leicester, Wakefield, Coventry, Doncaster, Milton Keynes, Salford, Sunderland, Brighton, Wolverhampton, Derby, Hull, Stoke-on-Trent, Plymouth, Southampton, Swansea, Peterborough, Portsmouth and York, and walkers in Aberdeen and Dundee ([guide](docs/MOVING_UK.md)). All are in the list of cities in the menu.

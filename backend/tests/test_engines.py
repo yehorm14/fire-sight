@@ -202,12 +202,13 @@ def test_a_city_without_published_numbers_of_engines_promises_the_first_one_only
         pytest.importorskip(module)
     sys.path[:0] = [str(ROOT / "data-pipeline/arrivals")]
     from city_stations import PLACES
-    from road_tiles import model_of
+    from road_tiles import REGIONS, model_of
 
     learned = json.loads((ROOT / "data-pipeline/arrivals/speeds.json").read_text(encoding="utf-8"))
     regions = {region["id"]: region for region in index["regions"]}
     record = {item["id"]: item for item in json.loads((OUT / "sources/engines.json").read_text(encoding="utf-8"))["places"]}
     assert set(record) == set(PLACES)
+    assert all(regions[key]["name"] == REGIONS[key][0] and regions[key]["basis"] == "elsewhere" for key in PLACES)
     assert {key for key, region in regions.items() if region.get("first_only")} == {key for key, place in PLACES.items() if not place["counted"]}
     for key, place in PLACES.items():
         names = {station["name"] for station in regions[key]["stations"]}

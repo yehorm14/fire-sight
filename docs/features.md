@@ -176,7 +176,7 @@
 - Open: http://localhost:5173/?reach=now-first&hour=17&day=weekday
 - Do: choose "Second engine", then "After the changes", play the day, then zoom in and press a street
 - Expect: streets in dark green (up to 5 minutes), light green (5 to 8), amber (8 to 10) and brown (longer), with the minutes in words from close by, the share of them reached within 8 minutes, and a card that says who comes first and second, with a range
-- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: it says that there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
+- Also try: "Who comes to my street?" in the menu, a street in Yorkhill (its station closes), Night mode, a phone, Cardiff (`&at=51.4811,-3.1791,12.5,0,0`: the first engine only, and why), Belfast (`&at=54.5968,-5.9301,12.5,0,0`: it says why there are no times), and another city: http://localhost:5173/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,45,0
 - Code: `frontend/fire_website/src/components/City3D/arrivals/useArrivals.js#useArrivals`, `frontend/fire_website/src/components/City3D/arrivals/useCityArrivals.js#useCityArrivals`, `frontend/fire_website/src/components/City3D/arrivals/WhoComes.jsx#WhoComes`, `data-pipeline/city3d/arrivals.py#stretches`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 

@@ -326,8 +326,8 @@ def region_job(job):
             region["basis"] = "elsewhere"
         if key in PLACES and not PLACES[key]["counted"]:
             region["first_only"] = True
-            for name in {"within", "within_night"} & set(region):
-                del region[name]["second"]
+            for hours_of_day in {"within", "within_night"} & set(region):
+                del region[hours_of_day]["second"]
         if key in SERVICES:
             region["area"] = SERVICES[key]["area"]
             records = Records(folder)

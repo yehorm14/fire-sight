@@ -44,8 +44,8 @@ export default function ReachFigure({ arrivals, nightMode }) {
             {city && status === 'loading' && <p role="status">Loading the streets…</p>}
             {city && status === 'error' && <LayerStatus status={status} error="Some streets could not load." onRetry={retry} />}
             <p>Within 5 minutes: {shares[0]}%. Within 10: {shares[2]}%.</p>
-            {city?.first_only && <p>{FIRST_ONLY}</p>}
             <p>Worked out, not recorded, with every engine at its station. Press a street to see who comes.</p>
+            {city?.first_only && <p>{FIRST_ONLY}</p>}
             <p>For learning and planning. It does not know where engines are. <b>In an emergency call 999.</b></p>
           </div>
         </>
