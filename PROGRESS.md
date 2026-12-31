@@ -21,6 +21,14 @@
 - **Going live:** the owner said yes on 2026-12-31, once all checks pass.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
+### 2026-12-31: Numbers from the live server
+- **Asked for:** the owner wants to see with Grafana and Prometheus how the server is doing and how smooth everything is.
+- **Done:** the API counts and times its requests, and sends the numbers to Grafana Cloud every minute while it is awake ([guide](docs/MONITORING.md), [ADR-014](docs/decisions/ADR-014-prometheus-metrics.md)). Nothing calls it for them, so it still goes to sleep. A dashboard shows whether it is awake, its requests, errors, speed and memory, and how many of Render's free hours it uses.
+- **Tested:** with a real Prometheus and Grafana, on a made-up week of traffic; a store that refuses the numbers does not disturb the API.
+- **Needs:** two settings on Render, which only the owner can add. Without them nothing is sent.
+- **Known limits:** since the one-map release only "Why this ward" asks the API, so this says little about the map itself.
+- **Going live:** the owner said yes on 2026-12-31.
+
 ### 2026-12-30: Who may live in a building in England or Wales
 - **Asked for:** the owner wants as much data as possible for the whole UK.
 - **Done:** the card of a pressed building shows how many people may live there, as a range, for 261,314 buildings in England and Wales ([guide](docs/PEOPLE.md)). Only Glasgow had this. It comes from the 2021 census and the ONS's list of addresses.
