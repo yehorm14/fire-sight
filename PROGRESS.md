@@ -10,6 +10,12 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: The menu follows the three questions
+- **Why:** the menu was sorted by kind of data ("Fire engines", "Streets and places", "Floods", "Find out more"), so a reader had to know where a thing was kept. The site is arranged by what a reader wants to know ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)).
+- **Done:** the groups are "Where are fires likely?", "What is there?", "Who comes, and how fast?" and "The map". Every switch and list of before is there, under the question it answers: the lists that were all under "Find out more" now sit beside their switches. The title of the page, its description and its heading state the goal in place of "fire risk in Glasgow and across the UK".
+- **Checked over real streets:** Glasgow at laptop size, Leeds at phone size.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: One switch for the simulated cars and people
 - **Why:** cars and people are scenery of a typical day, not recorded data, and the menu should say so where they are switched on ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)). The owner asked for both several times, so both stay.
 - **Done:** "Moving traffic" and "People walking" are one switch, "Moving traffic and people (simulated)". A link of before with one of the two still shows that one.

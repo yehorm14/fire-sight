@@ -940,6 +940,61 @@ it('says so when the scores cannot load, and tries again', async () => {
   expect(await screen.findByTestId('uk-figure')).toBeInTheDocument();
 });
 
+describe('the menu, by the three questions', () => {
+  const groups = () => [...menu().querySelectorAll(':scope > .city-group')];
+  const group = (name) => within(groups().find((item) => item.querySelector(':scope > h3').textContent === name));
+
+  it('names its groups after the three questions, and then the map', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    expect(groups().map((item) => item.querySelector(':scope > h3').textContent))
+      .toEqual(['Where are fires likely?', 'What is there?', 'Who comes, and how fast?', 'The map']);
+  });
+
+  it('keeps what Glasgow has under the question it answers', async () => {
+    render(<CityView />);
+    await mapOptions();
+    openMenu();
+    const likely = group('Where are fires likely?');
+    expect(likely.getByLabelText('Risk by small area')).toBeInTheDocument();
+    expect(likely.getByText('The riskiest hours')).toBeInTheDocument();
+    expect(await likely.findByText('All 23 wards')).toBeInTheDocument();
+    const there = group('What is there?');
+    expect(there.getByLabelText('Care homes, schools and other key places')).toBeInTheDocument();
+    expect(there.getByLabelText('Hydrants and open water')).toBeInTheDocument();
+    expect(there.getByText('Nearest to here')).toBeInTheDocument();
+    const comes = group('Who comes, and how fast?');
+    expect(comes.getByRole('button', { name: 'Start a fire, and watch the engines come' })).toBeInTheDocument();
+    expect(comes.getByLabelText('How soon fire engines arrive')).toBeInTheDocument();
+    expect(comes.getByLabelText('Fire stations and key sites')).toBeInTheDocument();
+    expect(comes.getByText('Who comes to my street?')).toBeInTheDocument();
+    const map = group('The map');
+    expect(map.getByLabelText('Moving traffic and people (simulated)')).toBeInTheDocument();
+    expect(map.getByLabelText('Night mode')).toBeInTheDocument();
+    expect(map.getByText('How to use the map')).toBeInTheDocument();
+  });
+
+  it('keeps what the rest of the UK has under the question it answers', async () => {
+    render(<CityView />);
+    const { onRegion, onReady } = await mapOptions();
+    act(onReady);
+    act(() => onRegion(overLeeds));
+    await screen.findByTestId('uk-figure');
+    openMenu();
+    const likely = group('Where are fires likely?');
+    expect(likely.getByText('How far to trust the scores')).toBeInTheDocument();
+    expect(likely.getByLabelText('Burnt ground (Scotland)')).toBeInTheDocument();
+    expect(group('What is there?').getByLabelText('Flood zones (Great Britain)')).toBeInTheDocument();
+  });
+
+  it('states the goal as the one heading of the page', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK');
+  });
+});
+
 describe('moving traffic and people', () => {
   const mapped = () => city.update.mock.calls.at(-1)?.[0].moving;
 

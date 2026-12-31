@@ -72,7 +72,7 @@ export default function CityLayout({
     </>
   );
   const brand = (
-    <Brand inert={covering}><h1 className="city-visually-hidden">Dwelling fires in Glasgow, and the risk of fire across the UK</h1></Brand>
+    <Brand inert={covering}><h1 className="city-visually-hidden">Fire Sight: where fires are likely, what is there, and who comes, for any place in the UK</h1></Brand>
   );
   const root = `app-container city-view${nightMode ? ' night-mode' : ''}`;
 
