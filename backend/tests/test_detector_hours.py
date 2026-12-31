@@ -15,8 +15,10 @@ pytest.importorskip("shapely")
 pytest.importorskip("pyproj")
 
 import detector_hours  # noqa: E402
+import traffic_flow  # noqa: E402
 
 HOURS = json.loads((ROOT / "data-pipeline/city3d/glasgow_detector_hours.json").read_text(encoding="utf-8"))
+COUNTED = json.loads((ROOT / "data-pipeline/city3d/glasgow_hourly_profile.json").read_text(encoding="utf-8"))["streets_weekday"]
 
 
 def flows(first, days, rush=8, detectors=4):
@@ -71,6 +73,15 @@ def test_the_share_of_vehicles_in_the_wrong_hour():
     assert detector_hours.wrong_hour([3, 1], [1, 1]) == pytest.approx(0.25)
 
 
+def test_a_weekday_follows_the_roadside_counts_by_day_and_the_detectors_at_night():
+    roadside, detectors = [999.0] * 7 + [2.0] + [1.0] * 11 + [999.0] * 5, [1.0] * 24
+    day = np.array(traffic_flow.weekday(roadside, detectors))
+    assert day.sum() == pytest.approx(2400)
+    assert day[7] == pytest.approx(2 * day[8]) and day[8:19] == pytest.approx(day[8])
+    assert day[7:19].sum() == pytest.approx(12 * day[0]) and day[19:] == pytest.approx(day[0])
+    assert day[5:7] / day[0] == pytest.approx(day[7] / day[0]), "the two hours before the first count fall short as it does"
+
+
 def test_the_committed_day_is_measured_and_the_map_uses_it():
     assert HOURS["detectors"] == 470 and HOURS["days"]["weekday"] > 400
     assert max(HOURS["wrong_hour_from_one_year_to_the_next"].values()) < 0.02
@@ -79,5 +90,6 @@ def test_the_committed_day_is_measured_and_the_map_uses_it():
     assert weekday.index(max(weekday)) == 17 and weekday.index(min(weekday)) == 3
     assert saturday[1] > 1.5 * weekday[1] and sunday[8] < weekday[8] / 2
     street = json.loads((ROOT / "frontend/fire_website/public/data/city3d/traffic.json").read_text(encoding="utf-8"))["hours"]["street"]
-    assert street["weekday"] == pytest.approx([value / 2400 for value in weekday], abs=1e-5)
+    assert street["weekday"] == pytest.approx([value / 2400 for value in traffic_flow.weekday(COUNTED, weekday)], abs=1e-5)
+    assert street["weekday"][7] > 1.3 * weekday[7] / 2400, "main roads fill up before 08:00"
     assert street["weekend"] == pytest.approx([(a + b) / 4800 for a, b in zip(saturday, sunday)], abs=1e-5)

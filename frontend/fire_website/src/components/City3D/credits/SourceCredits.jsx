@@ -20,7 +20,8 @@ const LAYERS = [
   ['water', 'Open water'],
   ['hydrants', 'Hydrants'],
   ['places', 'Care homes, schools and other key places'],
-  ['residents', 'People living in a block'],
+  ['residents', 'People living in a block in Glasgow'],
+  ['residents_ew', 'People living in a building in England and Wales'],
   ['openstreetmap', 'Streets, river and names'],
   ['openmaptiles', 'Street tile schema'],
   ['openfreemap', 'Street tile service'],
@@ -51,7 +52,7 @@ function Licences({ source }) {
 export default function SourceCredits() {
   const sources = useContext(SourcesContext);
   // Credit lines a licence asks for, shown without opening anything.
-  const credits = Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean);
+  const credits = [...new Set(Object.values(sources).flatMap(({ licences }) => licences ?? []).map(({ credit }) => credit).filter(Boolean))];
   return (
     <div className="city-credits">
       <p className="city-muted">

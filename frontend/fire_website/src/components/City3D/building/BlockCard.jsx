@@ -8,6 +8,7 @@ import { scoreOf, signed } from '../uk/shopPoints';
 import { nationName } from '../uk/ukRisk';
 import { nearestHydrants, nearestWaters } from '../water/water';
 import { HIGH_M, areaFires, averageBlock, buildingTitle, floorsText, metresText, usesText } from './facts';
+import { usePeople } from './people';
 import './building.css';
 
 const EXTERNAL = { external: true };
@@ -23,11 +24,11 @@ function Height({ block }) {
   );
 }
 
-/** `people` is [low, high], null where nothing sure can be said, or undefined while it loads. */
-function People({ people }) {
+/** `people` is of usePeople in people.js. */
+function People({ people, census }) {
   if (people === undefined) return 'Loading…';
   if (!people) return 'No estimate for this building';
-  return <>About {people[0]} to {people[1]}<small>Estimate from the 2022 census. Not a count of who is inside now.</small></>;
+  return <>About {people[0]} to {people[1]}<small>Estimate from the {census} census. Not a count of who is inside now.</small></>;
 }
 
 function AroundHere({ at, fires, people }) {
@@ -49,7 +50,7 @@ function AroundHere({ at, fires, people }) {
           {' '}<strong>{average.years === 1 ? 'about once a year' : `about once in ${average.years} years`}</strong>.
         </p>
       )}
-      <p>Risk rank in {nationName(council.nation)}: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
+      <p>This area&apos;s rank in {nationName(council.nation)} by how many fires are expected in it: homes {area.homes_score}, commercial buildings {commercial}, out of 100.
         {points && ` Of the ${commercial}, the model gives ${area.buildings_score} and your shop points ${signed(commercial - area.buildings_score)}.`}</p>
       <p className="city-muted">Averages for the area in {at.year}. {nationName(council.nation)}&apos;s numbers rest on {nation.rests_on}. They do not say that a building will burn.</p>
     </>
@@ -73,7 +74,7 @@ function OwnLevel({ london: { level, manifest } }) {
   );
 }
 
-function Sources({ block, look }) {
+function Sources({ block, look, people }) {
   return (
     <details className="city-more">
       <summary>Where these facts come from</summary>
@@ -84,7 +85,7 @@ function Sources({ block, look }) {
         </p>
       ) : <p>The outline and height are from OpenStreetMap, where volunteers draw them.</p>}
       <p>The floors are worked out from the height.{look.streets && ' The street is the nearest one, not the address. What is inside is what OpenStreetMap shows, so some is missing.'}
-        {block.uid && ' The people are one postcode\'s census count, shared over its homes. In tests, about four in five such ranges held a postcode\'s true number.'}</p>
+        {people && ' The people are one postcode\'s census count, shared over its homes. In tests, about four in five such ranges held a postcode\'s true number.'}</p>
     </details>
   );
 }
@@ -94,9 +95,9 @@ function Sources({ block, look }) {
  * `look` is of building/look.js, `at` and `london` of useUk.js.
  */
 export default function BlockCard({ block, look, at, london = null, sites, arrivals, water, onStartFire, onClose, onShow, onShowWater }) {
-  const peopleFile = useApiResource(block.uid ? '/data/city3d/residents.json' : null, FAILED, EXTERNAL);
+  const living = usePeople(block, look, at?.council.nation);
   const counts = useApiResource(at ? `/data/uk-risk/counts-1/${at.council.nation}/${at.council.code}.json` : null, FAILED, EXTERNAL);
-  const people = peopleFile.status === 'loading' ? undefined : peopleFile.data?.[block.uid] ?? null;
+  const people = living?.people;
   const reached = Boolean(arrivals.at(look.at));
   const stations = reached ? [] : nearestSites(sites?.data, 'fire', look.at);
   const supplies = water?.on ? [...nearestHydrants(water.hydrants, look.at, 1), ...nearestWaters(water.access, look.at, 1)] : [];
@@ -106,7 +107,7 @@ export default function BlockCard({ block, look, at, london = null, sites, arriv
       <dl className="city-building">
         <div><dt>Height</dt><dd><Height block={block} /></dd></div>
         {look.area > 0 && <div><dt>Ground area</dt><dd>{look.area.toLocaleString('en-GB')} m²</dd></div>}
-        {block.uid && peopleFile.status !== 'error' && <div><dt>People living here</dt><dd><People people={people} /></dd></div>}
+        {living && <div><dt>People living here</dt><dd><People {...living} /></dd></div>}
         {inside && <div><dt>Inside</dt><dd>{inside}</dd></div>}
       </dl>
       {stations.length > 0 && (
@@ -125,7 +126,7 @@ export default function BlockCard({ block, look, at, london = null, sites, arriv
       )}
       {london && <OwnLevel london={london} />}
       {at && <AroundHere at={at} fires={areaFires(at.area, at.council, counts.data)} people={people} />}
-      <Sources block={block} look={look} />
+      <Sources block={block} look={look} people={people} />
     </PickCard>
   );
 }

@@ -22,7 +22,7 @@ export default function BlocksPanel({ ward, wardText, onShow }) {
   const streetText = (block) => {
     if (streets?.included === false) return '';
     return block.street
-      ? `, nearest named street: ${block.street}`
+      ? `, near ${block.street}`
       : `, no named street within ${streets?.max_distance_m ?? 50} m`;
   };
   return (
@@ -40,11 +40,11 @@ export default function BlocksPanel({ ward, wardText, onShow }) {
       >
         {high.length === 0 ? <p>No block in {ward?.ward_name} is higher than {HIGH_M} m on average.</p> : (
           <>
-            {high.length === listed.length && <p>The {high.length} highest blocks:</p>}
+            {high.length === listed.length && <p>The {high.length} highest blocks, by average height:</p>}
             <ol>
               {high.map((block) => (
                 <li key={block.uid}>
-                  <span>{block.height} m on average{streetText(block)}</span>
+                  <span><b>{block.height} m</b>{streetText(block)}</span>
                   <button type="button" className="city-button" disabled={!onShow} onClick={() => onShow(block)}>
                     Show on map<span className="city-visually-hidden">: {block.uid}</span>
                   </button>

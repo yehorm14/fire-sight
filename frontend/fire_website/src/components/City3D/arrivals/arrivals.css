@@ -84,10 +84,15 @@
 
 .city-view .city-pieces-low .reach-facts .city-legend {
   grid-area: 4 / 1 / 5 / 3;
-  padding-top: 6px;
+  padding-top: 8px;
+}
+
+.city-view .city-pieces-low .reach-facts .city-figure :is(strong, span) {
+  margin-top: 6px;
 }
 
 .city-view .city-pieces-low .reach-words {
+  grid-row: 5;
   gap: 3px;
   padding: 6px 2px 0;
   font-size: .75rem;

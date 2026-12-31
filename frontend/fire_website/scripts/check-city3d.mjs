@@ -53,6 +53,8 @@ const STREETS = {
 const STREET_TILE = Buffer.from('GmUKCGJ1aWxkaW5nEhwIARIEAAABARgDIhAJuB64HhqQAwAAkAOPAwAPGg1yZW5kZXJfaGVpZ2h0GhFyZW5kZXJfbWluX2hlaWdodCIJGQAAAAAAAD5AIgkZAAAAAAAAAAAogCB4Ahp/ChN0cmFuc3BvcnRhdGlvbl9uYW1lEhUIARIEAAABARgCIgkJ0A+wIgqgHwASEQgCEgQCAgEDGAEiBQnoILAiGgRuYW1lGgVjbGFzcxoDcmVmIg0KC1N0dWIgU3RyZWV0IgcKBW1pbm9yIgMKATEiCgoIbW90b3J3YXkogCB4AhpACgNwb2kSEQgBEgQAAAEBGAEiBQmAIIAgGgRuYW1lGgVjbGFzcyIGCgRTdHViIgwKCnJlc3RhdXJhbnQogCB4Ag==', 'base64');
 /** The middle of one such tile, in Manchester. */
 const STUB_BUILDING = '53.48151,-2.25220';
+/** The middle of another, in Oldham, which holds a building with an estimate of its people (public/data/residents). */
+const LIVED_IN_BUILDING = '53.54684,-2.18628';
 /** The middle of another, in London, which lies inside a building with the level "High" (public/data/uk-risk-buildings). */
 const LISTED_BUILDING = '51.51558,0.01099';
 /** A small area in Leeds with shops that count, and a commercial score with room for more. */
@@ -713,7 +715,7 @@ try {
     await context.close();
   }
 
-  if (inPart(2)) {
+  if (inPart(5)) {
     const residents = readData('residents.json');
     const { page, context, seen } = await open(CENTRE);
     await page.waitForFunction(() => window.cityMap.getLayer('signs'));
@@ -751,7 +753,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) {
+  if (inPart(5)) {
     const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=55.8655,-4.2965,16,0,0');
     await page.waitForFunction(() => window.cityMap.getLayer('reach'));
     await settle(page);
@@ -781,7 +783,7 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+  if (inPart(5)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
     const { page, context, seen } = await open('/?reach=now-first&hour=17&day=weekday&at=51.5322,-0.1058,14.5,0,0', { viewport });
     await page.waitForFunction(() => window.cityMap.getLayer('reach') && window.cityMap.queryRenderedFeatures({ layers: ['reach'] }).length > 20).catch(() => {});
     await settle(page);
@@ -806,12 +808,11 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
+  if (inPart(5)) for (const [size, viewport] of [['laptop', DESKTOP], ['phone', PHONE]]) {
     const { page, context, seen } = await open('/?hour=17&day=weekday&at=55.8606,-4.2508,15,0,0', { viewport });
     await page.locator('.city-menu-button').click();
     await page.getByRole('button', { name: 'Start a fire, and watch the engines come' }).click();
     await page.getByText('Where is the fire?').first().waitFor();
-    if (size === 'laptop') await page.locator('.city-menu-button').click();
     await page.mouse.click(viewport.width / 2, viewport.height / 5);
     const card = page.locator('.city-pick');
     await card.locator('.engines-list').waitFor().catch(() => {});
@@ -837,7 +838,20 @@ try {
     quiet.push(...seen.errors);
     await context.close();
   }
-  if (inPart(2)) {
+  if (inPart(5)) {
+    const { page, context, seen } = await open('/?fire=51.5145,-0.0900&hour=12&day=weekday');
+    await page.locator('.city-pick .engines-list').waitFor().catch(() => {});
+    await arrive(page);
+    await settle(page);
+    const clear = await page.evaluate(() => [...document.querySelectorAll('.engines-sign')].map((sign) => {
+      const { x, y, width, height } = sign.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height)?.tagName === 'CANVAS';
+    }));
+    report(clear.length === 3 && clear.every(Boolean), 'laptop: a fire whose ways reach far to the left is framed clear of the card there', JSON.stringify(clear));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(5)) {
     const { page, context, seen } = await open(`/?at=${STUB_BUILDING},16,0,0`, { streetTile: STREET_TILE });
     await settle(page);
     const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
@@ -846,8 +860,21 @@ try {
     await card.getByText('home fires').waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
-    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /Risk rank in England/.test(facts) && !/People living here/.test(facts),
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /rank in England by how many fires/.test(facts) && /People living here\s+No estimate for this building/.test(facts),
       'a building outside Glasgow shows its street, height, what is inside, who comes to a fire and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+  if (inPart(2)) {
+    const { page, context, seen } = await open(`/?at=${LIVED_IN_BUILDING},16,0,0`, { streetTile: STREET_TILE });
+    await settle(page);
+    const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), LIVED_IN_BUILDING.split(',').map(Number));
+    await page.mouse.click(x, y);
+    const people = page.locator('.city-pick').getByText(/About \d+ to \d+/);
+    await people.waitFor().catch(() => {});
+    const said = await people.count() ? await people.innerText() : 'no range';
+    report(/^About \d+ to \d+\s+Estimate from the 2021 census\. Not a count of who is inside now\.$/.test(said),
+      'a building in England shows its people as a range', said.replace(/\s+/g, ' '));
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1111,7 +1138,7 @@ try {
     await context.close();
   }
   // 15b: a ward that is chosen is framed clear of the glass.
-  if (inPart(3)) for (const viewport of [DESKTOP, PHONE, { width: 844, height: 390 }]) {
+  if (inPart(1)) for (const viewport of [DESKTOP, PHONE, { width: 844, height: 390 }]) {
     const { page, context } = await open(CENTRE, { viewport });
     const covered = [];
     for (const id of ['S13002975', 'S13002967', 'S13002971']) {
@@ -1624,7 +1651,7 @@ try {
   }
 
   // 14: links from before there was one map still open the ward that they name.
-  if (inPart(3)) for (const link of ['/?view=map&ward=S13002975&fy=2&source=model&panel=ranking', '/?view=3d&ward=S13002975']) {
+  if (inPart(1)) for (const link of ['/?view=map&ward=S13002975&fy=2&source=model&panel=ranking', '/?view=3d&ward=S13002975']) {
     const { page, context, seen } = await open(link);
     const opened = await page.getByLabel('Ward', { exact: true }).inputValue();
     await page.getByLabel('Ward', { exact: true }).selectOption('S13002967');

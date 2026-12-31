@@ -44,14 +44,14 @@ const useArrived = (codes, files) => useGathered(useMemo(() => codes.filter((id)
 
 /**
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
- * { zoom, box, centre, inGlasgow }. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
+ * { zoom, box, centre, middle, inGlasgow } of cityMap.js. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
  * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
  * `building` is the `look` of a picked building, or null: `at` then tells about the area around it, and `ownLevel` about
  * the building itself, in London only.
  * What is described is the picked council or area, or without one in view the council in the middle of the map.
  */
 export function useUk({ region, entry, update, mapReady = false, building = null }) {
-  const { zoom, box: view, centre, inGlasgow } = region;
+  const { zoom, box: view, centre, middle: mapMiddle = centre, inGlasgow } = region;
   const active = !inGlasgow || entry.areas === '1';
   const near = zoom >= AREAS_ZOOM;
   const ready = !active && mapReady && zoom < READY_ZOOM;
@@ -64,7 +64,10 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   const picked = parsePlace(entry.place);
   const pickedCouncil = data?.councils.get(picked.council) ?? null;
   const shown = pickedCouncil && boxesMeet(pickedCouncil.box, view) ? pickedCouncil.code : null;
-  const middle = useMiddle(active && !shown ? data : null, centre);
+  const looking = active && !shown ? data : null;
+  const inSight = useMiddle(looking, centre);
+  const inMiddle = useMiddle(looking, mapMiddle);
+  const middle = inSight ?? inMiddle;
   /** At sea, the council last described stays. */
   const [last, setLast] = useState(null);
   const code = shown ?? middle ?? last;

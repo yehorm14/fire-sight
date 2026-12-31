@@ -34,13 +34,14 @@ export function useSources() {
   const hydrants = useRecord('hydrants', 'water');
   const places = useRecord('places', 'places');
   const residents = useRecord('residents');
+  const residentsEw = useRecord('residents', 'residents');
   return useMemo(() => ({
-    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, water, hydrants, places, residents, traffic_flow: trafficFlow, uk_cars: ukCars, uk_people: ukPeople, people_flow: peopleFlow, arrivals, engines, hours }).filter(([, record]) => record)),
+    ...Object.fromEntries(Object.entries({ buildings, terrain, contours, fires, floods, wards_text: wardsText, sites, water, hydrants, places, residents, residents_ew: residentsEw, traffic_flow: trafficFlow, uk_cars: ukCars, uk_people: ukPeople, people_flow: peopleFlow, arrivals, engines, hours }).filter(([, record]) => record)),
     uk_risk: UK_SOURCE,
     london_buildings: LONDON_SOURCE,
     flood_zones: ZONES_SOURCE,
     flood_warnings: WARNINGS_SOURCE,
     burnt_ground: BURNT_SOURCE,
     ...LIVE_SOURCES,
-  }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants, places, residents, trafficFlow, ukCars, ukPeople, peopleFlow, arrivals, engines, hours]);
+  }), [buildings, terrain, contours, fires, floods, wardsText, sites, water, hydrants, places, residents, residentsEw, trafficFlow, ukCars, ukPeople, peopleFlow, arrivals, engines, hours]);
 }

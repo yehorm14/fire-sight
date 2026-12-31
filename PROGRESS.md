@@ -10,6 +10,13 @@
 
 ## Session log (newest first)
 
+### 2026-12-30: Who may live in a building in England or Wales
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the card of a pressed building shows how many people may live there, as a range, for 261,314 buildings in England and Wales ([guide](docs/PEOPLE.md)). Only Glasgow had this. It comes from the 2021 census and the ONS's list of addresses.
+- **Known limits:** an estimate, right to within about 5% to 23% in the middle case. Houses, small blocks, halls, new flats and buildings that OpenStreetMap does not have show no number. The ranges were tested on blocks of flats, hardly on rows of houses.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-30: Engines tried over real streets
 - **Asked for:** the owner wants the work on fires and engines to go on, and tested.
 - **Tested:** a fire in each of the twelve cities over real streets, at noon and in ten of them at 03:00, at laptop and phone size; 3,600 fires at random places, 300 in each city. For 608 of those, in open country, no street is within 300 m and no engine is sent. For the others two engines come and their times lie in their ranges. The routes looked at over real streets lie within 1 m of a mapped one. For the 489 fires compared, none of the next eight stations would have been sooner.
@@ -18,27 +25,22 @@
 - **Known limits:** a fire beside a dual carriageway counts as on it, so an engine can take a long way round to a place close by (about 1 in 80).
 - **Going live:** the owner said yes on 2026-12-30.
 
-### 2026-12-29: Fire engines in seven more English cities
-- **Asked for:** the owner wanted all the major cities, with as much data as possible.
-- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
-- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
-- **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
-- **Going live:** the owner said yes on 2026-12-30.
+### 2026-12-30: Weekday mornings on Glasgow's streets
+- **Fault:** with the hours that went live today, streets were too quiet from 05:00 to 08:00 on weekdays. The council's detectors miss much of the early traffic on main roads.
+- **Done:** weekdays from 07:00 to 19:00 follow the government's roadside counts again, and 05:00 and 06:00 are raised by the same step ([guide](docs/CITY3D.md#moving-traffic-and-people)). At 07:00 on a weekday 43% more cars are out than before. Evenings, nights and weekends stay as the detectors measured them.
+- **Checked:** at places left out of the average, 4.0% of the vehicles by day are in the wrong hour, against 5.6% before.
+- **Known limits:** nobody counts by the road at weekends, so early weekend mornings may be too quiet as well.
+- **Going live:** the owner said yes on 2026-12-31.
 
-### 2026-12-29: Arrival times by street in London and three more cities
-- **Asked for:** the owner wanted more of London and the UK.
-- **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
-- **Checked:** the times agree with the simulation of a fire on the same streets to within seconds.
-- **Known limits:** as for the simulation. Streets can be pressed there but not yet found by name.
-- **Going live:** the owner said yes on 2026-12-30.
-
-### 2026-12-29: Start a fire and watch the engines come
-- **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
-- **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
-- **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
-- **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
-- **Going live:** the owner said yes on 2026-12-30.
-- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+### 2026-12-30: Nights in the other cities of the UK
+- **Asked for:** the owner wants traffic in all major cities to be realistic, and 01:00 to differ clearly from midday.
+- **Fault:** cities and towns without counts of their own at night borrowed half of it from an older Glasgow night, which was too quiet, most of all at weekends.
+- **Done:** they now take the mean of Edinburgh's nights and of those that Glasgow's detectors measured ([guide](docs/MOVING_UK.md#how-far-to-trust-it)). In Manchester 01:00 goes from 11% to 14% of midday on a weekday, from 18% to 23% on a Saturday and from 22% to 29% on a Sunday.
+- **Checked:** against Edinburgh's own counters and Lambeth's in London, the measured night fits better on weekdays, Saturdays and Sundays. At 05:00 and 06:00 on weekdays it did not, so those two hours are Edinburgh's alone.
+- **Also:** the build gives Aberdeen and Dundee cars on their smaller through roads, since both are now in the list of cities.
+- **Known limits:** still borrowed: no other city publishes its nights.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-30: Traffic that is seen to move
 - **Asked for:** the owner found that yellow traffic looks like the roads of a common map, so that nobody notices that something moves.
@@ -47,6 +49,27 @@
 - **Known limits:** a car that turns can still brush a standing one in a narrow junction, and a lorry sometimes waits in the middle of one.
 - **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-30: Every feature in every city
+- **Asked for:** the owner wants everything to work in every city, tested thoroughly.
+- **Tested:** 14 views in each of 16 cities at laptop and phone size, on the live site and on `dev`; links, reload, Back and Forward; one hour for everything; feeds that fail and come back; visitors with older files; a building pressed over real streets in each city.
+- **Fixed, times:** far from a station the usual time of an engine could lie outside its own range, and the second engine could come before the first ([guide](docs/ARRIVALS.md)).
+- **Fixed, phones:** arrival times, the council and the "nearest" lists follow the part of the map that no card covers, and a city from the menu lands there.
+- **Fixed, silence:** the map says when a place has no arrival times or no walkers, and when stations, key places, water or hydrants did not load, with Retry. A failure is forgotten once its layer is off.
+- **Fixed, data:** 38 West Midlands stations lose the code before their name ("Lad - Ladywood"). The inputs are the same.
+- **Also:** Aberdeen and Dundee are in the menu. The card of a building says that an area's rank counts fires, not fires for each home.
+- **Known limits:** no walkers in Aberdeen and Dundee; no arrival times in Leeds, Cardiff and Belfast. From middling heights some walkers in covered markets show through a low roof.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2026-12-30: Every feature looked at, and polished
+- **Asked for:** the owner wants all features to look good and be pleasant to use.
+- **Done:** the menu is in groups (fire engines, streets and places, floods, the map, find out more), with "Start a fire" as its one yellow button. Cards close with a round button. Lists of blocks have one line each and a button at the right. The end of a card or of the menu fades while there is more below. "Start a fire" closes the menu, so that the map can be pressed, and the list of cities stays folded where the simulation already works. A credit that several layers ask for is written once.
+- **Also in it:** on a phone, a place chosen from a list lands clear of the card (PR #247).
+- **Then, over real streets:** on a laptop a fire or an engine could start behind the card at the left (4 of 8 places tried), and is now framed clear of it. On a phone the card of a building is shorter. Signs of key places wait until there is room, and no longer lie on top of each other.
+- **Looked at:** every feature at laptop and phone size, some at tablet size, by day and night, over real streets in Glasgow, Edinburgh, London, Manchester, Birmingham and Bristol.
+- **Going live:** the owner said yes on 2026-12-31.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox. The fade is not drawn by browsers without scroll timelines.
 
 ### 2026-12-30: Measured hours for Glasgow's streets
 - **Asked for:** the owner chose to add the council's past traffic counts (2019 to 2023) to the moving traffic.
@@ -65,19 +88,6 @@
 - **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
-### 2026-12-29: The colour key marks no step without an area
-
-- **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
-- **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
-- **Going live:** the owner said yes on 2026-12-30.
-
-### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
-- **Asked for:** the owner asked for cars and people that move realistically.
-- **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
-- **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
-- **Going live:** the owner said yes on 2026-12-30.
-- **Not tested:** a real phone, Safari itself, Firefox.
-
 ### 2026-12-29: Scotland's burnt ground
 - **Asked for:** the owner wants as much data as possible for the whole UK, and allowed NatureScot's download site.
 - **Done:** a switch, "Burnt ground (Scotland)", draws 1,298 wildfires and burns of 5 hectares or more since 2018, with a card for each and a list of the largest wildfires.
@@ -86,15 +96,24 @@
 - **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** real streets under it, a real phone, Safari itself, Firefox.
 
+### 2026-12-29: Tall blocks of flats across the UK
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** the switch for care homes, schools and other key places also shows 5,958 tall blocks of flats, 7 floors or more or 18 m or more, with their floors where the map has them ([guide](docs/PLACES.md)).
+- **Known limits:** volunteers mapped them, so many are missing, and about half have no name. The largest file of places, central London, grew from 122 KB to 231 KB, so its limit went from 200 KB to 250 KB.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
 ### 2026-12-29: A shorter key for the flood zones
 - **Why:** with the flood zones on, the card took two thirds of a laptop's height.
 - **Done:** the key keeps the two blues, the warning about single homes and the credit. What else a reader needs (the sea, defences, climate change) stands under the switch in the menu while it is on.
 - **Going live:** the owner said yes on 2026-12-30.
 
-### 2026-12-29: Traffic that is as quiet at night as it should be
-- **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
-- **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
-- **Next:** main roads of the rest of Great Britain.
+### 2026-12-29: The riskiest hours in England
+- **Asked for:** the owner wants as much data as possible for the whole UK.
+- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
+- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
+- **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Live flood warnings in England
 - **Asked for:** the owner wants as much data as possible for the whole UK.
@@ -105,19 +124,12 @@
 - **Going live:** the owner said yes on 2026-12-29.
 - **Not tested:** a severe warning (none was in force), a real phone, Safari itself, Firefox.
 
-### 2026-12-29: The riskiest hours in England
-- **Asked for:** the owner wants as much data as possible for the whole UK.
-- **Done:** with a council in England in view, "The riskiest hours" shows England's 427,133 accidental home fires and the 2,890 deaths in them by hour, 2010-11 to 2025-26 ([guide](docs/ARRIVALS.md#the-riskiest-hours)). It showed Scotland's before.
-- **Known limits:** Scotland counts all home fires, so the two cannot be compared. The panel is hidden in Wales and Northern Ireland.
-- **Going live:** the owner said yes on 2026-12-29.
-- **Not tested:** a real phone, Safari itself, Firefox.
-
-### 2026-12-29: Tall blocks of flats across the UK
-- **Asked for:** the owner wants as much data as possible for the whole UK.
-- **Done:** the switch for care homes, schools and other key places also shows 5,958 tall blocks of flats, 7 floors or more or 18 m or more, with their floors where the map has them ([guide](docs/PLACES.md)).
-- **Known limits:** volunteers mapped them, so many are missing, and about half have no name. The largest file of places, central London, grew from 122 KB to 231 KB, so its limit went from 200 KB to 250 KB.
-- **Going live:** the owner said yes on 2026-12-29.
-- **Not tested:** a real phone, Safari itself, Firefox.
+### 2026-12-29: Fire engines in seven more English cities
+- **Asked for:** the owner wanted all the major cities, with as much data as possible.
+- **Done:** the simulation and the arrival times by street also work in Birmingham, Bristol, Liverpool, Manchester, Newcastle, Nottingham and Sheffield, each with the whole area of its fire service. How many engines each station has was read from what the services publish. Crews that only work by day are away at night ([guide](docs/ARRIVALS.md#the-seven-english-services)).
+- **Checked:** the shares of home fires reached within 5, 8 and 10 minutes are within 8 points of the published ones in all seven.
+- **Not covered:** Leeds, Bradford, Cardiff and Belfast, because no list of engines by station was found.
+- **Going live:** the owner said yes on 2026-12-30.
 
 ### 2026-12-29: Cars that no longer drive into each other
 - **Asked for:** the owner wanted cars that drive realistically.
@@ -175,6 +187,39 @@
 - **Done:** a switch, off at first and only outside Glasgow, draws flood zones 2 and 3 for rivers and the sea. The pictures come straight from the Environment Agency (from zoom 10) and Natural Resources Wales (from zoom 12), so nothing is stored here. The security policy allows those two services by their paths ([deployment](docs/DEPLOY.md)).
 - **Known limits:** nothing shows while a service is down, and a notice then says so. A picture took 1 to 2 seconds when measured. England leaves flood defences out and Wales allows for climate change, so the two cannot be compared. Scotland outside Glasgow and Northern Ireland have none.
 - **Going live:** the owner said yes on 2026-12-29.
+- **Not tested:** a real phone, Safari itself, Firefox.
+
+### 2026-12-29: Arrival times by street in London and three more cities
+- **Asked for:** the owner wanted more of London and the UK.
+- **Done:** "How soon fire engines arrive" and "Who comes to a fire here" also work in London, Edinburgh, Aberdeen and Dundee ([guide](docs/ARRIVALS.md#the-other-cities)). The ground pales there, so that the streets can be read.
+- **Checked:** the times agree with the simulation of a fire on the same streets to within seconds.
+- **Known limits:** as for the simulation. Streets can be pressed there but not yet found by name.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Start a fire and watch the engines come
+- **Asked for:** the owner wanted a mode that simulates how fast engines get from their station to a fire, "like in real life".
+- **Done:** a button in the menu, and on the card of a building or street, starts a fire. The two engines that would be there first drive along real streets at the speed of the chosen hour, with a clock, a choice of speeds and a map that can follow. It works in Glasgow, Edinburgh, Aberdeen, Dundee and London ([guide](docs/ARRIVALS.md#the-simulation)).
+- **Checked:** against the arrival times on the same map, and against 700 real home fires in London, where half of the times were within 47 seconds.
+- **Known limits:** it takes every engine to be in its station. In Scotland its times were never checked against real trips, because none are published. Other cities wait for lists of how many engines their stations have.
+- **Going live:** the owner said yes on 2026-12-30.
+- **Not tested:** a real phone, Safari itself, Firefox, a screen reader.
+
+### 2026-12-29: Traffic that is as quiet at night as it should be
+- **Asked for:** the owner wanted 01:00 and 12:00 to look completely different.
+- **Done:** the data had 8% of the busiest hour at 01:00 on a street, but the map drew as many cars as fit at each hour, so at night it looked nearly as full as by day, most of all on a phone. Now it draws the same share at every hour, and the key says how much of the busiest hour is out. The switches and the hour also work outside Glasgow, ready for other cities.
+- **Next:** the ground outside Glasgow is flat, so hills and bridges are missing there.
+
+### 2026-12-29: The colour key marks no step without an area
+
+- **Fault, seen on the live site:** close up outside Glasgow, with no area pressed, the key marked "0–49" as if it belonged to the council's percentage.
+- **Done:** the key marks a step only once an area is pressed. Tests in `ukRisk.test.js` and `CityView.test.jsx`.
+- **Going live:** the owner said yes on 2026-12-30.
+
+### 2026-12-29: Cars that queue at the lights, and more lifelike walkers
+- **Asked for:** the owner asked for cars and people that move realistically.
+- **Done:** close in, cars speed up, keep their distance, slow for bends and queue at the 896 junctions and crossings with lights on OpenStreetMap, with brake lights, and buses wait at their stops. Walkers go at their own pace, some in pairs, bend their knees and keep to the pavement of wide roads. They are lilac while the streets are coloured by arrival times, since both were teal ([guide](docs/CITY3D.md#moving-traffic-and-people)).
+- **Known limits:** when the lights change is made up, so queues are typical and not those of a street. Cars turn off by leaving the line, not by turning. Roads over and under each other are drawn on one level, as before.
+- **Going live:** the owner said yes on 2026-12-30.
 - **Not tested:** a real phone, Safari itself, Firefox.
 
 ### 2026-12-29: Care homes, schools and other key places
