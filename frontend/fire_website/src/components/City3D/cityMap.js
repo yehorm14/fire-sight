@@ -350,7 +350,7 @@ export async function createCityMap({
     else if (block) onPick({ kind: 'block', properties: block.properties, look: block.look, wardId: block.properties.ward_id ?? null });
     else if (street) onPick({ kind: 'street', properties: { at: [lngLat.lng, lngLat.lat], id: street.properties.id }, wardId: null });
     else if (ground) onPick({ kind: pickable[ground.layer.id], properties: { ...ground.properties, id: ground.id, at: lngLat.toArray() }, wardId: null });
-    else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
+    else if (place) onPick({ kind: pickable[place.layer.id], properties: { ...place.properties, at: lngLat.toArray() }, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   }
   map.on('click', pickAt);

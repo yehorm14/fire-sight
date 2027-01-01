@@ -61,7 +61,10 @@ const WATER_ZOOM = 14.5;
 /** How far above the middle of a small screen a chosen place comes to rest, clear of its card. */
 const ABOVE_CARD = 0.3;
 const WATER_CARDS = ['water', 'hydrant'];
-const CARDS = ['block', 'site', 'street', 'essential', 'burnt', ...WATER_CARDS];
+/** What can be picked and has a card. A small area is picked in the address (useUk.js), and its card goes with that. */
+const CARDS = ['block', 'site', 'street', 'postcode', 'essential', 'burnt', ...WATER_CARDS];
+/** Those whose card answers the three questions about a place. */
+const PLACE_CARDS = ['block', 'street', 'postcode', 'area'];
 const EXTERNAL = { external: true };
 const GLASGOW = WHOLE_CITY.bounds.flat();
 /** Where the page is about without a map. */
@@ -124,7 +127,9 @@ export default function CityView() {
   const wards = wardsFile.data?.years && wardsFile.data.features ? wardsFile.data : null;
   const dataFailed = wardsFile.status === 'error' || (wardsFile.status === 'ready' && !wards);
 
-  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', building: pick?.look ?? null });
+  const pickedPlace = PLACE_CARDS.includes(pick?.kind) ? pick.look?.at ?? pick.properties.at : null;
+  const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', place: pickedPlace, building: pick?.look ?? null });
+  const card = pick ?? (uk.area && uk.at ? { kind: 'area', properties: { area: uk.area.area, at: uk.at.middle } } : null);
   const { inGlasgow } = shownRegion;
   const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
@@ -164,15 +169,15 @@ export default function CityView() {
   const moving = useMoving({ entry, update, hours, region: shownRegion });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
   const [streetsWanted, setStreetsWanted] = useState(false);
-  const cardPlace = pick?.kind === 'street' ? pick.properties.at : pick?.look?.at ?? null;
+  const cardPlace = card?.kind === 'area' ? card.properties.at : pickedPlace;
   const cityArrivals = useCityArrivals({ entry, update, moment, region: shownRegion, place: cardPlace, hidden: inGlasgow });
-  const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(pick?.properties.uid) || pick?.kind === 'street'), hidden: !inGlasgow });
+  const glasgowArrivals = useArrivals({ entry, update, moment, wanted: inGlasgow && (streetsWanted || Boolean(cardPlace)), hidden: !inGlasgow });
   const arrivals = inGlasgow ? glasgowArrivals : cityArrivals;
   const cityStreets = useStreetNames({ wanted: streetsWanted && !inGlasgow, region: shownRegion });
   const streets = inGlasgow
     ? { status: glasgowArrivals.status, retry: glasgowArrivals.retry, where: 'Glasgow', find: (typed) => (glasgowArrivals.data ? streetsNamed(glasgowArrivals.data, typed) : []) }
     : cityStreets;
-  const engines = useEngines({ entry, update, moment, wanted: ['block', 'street'].includes(pick?.kind) });
+  const engines = useEngines({ entry, update, moment, wanted: Boolean(cardPlace) });
   const [follow, setFollow] = useState(false);
   const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
   const water = useWater({ entry, update, centre: shownRegion.centre, picked: pick?.kind === 'water' ? pick.properties.id : null });
@@ -202,29 +207,37 @@ export default function CityView() {
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
   const latestPickPlace = useRef(uk.pick);
+  const latestLeaveArea = useRef(uk.leaveArea);
+  /** Where a small area was pressed, to be moved clear of the card that it opens. */
+  const pressedArea = useRef(null);
   const latestAnnounce = useRef(announce);
   const latestStartFire = useRef(null);
   const hasData = mapState !== null;
 
+  const areaCode = uk.area?.area ?? null;
   // A pick's card is at the top of the side column, which may have been scrolled away from it.
   useEffect(() => {
-    if (pick) panels.current.scrollTop = 0;
-    const place = pick?.look?.at ?? (WATER_CARDS.includes(pick?.kind) && !pick.flown ? pick.properties.at : null);
+    if (pick || areaCode) panels.current.scrollTop = 0;
+    const place = pick?.look?.at ?? (pick?.flown ? null : pick?.properties.at) ?? (areaCode && pressedArea.current);
+    pressedArea.current = null;
     if (!place) return;
     const box = (element) => element.getBoundingClientRect();
     const map = box(container.current);
     city.current?.reveal(place, compact
       ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX.above }
       : { right: box(panels.current).left - map.left - PICK_ROOM_PX.beside });
-  }, [pick, compact]);
+  }, [pick, areaCode, compact]);
 
   useEffect(() => {
     latestState.current = mapState;
     latestPickWard.current = pickWard;
     latestPickPlace.current = uk.pick;
+    latestLeaveArea.current = uk.leaveArea;
     latestAnnounce.current = announce;
     latestStartFire.current = startFire;
     onRestore.current = (restored, left) => {
+      setPick(null);
+      city.current?.setPicked(null);
       const home = openingCamera(restored);
       if (restored.place !== left.place) show(linkCamera(restored.at) ?? (restored.place && uk.viewOf(restored.place)) ?? home, 'Showing that view again.');
       else if (restored.ward && (restored.ward !== left.ward || !restored.at)) showWard(restored.ward);
@@ -298,7 +311,9 @@ export default function CityView() {
       },
       onPick: (hit) => {
         setPick(hit && CARDS.includes(hit.kind) ? hit : null);
+        pressedArea.current = hit?.kind === 'area' ? hit.properties.at : null;
         if (hit?.properties.council) latestPickPlace.current(hit.properties.council, hit.properties.area);
+        else latestLeaveArea.current();
         if (hit?.wardId) latestPickWard.current(hit.wardId);
         latestAnnounce.current(describePick(hit, latestState.current));
       },
@@ -340,6 +355,7 @@ export default function CityView() {
 
   function closePick() {
     setPick(null);
+    uk.leaveArea();
     city.current?.setPicked(null);
     // The card has gone, and with it the focus: the map is where the pick was made.
     container.current?.querySelector('canvas')?.focus();
@@ -361,7 +377,7 @@ export default function CityView() {
     const found = data.features.find(({ properties, geometry }) => properties.name === name && (!only || properties.kind === only) && geometry.coordinates.join() === at.join());
     movedOn.current = true;
     city.current?.setPicked(null);
-    setPick({ kind, properties: { ...found.properties, at }, wardId: null });
+    setPick({ kind, properties: { ...found.properties, at }, wardId: null, flown: true });
     city.current?.fly({ center: at, zoom: SITE_ZOOM, offset: aboveCard() });
     announce(`Showing ${name} on the map.`);
   }
@@ -403,18 +419,21 @@ export default function CityView() {
   const wardNames = useMemo(() => wards?.features.map(({ properties }) => ({ id: properties.ward_id, name: properties.ward_name })) ?? null, [wards]);
   const wardNameAt = (place) => wards?.features.find(({ geometry }) => holds(geometry, place))?.properties.ward_name;
 
-  function showStreet({ name, at }) {
+  /** A street or a postcode of the search: a step of its own, as flyTo makes for a city. */
+  function showFound(kind, { name, at }) {
     movedOn.current = true;
+    const camera = { center: at, zoom: STREET_ZOOM };
+    update({ at: formatCamera(landingOf({ ...camera, bearing: 0 })), place: null }, { push: true });
     city.current?.setPicked(null);
-    setPick({ kind: 'street', properties: { name, at }, wardId: null });
-    city.current?.fly({ center: at, zoom: STREET_ZOOM, offset: aboveCard() });
+    setPick({ kind, properties: { name, at }, wardId: null, flown: true });
+    city.current?.fly({ ...camera, offset: aboveCard() });
     announce(`Showing ${name} on the map.`);
   }
 
   function showBurnt({ view, ...properties }) {
     movedOn.current = true;
     city.current?.setPicked(null);
-    setPick({ kind: 'burnt', properties, wardId: null });
+    setPick({ kind: 'burnt', properties, wardId: null, flown: true });
     city.current?.fly({ ...view, offset: aboveCard() });
     announce(`Showing ${burntTitle(properties)} on the map.`);
   }
@@ -451,9 +470,11 @@ export default function CityView() {
     showWard(id);
   }
 
-  /** A place of the search: a city of the list, a council or a ward. */
+  /** A place of the search: a city, town or ward with a camera of its own, a council or a ward of Glasgow. */
   function showPlace({ kind, place, code, id }) {
-    if (kind === 'city') flyTo(place);
+    setPick(null);
+    city.current?.setPicked(null);
+    if (place) flyTo(place);
     else if (kind === 'council') chooseCouncil(code);
     else chooseWard(id);
   }
@@ -523,7 +544,7 @@ export default function CityView() {
         lost={lost}
         onRetryStreets={retryStreets}
         basemapEnabled={MAP_BASEMAP_ENABLED}
-        pick={pick}
+        pick={card}
         onClosePick={closePick}
         fires={fires}
         onSelectWard={chooseWard}
@@ -536,7 +557,8 @@ export default function CityView() {
         findPlace={(
           <FindPlace
             cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={pageScrolls}
-            onWanted={() => setStreetsWanted(true)} onShowPlace={usable && hasMap ? onMap(showPlace) : null} onShowStreet={usable && hasMap ? onMap(showStreet) : null}
+            onWanted={() => setStreetsWanted(true)} onShowPlace={usable && hasMap ? onMap(showPlace) : null} onShowStreet={usable && hasMap ? onMap((street) => showFound('street', street)) : null}
+            onShowPostcode={usable && hasMap ? onMap(({ text, at }) => showFound('postcode', { name: text, at })) : null}
           />
         )}
         hours={hours}

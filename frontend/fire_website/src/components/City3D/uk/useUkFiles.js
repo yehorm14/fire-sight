@@ -124,6 +124,19 @@ export function useUkAreas(index, wanted) {
   return useFilesByCode(index?.folder ?? null, wanted, read);
 }
 
+const NAMES = `${ROOT}/names-1`;
+/** Their small areas are only a council and a code, so they are called after the wards they lie in. */
+const NAMED_BY_WARD = ['england', 'wales'];
+
+/** The wards of the small areas of the `wanted` councils, by council: { files: Map of { area: ward } }. */
+export function useAreaNames(index, wanted) {
+  const read = useMemo(() => (index ? async (code, signal) => {
+    const wards = await readJson(`${NAMES}/${index.councils.get(code).nation}/${code}.json`, signal);
+    return Object.fromEntries(Object.entries(wards).flatMap(([ward, areas]) => areas.map((area) => [area, ward])));
+  } : NOTHING), [index]);
+  return useFilesByCode(index ? NAMES : null, wanted.filter((code) => NAMED_BY_WARD.includes(index?.councils.get(code)?.nation)), read);
+}
+
 /** London's levels for single buildings: { manifest, files, failed, retry }, asked for once a borough is wanted. */
 export function useBoroughs(wanted) {
   const current = useApiResource(wanted.length ? `${BUILDINGS}/current.json` : null, FAILED, EXTERNAL);

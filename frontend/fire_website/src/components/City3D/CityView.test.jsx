@@ -28,7 +28,7 @@ const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places|burnt-ground)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places|burnt-ground|find)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -684,6 +684,8 @@ const around = ([lon, lat], zoom, inGlasgow = false) => ({ zoom, box: [lon - 0.1
 const overLeeds = around([-1.549, 53.801], 11);
 const asked = (part) => fetch.mock.calls.map(([url]) => url).filter((url) => url.includes(part));
 const mapped = () => city.update.mock.lastCall[0];
+const WARD_OF = Object.fromEntries(Object.entries(JSON.parse(readFileSync('public/data/uk-risk/names-1/england/E08000035.json', 'utf8')))
+  .flatMap(([ward, areas]) => areas.map((area) => [area, ward])));
 
 it('asks for nothing about the UK while the map is about Glasgow', async () => {
   render(<CityView />);
@@ -696,7 +698,7 @@ it('describes the council in the middle of the map from high up, and loads no sm
   render(<CityView />);
   const { onRegion } = await mapOptions();
   act(() => onRegion(around([-1.549, 53.801], 6)));
-  expect(await screen.findByTestId('uk-figure')).toHaveTextContent(/^\d+% of its areas are in the riskiest tenth of England$/);
+  expect(await screen.findByTestId('uk-figure')).toHaveTextContent(/^\d+% of the areas in Leeds are in the riskiest tenth of England$/);
   expect(screen.getByLabelText('Council')).toHaveValue(LEEDS);
   expect(screen.getByText(/A rank within England, learned from its own fires\. It does not say that a building will burn\./)).toBeInTheDocument();
   expect(screen.queryByRole('slider', { name: 'Financial year' })).not.toBeInTheDocument();
@@ -716,19 +718,52 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   const { rows: [[area, name, score, , low, high, buildings]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
   expect(screen.queryByText('(the one described)')).not.toBeInTheDocument();
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${score} out of 100 in England`);
+  const card = await screen.findByRole('region', { name: WARD_OF[area] });
+  expect(card).toHaveTextContent(`Small area ${name} in Leeds`);
+  expect(card).toHaveTextContent(`Fewer than in ${100 - score} of every 100 small areas of England. In 2026/27 likely ${low} to ${high}.`);
+  expect(screen.getByTestId('uk-figure')).toHaveTextContent('of the areas in Leeds');
   expect(screen.getByText('(the one described)')).toBeInTheDocument();
-  expect(screen.getByText(new RegExp(`home fires expected in 2026/27, likely ${low} to ${high}\\.`))).toHaveTextContent(name);
   expect(screen.getByText(`Selected ${name}.`)).toBeInTheDocument();
   expect(window.location.search).toContain(`place=${LEEDS}.${area}`);
   await vi.waitFor(() => expect(mapped().uk.area).toBe(area));
 
   fireEvent.click(screen.getByRole('button', { name: 'Commercial buildings' }));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${buildings} out of 100 in England`);
+  expect(card).toHaveTextContent(`Fewer than in ${100 - buildings} of every 100`);
   expect(window.location.search).toContain('risk=buildings');
 
   go('/');
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent('% of its areas');
+  expect(screen.queryByRole('region', { name: WARD_OF[area] })).toBeNull();
+});
+
+it('lets go of a small area when its card is closed or something else is pressed, and keeps the council', async () => {
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(mapped().uk?.bare).toContain(LEEDS), { timeout: 5000 });
+  const { rows: [[area, name]] } = JSON.parse(readFileSync(`public/data/uk-risk/2026-27.1/england/${LEEDS}.json`, 'utf8'));
+  const press = () => act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name }, wardId: null }));
+  press();
+  fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+  expect(screen.queryByText('How likely are fires here?')).toBeNull();
+  expect(window.location.search).toMatch(new RegExp(`place=${LEEDS}(&|$)`));
+  press();
+  expect(await screen.findByText('How likely are fires here?')).toBeInTheDocument();
+  act(() => onPick({ kind: 'street', properties: { id: null, name: 'Park Row', at: [-1.548, 53.798] }, wardId: null }));
+  expect(screen.getByRole('heading', { name: 'Park Row' })).toBeInTheDocument();
+  expect(window.location.search).not.toContain(area);
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByText('How likely are fires here?')).toBeNull();
+});
+
+it('draws the small area around a pressed street, and says how likely fires are there', async () => {
+  render(<CityView />);
+  const { onRegion, onPick } = await mapOptions();
+  act(() => onRegion(overLeeds));
+  act(() => onPick({ kind: 'street', properties: { id: null, name: 'Park Row', at: [-1.5479, 53.7974] }, wardId: null }));
+  expect(await screen.findByText(/^Street in .+, Leeds$/, {}, { timeout: 5000 })).toBeInTheDocument();
+  await vi.waitFor(() => expect(mapped().uk.area).toMatch(/^E01/));
+  expect(mapped().uk.council).toBe(LEEDS);
+  expect(window.location.search).not.toContain('place=');
 });
 
 it('shows the burnt ground of Scotland once it is switched on, and drops its card with it', async () => {
@@ -885,21 +920,21 @@ it('looks up to 20 years ahead, for a council and for an area, and says how far 
   const { areas } = JSON.parse(readFileSync(`public/data/uk-risk/outlook-1/england/${LEEDS}.json`, 'utf8'));
   const [area, [homes, buildings]] = Object.entries(areas)[0];
   fireEvent.click(buttons.getByRole('button', { name: '10 years ahead' }));
-  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${Math.round(council[1][3])}% of its areas likely in the riskiest tenth of England in 2036/37`));
+  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${Math.round(council[1][3])}% of the areas in Leeds likely in the riskiest tenth of England in 2036/37`));
   expect(screen.getByText(/Forecasts this far ahead were tested on past years\./)).toBeInTheDocument();
   expect(window.location.search).toContain('ahead=10');
   await vi.waitFor(() => expect(mapped().uk).toMatchObject({ chance: 'homes_ahead_10', areas: expect.any(String) }), { timeout: 5000 });
 
   act(() => onPick({ kind: 'area', properties: { council: LEEDS, area, name: 'Here' }, wardId: null }));
-  await vi.waitFor(() => expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${homes[1][3]}% chance to be in the riskiest tenth of England in 2036/37`));
+  const card = await screen.findByRole('region', { name: WARD_OF[area] });
+  await vi.waitFor(() => expect(card).toHaveTextContent(`In 2036/37, home fires${homes[1][3]}% chance to be in the riskiest tenth of England`));
   fireEvent.click(buttons.getByRole('button', { name: '20 years ahead' }));
   fireEvent.click(screen.getByRole('button', { name: 'Commercial buildings' }));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent(`${buildings[3][3]}% chance`);
-  expect(screen.getByText(new RegExp(`commercial building fires expected in 2046/47, likely ${buildings[3][1]} to ${buildings[3][2]}\\.`))).toBeInTheDocument();
-  expect(screen.getByText(/small areas could be tested 15 years ahead at most/)).toBeInTheDocument();
+  expect(card).toHaveTextContent(`In 2046/47, commercial building fires${buildings[3][3]}% chance`);
+  expect(screen.getAllByText(/small areas could be tested 15 years ahead at most/)).toHaveLength(2);
 
   fireEvent.click(buttons.getByRole('button', { name: 'This year' }));
-  expect(screen.getByTestId('uk-figure')).toHaveTextContent('out of 100 in England');
+  expect(card).not.toHaveTextContent('% chance');
   expect(window.location.search).not.toContain('ahead');
   await vi.waitFor(() => expect(mapped().uk.chance).toBeNull());
 });
@@ -1032,7 +1067,7 @@ describe('the opening view', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Commercial buildings' }));
     expect(screen.getByTestId('uk-figure')).toHaveTextContent('for fires in commercial buildings');
     fireEvent.change(screen.getByLabelText('Council'), { target: { value: LEEDS } });
-    expect(screen.getByTestId('uk-figure')).toHaveTextContent(/^\d+% of its areas are in the riskiest tenth of England$/);
+    expect(screen.getByTestId('uk-figure')).toHaveTextContent(/^\d+% of the areas in .+ are in the riskiest tenth of England$/);
     expect(screen.getByLabelText('Council')).toHaveValue(LEEDS);
   });
 
@@ -1194,6 +1229,30 @@ describe('the three questions on the first screen', () => {
     expect(menu()).toBeVisible();
   });
 
+  it('shows the map of the question that is pressed, and says which one it is', async () => {
+    render(<CityView />);
+    await mapOptions();
+    const button = (name) => questions().getByRole('button', { name });
+    expect(button('Where are fires likely?')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button('Who comes, and how fast?'));
+    expect(window.location.search).toContain('reach=');
+    expect(button('Who comes, and how fast?')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Where are fires likely?')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button('Where are fires likely?'));
+    expect(window.location.search).not.toContain('reach=');
+    fireEvent.click(button('What is there?'));
+    expect(window.location.search).toContain('essentials=1');
+    expect(window.location.search).toContain('water=1');
+  });
+
+  it('leaves the filter of the key places as it was set', async () => {
+    window.history.replaceState(null, '', `${GLASGOW}&water=1`);
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(questions().getByRole('button', { name: 'What is there?' }));
+    expect(window.location.search).not.toContain('essentials');
+  });
+
   it('gives its row to a card on a phone, where the card stands over the map, and takes it back', async () => {
     narrow(COMPACT);
     render(<CityView />);
@@ -1220,7 +1279,7 @@ describe('the three questions on the first screen', () => {
 });
 
 describe('the search on the first screen', () => {
-  const find = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Find a city, council or street' }), { target: { value } });
+  const find = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Find a postcode, town or street' }), { target: { value } });
 
   it('stands over the map, outside the menu', async () => {
     render(<CityView />);
@@ -1286,6 +1345,37 @@ describe('the search on the first screen', () => {
     expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15 }));
     expect(await screen.findByRole('heading', { name: 'Sauchiehall Street' })).toBeInTheDocument();
     await vi.waitFor(() => expect(spoken()).toBe('Showing Sauchiehall Street on the map.'));
+  });
+
+  it('shows a postcode with the small area around it, and goes Back to the view before', async () => {
+    render(<CityView />);
+    const { onReady, onRegion } = await mapOptions();
+    act(onReady);
+    find('ls2 9jt');
+    fireEvent.click(await screen.findByRole('button', { name: 'LS2 9JT' }, { timeout: 5000 }));
+    const { center, zoom } = city.fly.mock.lastCall[0];
+    expect([center[0].toFixed(2), center[1].toFixed(2), zoom]).toEqual(['-1.55', '53.81', 15]);
+    act(() => onRegion({ ...overLeeds, zoom: 15 }));
+    expect(screen.getByRole('heading', { name: 'LS2 9JT' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Postcode in .+, Leeds$/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(fetch.mock.calls.flat().filter((url) => /9JT/i.test(url))).toEqual([]);
+    await vi.waitFor(() => expect(spoken()).toBe('Showing LS2 9JT on the map.'));
+    await act(async () => {
+      const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }));
+      window.history.back();
+      await popped;
+    });
+    expect(screen.queryByRole('heading', { name: 'LS2 9JT' })).toBeNull();
+  });
+
+  it('shows a town found by name', async () => {
+    render(<CityView />);
+    await mapOptions();
+    find('skipton');
+    fireEvent.click(await screen.findByRole('button', { name: 'Skipton' }));
+    const [[west, south], [east, north]] = city.fly.mock.lastCall[0].bounds;
+    expect(west < -2.01 && east > -2.03 && south < 53.96 && north > 53.96).toBe(true);
+    await vi.waitFor(() => expect(spoken()).toBe('Moved the map to Skipton.'));
   });
 
   it('gives the keyboard to the map once it shows what was found, which also puts a phone keyboard away', async () => {

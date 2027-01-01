@@ -699,12 +699,13 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
   const council = { layer: { id: 'uk-council' }, properties: { council: 'E08000035' } };
   blockAt.mockClear();
   city.update({ flooded: [], elsewhere: true, uk: { shown: true } });
+  const press = { point: {}, lngLat: { toArray: () => [-1.5, 53.8] } };
   map.hits = [area, council];
-  map.emit('click', { point: {} });
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: area.properties, wardId: null });
+  map.emit('click', press);
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: { ...area.properties, at: [-1.5, 53.8] }, wardId: null });
   map.hits = [council];
-  map.emit('click', { point: {} });
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: council.properties, wardId: null });
+  map.emit('click', press);
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: { ...council.properties, at: [-1.5, 53.8] }, wardId: null });
   expect(blockAt).not.toHaveBeenCalled();
 });
 

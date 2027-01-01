@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { holds } from '../shape';
+import { holds, insidePoint } from '../shape';
 import { hold } from './mapData';
 import { LEVELS_FROM, MOST_BOROUGHS, isLondon, levelOf } from './london';
 import { areaAhead, chanceOf, councilAhead, yearAhead } from './outlook';
 import { useAreasAhead, useOutlook } from './useOutlook';
-import { useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
+import { useAreaNames, useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
 import {
   AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
 } from './ukRisk';
@@ -51,17 +51,16 @@ const useArrived = (codes, files, mark = '') => useGathered(useMemo(() => mark +
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
  * { zoom, box, centre, middle, inGlasgow } of cityMap.js. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
  * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
- * `building` is the `look` of a picked building, or null: `at` then tells about the area around it, and `ownLevel` about
- * the building itself, in London only.
+ * `place` is the [lon, lat] of the card that is open, or null: `at` then tells about the small area around it, which is outlined, and
+ * without one about the picked area. `building` is the `look` of a picked building, or null: `ownLevel` is about it, in London only.
  * What is described is the picked council or area, or without one in view the council in the middle of the map.
  */
-export function useUk({ region, entry, update, mapReady = false, building = null }) {
+export function useUk({ region, entry, update, mapReady = false, place = null, building = null }) {
   const { zoom, box: view, centre, middle: mapMiddle = centre, inGlasgow } = region;
   const active = !inGlasgow || entry.areas === '1';
   const near = zoom >= AREAS_ZOOM;
   const ready = !active && mapReady && zoom < READY_ZOOM;
   const measure = entry.risk ?? MEASURES[0].id;
-  const place = building?.at ?? null;
   const index = useUkIndex(active || mapReady || entry.place !== null);
   const { data } = index;
 
@@ -116,15 +115,29 @@ export function useUk({ region, entry, update, mapReady = false, building = null
 
   const council = data?.councils.get(code) ?? null;
   const areas = files.get(code) ?? null;
-  const find = (id) => areas?.find(({ properties }) => properties.area === id) ?? null;
-  const pickedArea = near && code === picked.council ? find(picked.area) : null;
-  const areaId = pickedArea?.properties.area ?? null;
+  const pickedCode = active && near && code === picked.council ? picked.area : null;
+  const pickedArea = useMemo(() => (pickedCode && areas?.find(({ properties }) => properties.area === pickedCode)) || null, [areas, pickedCode]);
 
+  const aroundAreas = councilFiles.files.get(around);
+  const aroundArea = useMemo(() => (place && aroundAreas?.find(({ geometry }) => holds(geometry, place))) || null, [place, aroundAreas]);
+  const atArea = place ? aroundArea : pickedArea;
+  const names = useAreaNames(data, [...new Set([atArea?.properties.council, listed && active ? code : null])].filter(Boolean));
+  const wardOf = ({ council: id, area: areaCode }) => names.files.get(id)?.[areaCode] ?? null;
   const at = useMemo(() => {
-    const found = place && councilFiles.files.get(around)?.find(({ geometry }) => holds(geometry, place));
-    const about = data?.councils.get(around);
-    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year } : null;
-  }, [place, around, data, councilFiles.files]);
+    if (!atArea) return null;
+    const about = data.councils.get(atArea.properties.council);
+    return {
+      area: atArea.properties, ward: names.files.get(about.code)?.[atArea.properties.area] ?? null, council: about,
+      nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year, middle: place ?? insidePoint(atArea.geometry),
+    };
+  }, [atArea, place, data, names.files]);
+  const atStatus = () => {
+    if (at) return 'ready';
+    if (!place || (data && !around)) return 'none';
+    if (index.status === 'error' || councilFiles.failed) return 'error';
+    return aroundAreas ? 'none' : 'loading';
+  };
+  const areaId = at && at.council.code === code && near ? at.area.area : null;
   /** { level, manifest } of a picked building in London, or null. */
   const ownLevel = useMemo(() => {
     const borough = isLondon(around) && london.files.get(around);
@@ -163,11 +176,15 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     /** The properties of the picked area, or null. */
     area: pickedArea?.properties ?? null,
     areas: areas?.map(({ properties }) => properties) ?? null,
-    /** { area, council, nation, year } around the picked building, or null. */
+    /** { area, ward, council, nation, year, middle } around `place`, or of the picked area, or null. `ward` names the area, where a code would. */
     at,
+    /** 'ready', 'loading' or 'error', and 'none' where there is no such area. */
+    atStatus: atStatus(),
+    wardOf,
     ownLevel,
     areasFailed: councilFiles.failed || london.failed || outlook.failed,
     retryAreas: () => {
+      if (index.status === 'error') index.retry();
       councilFiles.retry();
       london.retry();
       outlook.retry();
@@ -180,6 +197,10 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     pick: (councilId, area = null) => {
       const chosen = formatPlace(councilId, area);
       if (chosen !== entry.place) update({ place: chosen }, { push: true });
+    },
+    /** Lets go of a picked area, and stays with its council. */
+    leaveArea: () => {
+      if (picked.area) update({ place: picked.council });
     },
     /** The name of the council around a [lon, lat], or null. */
     nameAt: (place) => (data ? data.councils.get(councilAt(place, data.shapes, data.councils))?.name ?? null : null),

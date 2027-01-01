@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import HourStrip from './arrivals/HourStrip';
 import HourControl from './hour/HourControl';
 import ReachFigure, { ReachMissing } from './arrivals/ReachFigure';
-import { StreetCard } from './arrivals/WhoComes';
+import { streetName } from './arrivals/arrivals';
 import BlockCard from './building/BlockCard';
 import CityMenu from './CityMenu';
 import MapFallback from './MapFallback';
@@ -23,6 +23,7 @@ import { Icon } from '../glass/icons';
 import SiteCard from './sites/SiteCard';
 import BurntCard from './burnt/BurntCard';
 import { BurntKey } from './burnt/BurntPanel';
+import PlaceCard from './place/PlaceCard';
 import WaterCard, { HydrantCard } from './water/WaterCard';
 import RiskStrip, { RiskChoices } from './uk/RiskStrip';
 import UkFigure from './uk/UkFigure';
@@ -66,6 +67,14 @@ export default function CityLayout({
     }
     action(...args);
   });
+  const showKeyPlaces = () => {
+    if (!essentials.on && !water.on) [essentials, water].forEach((layer) => layer.setOn(true));
+  };
+  /** What the card of any place is told besides the place itself. */
+  const about = (at) => ({
+    uk, arrivals, sites, water, essentials, nightMode, onClose: onClosePick, onStartFire: engines.reaches(at) ? onStartFire : null,
+    onShowSite, onShowWater, onShowEssential, onKeyPlaces: showKeyPlaces,
+  });
   const cards = (
     <>
       {usable && engines.on && (
@@ -74,8 +83,10 @@ export default function CityLayout({
           onBegin={onBeginFire} onMiddle={onMiddleFire} onFly={onShowRegion}
         />
       )}
-      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} at={uk.at} london={uk.ownLevel} sites={sites} arrivals={arrivals} water={water} onStartFire={engines.reaches(pick.look.at) ? onStartFire : null} onClose={onClosePick} onShow={onShowSite} onShowWater={onShowWater} />}
-      {pick?.kind === 'street' && <StreetCard arrivals={arrivals} street={pick.properties} onStartFire={engines.reaches(pick.properties.at) ? onStartFire : null} onClose={onClosePick} />}
+      {pick?.kind === 'block' && <BlockCard block={pick.properties} look={pick.look} {...about(pick.look.at)} />}
+      {pick?.kind === 'street' && <PlaceCard kind="street" title={streetName(arrivals, pick.properties)} place={pick.properties.at} {...about(pick.properties.at)} />}
+      {pick?.kind === 'postcode' && <PlaceCard kind="postcode" title={pick.properties.name} place={pick.properties.at} {...about(pick.properties.at)} />}
+      {pick?.kind === 'area' && <PlaceCard key={pick.properties.area} kind="area" place={pick.properties.at} {...about(pick.properties.at)} />}
       {pick?.kind === 'site' && <SiteCard site={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'essential' && <EssentialCard place={pick.properties} sites={sites} onClose={onClosePick} onShow={onShowSite} />}
       {pick?.kind === 'burnt' && <BurntCard ground={pick.properties} onClose={onClosePick} />}
@@ -94,14 +105,23 @@ export default function CityLayout({
     setOpen(true);
     setAsked({ id });
   };
+  /** Each question shows its map. What is there has many layers, so it shows the most asked for and leaves the rest to the menu. */
+  const showMapOf = (id) => {
+    if (id === 'there') showKeyPlaces();
+    else arrivals.setOn(id === 'comes');
+  };
+  const inView = (id) => id !== 'there' && arrivals.on === (id === 'comes');
   /** Fire risk and Engines each show their map. What is there has many layers, so its tab opens their list. */
   const tabs = bar && (
     <nav className="city-tabs" aria-label="For any place in the UK" inert={covering}>
       {questionsFor({ usable, inGlasgow }).map(({ id, short }) => (
         <button
           key={id} type="button" className="city-tab"
-          {...(id === 'there' ? { 'aria-controls': MENU } : { 'aria-pressed': arrivals.on === (id === 'comes') })}
-          onClick={() => (id === 'there' ? ask(id) : arrivals.setOn(id === 'comes'))}
+          {...(id === 'there' ? { 'aria-controls': MENU } : { 'aria-pressed': inView(id) })}
+          onClick={() => {
+            showMapOf(id);
+            if (id === 'there') ask(id);
+          }}
         >
           <Icon name={id} />{short}
         </button>
@@ -132,7 +152,7 @@ export default function CityLayout({
     </p>
   );
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
-  const carded = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || (usable && engines.on);
+  const carded = Boolean(pick) || (usable && engines.on);
   const noted = carded || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
     || moving.on || engines.on || (inGlasgow && flood.status === 'error');
   /** On a small screen a card stands over the map and needs the row of the questions. They stay in the menu. */
@@ -158,9 +178,12 @@ export default function CityLayout({
               <p id="city-questions-lead">For any place in the UK</p>
               {questionsFor({ usable, inGlasgow }).map(({ id, name }) => (
                 <button
-                  key={id} type="button" aria-controls={MENU}
+                  key={id} type="button" aria-controls={MENU} {...(id === 'there' ? {} : { 'aria-pressed': inView(id) })}
                   onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
-                  onClick={() => ask(id)}
+                  onClick={() => {
+                    showMapOf(id);
+                    ask(id);
+                  }}
                 >
                   {name}
                 </button>
