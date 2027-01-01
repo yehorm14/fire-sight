@@ -16,7 +16,7 @@ const OF_GLASGOW = ['ward', 'year', 'flood', 'areas'];
 export const openingCamera = (entry) => (OF_GLASGOW.some((key) => entry[key] !== null) ? WHOLE_CITY : WHOLE_UK);
 
 /** About where a map of a usual size lands for a camera, as { center, zoom, pitch, bearing }. One with bounds is fitted to the screen only by the map. */
-export function landingOf({ bounds, center, zoom, pitch, bearing }) {
+export function landingOf({ bounds, center, zoom, pitch = 0, bearing }) {
   if (!bounds) return { center, zoom, pitch, bearing };
   const [[west, south], [east, north]] = bounds;
   return { center: [(west + east) / 2, (south + north) / 2], zoom: Math.log2(360 / (east - west)), pitch, bearing };

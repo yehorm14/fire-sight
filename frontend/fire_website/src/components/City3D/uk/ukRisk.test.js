@@ -20,6 +20,11 @@ describe('the committed release', () => {
     expect(outlines.features).toHaveLength(361);
   });
 
+  it('calls a council what people call it', () => {
+    expect(['E06000023', 'E06000019', 'S12000036'].map((code) => councils.get(code).name)).toEqual(['Bristol', 'Herefordshire', 'City of Edinburgh']);
+    expect([...councils.values()].filter(({ name }) => /, (City|County) of/.test(name))).toEqual([]);
+  });
+
   it('joins the numbers of every council to its areas', () => {
     let areas = 0;
     for (const { code, nation } of councils.values()) {
