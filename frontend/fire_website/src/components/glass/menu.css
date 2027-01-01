@@ -28,9 +28,9 @@
   display: none;
 }
 
-/** Up to this width a card stands over the line of years, so it ends above it and scrolls. */
+/** Up to this width a card stands over the line of years or hours, so it ends above it and scrolls. */
 @media (min-width: 961px) and (max-width: 1459px) {
-  .city-view .city-main .city-panels:has(.city-menu[hidden]) {
+  .city-view .city-main:has(.city-years, .reach-strip) .city-panels:has(.city-menu[hidden]) {
     max-height: calc(100% - var(--gap) - 152px);
   }
 }

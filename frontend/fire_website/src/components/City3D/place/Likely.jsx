@@ -63,8 +63,8 @@ function Numbers({ uk, people, nightMode }) {
         </p>
       )}
       <p className="city-muted">
-        For the small area around here ({area.name}{residents ? `, about ${roundHundred(residents)} people` : ''}), worked out from {nation.rests_on}.
-        {' '}They do not say that a building will burn.
+        For the small area around here ({area.name}{residents ? `, about ${roundHundred(residents)} people` : ''}). {nationName(council.nation)}&apos;s numbers
+        {' '}rest on {nation.rests_on}. They do not say that a building will burn.
         {COUNTED.includes(council.nation) && <>{' '}<a href={`/predictions/?nation=${council.nation}&fires=${uk.measure ?? MEASURES[0].id}&council=${council.code}`}>How past predictions for {council.name} held up</a></>}
       </p>
     </>

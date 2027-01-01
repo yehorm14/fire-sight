@@ -184,7 +184,12 @@ export default function CityView() {
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
   const zones = useZones({ entry, update, region: shownRegion, nation: uk.council?.nation });
   const burnt = useBurnt({ entry, update, picked: pick?.kind === 'burnt' ? pick.properties.id : null });
-  const sources = useSources();
+  const [menuSeen, setMenuSeen] = useState(false);
+  const sources = useSources(inGlasgow || menuSeen || dataFailed);
+  /** Once the map has been about Glasgow its height lines stay. */
+  const [contours, setContours] = useState(inGlasgow);
+  if (inGlasgow && !contours) setContours(true);
+  const pin = ['street', 'postcode'].includes(pick?.kind) ? pick.properties.at : null;
 
   if (pick?.kind === 'site' && !sites.on) setPick(null);
   if (pick?.kind === 'essential' && !essentials.on) setPick(null);
@@ -201,8 +206,8 @@ export default function CityView() {
   const reachState = arrivals.mapState;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, burnt: burnt.mapState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow } : null),
-    [nightMode, wards, year, wardId, floodState, zones.drawn, burnt.mapState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow],
+      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, burnt: burnt.mapState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow, contours, place: pin } : null),
+    [nightMode, wards, year, wardId, floodState, zones.drawn, burnt.mapState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow, contours, pin],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -546,6 +551,7 @@ export default function CityView() {
         basemapEnabled={MAP_BASEMAP_ENABLED}
         pick={card}
         onClosePick={closePick}
+        onMenuOpen={() => setMenuSeen(true)}
         fires={fires}
         onSelectWard={chooseWard}
         flood={flood}

@@ -193,6 +193,23 @@
   background: var(--city-lit);
 }
 
+/** The question whose map is in view: in the sign's colour over a short line, as the tabs of a phone show it. */
+.city-view .city-questions button[aria-pressed="true"] {
+  position: relative;
+  color: var(--city-sign);
+}
+
+.city-view .city-questions button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 14px;
+  right: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
 /** Inside the bar, whose row would cut a ring around it. */
 .city-view .city-questions button:focus-visible {
   outline-offset: -3px;

@@ -86,7 +86,7 @@ it('tells what a block is, who may live there and what fires its area has', asyn
   expect(card).toHaveTextContent('Building in Calton, Glasgow City');
   expect(card).toHaveTextContent('That is 2.5 home fires a year for every 1,000 homes, 2.5 times the average for Glasgow City.');
   expect(card).toHaveTextContent('An average block of this size in this area has a home fire about once in 20 years.');
-  expect(card).toHaveTextContent('worked out from its own fires. They do not say that a building will burn.');
+  expect(card).toHaveTextContent('Scotland\'s numbers rest on its own fires. They do not say that a building will burn.');
 });
 
 it("says what a London building's level means, and what no level means", () => {

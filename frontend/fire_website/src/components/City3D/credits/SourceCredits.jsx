@@ -31,6 +31,7 @@ const LAYERS = [
   ['arrivals', 'How soon fire engines arrive'],
   ['engines', 'Fire engine simulation'],
   ['hours', 'Fires by hour of the day'],
+  ['find', 'Postcodes, towns and wards of the search'],
 ];
 const Link = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 

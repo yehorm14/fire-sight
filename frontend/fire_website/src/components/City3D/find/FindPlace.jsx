@@ -15,7 +15,7 @@ function streetsText({ status, where, far, unpublished }) {
   if (status === 'loading') return 'Loading the streets…';
   if (status === 'error') return 'The streets could not load.';
   if (where) return `Streets are searched in ${where}.`;
-  if (far) return 'For its streets, go to a city first or type a postcode.';
+  if (far) return 'For a street, find its city first or type its postcode.';
   return unpublished ? `No streets are known in ${unpublished}.` : 'No streets are known here yet.';
 }
 

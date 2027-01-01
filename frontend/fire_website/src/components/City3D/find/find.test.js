@@ -66,7 +66,7 @@ describe('findPlaces with the towns and wards of Great Britain', () => {
       ['Leeds', '', 0, -1700, 53700, 300, 200], ['York', '', 2, -1150, 53900, 100, 100], ['Otley', '', 0, -1720, 53895, 50, 20],
       ['Leeds', '', 3, 600, 51240, 10, 10], ['Mumbles', 'Y Mwmbwls', 1, -4020, 51560, 40, 20], ['Farotley', '', 3, 0, 52000, 10, 10],
     ]),
-    wards: list([['Otley and Yeadon', '', 0, -1750, 53850, 90, 70], ['Headingley and Hyde Park', '', 0, -1600, 53810, 30, 20]]),
+    wards: list([['Otley and Yeadon', '', 0, -1750, 53850, 90, 70], ['Headingley & Hyde Park', '', 0, -1600, 53810, 30, 20]]),
   });
   const find = (typed) => findPlaces(typed, { cities: [leeds], councils, wards, places });
 
@@ -80,6 +80,10 @@ describe('findPlaces with the towns and wards of Great Britain', () => {
     const [small] = find('farotley');
     expect(small.place.camera.bounds[1][0] - small.place.camera.bounds[0][0]).toBeCloseTo(0.03);
     expect((small.place.camera.bounds[1][0] + small.place.camera.bounds[0][0]) / 2).toBeCloseTo(0.005);
+  });
+
+  it('reads "&" as "and"', () => {
+    expect(['headingley and hyde', 'headingley & hyde'].map((typed) => find(typed)[0]?.name)).toEqual(['Headingley & Hyde Park', 'Headingley & Hyde Park']);
   });
 
   it('finds a town by its other name', () => {

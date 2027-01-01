@@ -38,7 +38,7 @@ const MENU = 'city-menu';
 export default function CityLayout({
   nightMode, onNightModeChange, compact, bar, pageScrolls, mapElement, usable, hasMap, fallbackReason, dataFailed, dataFailedText,
   onRetryData, skipMap, controlsRef, panelsRef, places, onFly, notices, lost, onRetryStreets, basemapEnabled, pick,
-  onClosePick, fires, onSelectWard, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
+  onClosePick, onMenuOpen, fires, onSelectWard, flood, zones, burnt, onShowBurnt, wardText, mapErrors, onShow, announcer,
   uk, inGlasgow, onSelectCouncil, onSelectArea, sites, onShowSite, centre, moving, hours, arrivals, findPlace,
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
@@ -52,6 +52,10 @@ export default function CityLayout({
     heading.scrollIntoView?.({ block: 'start' });
     heading.focus({ preventScroll: true });
   }, [asked, panelsRef]);
+  useEffect(() => {
+    if (open) onMenuOpen();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it opens, whatever the function is then
+  }, [open]);
   const toggle = useRef(null);
   const drop = useRef(null);
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });

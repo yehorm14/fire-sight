@@ -3,5 +3,25 @@
 }
 
 .city-view .city-pick .city-building .city-dot {
-  margin-right: 6px;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 4px;
+}
+
+.city-view .city-pick a {
+  color: inherit;
+  text-underline-offset: .2em;
+}
+
+/** On a small screen the card of a place stands in for the figures of its council, and leaves half of the map in sight. */
+.city-view .city-pieces-low .city-notes:has(.city-pick) ~ :is(.city-facts, .city-hour-dense) {
+  display: none;
+}
+
+.city-view .city-pieces-low .city-notes:has(.city-pick) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border: 0;
 }

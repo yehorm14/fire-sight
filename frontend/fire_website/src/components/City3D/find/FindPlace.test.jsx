@@ -87,7 +87,7 @@ it('says where the streets are searched when nothing has that name', () => {
 it('says how to search the streets from high up, and where there are none to search', () => {
   const { rerender } = shown();
   type('calt');
-  expect(screen.getByRole('status')).toHaveTextContent('1 found. For its streets, go to a city first or type a postcode.');
+  expect(screen.getByRole('status')).toHaveTextContent('1 found. For a street, find its city first or type its postcode.');
   rerender(<FindPlace cities={[leeds]} councils={councils} wards={wards} streets={{ ...noStreets, status: 'ready', far: false, unpublished: 'Belfast' }} areaNameAt={() => null} />);
   expect(screen.getByRole('status')).toHaveTextContent('1 found. No streets are known in Belfast.');
   rerender(<FindPlace cities={[leeds]} councils={councils} wards={wards} streets={{ ...noStreets, status: 'ready', far: false }} areaNameAt={() => null} />);
