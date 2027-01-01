@@ -18,7 +18,7 @@ The site is arranged by three questions:
 2. **What is there?** Buildings, people, key places, water and hazards such as floods.
 3. **Who comes, and how fast?** Stations, engines and arrival times by street.
 
-Every figure names its source and its date, and a model names its tested error. The forecast ranks areas, it does not foresee a fire: in the test on 2025/26 the riskiest tenth of England's areas held 23.2% of home fires, against 21.7% when areas are ranked by their past fires alone ([UK risk](docs/UK_RISK.md)).
+Every figure names its source and its date, and a model names its tested error. The forecast ranks areas, it does not foresee a fire: in the test on 2025/26, with only what was published before that year, the riskiest tenth of England's areas held 22.9% of home fires, against 21.7% when areas are ranked by their past fires alone ([UK risk](docs/UK_RISK.md)).
 
 A professional takes away a ranked list and its evidence. A curious reader learns why fires cluster and what a fire service weighs up. It is not a dispatch tool: in an emergency call 999.
 

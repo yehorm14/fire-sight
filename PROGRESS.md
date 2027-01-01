@@ -1,14 +1,27 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-31
+- **As of:** 2027-01-01
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 622 Python tests (in CI, which skips the three that need SEPA's PDFs) and 340 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; 896 Python tests (in CI, which skips the three that need SEPA's PDFs) and 699 frontend tests pass, ruff and ESLint clean.
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2027-01-01: Faults found by a full check
+- **Why:** the owner asked for a thorough check of the whole repository: code, architecture, every feature, and above all how it looks and works. Everything was read, and every feature was tried at laptop, phone and tablet sizes.
+- **Search:** Enter takes the first place found. A name is found without its dots, commas, apostrophes and hyphens ("st helens", "kings lynn", "stoke on trent").
+- **Back:** choosing a city is a step of its own, so Back returns to the view before it. A view that Back returns to is shown exactly, where on a phone the map used to land a little lower each time.
+- **Keyboard:** Enter or Space on the map picks what lies in its middle, marked by a ring. Before, areas, streets and buildings could only be pressed with a pointer.
+- **What the page says:** at sea and abroad the panel says that no council lies there, where it said for ever that the scores were loading. The flood key no longer says that England and Wales have no zones when the map is too far out, the list of the nearest places asks to zoom in instead of listing places far away, and the riskiest hours are not offered for the whole UK, which has none. An engine that waits is "Sets off on" its street, not "0 km/h".
+- **Glasgow:** arrival times and the risk by small area can be on together, and the card for the arrival times stays.
+- **Less motion:** after "Next event" the engine's shape moves along with its sign.
+- **Layout:** on a tablet all three questions fit in their bar. "Skip the map" was hidden behind the search on phones and tablets. On a phone on its side the card of a fire keeps its Close and Follow buttons in reach. "Menu" on a phone opens at its beginning.
+- **Documents:** the README and ADR-017 gave the test on 2025/26 with inputs that were published during that year (23.2% and 46.0%). They now give what the forecast could have known: 22.9% of home fires and 45.7% of commercial building fires. One wrong figure each in [UK risk](docs/UK_RISK.md) and [arrivals](docs/ARRIVALS.md) is corrected.
+- **Looked at:** the changed views at 1440x900, 820x1180, 768x1024, 384x629, 320x568 and 780x360, in a build on a computer without a graphics card.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 
 ### 2026-12-31: A bottom bar on phones
 - **Why:** on a phone the logo, the search, the zoom buttons, the menu button, the row of questions, the panel and a strip of choices under it all lay over the map. The owner asked for a different layout with smaller buttons, was shown four on 2026-12-31 and chose the first, the bottom bar.

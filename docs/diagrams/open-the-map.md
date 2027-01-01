@@ -33,9 +33,11 @@ sequenceDiagram
     Page->>Files: cars of the map tiles in view
     Page->>Map: cars at the chosen hour
   end
-  Visitor->>Page: choose a ward or a year
-  Page->>Page: write it in the address
-  Page->>Map: new state, and fly to the ward
+  Visitor->>Page: choose a ward, a city or a year
+  Page->>Page: write it in the address, a place as a step of its own
+  Page->>Map: new state, and fly to the place
+  Visitor->>Page: Back
+  Page->>Map: the view of that step, exactly where it was
   %% Visitor = outside
   %% Streets = outside
   %% Files = frontend/fire_website/src/useApiResource.js#useApiResource

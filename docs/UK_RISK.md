@@ -102,7 +102,7 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `<release>/manifest.json` | Per nation: kind of area, what the numbers rest on, accuracy. Also the year and the hash of every source and file |
 | `<release>/<nation>/councils.json` | One row per council: name, box, totals. Load this first |
 | `<release>/<nation>/<council>.json` | `columns` and `rows` for the council's areas |
-| `<release>/<nation>/areas.csv` | Every area. This is the forecast that is marked when the year's fires are published |
+| `<release>/<nation>/areas.csv` | Every area, to read. What is marked when the year's fires are published is the forecast file of [the learning loop](#the-learning-loop) |
 | `shapes-1/<nation>/<council>.json` | Outlines (GeoJSON, `id` is the area code), in the same order as the rows |
 | `history-1/<nation>/<council>.json` | The fires really counted: `years`, and for each area its home fires and its fires in other buildings, one number a year. England from 2017/18, Scotland from 2009/10, made by `python -m uk_risk.history`. The same counts the model learns from |
 | `outlook-1/manifest.json` | The release the years ahead belong to, the national totals, what was learned and how the tests went |
@@ -132,7 +132,7 @@ Of the areas in England's riskiest tenth for home fires, 78% were still in it fi
 
 | Home fires expected | 2026/27 | 2031/32 | 2036/37 | 2041/42 | 2046/47 | Range for 2046/47 |
 |---|---|---|---|---|---|---|
-| England | 26,173 | 23,894 | 22,905 | 22,340 | 22,013 | 9,662 to 50,151 |
+| England | 26,172 | 23,894 | 22,905 | 22,340 | 22,013 | 9,662 to 50,151 |
 | Scotland | 4,104 | 3,444 | 3,224 | 3,101 | 3,031 | 1,280 to 7,177 |
 | Wales | 1,381 | 1,256 | 1,203 | 1,172 | 1,154 | 507 to 2,629 |
 | Northern Ireland | 819 | 733 | 696 | 675 | 663 | 291 to 1,510 |
