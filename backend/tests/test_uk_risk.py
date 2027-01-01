@@ -16,7 +16,7 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, outlook, release,  # noqa: E402
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, outlook, record, release,  # noqa: E402
                      release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
@@ -371,3 +371,41 @@ def test_committed_years_ahead_belong_to_the_release_and_hold_every_area(release
             assert total == pytest.approx(national[:, 0], rel=.003)
             assert (np.diff(national[:, 2] / national[:, 1]) > 0).all()
     assert seen == 43_494
+
+
+@pytest.mark.parametrize("nation", ["england", "scotland"])
+def test_the_track_record_shows_the_fires_that_were_counted(released, nation):
+    _, manifest = released
+    found = json.loads((OUT / record.FOLDER / f"{nation}.json").read_text(encoding="utf-8"))
+    assert found["locked"]["sha256"] == manifest["files"][f"{nation}/areas.csv"]
+    assert found["locked"]["expected"] == manifest["nations"][nation]["expected"]
+    assert sum(council["areas"] for council in found["councils"]) == found["areas"] == manifest["nations"][nation]["areas"]
+    real = {kind: np.zeros((len(found["councils"]), len(found["years"]))) for kind in england.KINDS}
+    for i, council in enumerate(found["councils"]):
+        counted = json.loads((OUT / history.FOLDER / nation / f"{council['code']}.json").read_text(encoding="utf-8"))
+        at = [counted["years"].index(year) for year in found["years"]]
+        for k, kind in enumerate(england.KINDS):
+            real[kind][i] = np.array([area[k] for area in counted["areas"].values()])[:, at].sum(0)
+            assert [row[3] for row in council[kind]] == real[kind][i].tolist()
+            assert all(row[1] <= row[2] and 0 <= row[4] <= row[3] for row in council[kind])
+    for kind in england.KINDS:
+        for at, line in enumerate(found["kinds"][kind]["years"]):
+            rows = [council[kind][at] for council in found["councils"]]
+            assert line["fires"] == sum(line["tenths_fires"]) == real[kind][:, at].sum()
+            assert line["top_tenth"] == pytest.approx(line["tenths_fires"][-1] / line["fires"], abs=1e-4)
+            assert line["councils_in_range"] == sum(low <= fires <= high for _, low, high, fires, _ in rows)
+            assert line["forecast"] == pytest.approx(sum(row[0] for row in rows), abs=len(rows) * .05 + 1)
+
+
+@pytest.mark.parametrize("nation, ahead", [("england", 1), ("scotland", 2)])
+def test_the_simplest_rival_knows_no_more_years_than_the_model(nation, ahead):
+    fires = 10 ** np.arange(9)[None, :]
+    assert record.past_record(nation, fires, 8)[0] == fires[0, :9 - ahead].sum()
+
+
+def test_fires_in_a_councils_own_riskiest_tenth():
+    council = np.repeat([0, 1], [20, 5])
+    expected, fires = np.arange(25.), np.arange(25.) * 2
+    top, held = record.in_own_top_tenth(expected, fires, council)
+    assert top.tolist() == [2, 1]
+    assert held.tolist() == [18 * 2 + 19 * 2, 48]

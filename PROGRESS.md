@@ -5,7 +5,7 @@
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
-- **Health:** good; 896 Python tests (in CI, which skips the three that need SEPA's PDFs) and 699 frontend tests pass, ruff and ESLint clean.
+- **Health:** good; all Python and frontend tests pass in CI, which skips the three that need SEPA's PDFs, and ruff and ESLint are clean.
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
@@ -21,6 +21,14 @@
 - **Layout:** on a tablet all three questions fit in their bar. "Skip the map" was hidden behind the search on phones and tablets. On a phone on its side the card of a fire keeps its Close and Follow buttons in reach. "Menu" on a phone opens at its beginning.
 - **Documents:** the README and ADR-017 gave the test on 2025/26 with inputs that were published during that year (23.2% and 46.0%). They now give what the forecast could have known: 22.9% of home fires and 45.7% of commercial building fires. One wrong figure each in [UK risk](docs/UK_RISK.md) and [arrivals](docs/ARRIVALS.md) is corrected.
 - **Looked at:** the changed views at 1440x900, 820x1180, 768x1024, 384x629, 320x568 and 780x360, in a build on a computer without a graphics card.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
+### 2027-01-01: A page that marks past predictions
+- **Why:** the goal promises to show how well each claim has held up ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and the owner chose on 2027-01-01 to build it.
+- **Done:** a page of its own at `/predictions/`, with links to it in the menu. For five past years in England and Scotland it shows where the fires happened against where they were forecast, the same for a list of areas by past fires alone, how the totals missed, and every council with its likely range and the councils furthest off. It names the locked forecast for 2026/27, its fingerprint and when it can be marked.
+- **Found while building it:** the likely ranges of councils hold a little less often than the nine in ten they aim at (England's homes 87 to 91%), and far less in Scotland when the national total falls (other buildings 2020/21: 17 of 32). The model beats past fires alone in every year in England and in all but one in Scotland (other buildings 2020/21, 39.9% against 40.0%), by 0.5 to 3.9 in every hundred fires.
+- **Next:** mark England's totals when the figures up to September 2026 are out (end of January 2027), and the ranking when the small areas are (summer 2027).
+- **Going live:** not without the owner's yes.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 
 ### 2026-12-31: A bottom bar on phones

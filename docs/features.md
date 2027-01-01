@@ -18,6 +18,15 @@
 - Code: `frontend/fire_website/src/components/City3D/fires/useFires.js#useFires`, `frontend/fire_website/src/components/City3D/fires/YearStrip.jsx#YearStrip`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
+### See how past predictions held up
+
+- Open: http://localhost:5173/predictions/?nation=england&fires=homes&year=2021/22
+- Do: choose Scotland, another kind of fire and another year, then a council in the list or under "Furthest off"
+- Expect: a hundred dots for where the fires happened against where they were forecast, the share in the riskiest tenth beside what past fires alone would find, five years of a council with its likely range, and the locked forecast for 2026/27 with its fingerprint. It says that the past years are replays
+- Also try: 384 px wide, a dark system theme, `council=E08000019`, the links to it in the menu under "Where are fires likely?" and "How far to trust the scores"
+- Code: `data-pipeline/uk_risk/record.py#main`, `frontend/fire_website/src/components/TrackRecord/TrackRecord.jsx#TrackRecord`
+- Diagram: none, because it is one page that reads one file for each nation
+
 ### Move from flat to 3D
 
 - Open: http://localhost:5173/?at=55.8606,-4.2508,11.2,0,0

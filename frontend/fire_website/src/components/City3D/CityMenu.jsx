@@ -52,6 +52,7 @@ export default function CityMenu({
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
         <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation ?? null : undefined} />
+        <p className="city-record"><a href="/predictions/">Did past predictions hold up?</a></p>
         {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
       </Question>
       {asked.includes('there') && (

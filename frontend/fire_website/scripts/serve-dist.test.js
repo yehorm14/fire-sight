@@ -52,6 +52,13 @@ describe('serving dist/ for the browser checks', () => {
     expect(changed.status).toBe(200);
   });
 
+  it('serves the page of a folder, as Vercel does', async () => {
+    mkdirSync(join(root, 'predictions'), { recursive: true });
+    writeFileSync(join(root, 'predictions/index.html'), '<!doctype html><title>p</title>');
+    expect(await (await fetch(`${base}/predictions/?nation=scotland`)).text()).toContain('<title>p</title>');
+    expect((await fetch(`${base}/assets/`)).status).toBe(404);
+  });
+
   it('never serves files outside dist/', async () => {
     expect(resolveAsset(root, '/../package.json')).toBeNull();
     expect(resolveAsset(root, '/%2e%2e/package.json')).toBeNull();
