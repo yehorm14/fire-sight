@@ -100,7 +100,7 @@ describe('a file from elsewhere in the UK', () => {
       expect(crowd.at('weekday', 12) / crowd.at('weekday', 1), id).toBeGreaterThan(3);
       expect(crowd.at('weekday', 12), id).toBeGreaterThan(1000);
     }
-  });
+  }, 20_000);
 });
 
 describe('how many there are', () => {

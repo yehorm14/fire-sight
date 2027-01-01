@@ -9,6 +9,7 @@ import { addEngines } from './engines/enginesOnMap';
 import { keepGroundFresh } from './freshGround';
 import { addMoving } from './moving/movingLayer';
 import { keepNearbyTiles } from './nearbyTiles';
+import { pickByKeyboard } from './pickByKeyboard';
 import { blockPicker } from './pickRay';
 import { TILE_OPTIONS } from './tileOptions';
 import { MAX_TILT, tiltAt, tiltFollower } from './tilt';
@@ -330,7 +331,7 @@ export async function createCityMap({
     };
   }
 
-  map.on('click', ({ point, lngLat }) => {
+  function pickAt({ point, lngLat }) {
     if (!styleReady) return;
     if (state.engines?.placing) {
       onFire(lngLat.toArray());
@@ -351,7 +352,9 @@ export async function createCityMap({
     else if (ground) onPick({ kind: pickable[ground.layer.id], properties: { ...ground.properties, id: ground.id, at: lngLat.toArray() }, wardId: null });
     else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
-  });
+  }
+  map.on('click', pickAt);
+  pickByKeyboard(map, { middle: sightMiddle, onPick: pickAt });
   map.on('mousemove', ({ point, lngLat }) => {
     // Mid-flight every picture is new, and its blocks would be read again for each.
     if (!styleReady || map.isMoving()) return;
@@ -412,17 +415,17 @@ export async function createCityMap({
     const out = inGlasgow === false ? ENTERS_CITY : LEAVES_CITY;
     return zoom >= wholeCityZoom - out && (holds([lng, lat]) || holds(above));
   }
-  /** On a small screen the glass hides the lower half, so what the reader looks at is above the middle of the map. */
-  function middleInSight() {
+  /** In pixels. On a small screen the glass hides the lower half, so what the reader looks at is above the middle of the map. */
+  function sightMiddle() {
     const { clientWidth, clientHeight } = map.getCanvas();
-    const { top, bottom } = room();
-    return map.unproject([clientWidth / 2, (top + clientHeight - bottom) / 2]).toArray();
+    const { top, bottom } = window.matchMedia?.(COMPACT).matches ? room() : { top: 0, bottom: 0 };
+    return [clientWidth / 2, (top + clientHeight - bottom) / 2];
   }
   function tellRegion() {
     inGlasgow = isInGlasgow();
     const middle = map.getCenter().toArray();
     toldAt = performance.now();
-    const centre = window.matchMedia?.(COMPACT).matches ? middleInSight() : middle;
+    const centre = window.matchMedia?.(COMPACT).matches ? map.unproject(sightMiddle()).toArray() : middle;
     onRegion({ zoom: map.getZoom(), box: map.getBounds().toArray().flat(), centre, middle, inGlasgow });
   }
   let toldAt = 0;

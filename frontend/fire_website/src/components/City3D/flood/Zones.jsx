@@ -20,11 +20,13 @@ function Swatch({ color }) {
 }
 
 /** What the blue means where the map is now, or why there is none. */
-export function ZonesKey({ zones: { zones, near } }) {
+export function ZonesKey({ zones: { zones, near, nation } }) {
+  const uncovered = nation === 'northern_ireland';
   return (
     <div className="city-flood-key" role="group" aria-label="Flood zones key">
-      {!zones && <p>The flood zones map does not cover Northern Ireland.</p>}
-      {zones && !near && <p>Zoom in to see the flood zones.</p>}
+      {uncovered && <p>The flood zones map does not cover Northern Ireland.</p>}
+      {!uncovered && !near && <p>Zoom in to see the flood zones.</p>}
+      {!uncovered && near && !zones && <p>No flood zones are known here: the middle of the map is at sea or abroad.</p>}
       {zones && near && (
         <>
           {zones.steps.map(([name, chance], i) => <p key={name}><Swatch color={zones.colors[i]} /><span><b>{name}</b> {chance}</span></p>)}

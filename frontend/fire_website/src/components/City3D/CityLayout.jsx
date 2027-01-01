@@ -42,20 +42,21 @@ export default function CityLayout({
   water, onShowWater, essentials, onShowEssential, engines, follow, onFollow, onBeginFire, onMiddleFire, onStartFire, onShowRegion,
 }) {
   const [open, setOpen] = useState(false);
-  /** The question pressed on the first screen, { id }: the menu opens at it. */
+  /** Where the menu was opened, { id } of the question pressed on the first screen or null for its beginning. */
   const [asked, setAsked] = useState(null);
   useEffect(() => {
-    const heading = asked && document.getElementById(groupId(asked.id))?.querySelector('h3');
+    if (asked?.id === null) panelsRef.current.scrollTop = 0;
+    const heading = asked?.id && document.getElementById(groupId(asked.id))?.querySelector('h3');
     if (!heading) return;
     heading.scrollIntoView?.({ block: 'start' });
     heading.focus({ preventScroll: true });
-  }, [asked]);
+  }, [asked, panelsRef]);
   const toggle = useRef(null);
   const drop = useRef(null);
   useLiquidGlass(drop, { id: 'city-drop-glass', rim: 26, strength: 13, blur: 7, edge: 1.6 });
   // On a phone the menu covers the map, so it closes when something in it is about to show there.
   const covering = open && compact;
-  const reaching = usable && arrivals.on && (inGlasgow ? !uk.active : Boolean(arrivals.city));
+  const reaching = usable && arrivals.on && (inGlasgow || Boolean(arrivals.city));
   const unreached = usable && arrivals.on && !inGlasgow && !arrivals.city && arrivals.status !== 'loading';
   const risk = uk.active && !reaching;
   const thenMap = (action, always = false) => action && ((...args) => {
@@ -133,7 +134,7 @@ export default function CityLayout({
   // Words above the figures: a small screen has no height to spare, so there the drop spreads for any of them.
   const carded = ['block', 'site', 'street', 'water', 'hydrant', 'essential', 'burnt'].includes(pick?.kind) || (usable && engines.on);
   const noted = carded || zones.drawn || burnt.on || notices.length > 0 || lost.length > 0 || unreached || !basemapEnabled
-    || moving.on || engines.on || flood.status === 'error';
+    || moving.on || engines.on || (inGlasgow && flood.status === 'error');
   /** On a small screen a card stands over the map and needs the row of the questions. They stay in the menu. */
   const asking = !bar && !(compact && carded);
   const wide = reaching || flood.scenario || moving.on || (compact && noted);
@@ -184,10 +185,10 @@ export default function CityLayout({
               {unreached && <ReachMissing arrivals={arrivals} />}
               {!open && [moving.cars, moving.people].map(({ status, error }) => status === 'error' && <p key={error} role="status">{error} Try again from the menu.</p>)}
               {/* The map would show less than SEPA's and not say so, with the menu closed. */}
-              {!open && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
+              {!open && inGlasgow && flood.scenario && mapErrors.has(flood.mapState.sourceId) && (
                 <p role="status">Some flood areas could not load, so the map may show less than SEPA&apos;s. Try again from the menu.</p>
               )}
-              {!open && flood.status === 'error' && <p role="status">The flood map could not load. Try again from the menu.</p>}
+              {!open && inGlasgow && flood.status === 'error' && <p role="status">The flood map could not load. Try again from the menu.</p>}
               {uk.active && [uk.status, uk.areasFailed && 'error'].includes('error') && (
                 <p className="city-notice" role="status">
                   <span>{uk.status === 'error' ? uk.error : 'Some areas could not load.'}</span>
@@ -228,7 +229,10 @@ export default function CityLayout({
         {tabs}
         <button
           ref={toggle} type="button" className={`city-menu-button${bar && !open ? ' city-tab' : ''}`} aria-expanded={open} aria-controls={MENU}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            if (!open) setAsked({ id: null });
+          }}
         >
           <Icon name={open ? 'close' : 'menu'} />{open ? 'Close' : 'Menu'}
         </button>

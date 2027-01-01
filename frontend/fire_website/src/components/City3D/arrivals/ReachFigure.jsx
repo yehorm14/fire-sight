@@ -39,7 +39,7 @@ export default function ReachFigure({ arrivals, nightMode, dense = false }) {
   );
   return (
     <div className="city-facts reach-facts">
-      {dense ? (!city?.first_only || !city) && <div className="city-card-choices">{choices}</div> : choices}
+      {dense ? !city?.first_only && <div className="city-card-choices">{choices}</div> : choices}
       {shares ? (
         <>
           <p className="city-figure" data-testid="reach-figure">

@@ -61,6 +61,18 @@ it('colours a year ahead as its key says', () => {
   expect(colours({ chance: null })).toContain('homes_score');
 });
 
+it('keeps the colour of this year on a council until its numbers for the year ahead have come, never black', () => {
+  const uk = { shown: true, measure: 'homes', chance: chanceOf('homes', 10), councils: 'c', areas: 'a', listed: null, bare: [], council: null, area: null };
+  const councils = ukLayer.layers({ uk, elsewhere: true }).ground.filter(({ source }) => source === 'uk-councils');
+  expect(councils).toHaveLength(2);
+  for (const { paint } of councils) {
+    const { value: expression } = createExpression(paint['fill-color'], { type: 'color' });
+    const color = (properties) => String(expression.evaluate({ zoom: 6 }, { properties }));
+    expect(color({ homes: 25 })).toBe(color({ homes: 0, homes_ahead_10: 25 }));
+    expect(color({ homes: 25 })).not.toBe(color({ homes: 0 }));
+  }
+});
+
 it('knows only the years it offers', () => {
   expect(['5', '10', '15', '20', '25', '', null, '05'].map(isAhead)).toEqual([true, true, true, true, false, false, false, false]);
   expect(yearAhead('2095/96', 4)).toBe('2099/00');

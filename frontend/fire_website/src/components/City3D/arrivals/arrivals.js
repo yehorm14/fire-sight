@@ -1,3 +1,4 @@
+import { plain } from '../find/plain';
 import { flatAround, metresBetween } from '../shape';
 
 /** arrivals.json of docs/ARRIVALS.md: how long an engine needs to each street. Nothing here fetches or knows the map. */
@@ -159,10 +160,10 @@ export const LETTERS = 3;
 
 /** Street names that hold what was typed, those that begin with it first. */
 export function findStreets({ names }, typed, most = 6) {
-  const wanted = typed.trim().toLowerCase();
+  const wanted = plain(typed);
   if (wanted.length < LETTERS) return [];
-  const starts = (name) => (name.toLowerCase().startsWith(wanted) ? 0 : 1);
-  return names.filter((name) => name.toLowerCase().includes(wanted)).sort((a, b) => starts(a) - starts(b) || a.localeCompare(b)).slice(0, most);
+  const starts = (name) => (plain(name).startsWith(wanted) ? 0 : 1);
+  return names.filter((name) => plain(name).includes(wanted)).sort((a, b) => starts(a) - starts(b) || a.localeCompare(b)).slice(0, most);
 }
 
 /** A stretch near the middle of each street of that name: the city has several Church Streets. */

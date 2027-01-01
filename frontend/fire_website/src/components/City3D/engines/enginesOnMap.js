@@ -48,6 +48,8 @@ function sign(kind, label) {
  */
 export function addEngines(map, { onFollowEnd }) {
   let [state, nightMode, painter, frame, following, glided, shown] = [null, false, null, 0, null, 0, -1];
+  /** What the last picture was asked for with: the time of the clock and which lamps are lit. */
+  let drawn = '';
   let markers = [];
 
   const height = (place) => (map.getTerrain() ? map.queryTerrainElevation(place) ?? 0 : 0);
@@ -111,7 +113,11 @@ export function addEngines(map, { onFollowEnd }) {
       marker.getElement().dataset.doing = doing;
     });
     if (following) glide(at);
-    if (!document.hidden && (state.clock.playing() || !state.still)) map.triggerRepaint();
+    const looks = `${state.clock.time()} ${state.still ? '' : Math.floor(at / BLINK_MS)}`;
+    if (!document.hidden && looks !== drawn) {
+      drawn = looks;
+      map.triggerRepaint();
+    }
     frame = requestAnimationFrame(tick);
   }
 

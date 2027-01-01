@@ -24,7 +24,7 @@ import { useZones } from './flood/zones';
 import { useHour } from './hour/useHour';
 import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
-import { PLACES, PLACES_ELSEWHERE, WHOLE_CITY, WHOLE_UK, openingCamera, wardView } from './places';
+import { PLACES, PLACES_ELSEWHERE, WHOLE_CITY, WHOLE_UK, landingOf, openingCamera, wardView } from './places';
 import { useSites } from './sites/useSites';
 import { formatPlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
@@ -33,7 +33,7 @@ import { useBurnt } from './burnt/useBurnt';
 import { useWater } from './water/useWater';
 import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
-import { parseCamera, useCityLocation } from './useCityLocation';
+import { formatCamera, parseCamera, useCityLocation } from './useCityLocation';
 import { BAR, COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 import { smoothness } from '../../smoothness/smoothness';
@@ -69,6 +69,12 @@ const HOME = firstRegion({ camera: null, glasgow: GLASGOW });
 const NO_MAP = ['unsupported', 'failed'];
 /** Every city of the list, Glasgow among them, for the search. */
 const CITIES_TO_FIND = PLACES_ELSEWHERE.slice(1);
+
+/** The camera of a link, for the map to show as it is. Without an offset the map would move a place clear of the cards, and so drift at every Back. */
+function linkCamera(at) {
+  const camera = parseCamera(at);
+  return camera && { ...camera, offset: [0, 0] };
+}
 
 /** What a pick on the map says aloud. The card and the ward select show the rest. */
 function describePick(hit, state) {
@@ -220,10 +226,9 @@ export default function CityView() {
     latestStartFire.current = startFire;
     onRestore.current = (restored, left) => {
       const home = openingCamera(restored);
-      if (restored.place !== left.place) show(parseCamera(restored.at) ?? (restored.place && uk.viewOf(restored.place)) ?? home, 'Showing that view again.');
-      else if (restored.ward) {
-        if (restored.ward !== left.ward) showWard(restored.ward);
-      } else if (restored.at) show(parseCamera(restored.at), 'Showing that view again.');
+      if (restored.place !== left.place) show(linkCamera(restored.at) ?? (restored.place && uk.viewOf(restored.place)) ?? home, 'Showing that view again.');
+      else if (restored.ward && (restored.ward !== left.ward || !restored.at)) showWard(restored.ward);
+      else if (restored.at) show(linkCamera(restored.at), 'Showing that view again.');
       else show(home, home === WHOLE_UK ? 'Showing the whole UK.' : 'Showing all of Glasgow.');
     };
   });
@@ -459,8 +464,10 @@ export default function CityView() {
     container.current?.querySelector('canvas')?.focus();
   };
 
+  /** A step of its own, so that Back returns to the view before. The camera is written again once the map has landed. */
   function flyTo({ name, camera }) {
     movedOn.current = true;
+    update({ at: formatCamera(landingOf(camera)), place: null }, { push: true });
     city.current?.fly(camera);
     announce({ Glasgow: 'Showing all of Glasgow.', UK: 'Showing the whole UK.' }[name] ?? `Moved the map to ${name}.`);
   }
@@ -528,7 +535,7 @@ export default function CityView() {
         arrivals={arrivals}
         findPlace={(
           <FindPlace
-            cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={compact && !bar}
+            cities={CITIES_TO_FIND} councils={uk.councils} wards={wardNames} streets={streets} areaNameAt={inGlasgow ? wardNameAt : uk.nameAt} compact={pageScrolls}
             onWanted={() => setStreetsWanted(true)} onShowPlace={usable && hasMap ? onMap(showPlace) : null} onShowStreet={usable && hasMap ? onMap(showStreet) : null}
           />
         )}

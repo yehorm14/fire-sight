@@ -47,7 +47,7 @@ export const ukLayer = {
     const ground = reach && elsewhere ? GROUND_UNDER_REACH : 0.85;
     const nearer = isMoving({ moving }) ? Math.min(ground, GROUND_UNDER_MOVING) : ground;
     const closeBy = Math.min(nearer, levels ? GROUND_UNDER_LEVELS : nightMode ? 0.5 : 0.75);
-    const councilColor = bandColor(COUNCIL_BANDS, uk.chance ?? uk.measure, nightMode);
+    const councilColor = bandColor(COUNCIL_BANDS, uk.chance ?? uk.measure, nightMode, uk.chance && uk.measure);
     return {
       ground: [
         {

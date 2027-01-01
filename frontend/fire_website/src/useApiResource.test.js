@@ -131,7 +131,7 @@ it('does not retry the API\'s own 503, which means model data is unavailable', a
   vi.stubGlobal('fetch', fetch);
   const { result } = renderHook(() => useApiResource('/api/status', failure, { modelRequest: true }));
 
-  await waitFor(() => expect(result.current.error).toMatch(/Model data is unavailable/));
+  await waitFor(() => expect(result.current.error).toBe('Model data is unavailable. Try again later.'));
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 

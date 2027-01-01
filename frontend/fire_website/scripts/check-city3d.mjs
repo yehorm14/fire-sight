@@ -368,7 +368,7 @@ try {
     const bytes = (await Promise.all(seen.bytes)).reduce((total, length) => total + length, 0);
     report(bytes < BUDGET, `${size} data until ready is under ${BUDGET} bytes`, `${bytes} bytes${bytes > INVESTIGATE ? ' (over 1.6 MB, investigate)' : ''}`);
     const whole = await page.evaluate(() => [window.cityMap.getZoom() < 6.5, document.querySelector('.uk-whole')?.textContent ?? '']);
-    report(whole[0] && whole[1].includes('The whole UK') && /Darker councils have more areas in the riskiest tenth/.test(whole[1]),
+    report(whole[0] && whole[1].includes('The whole UK') && /In darker councils more of the areas are in the riskiest tenth/.test(whole[1]),
       `${size} the bare address opens on the whole UK by fire risk`, whole[1].replace(/\s+/g, ' ').slice(0, 160));
     await fly(page, 'Glasgow');
     await arrive(page);
