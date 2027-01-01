@@ -1,8 +1,31 @@
 import { useRef } from 'react';
+import ListPill from '../../glass/ListPill';
 import { useLiquidGlass } from '../../glass/liquidGlass';
 import { keepFocus } from '../keepFocus';
 import { AHEAD } from './outlook';
 import { MEASURES } from './ukRisk';
+
+const YEARS = [{ id: '', label: 'This year' }, ...AHEAD.map((years) => ({ id: String(years), label: `+${years} years` }))];
+
+function backToWards(uk) {
+  return (event) => {
+    keepFocus(event.currentTarget, 'main', '#city-controls');
+    uk.showInGlasgow(false);
+  };
+}
+
+/** The same two choices as two short lists, for the card of a phone. */
+export function RiskChoices({ uk, inGlasgow = false }) {
+  return (
+    <div className="city-card-choices">
+      <ListPill label="Fires in" value={uk.measure} options={MEASURES} onChoose={uk.selectMeasure} />
+      {uk.outlook && (
+        <ListPill label="Years ahead" value={String(uk.ahead?.years ?? '')} options={YEARS} onChoose={(years) => uk.selectAhead(years ? Number(years) : null)} />
+      )}
+      {inGlasgow && <button type="button" className="city-button" aria-label="Back to the wards" onClick={backToWards(uk)}>Wards</button>}
+    </div>
+  );
+}
 
 /** The low piece away from the wards' years: whose fires the scores are about, and for how many years ahead. */
 export default function RiskStrip({ uk, inGlasgow = false }) {
@@ -19,15 +42,7 @@ export default function RiskStrip({ uk, inGlasgow = false }) {
           </button>
         ))}
         {inGlasgow && (
-          <button
-            type="button" className="city-button" aria-label="Back to the wards"
-            onClick={(event) => {
-              keepFocus(event.currentTarget, 'main', '#city-controls');
-              uk.showInGlasgow(false);
-            }}
-          >
-            Wards
-          </button>
+          <button type="button" className="city-button" aria-label="Back to the wards" onClick={backToWards(uk)}>Wards</button>
         )}
       </div>
       {uk.outlook && (

@@ -10,6 +10,17 @@
 
 ## Session log (newest first)
 
+### 2026-12-31: A bottom bar on phones
+- **Why:** on a phone the logo, the search, the zoom buttons, the menu button, the row of questions, the panel and a strip of choices under it all lay over the map. The owner asked for a different layout with smaller buttons, was shown four on 2026-12-31 and chose the first, the bottom bar.
+- **Done:** on a phone the three questions and the menu are four tabs along the lower edge: "Fire risk", "What's there", "Engines" and "Menu". "Fire risk" and "Engines" each show their map, and the one in view is marked by a line as well as by its colour. "What's there" opens the menu at "What is there?", because its answers are many layers. The search runs across the top with the logo inside it. One card holds the figures and their choices: "Homes" or "Commercial buildings" and the years ahead are two short lists beside the name, which engine and which stations are two lists beside the number, and the hour of the day is at the foot of the card.
+- **On its side:** the tabs stand as a rail at the left edge, with the logo above them and the menu below. The search and the card keep to the left beside the rail, and the card scrolls inside when it is longer than the screen is high.
+- **Kept:** everything a laptop shows, which did not change. Every control still has 44 pixels to press. Glasgow's years keep their strip under the card. A window zoomed to 400% keeps the layout it had, where the page scrolls.
+- **Differs from the picture the owner chose:** while a card says more than its figures, or on a screen lower than 560 pixels, the zoom buttons lie in a row beside a shorter search, so that they never lie under the card. On its side the zoom buttons are at the top right, not the lower right, clear of Glasgow's years. The tilt button, which the picture left out, is kept.
+- **Glasgow's wards on a phone:** the number stands beside the ward's name, as away from the wards, which gives the map back the height the tabs take.
+- **A frame that is drawn back stays in the free map:** `cameraOf` in `cityMap.js` drew a fitted frame back around the middle of the screen, so on a phone the lower end of a fire's frame slid under the card, and GitHub's browser check found the second engine there. The frame is now fitted again at the lower zoom, which centres it in the room. This also moves ward, council and fire frames on a laptop a little towards the middle of the free map.
+- **Looked at:** 384 by 629 pixels (the owner's phone) at night and by day: the whole UK, Leeds, a council with a long name, 10 years ahead, arrival times, Glasgow's wards, a building's card, a street's card, moving traffic, the search and the menu. On its side at 780x300, 844x390, 720x450 and 568x320. Also 320x480, 320x568, 350x550 and 390x844, and the page without a map.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2026-12-31: One switch for key places
 - **Why:** "What is there?" had two switches that answer it together, one for care homes, schools and the like and one for hydrants and open water. [ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md) makes them one switch with a filter.
 - **Done:** the menu has one switch, "Key places and water". It brings both kinds onto the map. While it is on, two buttons under it, "Care homes, schools and other places" and "Hydrants and open water", each press one kind away or back. With both pressed away the switch is off.
