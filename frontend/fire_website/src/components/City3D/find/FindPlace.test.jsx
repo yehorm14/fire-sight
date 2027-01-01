@@ -105,6 +105,27 @@ it('offers nothing to press before there is a map to show it on', () => {
   expect(screen.getByRole('button', { name: 'Park Row' })).toBeDisabled();
 });
 
+it('shows the first of the list on Enter, and nothing while there is none or no map yet', () => {
+  const enter = () => fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
+  const { onShowPlace, onShowStreet, unmount } = shown({ streets: inLeeds, wards: [{ id: 'S13002988', name: 'Victoria Park' }] });
+  enter();
+  type('zzz');
+  enter();
+  expect([onShowPlace, onShowStreet].flatMap((show) => show.mock.calls)).toEqual([]);
+  type('park');
+  enter();
+  expect(onShowStreet).toHaveBeenCalledWith({ name: 'Park Row', at: [-1.548, 53.798] });
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  type('lee');
+  enter();
+  expect(onShowPlace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Leeds' }));
+  unmount();
+  shown({ onShowPlace: null });
+  type('lee');
+  enter();
+  expect(screen.getByRole('searchbox')).toHaveValue('lee');
+});
+
 it('empties the field on Escape', () => {
   shown();
   type('lee');

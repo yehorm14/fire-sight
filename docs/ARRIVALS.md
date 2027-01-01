@@ -42,8 +42,8 @@ At 17:00 on a weekday, by length of street:
 |---|---|---|---|
 | First engine, now | 8% | 82% | 99% |
 | First engine, after | 8% | 81% | 99% |
-| Second engine, now | 0% | 51% | 98% |
-| Second engine, after | 0% | 51% | 98% |
+| Second engine, now | 0% | 51% | 97% |
+| Second engine, after | 0% | 51% | 97% |
 
 The city as a whole hardly changes, single areas do. On the streets that Yorkhill serves first, the first engine comes about 69 s later. The second engine comes about 63 s later round Springburn, 64 s sooner round Maryhill and 39 s sooner round Cowcaddens.
 

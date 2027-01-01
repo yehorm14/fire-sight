@@ -147,8 +147,8 @@
 ### Share what is on screen
 
 - Open: http://localhost:5173/?ward=S13002976&year=2020
-- Do: choose another ward, press Back, then reload
-- Expect: the ward, year and view of the link each time
+- Do: choose another ward, press Back, then reload. Then choose a city in the menu and press Back
+- Expect: the ward, year and view of the link each time, exactly where the map was
 - Also try: a ward that doesn't exist, an old link with `view=ward`, a year out of range
 - Code: `frontend/fire_website/src/components/City3D/useCityLocation.js#useCityLocation`
 - Diagram: none, because it only reads and writes the address
@@ -198,12 +198,21 @@
 - Code: `frontend/fire_website/src/components/glass/useMedia.js#BAR`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`, `frontend/fire_website/src/components/glass/ListPill.jsx#ListPill`, `frontend/fire_website/src/components/glass/bar.css`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
+### Use the map with the keyboard
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: press Tab until the map has the ring of the keyboard, move it with the arrow keys, then press Enter
+- Expect: a small ring marks the middle of what is free of the cards, and Enter opens what lies in it, as a press there does
+- Also try: Space, plus and minus, Shift with the arrow keys, a street or a building from close by, a phone with a keyboard, "How to use the map" in the menu
+- Code: `frontend/fire_website/src/components/City3D/pickByKeyboard.js#pickByKeyboard`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`, `frontend/fire_website/src/components/City3D/MapHelp.jsx#MapHelp`
+- Diagram: none, because it is one step
+
 ### Find a place by name
 
 - Open: http://localhost:5173/
-- Do: type "leeds" in the search at the top and press Leeds. Then type "park row" and press the nearest Park Row
+- Do: type "leeds" in the search at the top and press Enter, which takes the first place found. Then type "park row" and press the nearest Park Row
 - Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card of who comes, and the keyboard is on the map
-- Also try: a council ("powys"), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
+- Also try: a council ("powys"), a name without its dots, commas and hyphens ("st helens", "kings lynn", "stoke on trent"), Back (the view before the search), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
 - Code: `frontend/fire_website/src/components/City3D/find/FindPlace.jsx#FindPlace`, `frontend/fire_website/src/components/City3D/find/find.js#findPlaces`, `frontend/fire_website/src/components/City3D/arrivals/useStreetNames.js#useStreetNames`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 

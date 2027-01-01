@@ -17,7 +17,7 @@ A review of the live site on that day found:
 - Glasgow has its own versions of things the UK view also has: three views of risk, two paths for arrival times, two flood systems and two year controls.
 - README, `CLAUDE.md` and the architecture guide still described the Glasgow dashboard.
 
-"Predict" needs care. The UK model ranks areas, it does not foresee a fire. In the test on 2025/26 the riskiest tenth of England's areas held 23.2% of home fires, against 21.7% when areas are ranked by their past fires alone, and 46.0% of commercial building fires against 43.6% ([UK risk](../UK_RISK.md)). That is useful for deciding where to look first, and it is all the site may claim.
+"Predict" needs care. The UK model ranks areas, it does not foresee a fire. In the test on 2025/26, with only what was published before that year, the riskiest tenth of England's areas held 22.9% of home fires, against 21.7% when areas are ranked by their past fires alone, and 45.7% of commercial building fires against 43.6% ([UK risk](../UK_RISK.md)). That is useful for deciding where to look first, and it is all the site may claim.
 
 ## Decision
 Fire Sight has one goal: for any place in the UK, it shows where fires are likely, what is there, and how fire cover reaches it, from open data, and it shows how well each claim has held up.

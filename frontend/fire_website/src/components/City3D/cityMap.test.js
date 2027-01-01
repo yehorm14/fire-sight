@@ -78,7 +78,14 @@ vi.mock('maplibre-gl', () => ({
     images = new Set();
     hasImage(id) { return this.images.has(id); }
     addImage(id) { this.images.add(id); }
-    canvas = { clientWidth: 390, clientHeight: 800, setAttribute: () => {}, addEventListener: () => {}, style: {} };
+    canvasHandlers = {};
+    canvas = {
+      clientWidth: 390, clientHeight: 800, style: {}, setAttribute: () => {}, append: (...added) => this.added.push(...added),
+      addEventListener: (type, handler) => (this.canvasHandlers[type] ??= []).push(handler),
+    };
+    added = [];
+    tell(type, event) { for (const handler of this.canvasHandlers[type] ?? []) handler({ preventDefault() {}, ...event }); }
+    project({ toArray }) { const [lng, lat] = toArray(); return { x: Math.round((lng - this.centre.lng) * 1000) + 195, y: 400 - Math.round((lat - this.centre.lat) * 1000) }; }
     getCanvas() { return this.canvas; }
     getCanvasContainer() { return this.canvas; }
     moving = false;
@@ -246,6 +253,30 @@ it('picks a block over its ward, and else the ward', async () => {
   map.hits = [];
   map.emit('click', { point: {} });
   expect(onPick).toHaveBeenLastCalledWith(null);
+});
+
+it('picks what is in the middle on Enter or Space, in the part that nothing covers on a small screen, and shows where that is', async () => {
+  const { map, onPick } = await start();
+  const block = { properties: { uid: 'NS56NE_1', ward_id: 'v' } };
+  blockAt.mockReturnValue(block);
+  const aim = map.added.find(({ className }) => className === 'city-aim');
+  expect(aim.hidden).toBe(true);
+  map.tell('keyup', { key: 'Tab' });
+  expect([aim.hidden, aim.style.top]).toEqual([false, '400px']);
+  map.tell('keydown', { key: 'Enter' });
+  expect(blockAt).toHaveBeenLastCalledWith({ x: 195, y: 400 }, expect.anything());
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'block', properties: block.properties, look: 'look', wardId: 'v' });
+  media.matches = true;
+  map.tell('keydown', { key: ' ' });
+  expect(blockAt).toHaveBeenLastCalledWith({ x: 195, y: 358 }, expect.anything());
+  expect(aim.style.top).toBe('358px');
+  expect(onPick).toHaveBeenCalledTimes(2);
+  map.tell('keydown', { key: 'Enter', repeat: true });
+  map.tell('keydown', { key: 'ArrowUp' });
+  expect(onPick).toHaveBeenCalledTimes(2);
+  map.tell('blur');
+  expect(aim.hidden).toBe(true);
+  blockAt.mockReturnValue(null);
 });
 
 it('picks a sign over the block it stands on, and near enough for a finger', async () => {

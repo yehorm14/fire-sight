@@ -41,6 +41,7 @@
 
 .city-view .engines-ways {
   display: flex;
+  flex-wrap: wrap;
   margin-top: 6px;
   gap: 8px;
 }

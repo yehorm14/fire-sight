@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { LIVE_SOURCES } from './liveSources';
 import SourceCredits from './SourceCredits';
+import { LONDON_SOURCE, UK_SOURCE } from './ukSource';
 import { SourcesContext } from './useSources';
 
 const record = (id) => JSON.parse(readFileSync(`public/data/city3d/sources/${id}.json`, 'utf8'));
@@ -124,4 +125,10 @@ it("links SEPA's hosted attribution documents, and each file is there", () => {
     expect(within(entry('Flood extents')).getByRole('link', { name, hidden: true })).toHaveAttribute('href', url);
     expect(readFileSync(`public${url}`).subarray(0, 5).toString()).toBe('%PDF-');
   }
+});
+
+it.each([['uk-risk', UK_SOURCE], ['uk-risk-buildings', LONDON_SOURCE]])('dates the scores of %s by the release that the page loads', (folder, { source_date: shown }) => {
+  const read = (file) => JSON.parse(readFileSync(`public/data/${folder}/${file}`, 'utf8'));
+  const { release } = read('current.json');
+  expect(shown).toBe(`release ${release}, made on ${read(`${release}/manifest.json`).made}`);
 });

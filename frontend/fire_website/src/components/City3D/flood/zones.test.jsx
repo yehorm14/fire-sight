@@ -58,6 +58,9 @@ it.each([
   ['scotland', 12, /Medium likelihood.*1 in 200 a year.*Low.*1 in 1,000.*SEPA/s],
   ['scotland', 10.5, /Zoom in to see the flood zones/],
   ['northern_ireland', 12, /does not cover Northern Ireland/],
+  ['northern_ireland', 8, /does not cover Northern Ireland/],
+  [undefined, 5, /^Zoom in to see the flood zones\.$/],
+  [undefined, 12, /^No flood zones are known here: the middle of the map is at sea or abroad\.$/],
 ])('says in %s at zoom %s what the blue means, or why there is none', (nation, zoom, words) => {
   render(<ZonesKey zones={zones({ region: at(zoom), nation })} />);
   expect(screen.getByRole('group', { name: 'Flood zones key' })).toHaveTextContent(words);

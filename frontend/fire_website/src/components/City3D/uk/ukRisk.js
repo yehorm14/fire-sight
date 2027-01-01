@@ -38,10 +38,10 @@ export const keyOf = (list, nightMode) => list.map(({ id, label, band }) => ({ i
 /** The colour of a London building's level, 3 to 1: the ward map's three upper steps. */
 export const levelColor = (level, nightMode) => wardFill(REDS[3 - level], nightMode);
 
-/** MapLibre's colour for a property by the bands. */
-export function bandColor(list, property, nightMode) {
+/** MapLibre's colour for a property by the bands. What does not have it yet is coloured by `until`, where there is one. */
+export function bandColor(list, property, nightMode, until = null) {
   const [first, ...rest] = keyOf(list, nightMode).map(({ color }, at) => [list[at].min, color]).reverse();
-  return ['step', ['get', property], first[1], ...rest.flat()];
+  return ['step', until ? ['coalesce', ['get', property], ['get', until]] : ['get', property], first[1], ...rest.flat()];
 }
 
 const share = (council, measure) => Math.round((council[`${measure}_top_tenth_areas`] / council.areas) * 100);

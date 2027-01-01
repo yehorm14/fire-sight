@@ -195,6 +195,8 @@ it('steps from event to event for readers who want less motion', () => {
   expect(clock.time()).toBe(result.sent);
   fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
   expect(clock.time()).toBeCloseTo(result.engines[0].leaves, 5);
+  expect(screen.getByText(/^Sets off on \w/)).toBeInTheDocument();
+  expect(screen.queryByText(/^0 km\/h/)).toBeNull();
   expect(screen.queryByRole('group', { name: 'Speed of the simulation' })).toBeNull();
 });
 
