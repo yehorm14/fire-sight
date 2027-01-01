@@ -34,7 +34,7 @@ export function resolveAsset(root, pathname) {
     return null;
   }
   const base = resolve(root);
-  const file = resolve(join(base, decoded === '/' ? 'index.html' : decoded));
+  const file = resolve(join(base, decoded.endsWith('/') ? `${decoded}index.html` : decoded));
   return file === base || file.startsWith(base + sep) ? file : null;
 }
 

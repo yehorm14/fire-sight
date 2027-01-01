@@ -88,6 +88,7 @@ python -m uk_risk.release 2026-27.1 --date 2026-12-28    # writes the files, ref
 python -m uk_risk.council_outlines                       # only when the area outlines have changed
 python -m uk_risk.outlook build                          # past forecasts, three minutes
 python -m uk_risk.outlook release                        # the years ahead of the release in use, two minutes
+python -m uk_risk.record                                 # the track record, a minute
 bash uk_risk/run_checks.sh                               # all must pass before the files are committed
 ```
 
@@ -105,6 +106,7 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `<release>/<nation>/areas.csv` | Every area. This is the forecast that is marked when the year's fires are published |
 | `shapes-1/<nation>/<council>.json` | Outlines (GeoJSON, `id` is the area code), in the same order as the rows |
 | `history-1/<nation>/<council>.json` | The fires really counted: `years`, and for each area its home fires and its fires in other buildings, one number a year. England from 2017/18, Scotland from 2009/10, made by `python -m uk_risk.history`. The same counts the model learns from |
+| `record-1/<nation>.json` | The track record of England and Scotland. `kinds`: the nation's years, with forecast and real fires in each tenth of areas. `councils`: for each year the forecast, low, high, fires, and the fires in the council's own riskiest tenth. `locked`: the forecast that waits to be marked, with its hash |
 | `outlook-1/manifest.json` | The release the years ahead belong to, the national totals, what was learned and how the tests went |
 | `outlook-1/councils.json` | For each council, `homes` and `buildings`: for 5, 10, 15 and 20 years ahead the fires expected, low, high, and the percentage of its areas expected in the riskiest tenth |
 | `outlook-1/<nation>/<council>.json` | `areas`: for each area home fires, then fires in other buildings, each with the same four numbers for the four years. The last is the area's own chance, in percent |
@@ -144,6 +146,20 @@ Of the areas in England's riskiest tenth for home fires, 78% were still in it fi
 - It knows nothing of new homes, demolitions, new laws or new habits. Population growth was tried and left out: even with the population that really came, councils were not predicted better.
 
 The page colours the map by the chance that an area is then among the riskiest tenth, not by a score. With each step fewer areas are dark, because less is known.
+
+## Track record
+`uk_risk/record.py` writes what the page at `/predictions/` shows: for five past years in England and Scotland the forecast, the fires that happened, and a likely range for each council. These are replays made in December 2026, not forecasts that were published at the time. England uses only inputs published before each year, so its numbers are those of the first table above. Scotland is forecast two years ahead.
+
+Councils that fell inside their range, which should be nine in ten:
+
+| | First year | | | | Last year |
+|---|---|---|---|---|---|
+| England, homes, 2021/22 to 2025/26, of 296 | 258 | 268 | 259 | 260 | 259 |
+| England, commercial, of 296 | 248 | 269 | 266 | 258 | 276 |
+| Scotland, homes, 2020/21 to 2024/25, of 32 | 25 | 27 | 29 | 27 | 24 |
+| Scotland, other buildings, of 32 | 17 | 25 | 30 | 32 | 26 |
+
+So the ranges of councils are a little too narrow, most of all when the whole nation's fires rise or fall. The page says so. After a new release, or a new year of fires, run `python -m uk_risk.record` once more.
 
 ## Single buildings in London
 London is the only place whose fires are published to the metre, so only there can a single building get a level ([ADR-010](decisions/ADR-010-london-building-risk.md)). A small neural network, trained on the last five years, gives each of 1.6 million buildings a chance of a fire. Homes are left out.
