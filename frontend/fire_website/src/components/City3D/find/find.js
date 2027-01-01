@@ -1,5 +1,6 @@
 import { LETTERS } from '../arrivals/arrivals';
 import { nationName } from '../uk/ukRisk';
+import { plain } from './plain';
 
 const KINDS = ['city', 'council', 'ward'];
 
@@ -9,17 +10,17 @@ const KINDS = ['city', 'council', 'ward'];
  * A city stands for the council of the same name, since the map describes the council it is over.
  */
 export function findPlaces(typed, { cities, councils, wards }, most = 6) {
-  const wanted = typed.trim().toLowerCase();
+  const wanted = plain(typed);
   if (wanted.length < LETTERS) return [];
-  const taken = new Set(cities.map(({ name }) => name.toLowerCase()));
+  const taken = new Set(cities.map(({ name }) => plain(name)));
   const all = [
     ...cities.map((place) => ({ kind: 'city', name: place.name, place, note: 'city' })),
-    ...[...(councils?.values() ?? [])].filter(({ name }) => !taken.has(name.toLowerCase()))
+    ...[...(councils?.values() ?? [])].filter(({ name }) => !taken.has(plain(name)))
       .map(({ code, name, nation }) => ({ kind: 'council', name, code, note: `council area, ${nationName(nation)}` })),
     ...(wards ?? []).map(({ id, name }) => ({ kind: 'ward', name, id, note: 'ward of Glasgow' })),
   ];
-  const rank = ({ name }) => (name.toLowerCase().startsWith(wanted) ? 0 : 1);
-  return all.filter(({ name }) => name.toLowerCase().includes(wanted))
+  const rank = ({ name }) => (plain(name).startsWith(wanted) ? 0 : 1);
+  return all.filter(({ name }) => plain(name).includes(wanted))
     .sort((a, b) => rank(a) - rank(b) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.name.localeCompare(b.name))
     .slice(0, most);
 }

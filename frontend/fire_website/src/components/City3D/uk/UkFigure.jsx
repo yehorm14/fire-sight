@@ -23,13 +23,24 @@ function WholeUk({ uk, nightMode }) {
   return (
     <>
       <p className="city-figure" data-testid="uk-figure">
-        <span>Darker councils {uk.ahead ? 'are likely to have' : 'have'} more areas in the riskiest tenth of their nation for {what}{uk.ahead && ` in ${uk.ahead.year}`}</span>
+        <span>In darker councils more of the areas are {uk.ahead && 'likely to be '}in the riskiest tenth of their nation for {what}{uk.ahead && ` in ${uk.ahead.year}`}</span>
       </p>
       <RiskKey list={COUNCIL_BANDS} value={null} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />
       <div className="uk-words">
         <p>Press a council, or search for a place, to see its numbers.</p>
         <p>A rank within each nation.{uk.ahead && ' The further ahead, the rougher the guide.'} It does not say that a building will burn.</p>
       </div>
+    </>
+  );
+}
+
+/** The middle of the map is at sea or abroad, and there was no council before it to keep describing. */
+function Nowhere({ uk, nightMode }) {
+  return (
+    <>
+      <p className="city-figure" data-testid="uk-figure"><span>No council lies in the middle of the map.</span></p>
+      <RiskKey list={uk.near ? AREA_BANDS : COUNCIL_BANDS} value={null} nightMode={nightMode} label="Colours of the risk of fire" caption={uk.near ? 'score' : 'of areas'} />
+      <div className="uk-words"><p>Move the map over land, search for a place or choose a council to see its numbers.</p></div>
     </>
   );
 }
@@ -70,11 +81,11 @@ function ThisYear({ uk, nightMode }) {
  * keyboard stays on a list that was just changed.
  */
 export default function UkFigure({ uk, nightMode, onSelectCouncil, choices }) {
-  if (!uk.whole && (!uk.council || !uk.nation)) return <p className="city-wait" role="status">Loading the UK…</p>;
-  const Said = uk.whole ? WholeUk : uk.ahead ? AheadFigure : ThisYear;
+  if (!uk.councils) return uk.status !== 'error' && <p className="city-wait" role="status">Loading the UK…</p>;
+  const Said = uk.whole ? WholeUk : !uk.council ? Nowhere : uk.ahead ? AheadFigure : ThisYear;
   return (
-    <div className={`city-facts uk-facts${uk.whole ? ' uk-whole' : ''}`}>
-      <CouncilSelect councils={uk.councils} code={uk.whole ? null : uk.council.code} onSelect={onSelectCouncil} beside={choices} />
+    <div className={`city-facts uk-facts${uk.council ? '' : ' uk-whole'}`}>
+      <CouncilSelect councils={uk.councils} code={uk.council?.code ?? null} none={uk.whole ? 'The whole UK' : 'No council here'} onSelect={onSelectCouncil} beside={choices} />
       <Said uk={uk} nightMode={nightMode} />
     </div>
   );

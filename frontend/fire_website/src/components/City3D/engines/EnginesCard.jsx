@@ -40,7 +40,8 @@ function doing(result, engine, time) {
   if (state === 'crew') return [engine.crew === 'full-time' ? 'Sent, the crew gets ready' : 'Sent, the crew is on call and comes in first', `Sets off after ${timeText(engine.leaves)}`];
   if (state === 'there') return ['At the fire', `Arrived after ${timeText(engine.arrives)}`];
   const far = left < 950 ? `${Math.max(10, Math.round(left / 10) * 10)} m` : `${(left / 1000).toFixed(1)} km`;
-  return [`${Math.round(kmh)} km/h${road.name ? ` on ${road.name}` : ''}`, `${far} to go, there after ${timeText(engine.arrives)}`];
+  const where = road.name ? ` on ${road.name}` : '';
+  return [Math.round(kmh) ? `${Math.round(kmh)} km/h${where}` : `Sets off${where}`, `${far} to go, there after ${timeText(engine.arrives)}`];
 }
 
 /** The hours of this kind of day at which the first engine needs least and most. Unknown where another could be first once a day crew comes or goes. */

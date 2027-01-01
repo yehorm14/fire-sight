@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
 import FiresByYear from './FiresByYear';
@@ -37,11 +38,13 @@ function Riskiest({ uk, nightMode, onSelectArea }) {
 
 /** The menu's part away from the wards: the council's riskiest areas, and how far the scores can be trusted. */
 export default function UkDetails({ uk, nightMode, onSelectArea }) {
-  const { council, nation, manifest } = uk;
-  if (!council || !nation) return null;
+  const { council, nation, manifest, setListed } = uk;
+  /** The list is closed when it comes back, so its areas need not stay asked for. */
+  useEffect(() => () => setListed(false), [setListed]);
+  if (!council || !nation) return uk.councils && <p className="city-muted">Choose a council, on the map or by its name, to see its riskiest areas and the years ahead.</p>;
   return (
     <>
-      <details onToggle={(event) => uk.setListed(event.currentTarget.open)}>
+      <details onToggle={(event) => setListed(event.currentTarget.open)}>
         <summary>Riskiest areas in {council.name}</summary>
         <LayerStatus
           status={uk.areas ? 'ready' : uk.areasFailed ? 'error' : 'loading'} error="The areas could not load."

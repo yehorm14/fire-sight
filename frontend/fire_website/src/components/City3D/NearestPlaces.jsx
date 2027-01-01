@@ -2,9 +2,10 @@ import { EssentialsNearby } from './essentials/EssentialsPanel';
 import { StationsNearby } from './sites/SitesPanel';
 import { WaterNearby } from './water/WaterPanel';
 
-/** What the layers that are on have nearest to the middle of the map, in one list: also for those who don't use the map. */
-export default function NearestPlaces({ sites, water, essentials, centre, onShowSite, onShowWater, onShowEssential }) {
+/** What the layers that are on have nearest to the middle of the map, in one list: also for those who don't use the map. From `far` above, the middle is no place. */
+export default function NearestPlaces({ sites, water, essentials, centre, far = false, onShowSite, onShowWater, onShowEssential }) {
   if (!sites.on && !water.on && !essentials.on) return null;
+  if (far) return <p className="city-muted">Zoom in to a place to list what is nearest to it.</p>;
   const more = [!sites.on && 'fire stations', !water.on && 'hydrants and open water', !essentials.on && 'care homes, schools and other key places'].filter(Boolean);
   return (
     <details>

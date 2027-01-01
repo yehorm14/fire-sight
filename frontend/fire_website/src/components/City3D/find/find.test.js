@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findPlaces, looksLikePostcode } from './find';
 
@@ -36,6 +37,14 @@ describe('findPlaces', () => {
     const [found] = findPlaces('newc', { cities, councils, wards });
     expect(found).toEqual({ kind: 'city', name: 'Newcastle', place: cities[2], note: 'city' });
   });
+
+  it.each([['st helens', 'St. Helens'], ['St. Helens', 'St. Helens'], ['kings lynn', "King's Lynn and West Norfolk"], ['stoke on trent', 'Stoke-on-Trent'], ['bristol city', 'Bristol, City of']])(
+    'finds the council for %s, however its dots, commas, hyphens and apostrophes are written', (typed, name) => {
+      const england = JSON.parse(readFileSync('public/data/uk-risk/2026-27.1/england/councils.json', 'utf8'));
+      const found = findPlaces(typed, { cities, councils: new Map((england.councils ?? england).map((council) => [council.code, { ...council, nation: 'england' }])), wards });
+      expect(found[0]).toMatchObject({ kind: 'council', name });
+    },
+  );
 
   it('works before the councils and the wards have come', () => {
     expect(named(findPlaces('york', { cities, councils: null, wards: null }))).toEqual(['city York']);

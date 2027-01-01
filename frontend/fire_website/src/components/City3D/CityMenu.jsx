@@ -51,7 +51,7 @@ export default function CityMenu({
         {uk.active && <UkDetails uk={uk} nightMode={nightMode} onSelectArea={onSelectArea} />}
         {!uk.active && fires.ward && fires.year && <WardEvidence ward={fires.ward} year={fires.year} />}
         {!uk.active && fires.ward && fires.year && <WardTable fires={fires} nightMode={nightMode} onSelect={onSelectWard} />}
-        <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation : undefined} />
+        <RiskyHours hours={hours} nation={uk.active ? uk.council?.nation ?? null : undefined} />
         {burnt.on && <BurntList burnt={burnt} onShow={onShowBurnt} />}
       </Question>
       {asked.includes('there') && (
@@ -61,7 +61,7 @@ export default function CityMenu({
           {inGlasgow && flood.scenario && <FloodDetail flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />}
           {!inGlasgow && usable && <ZonesToggle zones={zones} />}
           <NearestPlaces
-            sites={sites} water={water} essentials={essentials} centre={centre}
+            sites={sites} water={water} essentials={essentials} centre={centre} far={uk.whole}
             onShowSite={onShowSite} onShowWater={onShowWater} onShowEssential={onShowEssential}
           />
         </Question>

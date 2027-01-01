@@ -454,6 +454,17 @@
     grid-template-columns: 272px minmax(0, 1fr);
   }
 
+  /** The clock of a simulated fire, its speeds and the button to follow it in one row. */
+  .city-view.city-tabbed .city-main .city-pieces:has(.engines-card) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+
+  /** Beside the search, which has the only free row. */
+  .city-view.city-tabbed .city-main .city-skip {
+    top: var(--gap);
+    left: calc(var(--city-rail) + 272px + 2 * 12px);
+  }
+
   .city-view.city-tabbed .city-main .city-pieces:has(> .city-years) {
     bottom: 26px;
     grid-template-columns: 14.5rem minmax(0, 1fr);

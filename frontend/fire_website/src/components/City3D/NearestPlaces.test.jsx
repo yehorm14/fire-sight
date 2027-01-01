@@ -20,6 +20,13 @@ it('is one list of the layers that are on, and says how to add the others', () =
   expect(screen.queryByText('Hydrants that volunteers have mapped')).toBeNull();
 });
 
+it('asks for a closer look from high up, where the nearest to the middle is near nothing', () => {
+  show({ sites, far: true });
+  expect(screen.getByText('Zoom in to a place to list what is nearest to it.')).toBeInTheDocument();
+  expect(screen.queryByText('Nearest to here')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Calton', hidden: true })).toBeNull();
+});
+
 it('has every part with all three on, and is gone with none', () => {
   const { unmount } = show({ sites, water, essentials });
   expect(screen.getByText('Fire stations')).toBeInTheDocument();

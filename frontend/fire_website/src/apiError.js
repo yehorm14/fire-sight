@@ -1,6 +1,4 @@
-// Turns a failed backend response into a message the user can act on.
-// A 503 from the API means the model source is unavailable and the backend
-// deliberately refused to substitute sample data.
+/** Turns a failed backend response into a message the user can act on. A 503 means that the API has no model to answer from, and it may say why. */
 export async function describeFailure(response, fallback) {
   if (response && response.status === 503) {
     let reasons = [];
@@ -13,7 +11,7 @@ export async function describeFailure(response, fallback) {
       // body is optional
     }
     const why = reasons.length ? ` (${reasons.join('; ')})` : '';
-    return `Model data is unavailable${why}. Switch to sample data or try again later.`;
+    return `Model data is unavailable${why}. Try again later.`;
   }
   return fallback;
 }

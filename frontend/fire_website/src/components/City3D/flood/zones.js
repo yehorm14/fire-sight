@@ -60,7 +60,7 @@ export function useZones({ entry, update, region, nation }) {
     drawn: on && !region.inGlasgow,
     nation,
     zones,
-    near: zones !== null && region.zoom >= zones.minzoom,
+    near: region.zoom >= (zones ?? ZONES.england).minzoom,
     setOn: (shown) => update({ zones: shown ? '1' : null }),
   };
 }

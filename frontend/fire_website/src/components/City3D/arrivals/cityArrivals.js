@@ -1,5 +1,6 @@
 import { CITIES } from '../cities';
 import { atNight, readTile, regionAt } from '../engines/roads';
+import { plain } from '../find/plain';
 import { metresBetween } from '../shape';
 import { LETTERS, LIMITS, ORDERS, driveWithin, timesFor } from './arrivals';
 
@@ -97,10 +98,10 @@ export function boxAround([lon, lat], metres) {
   return [lon - across, lat - up, lon + across, lat + up];
 }
 
-/** names.json of docs/ARRIVALS.md as [{ name, places }], each place a [lon, lat]. */
+/** names.json of docs/ARRIVALS.md as [{ name, searched, places }], each place a [lon, lat] and `searched` the name as plain.js has it. */
 export function readNames({ names, sizes, points }) {
   let [point, x, y] = [0, 0, 0];
-  return names.map((name, i) => ({ name, places: Array.from({ length: sizes[i] }, () => {
+  return names.map((name, i) => ({ name, searched: plain(name), places: Array.from({ length: sizes[i] }, () => {
     x += points[point];
     y += points[point + 1];
     point += 2;
@@ -110,12 +111,12 @@ export function readNames({ names, sizes, points }) {
 
 /** The streets whose name holds what was typed, as [{ name, at, metres }]: that very name first, then those that begin with it, and the nearest to `centre` first in each. */
 export function namedNear(names, typed, centre, most = 10) {
-  const wanted = typed.trim().toLowerCase();
+  const wanted = plain(typed);
   if (wanted.length < LETTERS) return [];
-  return names.flatMap(({ name, places }) => {
-    const found = name.toLowerCase().indexOf(wanted);
+  return names.flatMap(({ name, searched, places }) => {
+    const found = searched.indexOf(wanted);
     if (found < 0) return [];
-    const rank = found > 0 ? 2 : Number(name.length !== wanted.length);
+    const rank = found > 0 ? 2 : Number(searched !== wanted);
     return places.map((at) => ({ name, at, metres: metresBetween(at, centre), rank }));
   }).sort((a, b) => a.rank - b.rank || a.metres - b.metres).slice(0, most).map(({ name, at, metres }) => ({ name, at, metres }));
 }

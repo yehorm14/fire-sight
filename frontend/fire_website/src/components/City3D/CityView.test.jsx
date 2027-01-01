@@ -198,7 +198,7 @@ it('shows the ward chosen in the menu or the table, and again on Back, but not o
     window.history.replaceState(null, '', '/?at=55.87000,-4.30000,14.00,45,10');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  expect(city.fly.mock.calls[2][0]).toEqual({ center: [-4.3, 55.87], zoom: 14, pitch: 45, bearing: 10 });
+  expect(city.fly.mock.calls[2][0]).toEqual({ center: [-4.3, 55.87], zoom: 14, pitch: 45, bearing: 10, offset: [0, 0] });
   await vi.waitFor(() => expect(spoken()).toBe('Showing that view again.'));
   expect(window.location.search).toBe('?at=55.87000,-4.30000,14.00,45,10');
 });
@@ -243,7 +243,7 @@ it.each(['?year=2026', '?at=55.84685,-4.21638,14.00,45,0'])('goes Back to the de
   expect(city.fly.mock.lastCall[0].bounds).toEqual(boundsOf('S13002976'));
   await vi.waitFor(() => expect(spoken()).toBe('Showing Anderston/City/Yorkhill on the map.'));
   await back();
-  expect(city.fly).toHaveBeenLastCalledWith(camera);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining(camera));
   expect(window.location.search).toBe(link);
 });
 
@@ -1018,7 +1018,7 @@ describe('the opening view', () => {
     const { camera, state } = await mapOptions();
     expect(camera).toEqual(WHOLE_UK);
     expect(state).toMatchObject({ elsewhere: true });
-    expect(await screen.findByTestId('uk-figure')).toHaveTextContent('Darker councils have more areas in the riskiest tenth of their nation for home fires');
+    expect(await screen.findByTestId('uk-figure')).toHaveTextContent('In darker councils more of the areas are in the riskiest tenth of their nation for home fires');
     expect(screen.getByText('Press a council, or search for a place, to see its numbers.')).toBeInTheDocument();
     expect(screen.getByText(/It does not say that a building will burn\./)).toBeInTheDocument();
     expect(screen.getByLabelText('Council')).toHaveValue('');
@@ -1039,9 +1039,46 @@ describe('the opening view', () => {
   it('describes the council in the middle again once the map is closer than a whole nation', async () => {
     render(<CityView />);
     const { onRegion } = await mapOptions();
-    await screen.findByText(/Darker councils/);
+    await screen.findByText(/more of the areas are/);
     act(() => onRegion(overLeeds));
     expect(await screen.findByLabelText('Council')).toHaveValue(LEEDS);
+  });
+
+  it('says over the sea and abroad that no council is there, and lets the reader choose one', async () => {
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    await screen.findByText(/more of the areas are/);
+    act(() => onRegion(around([-6.26, 53.35], 10)));
+    expect(screen.queryByText('Loading the UK…')).toBeNull();
+    expect(screen.getByTestId('uk-figure')).toHaveTextContent('No council lies in the middle of the map.');
+    fireEvent.change(screen.getByLabelText('Council'), { target: { value: LEEDS } });
+    expect(window.location.search).toContain(`place=${LEEDS}`);
+  });
+
+  it('offers no list of what is nearest, and no hours of one nation, until a place is in view', async () => {
+    render(<CityView />);
+    const { onReady, onRegion } = await mapOptions();
+    act(onReady);
+    await screen.findByText(/more of the areas are/);
+    openMenu();
+    expect(within(menu()).queryByText('The riskiest hours')).toBeNull();
+    expect(within(menu()).getByText(/^Choose a council/)).toBeVisible();
+    await vi.waitFor(() => expect(within(menu()).getByText(/^Zoom in to a place/)).toBeVisible());
+    expect(within(menu()).queryByText('Nearest to here')).toBeNull();
+    act(() => onRegion(overLeeds));
+    expect(await within(menu()).findByText('The riskiest hours')).toBeVisible();
+    expect(within(menu()).getByText('Nearest to here')).toBeVisible();
+    expect(within(menu()).queryByText(/^Zoom in to a place/)).toBeNull();
+  });
+
+  it('says nothing of the flood map of Glasgow, which is not shown here, when that does not load', async () => {
+    fetch.mockImplementation(async (url) => (url.endsWith('floods.json') ? { ok: false, headers: new Headers() } : answer(url)));
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    await screen.findByText(/more of the areas are/);
+    expect(screen.queryByText(/The flood map could not load/)).toBeNull();
+    act(() => onRegion(around([-4.25, 55.86], 10, true)));
+    expect(await screen.findByText(/The flood map could not load/)).toBeInTheDocument();
   });
 
   it.each(['?year=2020', '?flood=river-high', '?areas=1'])('is still Glasgow from a link made over Glasgow, %s', async (link) => {
@@ -1065,7 +1102,7 @@ describe('the opening view', () => {
   it('fits the whole UK again once its panel has its words, which make it higher', async () => {
     render(<CityView />);
     await mapOptions();
-    await screen.findByText(/Darker councils/);
+    await screen.findByText(/more of the areas are/);
     await vi.waitFor(() => expect(city.fitOpening).toHaveBeenCalled());
   });
 
@@ -1079,7 +1116,7 @@ describe('the opening view', () => {
     try {
       render(<CityView />);
       await mapOptions();
-      await screen.findByText(/Darker councils/);
+      await screen.findByText(/more of the areas are/);
       await vi.waitFor(() => expect(watching.at(-1)?.element).toBe(document.getElementById('city-controls')));
       city.fitOpening.mockClear();
       act(() => watching.at(-1).changed());
@@ -1098,7 +1135,7 @@ describe('the opening view', () => {
     try {
       render(<CityView />);
       const { room } = await mapOptions();
-      await screen.findByText(/Darker councils/);
+      await screen.findByText(/more of the areas are/);
       expect(room()).toEqual({ top: 128, right: 24, bottom: 156, left: 280 });
     } finally {
       measured.mockRestore();
@@ -1199,6 +1236,24 @@ describe('the search on the first screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
     expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ center: [-1.5479, 53.7974], zoom: 11.8 }));
     await vi.waitFor(() => expect(spoken()).toBe('Moved the map to Leeds.'));
+  });
+
+  it.each([['/', null], ['/?ward=S13002975&at=55.85000,-4.22000,12.80,45,0', 'S13002975']])('goes Back from a city to the view it was chosen from, %s', async (link, ward) => {
+    window.history.replaceState(null, '', link);
+    render(<CityView />);
+    const { camera, onCamera } = await mapOptions();
+    find('leeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Leeds' }));
+    expect(window.location.search).toContain('at=53.79740,-1.54790,11.80');
+    act(() => onCamera('53.79740,-1.54790,11.80,20,0'));
+    await act(async () => {
+      const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }));
+      window.history.back();
+      await popped;
+    });
+    expect(window.location.pathname + window.location.search).toBe(link);
+    expect(city.fly).toHaveBeenLastCalledWith(ward ? { ...camera, offset: [0, 0] } : camera);
+    if (ward) expect(await screen.findByLabelText('Ward')).toHaveValue(ward);
   });
 
   it('shows a council found by name, and keeps it in the address', async () => {
@@ -1359,6 +1414,28 @@ describe('the bottom bar of a phone', () => {
     expect(menu()).not.toBeVisible();
   });
 
+  it('shows the arrival times in Glasgow also where the map holds the risk by small area', async () => {
+    window.history.replaceState(null, '', `${GLASGOW}&areas=1`);
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(tab('Engines'));
+    expect(await screen.findByRole('region', { name: 'How soon fire engines arrive' })).toBeInTheDocument();
+    expect(await screen.findByTestId('reach-figure', {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(tab('Fire risk'));
+    expect(screen.getByRole('region', { name: 'Risk of fire by area' })).toBeInTheDocument();
+  });
+
+  it('opens the menu at its beginning with its own tab, whatever was read in it before', async () => {
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(tab('What’s there'));
+    const panel = document.querySelector('.city-panels-scroll');
+    panel.scrollTop = 300;
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(panel.scrollTop).toBe(0);
+  });
+
   it('opens the menu at what is there, which has no one map of its own', async () => {
     render(<CityView />);
     await mapOptions();
@@ -1420,7 +1497,7 @@ describe('the bottom bar of a phone', () => {
     try {
       render(<CityView />);
       const { room } = await mapOptions();
-      await screen.findByText(/Darker councils/);
+      await screen.findByText(/more of the areas are/);
       expect(room()).toEqual({ top: 72, right: 24, bottom: 265, left: 24 });
     } finally {
       measured.mockRestore();

@@ -120,6 +120,19 @@
   box-shadow: none;
 }
 
+/** Where Enter picks, while the keyboard moves the map (pickByKeyboard.js). */
+.city-view .city-aim {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  translate: -50% -50%;
+  border: 3px solid #2b1840;
+  border-radius: 50%;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  pointer-events: none;
+}
+
 /* The two corners. */
 .city-view .city-brand {
   position: absolute;
@@ -699,8 +712,17 @@
 /* A small screen: the figures lie down, so that the map keeps its height. */
 @media (max-width: 960px) {
   /** A card stands on the glass below, so the search may reach the menu button, and the questions the zoom buttons under it. */
-  .city-view :is(.city-brand, .city-questions) {
+  .city-view .city-brand {
     max-width: calc(100% - 2 * var(--gap) - 7.5rem);
+  }
+
+  .city-view .city-questions {
+    max-width: calc(100% - 3 * var(--gap) - 44px);
+  }
+
+  /** Under the search and the questions, which reach across the middle here. */
+  .city-view .city-skip {
+    top: calc(var(--gap) + 108px);
   }
 
   .city-view .city-pieces {
@@ -716,6 +738,17 @@
   }
 }
 
+/** All three questions, without the line before them. It is still read out as the name of the three. */
+@media (max-width: 800px) {
+  .city-view .city-questions p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* A phone: the drop stands over the end of the low piece. The logo, the zoom buttons and the menu share the top row. */
 @media (max-width: 559px), (max-width: 699px) and (min-height: 480px) {
   .city-view .city-main {
@@ -728,7 +761,7 @@
     max-width: none;
   }
 
-  /** The whole row under the buttons, and slim. Its lead is still read out as the name of the three. */
+  /** The whole row under the buttons, and slim. */
   .city-view .city-questions {
     right: var(--gap);
     max-width: none;
@@ -756,14 +789,6 @@
 
   .city-view .city-questions button:focus-visible {
     outline-offset: -7px;
-  }
-
-  .city-view .city-questions p {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .city-view .city-brand:has(.city-find:focus-within) {

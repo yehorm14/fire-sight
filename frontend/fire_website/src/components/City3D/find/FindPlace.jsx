@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../../glass/icons';
 import { LETTERS } from '../arrivals/arrivals';
 import { findPlaces, looksLikePostcode } from './find';
+import { plain } from './plain';
 import '../sites/sites.css';
 import './find.css';
 
@@ -29,9 +30,14 @@ export default function FindPlace({ cities, councils, wards, streets, areaNameAt
   const root = useRef(null);
   const field = useRef(null);
   const asked = typed.trim().length >= LETTERS;
-  const places = asked ? findPlaces(typed, { cities, councils, wards }) : [];
-  const found = asked && streets.where ? streets.find(typed) : [];
-  const count = places.length + found.length;
+  const places = (asked ? findPlaces(typed, { cities, councils, wards }) : [])
+    .map((place) => ({ key: `${place.kind} ${place.name}`, name: place.name, note: place.note, show: onShowPlace, chosen: place }));
+  const found = (asked && streets.where ? streets.find(typed) : []).map(({ name, at, metres }) => ({
+    key: at.join(), name, note: ['street', areaNameAt(at), metres !== undefined && kilometres(metres)].filter(Boolean).join(', '), show: onShowStreet, chosen: { name, at },
+  }));
+  /** A place whose name only holds what was typed, as Kirklees holds "lee", comes after the streets. */
+  const begins = ({ name }) => plain(name).startsWith(plain(typed));
+  const rows = [...places.filter(begins), ...found, ...places.filter((place) => !begins(place))];
 
   function change(value) {
     setTyped(value);
@@ -40,20 +46,16 @@ export default function FindPlace({ cities, councils, wards, streets, areaNameAt
   }
 
   /** The button that was pressed goes with the list. The keyboard stays in the field unless showing the place has moved it. */
-  function choose(show, chosen) {
+  function choose({ show, chosen }) {
     show(chosen);
     setTyped('');
     if (document.activeElement === document.body || root.current.contains(document.activeElement)) field.current.focus();
   }
 
-  /** A place whose name only holds what was typed, as Kirklees holds "lee", comes after the streets. */
-  const begins = ({ name }) => name.toLowerCase().startsWith(typed.trim().toLowerCase());
-  const placeRow = (place) => (
-    <li key={`${place.kind} ${place.name}`}>
-      <button type="button" className="city-link" disabled={!onShowPlace} onClick={() => choose(onShowPlace, place)}>{place.name}</button>
-      <span>{place.note}</span>
-    </li>
-  );
+  function onKeyDown({ key, nativeEvent }) {
+    if (key === 'Escape') setTyped('');
+    if (key === 'Enter' && !nativeEvent.isComposing && rows[0]?.show) choose(rows[0]);
+  }
 
   return (
     <div
@@ -67,27 +69,25 @@ export default function FindPlace({ cities, councils, wards, streets, areaNameAt
         <input
           ref={field} type="search" value={typed} placeholder={compact && !open ? 'Search' : LABEL} autoComplete="off" spellCheck="false"
           onChange={(event) => change(event.target.value)}
-          onKeyDown={(event) => event.key === 'Escape' && setTyped('')}
+          onKeyDown={onKeyDown}
         />
       </label>
       {asked && open && (
         <div className="city-find-found">
           <p role="status" className="city-muted">
-            {count === 0 && looksLikePostcode(typed)
+            {rows.length === 0 && looksLikePostcode(typed)
               ? 'Postcodes are not searched yet. Type the name of a street or place.'
-              : `${count === 0 ? 'Nothing of that name.' : `${count} found.`} ${streetsText(streets)}`}
+              : `${rows.length === 0 ? 'Nothing of that name.' : `${rows.length} found.`} ${streetsText(streets)}`}
             {streets.status === 'error' && <>{' '}<button type="button" className="city-button" aria-label="Retry the streets" onClick={streets.retry}>Retry</button></>}
           </p>
-          {count > 0 && (
+          {rows.length > 0 && (
             <ul className="city-nearest">
-              {places.filter(begins).map(placeRow)}
-              {found.map(({ name, at, metres }) => (
-                <li key={at.join()}>
-                  <button type="button" className="city-link" disabled={!onShowStreet} onClick={() => choose(onShowStreet, { name, at })}>{name}</button>
-                  <span>{['street', areaNameAt(at), metres !== undefined && kilometres(metres)].filter(Boolean).join(', ')}</span>
+              {rows.map((row) => (
+                <li key={row.key}>
+                  <button type="button" className="city-link" disabled={!row.show} onClick={() => choose(row)}>{row.name}</button>
+                  <span>{row.note}</span>
                 </li>
               ))}
-              {places.filter((place) => !begins(place)).map(placeRow)}
             </ul>
           )}
         </div>
