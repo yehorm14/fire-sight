@@ -1,17 +1,15 @@
-import CouncilSelect from './CouncilSelect';
 import RiskKey from './RiskKey';
 import { CHANCE_BANDS } from './outlook';
 import { COUNCIL_BANDS, countLabel, nationName } from './ukRisk';
 
-/** UkFigure.jsx for a year ahead: the chance of being among the riskiest, the fires to expect, and how far to trust them. */
-export default function AheadFigure({ uk, nightMode, onSelectCouncil }) {
+/** What UkFigure.jsx says for a year ahead: the chance of being among the riskiest, the fires to expect, and how far to trust them. */
+export default function AheadFigure({ uk, nightMode }) {
   const { council, area, nation, measure, near, ahead, outlook } = uk;
   const figures = area ? ahead.of(area.area) : ahead.council;
   const label = area ? String : countLabel;
   const lead = outlook.nations[council.nation].leads[outlook.ahead.indexOf(ahead.years)];
   return (
-    <div className="city-facts uk-facts">
-      <CouncilSelect councils={uk.councils} code={council.code} onSelect={onSelectCouncil} />
+    <>
       <p className="city-figure" data-testid="uk-figure">
         {figures ? <strong>{figures.chance}<small>%</small></strong> : <strong aria-hidden="true">…</strong>}{' '}
         <span>{area ? 'chance to be in the riskiest' : 'of its areas likely in the riskiest'} <br />tenth of {nationName(council.nation)} in {ahead.year}</span>
@@ -33,6 +31,6 @@ export default function AheadFigure({ uk, nightMode, onSelectCouncil }) {
           {' '}{area ? 'The average chance is 10%.' : 'It does not say that a building will burn.'}
         </p>
       </div>
-    </div>
+    </>
   );
 }

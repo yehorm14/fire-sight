@@ -333,6 +333,15 @@ it('fits a ward given as bounds before drawing, and flies to it later', async ()
   expect(made.map.flyTo).toHaveBeenCalledTimes(1);
 });
 
+it('keeps a frame that is drawn back in the middle of the room, not of the screen', async () => {
+  const { city, map } = await start();
+  const bounds = [[-4.3, 55.8], [-4.2, 55.9]];
+  map.cameraForBounds.mockImplementation((box, { maxZoom }) => ({ center: maxZoom ? [-4.25, 55.84] : [-4.25, 55.85], zoom: maxZoom ?? 13, bearing: 0 }));
+  city.fly({ bounds, bearing: 0, zoomOut: 0.35 });
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(bounds, { padding: room(), bearing: 0, maxZoom: 12.65 });
+  expect(map.flyTo.mock.lastCall[0]).toMatchObject({ center: [-4.25, 55.84], zoom: 12.65 });
+});
+
 it('fits the frame it opened on again once the pieces over the map have grown, unless the reader has moved on', async () => {
   let bottom = 156;
   const view = { bounds: [[-8.2, 49.9], [1.8, 60.9]], bearing: 0 };

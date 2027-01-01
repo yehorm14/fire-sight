@@ -176,8 +176,17 @@
 - Open: http://localhost:5173/
 - Do: press "Who comes, and how fast?" in the bar under the search, then "What is there?"
 - Expect: the bar reads "For any place in the UK" and the three questions. The menu opens at the question that was pressed, and the keyboard is on its heading
-- Also try: a phone (the bar is slim and slides sideways; it makes room while a card is open), a window lower than 480 pixels (no bar, the questions are in the menu), a browser without WebGL2 (only the questions that can be answered there), Night mode
+- Also try: a window zoomed to 400% (no bar, the questions are in the menu), a browser without WebGL2 (only the questions that can be answered there), Night mode
 - Code: `frontend/fire_website/src/components/City3D/questions.js#questionsFor`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
+
+### Use the map on a phone
+
+- Open: http://localhost:5173/?place=E08000035 in a window 384 pixels wide and 629 high (or the browser's phone view)
+- Do: press "Engines" in the bar along the lower edge, then "Fire risk", then "What's there". On the card choose "Commercial buildings" and "+10 years" from the two short lists beside the name
+- Expect: the search runs across the top with the logo inside it. One card over the bar holds the number, the name, the key and the choices; no second strip lies under it. "Engines" shows how soon engines arrive, with the hour of the day at the foot of the card; "Fire risk" brings the risk map back; "What's there" opens the menu at "What is there?". The tab of the map in view is marked. "Menu" is the last tab
+- Also try: the phone on its side (the tabs stand at the left edge with the logo above them, and the search and the card keep to the left), a building or a street pressed (its card takes the place of the figures, and the zoom buttons lie down beside a shorter search, out of its way), Glasgow's wards (the years keep their strip under the card), Night mode, a window wider than 700 pixels (the row of questions under the search again)
+- Code: `frontend/fire_website/src/components/glass/useMedia.js#BAR`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`, `frontend/fire_website/src/components/glass/ListPill.jsx#ListPill`, `frontend/fire_website/src/components/glass/bar.css`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
 ### Find a place by name

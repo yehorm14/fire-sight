@@ -2,10 +2,10 @@ import { NATIONS } from './ukRisk';
 
 const byName = (a, b) => a.name.localeCompare(b.name);
 
-/** Every council of the UK by nation. The real select lies unseen over the name, as for the wards. Without a `code` none is chosen yet. */
-export default function CouncilSelect({ councils, code, onSelect }) {
+/** Every council of the UK by nation. The real select lies unseen over the name, as for the wards. Without a `code` none is chosen yet. `beside` are the choices of the card on a phone, which share its row. */
+export default function CouncilSelect({ councils, code, onSelect, beside }) {
   const list = [...councils.values()].sort(byName);
-  return (
+  const name = (
     <div className="city-ward-name">
       <label className="city-visually-hidden" htmlFor="city-council">Council</label>
       <p aria-hidden="true">{code ? councils.get(code).name : 'The whole UK'}</p>
@@ -19,4 +19,5 @@ export default function CouncilSelect({ councils, code, onSelect }) {
       </select>
     </div>
   );
+  return beside ? <div className="city-card-head">{name}{beside}</div> : name;
 }

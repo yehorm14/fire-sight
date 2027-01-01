@@ -6,7 +6,7 @@ import CityView from './CityView';
 import { createCityMap } from './cityMap';
 import { WHOLE_CITY, WHOLE_UK } from './places';
 import { wardTextFixture } from './testData';
-import { COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
+import { BAR, COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
 
 vi.mock('./cityMap', () => ({ createCityMap: vi.fn() }));
@@ -1328,5 +1328,102 @@ describe('moving traffic and people', () => {
     await mapOptions();
     await vi.waitFor(() => expect(mapped()).toMatchObject({ cars: [{ kind: 'cars' }] }), { timeout: 4000 });
     expect(asked).toBe(2);
+  });
+});
+
+describe('the bottom bar of a phone', () => {
+  const tabs = () => within(screen.getByRole('navigation', { name: 'For any place in the UK' }));
+  const tab = (name) => tabs().getByRole('button', { name });
+  const listed = (list) => within(list).getAllByRole('option').map((option) => option.textContent);
+  beforeEach(() => narrow(COMPACT, BAR));
+
+  it('has the three questions as tabs with short names, and the menu as the fourth', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(tabs().getAllByRole('button').map((button) => button.textContent)).toEqual(['Fire risk', 'What’s there', 'Engines']);
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveClass('city-tab');
+    expect(screen.queryByRole('button', { name: 'Where are fires likely?' })).toBeNull();
+  });
+
+  it('shows how soon fire engines arrive with Engines, and the fire risk again with Fire risk', async () => {
+    render(<CityView />);
+    await mapOptions();
+    expect(tab('Fire risk')).toHaveAttribute('aria-pressed', 'true');
+    expect(tab('Engines')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(tab('Engines'));
+    expect(window.location.search).toContain('reach=now-first');
+    expect(tab('Engines')).toHaveAttribute('aria-pressed', 'true');
+    expect(tab('Fire risk')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(tab('Fire risk'));
+    expect(window.location.search).not.toContain('reach=');
+    expect(menu()).not.toBeVisible();
+  });
+
+  it('opens the menu at what is there, which has no one map of its own', async () => {
+    render(<CityView />);
+    await mapOptions();
+    fireEvent.click(tab('What’s there'));
+    expect(menu()).toBeVisible();
+    await vi.waitFor(() => expect(within(menu()).getByRole('heading', { name: 'What is there?' })).toHaveFocus());
+  });
+
+  it('keeps its tabs while a card stands over the map, since they take no row from it', async () => {
+    render(<CityView />);
+    const { onPick } = await mapOptions();
+    act(() => onPick({ kind: 'block', properties: block, look, wardId: null }));
+    expect(tabs().getAllByRole('button')).toHaveLength(3);
+  });
+
+  it('holds the choices of the risk map in the card, as two lists', async () => {
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    act(() => onRegion(overLeeds));
+    const fires = await screen.findByRole('combobox', { name: 'Fires in' });
+    expect(fires.closest('.city-drop')).not.toBeNull();
+    expect(listed(fires)).toEqual(['Homes', 'Commercial buildings']);
+    expect(screen.queryByRole('group', { name: 'Fires in' })).toBeNull();
+    fireEvent.change(fires, { target: { value: 'buildings' } });
+    expect(window.location.search).toContain('risk=buildings');
+    const ahead = await screen.findByRole('combobox', { name: 'Years ahead' });
+    expect(listed(ahead)).toEqual(['This year', '+5 years', '+10 years', '+15 years', '+20 years']);
+    fireEvent.change(ahead, { target: { value: '10' } });
+    expect(window.location.search).toContain('ahead=10');
+    fireEvent.change(ahead, { target: { value: '' } });
+    expect(window.location.search).not.toContain('ahead=');
+  });
+
+  it('holds the engine, the stations and the hour of the arrival times in the card', async () => {
+    window.history.replaceState(null, '', `${GLASGOW}&reach=now-first`);
+    render(<CityView />);
+    await mapOptions();
+    const engine = await screen.findByRole('combobox', { name: 'Which engine' });
+    expect(engine.closest('.city-drop')).not.toBeNull();
+    expect(listed(engine)).toEqual(['First engine', 'Second engine']);
+    fireEvent.change(engine, { target: { value: 'second' } });
+    expect(window.location.search).toContain('reach=now-second');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Which stations' }), { target: { value: 'after' } });
+    expect(window.location.search).toContain('reach=after-second');
+    expect(screen.getByRole('slider', { name: 'Hour' }).closest('.city-drop')).not.toBeNull();
+    const day = screen.getByRole('combobox', { name: 'Kind of day' });
+    expect(listed(day)).toEqual(['Weekday', 'Weekend']);
+    fireEvent.change(day, { target: { value: 'weekend' } });
+    expect(screen.getByRole('slider', { name: 'Hour' })).toHaveAttribute('aria-valuetext', expect.stringContaining('weekend'));
+  });
+
+  it('frames between the search and the card, which has no strip under it', async () => {
+    window.history.replaceState(null, '', '/');
+    const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+    const boxes = { 'city-map': box(0, 0, 384, 629), 'city-drop': box(10, 380, 364, 171), 'city-brand': box(10, 10, 364, 44) };
+    const measured = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
+      return boxes[Object.keys(boxes).find((name) => this.classList.contains(name))] ?? box(0, 0, 0, 0);
+    });
+    try {
+      render(<CityView />);
+      const { room } = await mapOptions();
+      await screen.findByText(/Darker councils/);
+      expect(room()).toEqual({ top: 72, right: 24, bottom: 265, left: 24 });
+    } finally {
+      measured.mockRestore();
+    }
   });
 });

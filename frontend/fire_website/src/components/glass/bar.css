@@ -1,0 +1,520 @@
+/** The bottom bar of a phone. BAR in useMedia.js puts .city-tabbed on the view: the search runs across the top with the
+    logo inside it, one card holds the figures and their choices, and the questions and the menu are tabs along the
+    lower edge, under the thumb. Every control keeps 44px to press. */
+.city-view.city-tabbed .city-main {
+  --gap: 10px;
+  --city-tabs: calc(52px + env(safe-area-inset-bottom, 0px));
+  --city-asked: 0px;
+}
+
+/** The search, from edge to edge. The logo lies on its left end without glass of its own. */
+.city-view.city-tabbed .city-main .city-brand,
+.city-view.city-tabbed .city-main .city-brand:has(.city-find:focus-within) {
+  right: var(--gap);
+  max-width: none;
+}
+
+.city-view.city-tabbed .city-main .city-brand-pill {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 44px;
+  padding: 0 0 0 4px;
+  overflow: hidden;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.city-view.city-tabbed .city-main .city-brand-pill::after {
+  content: none;
+}
+
+.city-view.city-tabbed .city-main .city-brand-pill .fire-sight-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.city-view.city-tabbed .city-main .city-brand-pill:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+.city-view.city-tabbed .city-main .city-find {
+  flex: 1;
+  width: auto;
+}
+
+.city-view.city-tabbed .city-main .city-find-field {
+  padding: 0 14px 0 50px;
+}
+
+.city-view.city-tabbed .city-main .city-find-field input {
+  font-size: .9375rem;
+}
+
+.city-view.city-tabbed .city-main .city-find-field svg {
+  order: 1;
+}
+
+/** The zoom buttons stand under the right end of the search. */
+.city-view.city-tabbed .city-main .maplibregl-ctrl-top-right {
+  top: calc(var(--gap) + 54px);
+  right: var(--gap);
+}
+
+.city-view.city-tabbed .city-main .maplibregl-ctrl-group {
+  display: block;
+}
+
+.city-view.city-tabbed .city-main .maplibregl-ctrl-group button {
+  height: 44px;
+}
+
+/** The card says more than its figures, or the window is low: the zoom buttons lie down beside a shorter search, and
+    the card may reach up to them. In use, the search takes the whole row again. */
+@media (min-height: 480px) {
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .city-brand {
+    right: calc(var(--gap) + 140px);
+  }
+
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .maplibregl-ctrl-top-right {
+    top: var(--gap);
+  }
+
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .city-view.city-tabbed .city-main .city-brand:has(.city-find:focus-within) {
+    right: var(--gap);
+  }
+}
+
+@media (min-height: 480px) and (max-height: 559px) {
+  .city-view.city-tabbed .city-main .city-brand:not(:has(.city-find:focus-within)) {
+    right: calc(var(--gap) + 140px);
+  }
+
+  .city-view.city-tabbed .city-main .maplibregl-ctrl-top-right {
+    top: var(--gap);
+  }
+
+  .city-view.city-tabbed .city-main .maplibregl-ctrl-group {
+    display: flex;
+  }
+}
+
+/** The tabs: the three questions on one strip of glass, and the menu button as its last quarter. */
+.city-view.city-tabbed .city-tabs,
+.city-view.city-tabbed .city-main:not(.city-menu-open) .city-menu-button {
+  position: fixed;
+  box-sizing: border-box;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-radius: 0;
+  background: rgb(var(--glass-tint) / .92);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 -1px 0 var(--city-line);
+  color: var(--city-ink);
+}
+
+.city-view.city-tabbed .city-tabs {
+  z-index: 2;
+  inset: auto 25% 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.city-view.city-tabbed .city-main .city-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: .6875rem;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.city-view.city-tabbed .city-main .city-tab svg {
+  width: 20px;
+  height: 20px;
+}
+
+/** The map in view: its tab is in the sign's colour, under a short line, so that colour is not all that tells it. */
+.city-view.city-tabbed .city-main .city-tab[aria-pressed="true"] {
+  color: var(--city-sign);
+  font-weight: 700;
+}
+
+.city-view.city-tabbed .city-main .city-tab[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: currentColor;
+}
+
+.city-view.city-tabbed .city-main .city-tab:focus-visible {
+  outline-offset: -4px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.city-view.city-tabbed .city-main:not(.city-menu-open) .city-menu-button {
+  inset: auto 0 0 75%;
+  width: auto;
+  height: var(--city-tabs);
+  gap: 2px;
+  overflow: visible;
+}
+
+.city-view.city-tabbed .city-main:not(.city-menu-open) .city-menu-button::after {
+  content: none;
+}
+
+.city-view.city-tabbed .city-menu-open .city-tabs {
+  visibility: hidden;
+}
+
+/** The card stands over the tabs, with the credit line between them. */
+.city-view.city-tabbed .city-main .city-pieces {
+  bottom: calc(var(--city-tabs) + 26px);
+}
+
+.city-view.city-tabbed .city-main > .city-map-credit {
+  bottom: calc(var(--city-tabs) + 5px);
+}
+
+.city-view.city-tabbed .city-main .city-pieces .city-drop {
+  max-height: calc(100dvh - 2 * var(--gap) - 44px - var(--city-tabs) - 26px - var(--city-below, 0px));
+  padding: 6px 12px 10px;
+}
+
+/** Glasgow's years keep their strip under the card. */
+.city-view.city-tabbed .city-main .city-pieces:has(> .city-years) {
+  --city-below: 100px;
+}
+
+/** The head of the card: the name, and the choices at its right end. Under a long name they take a row of their own. */
+.city-view.city-tabbed .city-main .city-card-head {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.city-view.city-tabbed .city-main .uk-whole .city-card-head {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+.city-view.city-tabbed .city-main .city-card-head .city-ward-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: auto;
+  padding-right: 22px;
+}
+
+.city-view.city-tabbed .city-main .city-card-choices {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-right: -3px;
+}
+
+/** Glasgow's wards: the number stands beside the name, as away from the wards, and its words run under them. */
+.city-view.city-tabbed .city-main .city-pieces-low .city-facts:not(.uk-facts, .reach-facts) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .city-facts:not(.uk-facts, .reach-facts) .city-figure strong {
+  grid-area: 1 / 1 / 2 / 2;
+  align-self: start;
+  margin-top: 4px;
+  padding-left: 0;
+  font-size: 1.75rem;
+  line-height: 36px;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .city-facts:not(.uk-facts, .reach-facts) .city-figure > span {
+  grid-area: 2 / 1 / 3 / 3;
+  margin-top: -4px;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .city-facts:not(.uk-facts, .reach-facts) .city-figure > span br {
+  display: none;
+}
+
+/** A short list as a pill: 44px to press, 30px to look at. */
+.city-view.city-tabbed .city-main .city-list-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 3px;
+}
+
+.city-view.city-tabbed .city-main .city-list-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 25px 0 11px;
+  border-radius: 15px;
+  background: var(--city-lit);
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.city-view.city-tabbed .city-main .city-list-face::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  top: calc(50% - 5px);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.city-view.city-tabbed .city-main .city-list-pill select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.city-view.city-tabbed .city-main .city-list-pill:has(select:focus-visible) .city-list-face {
+  outline: 3px solid var(--city-focus);
+  outline-offset: 2px;
+}
+
+.city-view.city-tabbed .city-main .city-card-choices .city-button {
+  padding: 0 10px;
+  font-size: .8125rem;
+}
+
+/** Arrival times: the number, the choices beside it, and the hour of the day at the foot of the card. */
+.city-view.city-tabbed .city-main .city-pieces-low .reach-facts .city-card-choices {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .reach-facts .city-figure strong {
+  grid-area: 1 / 1;
+  margin-top: 4px;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .uk-facts .city-figure strong {
+  align-self: start;
+  margin-top: 4px;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .reach-facts .city-figure > span {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .reach-facts .city-legend {
+  grid-area: 3 / 1 / 4 / 3;
+}
+
+.city-view.city-tabbed .city-main .city-pieces-low .reach-facts .reach-words {
+  grid-row: 4;
+}
+
+.city-view.city-tabbed .city-main .city-hour-dense {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  margin: 2px -3px -6px -4px;
+}
+
+.city-view.city-tabbed .city-main .city-hour-dense .city-play {
+  grid-row: auto;
+}
+
+.city-view.city-tabbed .city-main .city-hour-dense input[type="range"] {
+  grid-column: 3;
+  grid-row: 1;
+  height: 44px;
+  margin: 0;
+}
+
+.city-view.city-tabbed .city-main .city-hour-dense .city-list-pill {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+/** A card about one place stands in for the figures, as on every small screen: their choices go with them. */
+.city-view.city-tabbed .city-main .city-notes:has(.city-pick) ~ :is(.city-hour-dense, .reach-facts .city-card-choices),
+.city-view.city-tabbed .city-main .city-notes:has(.city-pick) ~ .reach-facts .city-card-choices {
+  display: none;
+}
+
+/** A phone on its side: the tabs stand as a rail at the left edge with the logo at its head and the menu at its foot.
+    The search and the card keep to the left beside it, and the map has the rest. */
+@media (max-height: 479px) {
+  .city-view.city-tabbed .city-main {
+    --city-rail: calc(76px + env(safe-area-inset-left, 0px));
+    --city-tabs: 0px;
+  }
+
+  .city-view.city-tabbed .city-tabs,
+  .city-view.city-tabbed .city-main:not(.city-menu-open) .city-menu-button {
+    padding: 0 0 0 env(safe-area-inset-left, 0px);
+    box-shadow: 1px 0 0 var(--city-line);
+  }
+
+  .city-view.city-tabbed .city-tabs {
+    inset: 0 auto 48px 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--city-rail);
+    padding-top: 50px;
+  }
+
+  .city-view.city-tabbed .city-main .city-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    max-height: 52px;
+  }
+
+  .city-view.city-tabbed .city-main .city-tab[aria-pressed="true"]::before {
+    top: calc(50% - 16px);
+    left: 0;
+    width: 3px;
+    height: 32px;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .city-view.city-tabbed .city-main:not(.city-menu-open) .city-menu-button {
+    inset: auto auto 0 0;
+    flex: none;
+    width: var(--city-rail);
+    height: 48px;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .city-view.city-tabbed .city-main .city-brand,
+  .city-view.city-tabbed .city-main .city-brand:has(.city-find:focus-within) {
+    left: calc(var(--city-rail) + 12px);
+    right: auto;
+    width: 272px;
+  }
+
+  .city-view.city-tabbed .city-main .city-brand-pill {
+    position: fixed;
+    z-index: 3;
+    top: 4px;
+    left: calc(env(safe-area-inset-left, 0px) + 16px);
+  }
+
+  .city-view.city-tabbed .city-menu-open .city-brand-pill {
+    visibility: hidden;
+  }
+
+  .city-view.city-tabbed .city-main .city-find-field {
+    padding-left: 16px;
+  }
+
+  .city-view.city-tabbed .city-main .maplibregl-ctrl-top-right {
+    top: var(--gap);
+  }
+
+  .city-view.city-tabbed .city-main .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .city-view.city-tabbed .city-main .city-pieces {
+    left: calc(var(--city-rail) + 12px);
+    bottom: var(--gap);
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+
+  .city-view.city-tabbed .city-main .city-pieces:has(> .city-years) {
+    bottom: 26px;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    --city-below: 16px;
+  }
+
+  .city-view.city-tabbed .city-main .city-pieces-wide:has(> .city-years) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+
+  .city-view.city-tabbed .city-main .city-pieces .city-drop {
+    width: auto;
+    max-height: calc(100dvh - 3 * var(--gap) - 44px - var(--city-below, 0px));
+  }
+
+  .city-view.city-tabbed .city-main > .city-map-credit {
+    bottom: 4px;
+  }
+
+  /** The card is low here, so its figures scroll inside it, once the notes above them have given all their height.
+      The edges keep room for a focus ring. */
+  .city-view.city-tabbed .city-main .city-drop > .city-notes {
+    flex-shrink: 1000;
+  }
+
+  .city-view.city-tabbed .city-main .city-drop > .city-facts {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: -6px -6px 0;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 8px;
+  }
+
+  /** No width for the hour beside the kind of day: the hours take a row of their own. */
+  .city-view.city-tabbed .city-main .city-hour-dense {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .city-view.city-tabbed .city-main .city-hour-dense .city-list-pill {
+    grid-column: 3;
+  }
+
+  .city-view.city-tabbed .city-main .city-hour-dense input[type="range"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 32px;
+  }
+}
+
+/** No map to float over: the pieces follow the words down the page, and end above the tabs. */
+.city-view.city-tabbed .city-main.city-no-map .city-pieces {
+  inset: auto;
+  margin: 0 var(--gap) calc(var(--city-tabs) + var(--gap)) calc(var(--city-rail, 0px) + var(--gap));
+}
+
+.city-view.city-tabbed .city-main.city-no-map .city-pieces .city-drop {
+  max-height: none;
+}
+
+.city-view.city-tabbed .city-main.city-no-map .city-fallback {
+  padding-left: calc(var(--city-rail, 0px) + 20px);
+}
