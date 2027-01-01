@@ -2,6 +2,7 @@ import LayerStatus from '../LayerStatus';
 import { wardFill } from '../fires/wardAppearance';
 import FiresByYear from './FiresByYear';
 import OutlookPanel from './OutlookPanel';
+import { COUNTED } from './fires';
 import { isLondon } from './london';
 import { CHANCE_BANDS } from './outlook';
 import { AREA_BANDS, MEASURES, RISKIEST_LISTED, bandOf, countLabel, nationName } from './ukRisk';
@@ -77,6 +78,9 @@ export default function UkDetails({ uk, nightMode, onSelectArea }) {
               In London single buildings have a level too, homes left out, because only there are fires published to the metre. Choose Commercial
               buildings and zoom in. A level is about buildings like it, and lists like this have not been shown to make inspections find more.
             </p>
+          )}
+          {COUNTED.includes(council.nation) && (
+            <p><a href={`/predictions/?nation=${council.nation}&fires=${uk.measure}&council=${council.code}`}>How past predictions for {council.name} held up</a></p>
           )}
           <p><a href={DOCS} target="_blank" rel="noopener noreferrer">Method, limits and sources on GitHub</a></p>
         </div>

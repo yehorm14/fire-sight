@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2026-12-31
+- **As of:** 2027-01-01
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,14 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2027-01-01: A page that marks past predictions
+- **Why:** the goal promises to show how well each claim has held up ([ADR-017](docs/decisions/ADR-017-one-goal-three-questions.md)), and the owner chose on 2027-01-01 to build it.
+- **Done:** a page of its own at `/predictions/`, with links to it in the menu. For five past years in England and Scotland it shows where the fires happened against where they were forecast, the same for a list of areas by past fires alone, how the totals missed, and every council with its likely range and the councils furthest off. It names the locked forecast for 2026/27, its fingerprint and when it can be marked.
+- **Found while building it:** the likely ranges of councils hold a little less often than the nine in ten they aim at (England's homes 87 to 91%), and far less in Scotland when the national total falls (other buildings 2020/21: 17 of 32). The model beats past fires alone in every year in England and in all but one in Scotland (other buildings 2020/21, 39.9% against 40.0%), by 0.5 to 3.9 in every hundred fires.
+- **Next:** mark England's totals when the figures up to September 2026 are out (end of January 2027), and the ranking when the small areas are (summer 2027).
+- **Going live:** not without the owner's yes.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 
 ### 2026-12-31: A bottom bar on phones
 - **Why:** on a phone the logo, the search, the zoom buttons, the menu button, the row of questions, the panel and a strip of choices under it all lay over the map. The owner asked for a different layout with smaller buttons, was shown four on 2026-12-31 and chose the first, the bottom bar.
