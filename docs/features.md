@@ -40,10 +40,19 @@
 
 - Open: http://localhost:5173/?at=55.8475,-4.2560,16.3,50,0
 - Do: press a building, then zoom out, go to another town and press one there
-- Expect: its street, height, floors, ground area, what is inside, the nearest fire station and the fires of its area; in Glasgow also a likely range of people
-- Also try: a building whose height nobody has mapped, a garage (no estimate), a phone (the building stays in sight above its card)
-- Code: `frontend/fire_website/src/components/City3D/building/BlockCard.jsx#BlockCard`, `frontend/fire_website/src/components/City3D/building/look.js#lookAt`
+- Expect: a card with its street, height, floors, ground area, what is inside and in Glasgow a likely range of people. Under it the three questions: how likely fires are in the small area around it, which engines come and how fast, and what is near
+- Also try: a building whose height nobody has mapped (one line says what is not known), a garage (no estimate), a phone (the building stays in sight above its card), a phone on its side (the card beside the map)
+- Code: `frontend/fire_website/src/components/City3D/building/BlockCard.jsx#BlockCard`, `frontend/fire_website/src/components/City3D/place/PlaceCard.jsx#PlaceCard`, `frontend/fire_website/src/components/City3D/building/look.js#lookAt`
 - Diagram: none, because it only reads what the map already holds and two small files
+
+### Ask the three questions of any place
+
+- Open: http://localhost:5173/?place=E08000035
+- Do: press a small area. Then search for "ls6 2ue", and press "Simulate a fire and watch the engines" on its card
+- Expect: one kind of card for an area, a street, a building and a postcode. It is called after what was pressed, says where that is ("Postcode in Headingley & Hyde Park, Leeds"), and answers the three questions of the first screen about it. The small area is outlined, and a pin stands on a street or a postcode
+- Also try: "Show care homes, schools and water" on the card (they join what is near), a place without arrival times such as Powys (its nearest fire station in a straight line), an area of Scotland and of Northern Ireland, "+10" with an area open (its chance in that year), Back (the card closes), Night mode
+- Code: `frontend/fire_website/src/components/City3D/place/PlaceCard.jsx#PlaceCard`, `frontend/fire_website/src/components/City3D/place/Likely.jsx#Likely`, `frontend/fire_website/src/components/City3D/place/placeLayer.js#placeLayer`
+- Diagram: [Opening the map](diagrams/open-the-map.md)
 
 ### Find the fire stations
 
@@ -112,7 +121,7 @@
 
 - Open: http://localhost:5173
 - Do: read the panel, press a council, then zoom in until its small areas show and press one
-- Expect: the page opens on the whole UK with the councils in four reds, and the panel reads "The whole UK" and says what the colours mean. A pressed council shows its numbers. From closer by the areas show, with a score as a rank inside the nation, the fires expected in a year and what the numbers rest on
+- Expect: the page opens on the whole UK with the councils in four reds, and the panel reads "The whole UK" and says what the colours mean. A pressed council shows its numbers. From closer by the areas show. A pressed one is outlined, and its card says how many fires to expect in a year, how that ranks inside the nation and what the numbers rest on, while the panel stays about the council
 - Also try: "Commercial buildings", "+10" years, a council from the list in the panel, a place at sea, `?place=E08000035`, `?place=nonsense`, Back to the bare address (the whole UK again), "Glasgow" in the menu and then "Risk by small area", a link of before that names a year, a flood map or a ward of Glasgow and no place (`?year=2020`: it still opens on Glasgow), a phone, Night mode
 - Code: `frontend/fire_website/src/components/City3D/uk/useUk.js#useUk`, `data-pipeline/uk_risk/release.py#publish`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
@@ -183,8 +192,8 @@
 ### Ask one of the three questions
 
 - Open: http://localhost:5173/
-- Do: press "Who comes, and how fast?" in the bar under the search, then "What is there?"
-- Expect: the bar reads "For any place in the UK" and the three questions. The menu opens at the question that was pressed, and the keyboard is on its heading
+- Do: press "Who comes, and how fast?" in the bar under the search, then "Where are fires likely?", then "What is there?"
+- Expect: the bar reads "For any place in the UK" and the three questions. The first two each bring their map, and the one in view is underlined. "What is there?" turns on the key places and the water. The menu opens at the question that was pressed, and the keyboard is on its heading
 - Also try: a window zoomed to 400% (no bar, the questions are in the menu), a browser without WebGL2 (only the questions that can be answered there), Night mode
 - Code: `frontend/fire_website/src/components/City3D/questions.js#questionsFor`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
@@ -194,7 +203,7 @@
 - Open: http://localhost:5173/?place=E08000035 in a window 384 pixels wide and 629 high (or the browser's phone view)
 - Do: press "Engines" in the bar along the lower edge, then "Fire risk", then "What's there". On the card choose "Commercial buildings" and "+10 years" from the two short lists beside the name
 - Expect: the search runs across the top with the logo inside it. One card over the bar holds the number, the name, the key and the choices; no second strip lies under it. "Engines" shows how soon engines arrive, with the hour of the day at the foot of the card; "Fire risk" brings the risk map back; "What's there" opens the menu at "What is there?". The tab of the map in view is marked. "Menu" is the last tab
-- Also try: the phone on its side (the tabs stand at the left edge with the logo above them, and the search and the card keep to the left), a building or a street pressed (its card takes the place of the figures, and the zoom buttons lie down beside a shorter search, out of its way), Glasgow's wards (the years keep their strip under the card), Night mode, a window wider than 700 pixels (the row of questions under the search again)
+- Also try: the phone on its side (the tabs stand at the left edge with the logo above them, and the search and the card keep to the left), a building, a street or an area pressed (its card takes the place of the figures and leaves more than half of the map in sight; on its side the card has the whole height beside the map), Glasgow's wards (the years keep their strip under the card), Night mode, a window wider than 700 pixels (the row of questions under the search again)
 - Code: `frontend/fire_website/src/components/glass/useMedia.js#BAR`, `frontend/fire_website/src/components/City3D/CityLayout.jsx#CityLayout`, `frontend/fire_website/src/components/glass/ListPill.jsx#ListPill`, `frontend/fire_website/src/components/glass/bar.css`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
@@ -207,12 +216,12 @@
 - Code: `frontend/fire_website/src/components/City3D/pickByKeyboard.js#pickByKeyboard`, `frontend/fire_website/src/components/City3D/cityMap.js#createCityMap`, `frontend/fire_website/src/components/City3D/MapHelp.jsx#MapHelp`
 - Diagram: none, because it is one step
 
-### Find a place by name
+### Find a place by name or postcode
 
 - Open: http://localhost:5173/
-- Do: type "leeds" in the search at the top and press Enter, which takes the first place found. Then type "park row" and press the nearest Park Row
-- Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card of who comes, and the keyboard is on the map
-- Also try: a council ("powys"), a name without its dots, commas and hyphens ("st helens", "kings lynn", "stoke on trent"), Back (the view before the search), a ward of Glasgow ("calton"), a postcode ("G12 8QQ": it says that postcodes are not searched yet), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to zoom in to a city for streets), Escape, a phone (the field is short until it is used), Night mode
+- Do: type "leeds" in the search at the top and press Enter, which takes the first place found. Then type "park row" and press the nearest Park Row. Then type "g12 8qq"
+- Expect: the map moves to Leeds, and the search lists the streets of West Yorkshire by that name, the nearest first, with their council and distance. The street opens with its card, and the keyboard is on the map. The postcode opens with its card and a pin
+- Also try: a town or village ("otley"), a ward ("headingley"), a council ("powys"), a postcode without its space or half typed ("ls62ue", "LS6"), one that is not in use ("LS6 9ZZ") and one of Northern Ireland ("BT1 5GS"), which each say so, a name without its dots, commas and hyphens ("st helens", "kings lynn", "stoke on trent"), Back (the view before the search), a ward of Glasgow ("calton"), Belfast (`?at=54.5968,-5.9301,12,0,0`: no streets are known there), from high up (it says to find the city first for a street), Escape, a phone (the field is short until it is used), Night mode
 - Code: `frontend/fire_website/src/components/City3D/find/FindPlace.jsx#FindPlace`, `frontend/fire_website/src/components/City3D/find/find.js#findPlaces`, `frontend/fire_website/src/components/City3D/arrivals/useStreetNames.js#useStreetNames`
 - Diagram: [Opening the map](diagrams/open-the-map.md)
 
@@ -230,7 +239,7 @@
 - Open: http://localhost:5173/?at=55.8606,-4.2508,14,0,0, then Menu, then "Start a fire, and watch the engines come"
 - Do: press a street, let it run, change the speed, press "Follow", then change the hour
 - Expect: two engines that set off after the call, drive along real streets, slow for bends and junctions, and arrive at the times on the card; at 03:00 they set off later and drive faster than at 17:00
-- Also try: London, Birmingham, Manchester, and Crosby in Liverpool at 12:00 and 03:00 (its crew only works by day), a place outside them (it says so), "Simulate a fire here" on a building's card, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
+- Also try: London, Birmingham, Manchester, and Crosby in Liverpool at 12:00 and 03:00 (its crew only works by day), a place outside them (it says so), "Simulate a fire and watch the engines" on the card of any place, reduced motion (a button steps from event to event), Night mode, a phone, a road file failing to load (it offers Retry)
 - Code: `frontend/fire_website/src/components/City3D/engines/useEngines.js#useEngines`, `frontend/fire_website/src/components/City3D/engines/simulation.js#simulate`, `frontend/fire_website/src/components/City3D/engines/enginesOnMap.js#addEngines`, `data-pipeline/arrivals/road_tiles.py#main`
 - Diagram: [From public data to the site](diagrams/data-release.md)
 

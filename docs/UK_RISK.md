@@ -204,6 +204,8 @@ python -m uk_risk.learn switch london_buildings --owner-says yes
 ## People and homes
 `python -m uk_risk.counts` writes `counts-1/<nation>/<council>.json` beside the releases under `public/data/uk-risk/`: `{area: [people, homes]}`.
 
+The names of the small areas of England and Wales are in `names-1/` beside them: [FIND.md](FIND.md).
+
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.
 
