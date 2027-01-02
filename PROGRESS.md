@@ -10,6 +10,15 @@
 
 ## Session log (newest first)
 
+### 2027-01-02: Small areas that follow the real streets
+- **Why:** the work on the card of any place found that the outlines of the small areas were so simple that in Leeds 14 places in 100 got the numbers of the area next door.
+- **Done:** from close by the map draws exact outlines, and a street's or a building's card goes by them. Places that get a neighbour's numbers fall from 11.1 to 1.0 in 100 in England, from 8.2 to 0.6 in Wales and from 4.5 to 1.5 in Scotland ([measured with 1.7 million postcodes](docs/UK_RISK.md#outlines)). A place close to the line of two councils is looked for in both.
+- **Costs:** 15 MB in the repository. A visitor loads them only from close by, for the councils in view: about 40 KB for Leeds as it is sent.
+- **Fixed on the way:** files of a council could be asked for twice while the map opened, and not at all when a council left the view and came back at once. The card of a small area no longer changes its title a moment after it opens.
+- **Kept:** from high up everything is drawn as before, and the numbers themselves did not change.
+- **Not measured:** Northern Ireland, whose postcodes are not open data.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
+
 ### 2027-01-02: The three questions, answered for any place
 - **Why:** the owner asked on 2027-01-01 for more work on the flow, the looks and the faults. A walk through the site as a first-time visitor, on a laptop and a phone, and a second view from another model found the same gap: the first screen promises three answers "for any place in the UK", but a postcode or a village could not be found, a pressed small area was called "Leeds 055B", and each kind of thing that was pressed had a card of its own that answered one question at most.
 - **Search:** finds 1.7 million postcodes, 8,639 towns and villages and every ward of Great Britain ([guide](docs/FIND.md)). "&" and "and" are the same to it. Northern Ireland's postcodes are not open data, and the search says so.
@@ -20,7 +29,6 @@
 - **Questions on a laptop:** each shows its map, as on a phone, and the one in view is underlined.
 - **A lighter first visit:** the page asks for 21 files of its own, where it asked for about 42. The source records wait for the menu, and the height lines, flood list and ward text for a look at Glasgow.
 - **Fixed on the way:** the keyboard's ring no longer lies over a place that was chosen from the search. Back closes a card before it leaves the view. A card starts at its top when the menu closes. A card on a tablet or a phone on its side keeps a pressed place in sight beside it.
-- **Found and left:** the outlines of the small areas are so simple that about one place in seven lies across the line of its own area. Postcodes go by their code and are right. Streets and buildings go by the outline. Finer outlines would fix it ([details](docs/FIND.md#known-limits)).
 - **Kept:** every feature and every link of before.
 - **Looked at:** 1440x900, 820x1180, 384x629, 320x568 and 780x360, by day and at night, in a build on a computer without a graphics card.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.

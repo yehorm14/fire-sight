@@ -34,6 +34,17 @@ export function inRing([x, y], ring) {
 export const holds = (geometry, point) => polygonsOf(geometry)
   .some(([outer, ...holes]) => inRing(point, outer) && !holes.some((hole) => inRing(point, hole)));
 
+/** Metres from a place to the nearest point of a line of places. */
+export function metresToLine(point, line) {
+  const flat = line.map(flatAround(point).to);
+  return Math.min(...flat.slice(1).map(([bx, by], i) => {
+    const [ax, ay] = flat[i];
+    const [x, y] = [bx - ax, by - ay];
+    const t = Math.min(1, Math.max(0, -(ax * x + ay * y) / (x * x + y * y || 1)));
+    return Math.hypot(ax + t * x, ay + t * y);
+  }));
+}
+
 /** [west, south, east, north] */
 export function boxOf(geometry) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];

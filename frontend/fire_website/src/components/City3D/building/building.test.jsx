@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { areaM2, holds, insidePoint, widened } from '../shape';
+import { areaM2, holds, insidePoint, metresToLine, widened } from '../shape';
 import BlockCard from './BlockCard';
 import { areaFires, averageBlock, comparison, floorsText, metresText, usesText } from './facts';
 import { lookAt } from './look';
@@ -33,6 +33,13 @@ it('measures a shape without its courtyard, and draws its walls further out', ()
   expect(areaM2(widened(HOUSE, 1))).toBeCloseTo(42 * 22 - 8 * 8, 0);
   const reversed = { ...HOUSE, coordinates: HOUSE.coordinates.map((line) => [...line].reverse()) };
   expect(areaM2(widened(reversed, 1))).toBeCloseTo(42 * 22 - 8 * 8, 0);
+});
+
+it('measures the way to a line, past its corners too', () => {
+  const line = [[-1, 54], [-1, 54.01], [-0.9, 54.01]];
+  expect(metresToLine([-1.001, 54.005], line)).toBeCloseTo(0.001 * 111195 * Math.cos(54.005 * Math.PI / 180), 1);
+  expect(metresToLine([-1, 53.99], line)).toBeCloseTo(1112, 0);
+  expect(metresToLine([-0.95, 54.01], line)).toBeCloseTo(0, 5);
 });
 
 it('finds a point inside a shape, also where its middle lies outside', () => {

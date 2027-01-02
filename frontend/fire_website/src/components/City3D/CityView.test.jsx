@@ -7,6 +7,8 @@ import { createCityMap } from './cityMap';
 import { WHOLE_CITY, WHOLE_UK } from './places';
 import { wardTextFixture } from './testData';
 import { BAR, COMPACT, PAGE_SCROLLS } from '../glass/useMedia';
+import { answer as heldAt } from './uk/mapData';
+import { exactOutlines } from './uk/ukRisk';
 import { hasWebGL2 } from './webgl';
 
 vi.mock('./cityMap', () => ({ createCityMap: vi.fn() }));
@@ -754,6 +756,17 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   expect(screen.queryByRole('region', { name: WARD_OF[area] })).toBeNull();
 });
 
+it('has the names of the small areas of the council in view before one is pressed, and not from high up', async () => {
+  render(<CityView />);
+  const { onRegion } = await mapOptions();
+  act(() => onRegion({ ...overLeeds, zoom: 8 }));
+  await screen.findByTestId('uk-figure');
+  await vi.waitFor(() => expect(mapped().uk?.council).toBe(LEEDS));
+  expect(asked('names-1')).toEqual([]);
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(asked('names-1')).toEqual([`/data/uk-risk/names-1/england/${LEEDS}.json`]));
+});
+
 it('lets go of a small area when its card is closed or something else is pressed, and keeps the council', async () => {
   render(<CityView />);
   const { onRegion, onPick } = await mapOptions();
@@ -804,6 +817,52 @@ it('draws the small area around a pressed street, and says how likely fires are 
   await vi.waitFor(() => expect(mapped().uk.area).toMatch(/^E01/));
   expect(mapped().uk.council).toBe(LEEDS);
   expect(window.location.search).not.toContain('place=');
+});
+
+describe('the exact outlines of the small areas', () => {
+  /** In another small area, and in another council, by the simple outlines. */
+  const [NEXT_AREA, NEXT_COUNCIL] = [{ at: [-1.58, 53.8242], area: 'E01011692' }, { at: [-1.4259, 53.9285], area: 'E01011706' }];
+  const press = (onPick, at) => act(() => onPick({ kind: 'street', properties: { id: null, name: 'Park Row', at }, wardId: null }));
+  const drawn = async (area) => (await heldAt({ url: mapped().uk.areas })).data.features.find(({ properties }) => properties.area === area)?.geometry;
+  const exact = () => exactOutlines(JSON.parse(readFileSync(`public/data/uk-risk/shapes-near-1/england/${LEEDS}.json`, 'utf8')));
+
+  it.each([['small area', NEXT_AREA], ['council', NEXT_COUNCIL]])('tells about the %s that a street is really in', async (_, { at, area }) => {
+    render(<CityView />);
+    const { onRegion, onPick } = await mapOptions();
+    act(() => onRegion(around(at, 15)));
+    press(onPick, at);
+    const seen = new Set();
+    await vi.waitFor(() => {
+      seen.add(mapped().uk?.area ?? null);
+      expect(mapped().uk.area).toBe(area);
+    }, { timeout: 5000 });
+    expect([...seen]).toEqual([null, area]);
+    expect(screen.getByText(/^Street in .+, Leeds$/)).toBeInTheDocument();
+  });
+
+  it('makes do with the simple outlines where the exact ones could not load', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async (url) => (url.includes('shapes-near') ? { ok: false, headers: new Headers() } : answer(url))));
+    render(<CityView />);
+    const { onRegion, onPick } = await mapOptions();
+    act(() => onRegion(around(NEXT_AREA.at, 15)));
+    press(onPick, NEXT_AREA.at);
+    expect(await screen.findByText(/^Street in .+, Leeds$/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText('Some areas could not load.')).not.toBeInTheDocument();
+  });
+
+  it('are drawn from close by only, and until they have come the simple ones are', async () => {
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    act(() => onRegion(overLeeds));
+    await vi.waitFor(async () => expect(await drawn(NEXT_AREA.area)).toBeTruthy(), { timeout: 5000 });
+    const simple = await drawn(NEXT_AREA.area);
+    expect(simple).not.toEqual(exact()[NEXT_AREA.area]);
+    expect(asked('shapes-near')).toEqual([]);
+    act(() => onRegion({ ...overLeeds, zoom: 13 }));
+    await vi.waitFor(async () => expect(await drawn(NEXT_AREA.area)).toEqual(exact()[NEXT_AREA.area]), { timeout: 5000 });
+    expect(asked('shapes-near').length).toBeLessThan(6);
+  });
 });
 
 it('shows the burnt ground of Scotland once it is switched on, and drops its card with it', async () => {

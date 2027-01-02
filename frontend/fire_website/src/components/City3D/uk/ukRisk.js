@@ -1,7 +1,7 @@
 import { councilName } from '../../../councilName';
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
-import { boxOf, inRing, polygonsOf } from '../shape';
+import { boxOf, inRing, metresToLine, polygonsOf } from '../shape';
 
 /** The yearly risk files of docs/UK_RISK.md, as the page uses them. Nothing here fetches or knows the map. */
 export const NATIONS = [
@@ -78,6 +78,23 @@ export function councilAreas(council, table, shapes) {
   });
 }
 
+/** The outlines of a shapes-near-1 file of docs/UK_RISK.md as geometries: { area: geometry }. */
+export function exactOutlines({ steps, areas }) {
+  const ring = ([x, y, ...ways]) => {
+    const line = [[x, y]];
+    for (let at = 0; at < ways.length; at += 2) line.push([line.at(-1)[0] + ways[at], line.at(-1)[1] + ways[at + 1]]);
+    return [...line, line[0]].map((corner) => corner.map((step) => step / steps));
+  };
+  return Object.fromEntries(Object.entries(areas).map(([area, polygons]) => {
+    const coordinates = polygons.map((rings) => rings.map(ring));
+    return [area, coordinates.length === 1 ? { type: 'Polygon', coordinates: coordinates[0] } : { type: 'MultiPolygon', coordinates }];
+  }));
+}
+
+/** The `areas` of councilAreas in the `outlines` of exactOutlines, where there are any. */
+export const withOutlines = (areas, outlines) => (outlines
+  ? areas.map((area) => (outlines[area.properties.area] ? { ...area, geometry: outlines[area.properties.area] } : area)) : areas);
+
 const PLACE = /^([ENSW]\d{8})(?:\.([ENSW]\d{8}))?$/;
 /** `?place=council` or `?place=council.area`. */
 export function parsePlace(text) {
@@ -94,6 +111,18 @@ export function councilAt(point, shapes, councils) {
   const hit = shapes.features.find(({ properties, geometry }) => inBox(point, councils.get(properties.council).box)
     && polygonsOf(geometry).some(([outer]) => inRing(point, outer)));
   return hit?.properties.council ?? null;
+}
+
+/** How far the outline of a council can be from its real line, in metres, and a little more than that in degrees. */
+const [BESIDE_M, BESIDE] = [200, 0.005];
+/** The councils that a place can be in: the one around it by the simple outlines, and those whose line is close by. */
+export function councilsAt(point, shapes, councils) {
+  const around = councilAt(point, shapes, councils);
+  const [x, y] = point;
+  const box = [x - BESIDE, y - BESIDE, x + BESIDE, y + BESIDE];
+  const beside = shapes.features.filter(({ properties: { council }, geometry }) => council !== around && boxesMeet(councils.get(council).box, box)
+    && polygonsOf(geometry).some((rings) => rings.some((ring) => metresToLine(point, ring) < BESIDE_M)));
+  return [around, ...beside.map(({ properties }) => properties.council)].filter(Boolean);
 }
 
 const distance = ([x, y], [west, south, east, north]) => Math.hypot(x - (west + east) / 2, (y - (south + north) / 2) * 1.8);
