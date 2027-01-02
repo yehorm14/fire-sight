@@ -35,4 +35,6 @@ it('frames above the one card of a phone with the bar of tabs, and beside it whe
 it('keeps a pressed place above the card of an upright phone, and beside it where there is more room', () => {
   expect(pickRoom(box(0, 0, 384, 629), box(10, 312, 364, 250))).toEqual({ bottom: 252 });
   expect(pickRoom(box(0, 0, 780, 360), box(88, 64, 272, 286))).toEqual({ left: 390 });
+  /** A card whose numbers are still on their way will be higher, up to its share of the screen. */
+  expect(pickRoom(box(0, 0, 400, 600), box(10, 450, 380, 100), 0.5)).toEqual({ bottom: 190 });
 });

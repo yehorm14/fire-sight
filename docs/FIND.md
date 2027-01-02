@@ -19,6 +19,7 @@ The same file gives the small areas of England and Wales a name that a person kn
 - Postcodes that are no longer in use are left out.
 - Two small areas of one ward have the same name, so the number under it tells them apart. An area can reach into the next ward.
 - The small areas and councils are those of the forecast, which are older than the directory's.
+- The outlines of the small areas on the map are simple ones, so about one postcode in seven in Leeds and Cardiff, and one in fifteen in Glasgow, lies across the line of its own area. The card of a postcode goes by the directory and is right, and its pin can then stand just outside the outline. A street or a building that is pressed has no such code, so its card goes by the outline and can be about the area next door.
 - Streets are found only in the cities with arrival times ([ARRIVALS.md](ARRIVALS.md)) and while the city is in view.
 
 ## What it costs a visitor

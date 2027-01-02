@@ -55,7 +55,7 @@ function Numbers({ uk, people, nightMode }) {
         ))}
         {uk.ahead && uk.council?.code === council.code && <Ahead uk={uk} nightMode={nightMode} />}
       </dl>
-      {fires && <p>That is {fires.perThousand.toFixed(1)} home fires a year for every 1,000 homes, {fires.comparison} {council.name}.</p>}
+      {fires && <p>{fires.perThousand.toFixed(1)} home fires a year for every 1,000 homes, {fires.comparison} {council.name}.</p>}
       {average && (
         <p>
           An average block of this size in this area has a home fire
@@ -65,7 +65,7 @@ function Numbers({ uk, people, nightMode }) {
       <p className="city-muted">
         For the small area around here ({area.name}{residents ? `, about ${roundHundred(residents)} people` : ''}). {nationName(council.nation)}&apos;s numbers
         {' '}rest on {nation.rests_on}. They do not say that a building will burn.
-        {COUNTED.includes(council.nation) && <>{' '}<a href={`/predictions/?nation=${council.nation}&fires=${uk.measure ?? MEASURES[0].id}&council=${council.code}`}>How past predictions for {council.name} held up</a></>}
+        {COUNTED.includes(council.nation) && <>{' '}<a href={`/predictions/?nation=${council.nation}&fires=${uk.measure}&council=${council.code}`}>How past predictions for {council.name} held up</a></>}
       </p>
     </>
   );

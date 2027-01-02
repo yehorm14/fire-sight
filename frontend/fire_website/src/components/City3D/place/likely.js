@@ -10,7 +10,7 @@ export function rateText(expected) {
 /** A score is the share of a nation's areas that expect fewer fires, in percent. */
 export function rankText(score, nation) {
   const areas = `small areas of ${nationName(nation)}.`;
-  if (score < 1) return `Fewer than in nearly every small area of ${nationName(nation)}.`;
+  if (score < 1 || score > 99) return `${score < 1 ? 'Fewer' : 'More'} than in nearly every small area of ${nationName(nation)}.`;
   return score < 50 ? `Fewer than in ${100 - score} of every 100 ${areas}` : `More than in ${score} of every 100 ${areas}`;
 }
 

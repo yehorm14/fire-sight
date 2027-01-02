@@ -23,7 +23,11 @@ export function mapRoom(map, drop, years, asked) {
   return best ?? { top: EDGE, right: EDGE, bottom: EDGE, left: EDGE };
 }
 
-/** Where a pressed place has to lie to be seen with its card in the drop: above it, or beside it where the map has more room there. */
-export function pickRoom(map, drop) {
-  return map.right - drop.right > drop.top - map.top ? { left: drop.right - map.left + PICK_BESIDE } : { bottom: drop.top - map.top - PICK_ABOVE };
+/**
+ * Where a pressed place has to lie to be seen with its card in the drop: above it, or beside it where the map has more room there.
+ * `grows` is the share of the map's height that the card will take once all its numbers are there, or 0 for one that stays as it is.
+ */
+export function pickRoom(map, drop, grows = 0) {
+  if (map.right - drop.right > drop.top - map.top) return { left: drop.right - map.left + PICK_BESIDE };
+  return { bottom: Math.min(drop.top, drop.bottom - grows * map.height) - map.top - PICK_ABOVE };
 }

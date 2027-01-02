@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import WhoComes from '../arrivals/WhoComes';
 import { StartHere } from '../engines/EnginesCard';
 import { KINDS, nearestOf } from '../essentials/essentials';
 import PickCard from '../PickCard';
+import LayerStatus from '../LayerStatus';
 import { NearestList } from '../sites/SiteCard';
 import { kindLabel, nearestSites } from '../sites/sites';
 import { nearestHydrants, nearestWaters } from '../water/water';
@@ -19,15 +21,15 @@ function whereText(kind, at) {
 }
 
 /** The third question. Where nobody has worked out the times, the nearest station is all that is known. */
-function Comes({ arrivals, place, sites, onShowSite, onStartFire }) {
+function Comes({ where, arrivals, place, sites, onShowSite, onStartFire }) {
   const isKnown = Boolean(arrivals.at(place));
   const stations = isKnown || ['loading', 'error'].includes(arrivals.status) ? [] : nearestSites(sites?.data, 'fire', place);
   return (
     <>
-      <WhoComes arrivals={arrivals} place={place} />
+      <WhoComes arrivals={arrivals} place={place} where={where} />
       {stations.length > 0 && (
         <>
-          <h3>Who comes to a fire here</h3>
+          <h3>Who comes to a fire {where}</h3>
           <p>There are no arrival times for this place yet. The nearest fire station, in a straight line:</p>
           <NearestList sites={stations} onShow={onShowSite} />
         </>
@@ -45,12 +47,20 @@ function Near({ place, sites, water, essentials, onShowSite, onShowWater, onShow
     ...(water.on ? [...nearestHydrants(water.hydrants, place, 1).map((hydrant) => ({ ...hydrant, name: 'Hydrant' })), ...nearestWaters(water.access, place, 1)].map((found) => ({ ...found, show: onShowWater })) : []),
   ].sort((a, b) => a.metres - b.metres);
   const isOff = !essentials.on && !water.on;
-  if (near.length === 0 && !(isOff && onKeyPlaces)) return null;
+  const heading = useRef(null);
+  const isReady = isOff || !essentials.on || essentials.status === 'ready';
+  if (near.length === 0 && isReady && !(isOff && onKeyPlaces)) return null;
+  /** The button goes once they are on, so the keyboard moves to the head of what it brings. */
+  const showKeyPlaces = () => {
+    heading.current.focus();
+    onKeyPlaces();
+  };
   return (
     <>
-      <h3>What is near?</h3>
+      <h3 ref={heading} tabIndex={-1}>What is near?</h3>
       {near.length > 0 && <NearestList sites={near} onShow={({ show, ...found }) => show?.(found)} />}
-      {isOff && onKeyPlaces && <p><button type="button" className="city-button" onClick={onKeyPlaces}>Show care homes, schools and water</button></p>}
+      {!isReady && <LayerStatus status={essentials.status} loading="Loading the key places…" error="The key places could not load." onRetry={essentials.retry} />}
+      {isOff && onKeyPlaces && <p><button type="button" className="city-button" onClick={showKeyPlaces}>Show care homes, schools and water</button></p>}
     </>
   );
 }
@@ -71,7 +81,7 @@ export default function PlaceCard({
       {children}
       <Likely uk={uk} people={people} nightMode={nightMode} />
       {more}
-      <Comes arrivals={arrivals} place={place} sites={sites} onShowSite={onShowSite} onStartFire={onStartFire} />
+      <Comes where={kind === 'area' ? 'in the middle of this area' : 'here'} arrivals={arrivals} place={place} sites={sites} onShowSite={onShowSite} onStartFire={onStartFire} />
       <Near place={place} sites={sites} water={water} essentials={essentials} onShowSite={onShowSite} onShowWater={onShowWater} onShowEssential={onShowEssential} onKeyPlaces={onKeyPlaces} />
       {foot}
     </PickCard>

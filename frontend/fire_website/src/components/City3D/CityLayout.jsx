@@ -116,7 +116,7 @@ export default function CityLayout({
     else arrivals.setOn(id === 'comes');
   };
   const inView = (id) => id !== 'there' && arrivals.on === (id === 'comes');
-  /** Fire risk and Engines each show their map. What is there has many layers, so its tab opens their list. */
+  /** What is there has many layers, so its tab opens their list beside what it shows. */
   const tabs = bar && (
     <nav className="city-tabs" aria-label="For any place in the UK" inert={covering}>
       {questionsFor({ usable, inGlasgow }).map(({ id, short }) => (

@@ -12,7 +12,7 @@ const AT = {
   area: { area: 'E01', name: 'Leeds 042B', homes_score: 76, homes_expected: 0.72, homes_low: 0, homes_high: 2, buildings_score: 12, buildings_expected: 0.02, buildings_low: 0, buildings_high: 0 },
   ward: 'Headingley and Hyde Park', council: { code: 'E08000035', nation: 'england', name: 'Leeds', homes_expected: 400 }, nation: { rests_on: 'its own fires', accuracy }, year: '2026/27', middle: HERE,
 };
-const UK = { at: AT, atStatus: 'ready', ahead: null, outlook: null, council: AT.council };
+const UK = { at: AT, atStatus: 'ready', measure: 'homes', ahead: null, outlook: null, council: AT.council };
 const sign = (kind, name, metres) => ({ properties: { kind, name }, geometry: { type: 'Point', coordinates: [HERE[0], HERE[1] + metres / 111_195] } });
 const SITES = { data: { features: [sign('fire', 'Cookridge', 900), sign('hospital', 'Leeds General Infirmary', 2600)] } };
 const OFF = { on: false };
@@ -29,7 +29,7 @@ describe('the words for a number of fires', () => {
     'says %d a year as "%s"', (expected, text) => expect(rateText(expected)).toBe(text),
   );
 
-  it.each([[76, 'More than in 76 of every 100 small areas of England.'], [99, 'More than in 99 of every 100 small areas of England.'], [12, 'Fewer than in 88 of every 100 small areas of England.'], [0, 'Fewer than in nearly every small area of England.']])(
+  it.each([[76, 'More than in 76 of every 100 small areas of England.'], [99, 'More than in 99 of every 100 small areas of England.'], [100, 'More than in nearly every small area of England.'], [12, 'Fewer than in 88 of every 100 small areas of England.'], [0, 'Fewer than in nearly every small area of England.']])(
     'says a score of %d as "%s"', (score, text) => expect(rankText(score, 'england')).toBe(text),
   );
 
@@ -49,7 +49,7 @@ describe('the card of a place', () => {
     const region = screen.getByRole('region');
     expect(region).toHaveTextContent('Home firesAbout 7 in ten yearsMore than in 76 of every 100 small areas of England. In 2026/27 likely 0 to 2.');
     expect(region).toHaveTextContent('Commercial building firesFewer than 1 in ten yearsFewer than in 88 of every 100 small areas of England. In 2026/27 most likely none.');
-    expect(await screen.findByText(/for every 1,000 homes/)).toHaveTextContent('1.2 home fires a year for every 1,000 homes, 20% above the average for Leeds.');
+    expect(await screen.findByText(/for every 1,000 homes/)).toHaveTextContent(/^1.2 home fires a year for every 1,000 homes, 20% above the average for Leeds.$/);
     expect(region).toHaveTextContent('For the small area around here (Leeds 042B, about 1,300 people)');
     expect(region).toHaveTextContent('They do not say that a building will burn.');
     expect(screen.getByRole('link', { name: 'How past predictions for Leeds held up' })).toHaveAttribute('href', '/predictions/?nation=england&fires=homes&council=E08000035');
@@ -101,6 +101,23 @@ describe('the card of a place', () => {
     expect(screen.getByRole('region')).toHaveTextContent('Leeds General InfirmaryHospital with emergency care2.6 km');
     fireEvent.click(screen.getByRole('button', { name: 'Show care homes, schools and water' }));
     expect(onKeyPlaces).toHaveBeenCalled();
+    /** The button goes once they are on. */
+    expect(screen.getByRole('heading', { name: 'What is near?' })).toHaveFocus();
+  });
+
+  it('says that the key places are on their way, and when they could not load', () => {
+    const essentials = { on: true, status: 'loading', data: null };
+    const { rerender } = card({ sites: { data: { features: [] } }, essentials });
+    expect(screen.getByText('Loading the key places…')).toBeInTheDocument();
+    const retry = vi.fn();
+    rerender(<PlaceCard kind="street" title="Road" place={HERE} uk={UK} arrivals={NO_ARRIVALS} sites={SITES} water={OFF} essentials={{ ...essentials, status: 'error', retry }} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it('says that the engines of a small area are those to its middle', () => {
+    card({ kind: 'area', title: null, arrivals: ARRIVALS });
+    expect(screen.getByRole('heading', { name: 'Who comes to a fire in the middle of this area' })).toBeInTheDocument();
   });
 
   it('lists the nearest key place of each kind once they are on', () => {

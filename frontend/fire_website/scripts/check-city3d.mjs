@@ -743,7 +743,7 @@ try {
     const block = await middleOf('buildings', Object.keys(residents));
     if (block) await page.mouse.click(block.x, block.y);
     const card = page.locator('.city-pick');
-    await card.getByText('Home fires', { exact: true }).waitFor().catch(() => {});
+    await card.getByText(/home fires a year for every/).waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = block ? await card.innerText() : 'no block with a range in view';
     const [low, high] = residents[block?.uid] ?? [];
@@ -864,7 +864,7 @@ try {
     const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
-    await card.getByText('Home fires', { exact: true }).waitFor().catch(() => {});
+    await card.getByText(/home fires a year for every/).waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
     report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /(More|Fewer) than in \d+ of every 100 small areas of England/.test(facts) && /Not known: how many people live here/.test(facts),
@@ -1019,7 +1019,7 @@ try {
     };
     check('opened', await layout());
     if (!await pickBlock(page)) faults.push('no block picked with floods off');
-    await page.locator('.city-pick').getByText('Home fires', { exact: true }).waitFor();
+    await page.locator('.city-pick').getByText(/home fires a year for every/).waitFor();
     check('a card', await layout());
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
       await page.goto(`${origin}/?ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
@@ -1030,7 +1030,7 @@ try {
       check(flood, before);
       if (before.key.length) faults.push(`${flood} key not in sight: ${before.key.join(' | ')}`);
       if (!await pickBlock(page)) faults.push(`${flood} no block picked`);
-      await page.locator('.city-pick').getByText('Home fires', { exact: true }).waitFor();
+      await page.locator('.city-pick').getByText(/home fires a year for every/).waitFor();
       check(`${flood} with a card`, await layout());
       if (shots) await page.screenshot({ path: join(shots, `check-key-${flood}-${width}x${height}.png`) });
     }

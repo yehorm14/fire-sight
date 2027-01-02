@@ -26,10 +26,10 @@ function After({ answer: { now, after, changes }, stations }) {
 }
 
 /**
- * Who comes to one place, for a card. `place` is [lon, lat]. Nothing where the file does not reach.
+ * Who comes to one place, for a card. `place` is [lon, lat], and `where` says it in words. Nothing where the file does not reach.
  * It leads with the plan that colours the streets, and with today's while they carry no colour.
  */
-export default function WhoComes({ arrivals, place }) {
+export default function WhoComes({ arrivals, place, where = 'here' }) {
   const answer = arrivals.at(place);
   if (!answer) {
     if (arrivals.status === 'ready' || arrivals.status === 'idle') return null;
@@ -40,7 +40,7 @@ export default function WhoComes({ arrivals, place }) {
   const engines = later ? answer.after : answer.now;
   return (
     <div className="reach-who">
-      <h3>Who comes to a fire here{later && ', after the changes'}</h3>
+      <h3>Who comes to a fire {where}{later && ', after the changes'}</h3>
       <dl>
         {ORDERS.filter(({ id }) => engines[id]).map(({ id, label }) => (
           <div key={id}>

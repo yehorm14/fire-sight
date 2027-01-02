@@ -35,6 +35,9 @@ function useGathered(value, ms = GATHER_MS) {
   return gathered;
 }
 
+/** The name of a small area's ward in `files` of useAreaNames, or null. */
+const wardIn = (files, { council, area }) => files.get(council)?.[area] ?? null;
+
 /** The code of the council in the middle of the map, or null at sea and without `data`. */
 const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
 
@@ -52,10 +55,11 @@ const useArrived = (codes, files, mark = '') => useGathered(useMemo(() => mark +
  * { zoom, box, centre, middle, inGlasgow } of cityMap.js. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
  * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
  * `place` is the [lon, lat] of the card that is open, or null: `at` then tells about the small area around it, which is outlined, and
- * without one about the picked area. `building` is the `look` of a picked building, or null: `ownLevel` is about it, in London only.
+ * without one about the picked area. `known` is { council, area } of a place whose small area is known, which the simple outlines can
+ * have in the next one. `building` is the `look` of a picked building, or null: `ownLevel` is about it, in London only.
  * What is described is the picked council or area, or without one in view the council in the middle of the map.
  */
-export function useUk({ region, entry, update, mapReady = false, place = null, building = null }) {
+export function useUk({ region, entry, update, mapReady = false, place = null, known = null, building = null }) {
   const { zoom, box: view, centre, middle: mapMiddle = centre, inGlasgow } = region;
   const active = !inGlasgow || entry.areas === '1';
   const near = zoom >= AREAS_ZOOM;
@@ -84,7 +88,8 @@ export function useUk({ region, entry, update, mapReady = false, place = null, b
   );
   /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
   const [listed, setListed] = useState(false);
-  const around = useMiddle(place && data, place);
+  const surrounding = useMiddle(place && data, place);
+  const around = known?.council ?? surrounding;
   const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
   const wanted = [...inView, ...extra];
   const councilFiles = useUkAreas(data, wanted);
@@ -119,15 +124,14 @@ export function useUk({ region, entry, update, mapReady = false, place = null, b
   const pickedArea = useMemo(() => (pickedCode && areas?.find(({ properties }) => properties.area === pickedCode)) || null, [areas, pickedCode]);
 
   const aroundAreas = councilFiles.files.get(around);
-  const aroundArea = useMemo(() => (place && aroundAreas?.find(({ geometry }) => holds(geometry, place))) || null, [place, aroundAreas]);
+  const aroundArea = useMemo(() => (place && aroundAreas?.find(({ geometry, properties }) => (known ? properties.area === known.area : holds(geometry, place)))) || null, [place, known, aroundAreas]);
   const atArea = place ? aroundArea : pickedArea;
   const names = useAreaNames(data, [...new Set([atArea?.properties.council, listed && active ? code : null])].filter(Boolean));
-  const wardOf = ({ council: id, area: areaCode }) => names.files.get(id)?.[areaCode] ?? null;
   const at = useMemo(() => {
     if (!atArea) return null;
     const about = data.councils.get(atArea.properties.council);
     return {
-      area: atArea.properties, ward: names.files.get(about.code)?.[atArea.properties.area] ?? null, council: about,
+      area: atArea.properties, ward: wardIn(names.files, atArea.properties), council: about,
       nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year, middle: place ?? insidePoint(atArea.geometry),
     };
   }, [atArea, place, data, names.files]);
@@ -180,7 +184,7 @@ export function useUk({ region, entry, update, mapReady = false, place = null, b
     at,
     /** 'ready', 'loading' or 'error', and 'none' where there is no such area. */
     atStatus: atStatus(),
-    wardOf,
+    wardOf: (properties) => wardIn(names.files, properties),
     ownLevel,
     areasFailed: councilFiles.failed || london.failed || outlook.failed,
     retryAreas: () => {

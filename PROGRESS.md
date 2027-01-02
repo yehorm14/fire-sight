@@ -20,6 +20,7 @@
 - **Questions on a laptop:** each shows its map, as on a phone, and the one in view is underlined.
 - **A lighter first visit:** the page asks for 21 files of its own, where it asked for about 42. The source records wait for the menu, and the height lines, flood list and ward text for a look at Glasgow.
 - **Fixed on the way:** the keyboard's ring no longer lies over a place that was chosen from the search. Back closes a card before it leaves the view. A card starts at its top when the menu closes. A card on a tablet or a phone on its side keeps a pressed place in sight beside it.
+- **Found and left:** the outlines of the small areas are so simple that about one place in seven lies across the line of its own area. Postcodes go by their code and are right. Streets and buildings go by the outline. Finer outlines would fix it ([details](docs/FIND.md#known-limits)).
 - **Kept:** every feature and every link of before.
 - **Looked at:** 1440x900, 820x1180, 384x629, 320x568 and 780x360, by day and at night, in a build on a computer without a graphics card.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.

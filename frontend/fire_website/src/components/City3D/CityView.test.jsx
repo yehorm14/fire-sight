@@ -23,12 +23,12 @@ vi.mock('./flood/FloodPanel', () => ({
 
 const DATA = 'public/data/city3d';
 const json = (body) => ({ ok: true, json: async () => body, headers: new Headers() });
-const city = { map: {}, fly: vi.fn(), fitOpening: vi.fn(), reveal: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
+const city = { map: {}, fly: vi.fn(), fitOpening: vi.fn(), reveal: vi.fn(), follow: vi.fn(), update: vi.fn(), setPicked: vi.fn(), remove: vi.fn(), retryStreets: vi.fn() };
 const answer = async (url) => {
   const file = /^\/data\/city3d\/((?:sources\/)?[\w-]+\.(?:geo)?json)$/.exec(url)?.[1];
   if (file) return json(JSON.parse(readFileSync(`${DATA}/${file}`, 'utf8')));
   if (url.startsWith('/data/city3d/wards/')) return json(wardTextFixture);
-  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places|burnt-ground|find)\//.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
+  if (/^\/data\/(uk-risk|uk-risk-buildings|water|places|burnt-ground|find|engines\/index)\b/.test(url)) return json(JSON.parse(readFileSync(`public${url}`, 'utf8')));
   return { ok: false, headers: new Headers() };
 };
 
@@ -742,7 +742,7 @@ it('describes a small area once it is pressed, for homes and for commercial buil
   expect(card).toHaveTextContent(`Fewer than in ${100 - score} of every 100 small areas of England. In 2026/27 likely ${low} to ${high}.`);
   expect(screen.getByTestId('uk-figure')).toHaveTextContent('of the areas in Leeds');
   expect(screen.getByText('(the one described)')).toBeInTheDocument();
-  expect(screen.getByText(`Selected ${name}.`)).toBeInTheDocument();
+  expect(screen.getByText(`Selected the small area ${name}. Its card is open.`)).toBeInTheDocument();
   expect(window.location.search).toContain(`place=${LEEDS}.${area}`);
   await vi.waitFor(() => expect(mapped().uk.area).toBe(area));
 
@@ -772,6 +772,27 @@ it('lets go of a small area when its card is closed or something else is pressed
   expect(window.location.search).not.toContain(area);
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByText('How likely are fires here?')).toBeNull();
+});
+
+it('puts the card of a small area in place of a building when it is chosen from the list, and a fire in place of that', async () => {
+  render(<CityView />);
+  const { onReady, onRegion, onPick } = await mapOptions();
+  act(onReady);
+  act(() => onRegion(overLeeds));
+  act(() => onPick({ kind: 'street', properties: { id: null, name: 'Park Row', at: [-1.548, 53.798] }, wardId: null }));
+  await screen.findByTestId('uk-figure');
+  openMenu();
+  const details = within(menu()).getByText('Riskiest areas in Leeds').closest('details');
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  const [first] = await within(details).findAllByRole('button', {}, { timeout: 5000 });
+  fireEvent.click(first);
+  expect(screen.queryByRole('heading', { name: 'Park Row' })).toBeNull();
+  expect(await screen.findByText(/^Small area .+ in Leeds$/)).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Simulate a fire and watch the engines' }, { timeout: 5000 }));
+  expect(screen.queryByText(/^Small area .+ in Leeds$/)).toBeNull();
+  expect(window.location.search).toContain('fire=');
+  expect(window.location.search).toMatch(new RegExp(`place=${LEEDS}(&|$)`));
 });
 
 it('draws the small area around a pressed street, and says how likely fires are there', async () => {
@@ -1363,7 +1384,7 @@ describe('the search on the first screen', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Sauchiehall Street' }, { timeout: 5000 }))[0]);
     expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 15 }));
     expect(await screen.findByRole('heading', { name: 'Sauchiehall Street' })).toBeInTheDocument();
-    await vi.waitFor(() => expect(spoken()).toBe('Showing Sauchiehall Street on the map.'));
+    await vi.waitFor(() => expect(spoken()).toBe('Showing Sauchiehall Street on the map. Its card is open.'));
   });
 
   it('shows a postcode with the small area around it, and goes Back to the view before', async () => {
@@ -1378,13 +1399,22 @@ describe('the search on the first screen', () => {
     expect(screen.getByRole('heading', { name: 'LS2 9JT' })).toBeInTheDocument();
     expect(await screen.findByText(/^Postcode in .+, Leeds$/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(fetch.mock.calls.flat().filter((url) => /9JT/i.test(url))).toEqual([]);
-    await vi.waitFor(() => expect(spoken()).toBe('Showing LS2 9JT on the map.'));
+    await vi.waitFor(() => expect(spoken()).toBe('Showing LS2 9JT on the map. Its card is open.'));
     await act(async () => {
       const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }));
       window.history.back();
       await popped;
     });
     expect(screen.queryByRole('heading', { name: 'LS2 9JT' })).toBeNull();
+  });
+
+  it('tells about the small area that a postcode belongs to, also where the simple outline on the map has it in the next one', async () => {
+    render(<CityView />);
+    const { onRegion } = await mapOptions();
+    find('ls6 4dj');
+    fireEvent.click(await screen.findByRole('button', { name: 'LS6 4DJ' }, { timeout: 5000 }));
+    act(() => onRegion({ ...overLeeds, zoom: 15 }));
+    await vi.waitFor(() => expect(mapped().uk.area).toBe('E01011692'), { timeout: 5000 });
   });
 
   it('shows a town found by name', async () => {
