@@ -25,3 +25,9 @@
   padding-bottom: 0;
   border: 0;
 }
+
+@media (max-width: 699px), (max-height: 479px) {
+  .city-view .city-pick .city-building div {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+}

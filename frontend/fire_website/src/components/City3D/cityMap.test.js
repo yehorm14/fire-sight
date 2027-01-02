@@ -276,7 +276,22 @@ it('picks what is in the middle on Enter or Space, in the part that nothing cove
   expect(onPick).toHaveBeenCalledTimes(2);
   map.tell('blur');
   expect(aim.hidden).toBe(true);
+  /** The end of the Enter that chose a place from the search, and sent the keyboard here. */
+  map.tell('keyup', { key: 'Enter' });
+  expect(aim.hidden).toBe(true);
   blockAt.mockReturnValue(null);
+});
+
+it('moves the map until a pressed place lies clear of the card, and no further than that', async () => {
+  const { city, map } = await start();
+  map.project = () => ({ x: 300, y: 200 });
+  map.panBy = vi.fn();
+  city.reveal([0, 0], { left: 200, right: 400, bottom: 250 });
+  expect(map.panBy).not.toHaveBeenCalled();
+  city.reveal([0, 0], { left: 390 });
+  expect(map.panBy).toHaveBeenLastCalledWith([-90, 0], expect.anything());
+  city.reveal([0, 0], { right: 250, bottom: 150 });
+  expect(map.panBy).toHaveBeenLastCalledWith([50, 50], expect.anything());
 });
 
 it('picks a sign over the block it stands on, and near enough for a finger', async () => {

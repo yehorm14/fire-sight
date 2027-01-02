@@ -54,7 +54,8 @@ export default function CityLayout({
   }, [asked, panelsRef]);
   useEffect(() => {
     if (open) onMenuOpen();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it opens, whatever the function is then
+    else panelsRef.current.scrollTop = 0;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it opens or closes, whatever the function is then
   }, [open]);
   const toggle = useRef(null);
   const drop = useRef(null);

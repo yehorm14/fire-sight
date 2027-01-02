@@ -73,12 +73,17 @@ describe('the card of a place', () => {
     expect(screen.queryByText('How likely are fires here?')).toBeNull();
   });
 
+  it('does not repeat the name of a building that has none while its area is not known', () => {
+    card({ kind: 'building', title: 'Building', uk: { ...UK, at: null, atStatus: 'loading' } });
+    expect(screen.getAllByText('Building')).toHaveLength(1);
+  });
+
   it('says who comes, and lets a fire be started there', () => {
     const onStartFire = vi.fn();
     card({ arrivals: ARRIVALS, onStartFire });
     expect(screen.getByText(/Cookridge, about 6 minutes/)).toBeInTheDocument();
     expect(screen.queryByText(/Nearest fire station/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate a fire here and watch the engines come' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate a fire and watch the engines' }));
     expect(onStartFire).toHaveBeenCalledWith(HERE);
   });
 
@@ -93,8 +98,8 @@ describe('the card of a place', () => {
   it('lists what is near, and offers the key places and water while they are off', () => {
     const onKeyPlaces = vi.fn();
     card({ onKeyPlaces });
-    expect(screen.getByRole('region')).toHaveTextContent('Leeds General InfirmaryHospital with emergency care, 2.6 km');
-    fireEvent.click(screen.getByRole('button', { name: 'Show care homes, schools and water around here' }));
+    expect(screen.getByRole('region')).toHaveTextContent('Leeds General InfirmaryHospital with emergency care2.6 km');
+    fireEvent.click(screen.getByRole('button', { name: 'Show care homes, schools and water' }));
     expect(onKeyPlaces).toHaveBeenCalled();
   });
 
@@ -102,7 +107,7 @@ describe('the card of a place', () => {
     const essentials = { on: true, status: 'ready', data: { features: [sign('school', 'Brudenell Primary', 300), sign('school', 'Far School', 900), sign('care', 'Abbey House', 400)] } };
     const onShowEssential = vi.fn();
     card({ essentials, onShowEssential, onKeyPlaces: vi.fn() });
-    expect(screen.getByRole('region')).toHaveTextContent('Brudenell PrimarySchool, 300 mAbbey HouseCare home, 400 mLeeds General Infirmary');
+    expect(screen.getByRole('region')).toHaveTextContent('Brudenell PrimarySchool300 mAbbey HouseCare home400 mLeeds General Infirmary');
     expect(screen.queryByText('Far School')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Abbey House' }));
     expect(onShowEssential).toHaveBeenCalledWith(expect.objectContaining({ name: 'Abbey House', kind: 'care' }));

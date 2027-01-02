@@ -15,7 +15,10 @@ export function pickByKeyboard(map, { middle, onPick }) {
     aim.hidden = false;
   };
   const hide = () => { aim.hidden = true; };
-  canvas.addEventListener('keyup', show);
+  /** Tab arrives with this alone. The end of another key can come from a list elsewhere that has just sent the keyboard here. */
+  canvas.addEventListener('keyup', ({ key }) => {
+    if (key === 'Tab' || !aim.hidden) show();
+  });
   canvas.addEventListener('blur', hide);
   canvas.addEventListener('pointerdown', hide);
   canvas.addEventListener('keydown', (event) => {

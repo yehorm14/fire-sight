@@ -29,6 +29,11 @@
   text-decoration-thickness: 2px;
 }
 
+.city-view .city-nearest small {
+  display: block;
+  margin: -8px 0 8px;
+}
+
 .city-view .city-nearest span {
   flex: none;
   font-variant-numeric: tabular-nums;

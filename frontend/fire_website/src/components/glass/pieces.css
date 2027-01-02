@@ -483,6 +483,10 @@
   cursor: pointer;
 }
 
+.city-view .city-wards small {
+  display: block;
+}
+
 .city-view .city-wards [aria-current] {
   font-weight: 700;
 }

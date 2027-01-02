@@ -4,6 +4,9 @@ const TOP = 72;
 // Past a piece, so that what is framed does not touch it.
 const GAP = 16;
 const LEAST = 120;
+// Around a pressed place, past the card that lies over the map.
+const PICK_BESIDE = 30;
+const PICK_ABOVE = 60;
 
 /**
  * The padding that keeps a framed ward in the part of the map that no glass lies over: beside the drop and above the
@@ -18,4 +21,9 @@ export function mapRoom(map, drop, years, asked) {
   const [best] = [beside, above].filter((padding) => Math.min(...free(padding)) >= LEAST)
     .sort((a, b) => free(b)[0] * free(b)[1] - free(a)[0] * free(a)[1]);
   return best ?? { top: EDGE, right: EDGE, bottom: EDGE, left: EDGE };
+}
+
+/** Where a pressed place has to lie to be seen with its card in the drop: above it, or beside it where the map has more room there. */
+export function pickRoom(map, drop) {
+  return map.right - drop.right > drop.top - map.top ? { left: drop.right - map.left + PICK_BESIDE } : { bottom: drop.top - map.top - PICK_ABOVE };
 }

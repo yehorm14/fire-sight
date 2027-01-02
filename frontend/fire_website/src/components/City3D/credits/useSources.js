@@ -1,5 +1,6 @@
-import { createContext, useMemo, useState } from 'react';
+import { createContext, useMemo } from 'react';
 import { readJson, useFilesByCode } from '../uk/useUkFiles';
+import { useOnce } from '../useOnce';
 import { LIVE_SOURCES } from './liveSources';
 import { BURNT_SOURCE, LONDON_SOURCE, UK_SOURCE, ZONES_SOURCE } from './ukSource';
 
@@ -24,9 +25,7 @@ export const dateLabel = (id) => (id === 'fires' ? 'SFRS counts published' : 'Da
 
 /** Source records by layer: the committed ones, asked for once `wanted`, plus the UK scores and the live services. */
 export function useSources(wanted) {
-  const [asked, setAsked] = useState(wanted);
-  if (wanted && !asked) setAsked(true);
-  const { files } = useFilesByCode('/data', asked ? ALL : NONE, readRecord);
+  const { files } = useFilesByCode('/data', useOnce(wanted) ? ALL : NONE, readRecord);
   return useMemo(() => ({
     ...Object.fromEntries([...files].filter(([, record]) => record?.title)),
     uk_risk: UK_SOURCE,

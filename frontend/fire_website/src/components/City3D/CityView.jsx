@@ -18,7 +18,7 @@ import { boxOf, holds } from './shape';
 import { useEssentials } from './essentials/useEssentials';
 import FindPlace from './find/FindPlace';
 import { useFires } from './fires/useFires';
-import { mapRoom } from '../glass/mapRoom';
+import { mapRoom, pickRoom } from '../glass/mapRoom';
 import { useFlood } from './flood/useFlood';
 import { useZones } from './flood/zones';
 import { useHour } from './hour/useHour';
@@ -33,6 +33,7 @@ import { useBurnt } from './burnt/useBurnt';
 import { useWater } from './water/useWater';
 import { waterName } from './water/water';
 import { useAnnouncer } from './useAnnouncer';
+import { useOnce } from './useOnce';
 import { formatCamera, parseCamera, useCityLocation } from './useCityLocation';
 import { BAR, COMPACT, PAGE_SCROLLS, useMedia } from '../glass/useMedia';
 import { hasWebGL2 } from './webgl';
@@ -50,6 +51,8 @@ const NOTICES = {
 };
 const DATA_FAILED = 'The city data could not load.';
 const SITE_ZOOM = 15.5;
+/** The signs are asked for a little before they show (sitesLayer.js). */
+const SIGNS_ZOOM = 7;
 const STREET_ZOOM = 15;
 /** Between a picked building and the card about it. */
 const PICK_ROOM_PX = { above: 60, beside: 130 };
@@ -131,6 +134,8 @@ export default function CityView() {
   const uk = useUk({ region: shownRegion, entry, update, mapReady: mapStatus === 'ready', place: pickedPlace, building: pick?.look ?? null });
   const card = pick ?? (uk.area && uk.at ? { kind: 'area', properties: { area: uk.area.area, at: uk.at.middle } } : null);
   const { inGlasgow } = shownRegion;
+  /** What only Glasgow has is not asked for before the map has been there. */
+  const glasgowSeen = useOnce(inGlasgow);
   const baseFires = useFires({ wards, entry, update, hidden: uk.active });
   const findWard = (data, id) => data?.features.find(({ properties }) => properties.ward_id === id);
 
@@ -163,8 +168,8 @@ export default function CityView() {
       else announce('Playing the years.');
     },
   };
-  const wardText = useApiResource(wards ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
-  const flood = useFlood({ entry, update, wardText });
+  const wardText = useApiResource(wards && glasgowSeen ? `/data/city3d/wards/${fires.wardId}.json` : null, DATA_FAILED, EXTERNAL);
+  const flood = useFlood({ entry, update, wardText, wanted: glasgowSeen });
   const hours = useHour({ entry, update, hidden: !inGlasgow && !entry.traffic && !entry.people && !entry.fire && !entry.reach });
   const moving = useMoving({ entry, update, hours, region: shownRegion });
   const moment = useMemo(() => ({ hour: hours.hour, day: hours.day }), [hours.hour, hours.day]);
@@ -179,16 +184,13 @@ export default function CityView() {
     : cityStreets;
   const engines = useEngines({ entry, update, moment, wanted: Boolean(cardPlace) });
   const [follow, setFollow] = useState(false);
-  const sites = useSites({ entry, update, wanted: mapStatus === 'ready' });
+  const sites = useSites({ entry, update, wanted: useOnce(mapStatus === 'ready' && (inGlasgow || region.zoom >= SIGNS_ZOOM)) });
   const water = useWater({ entry, update, centre: shownRegion.centre, picked: pick?.kind === 'water' ? pick.properties.id : null });
   const essentials = useEssentials({ entry, update, centre: shownRegion.centre });
   const zones = useZones({ entry, update, region: shownRegion, nation: uk.council?.nation });
   const burnt = useBurnt({ entry, update, picked: pick?.kind === 'burnt' ? pick.properties.id : null });
   const [menuSeen, setMenuSeen] = useState(false);
   const sources = useSources(inGlasgow || menuSeen || dataFailed);
-  /** Once the map has been about Glasgow its height lines stay. */
-  const [contours, setContours] = useState(inGlasgow);
-  if (inGlasgow && !contours) setContours(true);
   const pin = ['street', 'postcode'].includes(pick?.kind) ? pick.properties.at : null;
 
   if (pick?.kind === 'site' && !sites.on) setPick(null);
@@ -206,8 +208,8 @@ export default function CityView() {
   const reachState = arrivals.mapState;
   const mapState = useMemo(
     () => (wards && year
-      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, burnt: burnt.mapState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow, contours, place: pin } : null),
-    [nightMode, wards, year, wardId, floodState, zones.drawn, burnt.mapState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow, contours, pin],
+      ? { nightMode, wards, year, wardId, flood: floodState, zones: zones.drawn, burnt: burnt.mapState, moving: moving.mapState, reach: reachState, engines: engines.mapState, sites: sites.mapState, essentials: essentials.mapState, water: water.mapState, uk: uk.mapState, elsewhere: !inGlasgow, contours: glasgowSeen, place: pin } : null),
+    [nightMode, wards, year, wardId, floodState, zones.drawn, burnt.mapState, moving.mapState, reachState, engines.mapState, sites.mapState, essentials.mapState, water.mapState, uk.mapState, inGlasgow, glasgowSeen, pin],
   );
   const latestState = useRef(mapState);
   const latestPickWard = useRef(pickWard);
@@ -229,7 +231,7 @@ export default function CityView() {
     const box = (element) => element.getBoundingClientRect();
     const map = box(container.current);
     city.current?.reveal(place, compact
-      ? { bottom: box(controls.current.querySelector('.city-drop')).top - map.top - PICK_ROOM_PX.above }
+      ? pickRoom(map, box(controls.current.querySelector('.city-drop')))
       : { right: box(panels.current).left - map.left - PICK_ROOM_PX.beside });
   }, [pick, areaCode, compact]);
 

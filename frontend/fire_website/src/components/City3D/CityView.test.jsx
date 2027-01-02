@@ -694,6 +694,25 @@ it('asks for nothing about the UK while the map is about Glasgow', async () => {
   expect(createCityMap.mock.calls[0][0].state).toMatchObject({ uk: null, elsewhere: false });
 });
 
+it('asks for nothing of Glasgow and no source records while the whole UK shows, until the menu is opened', async () => {
+  window.history.replaceState(null, '', '/');
+  render(<CityView />);
+  const { onReady, onRegion } = await mapOptions();
+  act(onReady);
+  await screen.findByTestId('uk-figure');
+  const ofCity = () => asked('city3d/').filter((url) => !url.endsWith('wards.geojson'));
+  expect(ofCity()).toEqual([]);
+  expect(asked('sources/')).toEqual([]);
+  expect(mapped()).toMatchObject({ contours: false, place: null });
+  act(() => onRegion(overLeeds));
+  await vi.waitFor(() => expect(ofCity()).toEqual(['/data/city3d/sites.geojson']));
+  openMenu();
+  await vi.waitFor(() => expect(asked('sources/').length).toBeGreaterThan(15));
+  act(() => onRegion(around([-4.25, 55.86], 10, true)));
+  await vi.waitFor(() => expect(mapped().contours).toBe(true));
+  expect(asked('floods.json')).not.toEqual([]);
+});
+
 it('describes the council in the middle of the map from high up, and loads no small areas for it', async () => {
   render(<CityView />);
   const { onRegion } = await mapOptions();
@@ -1523,6 +1542,9 @@ describe('the bottom bar of a phone', () => {
     panel.scrollTop = 300;
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(panel.scrollTop).toBe(0);
+    panel.scrollTop = 300;
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(panel.scrollTop).toBe(0);
   });
 

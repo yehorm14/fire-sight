@@ -485,6 +485,11 @@
     max-height: calc(100dvh - 3 * var(--gap) - 44px - var(--city-below, 0px));
   }
 
+  /** The map lies beside the card, so the card can have the whole height. */
+  .city-view.city-tabbed .city-main .city-pieces .city-notes:has(.city-building) {
+    max-height: none;
+  }
+
   .city-view.city-tabbed .city-main > .city-map-credit {
     bottom: 4px;
   }

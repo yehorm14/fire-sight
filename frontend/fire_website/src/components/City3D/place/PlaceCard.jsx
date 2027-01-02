@@ -50,7 +50,7 @@ function Near({ place, sites, water, essentials, onShowSite, onShowWater, onShow
     <>
       <h3>What is near?</h3>
       {near.length > 0 && <NearestList sites={near} onShow={({ show, ...found }) => show?.(found)} />}
-      {isOff && onKeyPlaces && <p><button type="button" className="city-button" onClick={onKeyPlaces}>Show care homes, schools and water around here</button></p>}
+      {isOff && onKeyPlaces && <p><button type="button" className="city-button" onClick={onKeyPlaces}>Show care homes, schools and water</button></p>}
     </>
   );
 }
@@ -64,8 +64,10 @@ export default function PlaceCard({
   kind, title, place, uk, arrivals, sites, water, essentials, nightMode, people, children, more, foot,
   onStartFire, onClose, onShowSite, onShowWater, onShowEssential, onKeyPlaces,
 }) {
+  const name = title ?? uk.at?.ward ?? uk.at?.area.name ?? WHAT[kind];
+  const where = whereText(kind, uk.at);
   return (
-    <PickCard title={title ?? uk.at?.ward ?? uk.at?.area.name ?? WHAT[kind]} note={whereText(kind, uk.at)} onClose={onClose}>
+    <PickCard title={name} note={where !== name && where} onClose={onClose}>
       {children}
       <Likely uk={uk} people={people} nightMode={nightMode} />
       {more}

@@ -550,10 +550,10 @@ export async function createCityMap({
     map.once('moveend', landed);
   }
 
-  /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
-  function reveal(place, { right = Infinity, bottom = Infinity }) {
+  /** Moves the map when a place lies outside of these sides, in pixels from its top left corner. */
+  function reveal(place, { left = -Infinity, right = Infinity, bottom = Infinity }) {
     const { x, y } = map.project(place);
-    const by = [Math.max(0, x - right), Math.max(0, y - bottom)];
+    const by = [Math.max(0, x - right) + Math.min(0, x - left), Math.max(0, y - bottom)];
     if (by[0] || by[1]) map.panBy(by, { duration: reducedMotion() ? 0 : 500 });
   }
 

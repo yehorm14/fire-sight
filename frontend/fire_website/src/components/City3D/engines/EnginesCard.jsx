@@ -31,7 +31,7 @@ export function EnginesSwitch({ engines, disabled, onBegin }) {
 
 /** For the card of a building or a street. */
 export function StartHere({ place, onStart }) {
-  return onStart && <button type="button" className="city-button engines-begin" onClick={() => onStart(place)}>Simulate a fire here and watch the engines come</button>;
+  return onStart && <button type="button" className="city-button engines-begin" onClick={() => onStart(place)}>Simulate a fire and watch the engines</button>;
 }
 
 function doing(result, engine, time) {
