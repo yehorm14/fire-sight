@@ -4,7 +4,7 @@ const TOP = 72;
 // Past a piece, so that what is framed does not touch it.
 const GAP = 16;
 const LEAST = 120;
-// Around a pressed place, past the card that lies over the map.
+/** Around a pressed place, past the card that lies over the map. */
 const PICK_BESIDE = 30;
 const PICK_ABOVE = 60;
 
