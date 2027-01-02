@@ -76,17 +76,18 @@
 }
 
 /** The card says more than its figures, or the window is low: the zoom buttons lie down beside a shorter search, and
-    the card may reach up to them. In use, the search takes the whole row again. */
+    the card may reach up to them. In use, the search takes the whole row again. A card of one place is lower, and
+    leaves them where they are. */
 @media (min-height: 480px) {
-  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .city-brand {
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"], .city-pick)) .city-brand {
     right: calc(var(--gap) + 140px);
   }
 
-  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .maplibregl-ctrl-top-right {
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"], .city-pick)) .maplibregl-ctrl-top-right {
     top: var(--gap);
   }
 
-  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"])) .maplibregl-ctrl-group {
+  .city-view.city-tabbed .city-main:has(.city-notes > :not([style*="none"], .city-pick)) .maplibregl-ctrl-group {
     display: flex;
   }
 
@@ -367,9 +368,12 @@
   grid-row: 1;
 }
 
-/** A card about one place stands in for the figures, as on every small screen: their choices go with them. */
-.city-view.city-tabbed .city-main .city-notes:has(.city-pick) ~ :is(.city-hour-dense, .reach-facts .city-card-choices),
-.city-view.city-tabbed .city-main .city-notes:has(.city-pick) ~ .reach-facts .city-card-choices {
+/** A card of one place: the map keeps more than half of the screen, and the card scrolls. Glasgow's years wait under it. */
+.city-view.city-tabbed .city-main .city-pieces:has(.city-pick) .city-drop {
+  max-height: 46dvh;
+}
+
+.city-view.city-tabbed .city-main .city-pieces:has(.city-pick) > .city-years {
   display: none;
 }
 
@@ -475,9 +479,15 @@
     grid-template-columns: 20rem minmax(0, 1fr);
   }
 
-  .city-view.city-tabbed .city-main .city-pieces .city-drop {
+  .city-view.city-tabbed .city-main .city-pieces .city-drop,
+  .city-view.city-tabbed .city-main .city-pieces:has(.city-pick) .city-drop {
     width: auto;
     max-height: calc(100dvh - 3 * var(--gap) - 44px - var(--city-below, 0px));
+  }
+
+  /** The map lies beside the card, so the card can have the whole height. */
+  .city-view.city-tabbed .city-main .city-pieces .city-notes:has(.city-building) {
+    max-height: none;
   }
 
   .city-view.city-tabbed .city-main > .city-map-credit {

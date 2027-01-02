@@ -28,12 +28,16 @@ export default function SiteCard({ site, sites, onClose, onShow }) {
   );
 }
 
+/** `what` says what a place is, in a list of more than one kind. */
 export function NearestList({ sites, onShow }) {
   return (
     <ul className="city-nearest">
       {sites.map((site) => (
         <li key={`${site.name} ${site.at}`}>
-          <button type="button" className="city-link" disabled={!onShow} onClick={() => onShow(site)}>{site.name}</button>
+          <div>
+            <button type="button" className="city-link" disabled={!onShow} onClick={() => onShow(site)}>{site.name}</button>
+            {site.what && <small>{site.what}</small>}
+          </div>
           <span>{distanceLabel(site.metres)}</span>
         </li>
       ))}

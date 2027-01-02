@@ -29,7 +29,7 @@ function FloodPanel({ flood, ...rest }) {
 
 function Harness({ wardText = ready, onShow = null, mapErrors = new Set() }) {
   const { entry, update } = useCityLocation();
-  const flood = useFlood({ entry, update, wardText });
+  const flood = useFlood({ entry, update, wardText, wanted: true });
   return (
     <SourcesContext.Provider value={sources}>
       <FloodPanel flood={flood} wardText={wardText} mapErrors={mapErrors} onShow={onShow} />
@@ -212,7 +212,7 @@ it('offers Retry when floods.json fails', async () => {
 
 it('draws only the chosen source over the streets and flags the listed blocks', async () => {
   window.history.replaceState(null, '', '/?view=3d&flood=river-high');
-  const { result } = renderHook(() => useFlood({ entry: { flood: 'river-high' }, update: () => {}, wardText: ready }));
+  const { result } = renderHook(() => useFlood({ entry: { flood: 'river-high' }, update: () => {}, wardText: ready, wanted: true }));
   await vi.waitFor(() => expect(result.current.mapState).not.toBeNull());
   const state = { flood: result.current.mapState, nightMode: false };
   expect(floodLayer.flaggedBlocks(state)).toEqual(['NS56NE_2']);
@@ -230,7 +230,7 @@ it('gives failed flood tiles a Retry that draws from a new source and clears the
   window.history.replaceState(null, '', '/?view=3d&flood=river-high');
   function Probe({ mapErrors }) {
     const { entry, update } = useCityLocation();
-    const flood = useFlood({ entry, update, wardText: ready });
+    const flood = useFlood({ entry, update, wardText: ready, wanted: true });
     return (
       <SourcesContext.Provider value={sources}>
         <output data-testid="source-id">{flood.mapState?.sourceId}</output>
@@ -253,7 +253,7 @@ it('gives failed flood tiles a Retry that draws from a new source and clears the
 });
 
 it('draws a retry from the new tile source', async () => {
-  const { result } = renderHook(() => useFlood({ entry: { flood: 'river-high' }, update: () => {}, wardText: ready }));
+  const { result } = renderHook(() => useFlood({ entry: { flood: 'river-high' }, update: () => {}, wardText: ready, wanted: true }));
   await vi.waitFor(() => expect(result.current.mapState).not.toBeNull());
   act(() => result.current.retryTiles());
   const state = { flood: result.current.mapState, nightMode: false };
@@ -275,7 +275,7 @@ it('does not bring back an old tile failure after the likelihood changes, by a c
 
 it('uses a new tile source after Back or Forward changes the likelihood', async () => {
   let entry = { flood: 'river-high' };
-  const { result, rerender } = renderHook(() => useFlood({ entry, update: () => {}, wardText: ready }));
+  const { result, rerender } = renderHook(() => useFlood({ entry, update: () => {}, wardText: ready, wanted: true }));
   await vi.waitFor(() => expect(result.current.mapState?.sourceId).toBe('flood-high'));
   entry = { flood: 'river-low' };
   rerender();

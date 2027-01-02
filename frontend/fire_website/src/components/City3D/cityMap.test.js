@@ -276,7 +276,22 @@ it('picks what is in the middle on Enter or Space, in the part that nothing cove
   expect(onPick).toHaveBeenCalledTimes(2);
   map.tell('blur');
   expect(aim.hidden).toBe(true);
+  /** The end of the Enter that chose a place from the search, and sent the keyboard here. */
+  map.tell('keyup', { key: 'Enter' });
+  expect(aim.hidden).toBe(true);
   blockAt.mockReturnValue(null);
+});
+
+it('moves the map until a pressed place lies clear of the card, and no further than that', async () => {
+  const { city, map } = await start();
+  map.project = () => ({ x: 300, y: 200 });
+  map.panBy = vi.fn();
+  city.reveal([0, 0], { left: 200, right: 400, bottom: 250 });
+  expect(map.panBy).not.toHaveBeenCalled();
+  city.reveal([0, 0], { left: 390 });
+  expect(map.panBy).toHaveBeenLastCalledWith([-90, 0], expect.anything());
+  city.reveal([0, 0], { right: 250, bottom: 150 });
+  expect(map.panBy).toHaveBeenLastCalledWith([50, 50], expect.anything());
 });
 
 it('picks a sign over the block it stands on, and near enough for a finger', async () => {
@@ -489,6 +504,18 @@ it('fits a frame again when the card has changed by the time it lands, unless th
   expect(map.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
 });
 
+it('frames a place on the whole map where the pieces over it leave no room', async () => {
+  const city = await createCityMap({
+    container: null, state: {}, camera: { center: [-4.25, 55.85], zoom: 12 }, signal: new AbortController().signal, room, onRegion: vi.fn(), onCamera: vi.fn(),
+  });
+  const { map } = made;
+  const bounds = [[-2.3, 53.4], [-2.2, 53.5]];
+  map.cameraForBounds.mockReturnValueOnce(undefined);
+  city.fly({ bounds, bearing: 0, clear: { right: 1400 } });
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(bounds, { bearing: 0 });
+  expect(map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 13 }));
+});
+
 it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {
   const { map, city } = await start();
   const { transformCameraUpdate } = map.options;
@@ -699,12 +726,13 @@ it('picks a small area or a council, and away from Glasgow looks for no block', 
   const council = { layer: { id: 'uk-council' }, properties: { council: 'E08000035' } };
   blockAt.mockClear();
   city.update({ flooded: [], elsewhere: true, uk: { shown: true } });
+  const press = { point: {}, lngLat: { toArray: () => [-1.5, 53.8] } };
   map.hits = [area, council];
-  map.emit('click', { point: {} });
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: area.properties, wardId: null });
+  map.emit('click', press);
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'area', properties: { ...area.properties, at: [-1.5, 53.8] }, wardId: null });
   map.hits = [council];
-  map.emit('click', { point: {} });
-  expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: council.properties, wardId: null });
+  map.emit('click', press);
+  expect(onPick).toHaveBeenLastCalledWith({ kind: 'council', properties: { ...council.properties, at: [-1.5, 53.8] }, wardId: null });
   expect(blockAt).not.toHaveBeenCalled();
 });
 

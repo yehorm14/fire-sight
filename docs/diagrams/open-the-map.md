@@ -33,6 +33,9 @@ sequenceDiagram
     Page->>Files: cars of the map tiles in view
     Page->>Map: cars at the chosen hour
   end
+  Visitor->>Page: search for a postcode, or press a street, a building or an area
+  Page->>Files: the small area around it, its people and who comes
+  Page->>Map: a pin or an outline, and its card with the three questions
   Visitor->>Page: choose a ward, a city or a year
   Page->>Page: write it in the address, a place as a step of its own
   Page->>Map: new state, and fly to the place

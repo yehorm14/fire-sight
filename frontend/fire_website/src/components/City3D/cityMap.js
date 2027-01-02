@@ -350,7 +350,7 @@ export async function createCityMap({
     else if (block) onPick({ kind: 'block', properties: block.properties, look: block.look, wardId: block.properties.ward_id ?? null });
     else if (street) onPick({ kind: 'street', properties: { at: [lngLat.lng, lngLat.lat], id: street.properties.id }, wardId: null });
     else if (ground) onPick({ kind: pickable[ground.layer.id], properties: { ...ground.properties, id: ground.id, at: lngLat.toArray() }, wardId: null });
-    else if (place) onPick({ kind: pickable[place.layer.id], properties: place.properties, wardId: null });
+    else if (place) onPick({ kind: pickable[place.layer.id], properties: { ...place.properties, at: lngLat.toArray() }, wardId: null });
     else onPick(ward ? { kind: 'ward', properties: ward.properties, wardId: ward.properties.ward_id } : null);
   }
   map.on('click', pickAt);
@@ -367,8 +367,13 @@ export async function createCityMap({
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
     const { zoomOut = 0, reach = 0, clear = {}, ...view } = rest;
-    const fitting = { padding: { ...room(), ...clear }, bearing: view.bearing };
-    const fitted = map.cameraForBounds(bounds, fitting);
+    let fitting = { padding: { ...room(), ...clear }, bearing: view.bearing };
+    let fitted = map.cameraForBounds(bounds, fitting);
+    /** In a small window the pieces over the map can leave no room at all. */
+    if (!fitted) {
+      fitting = { bearing: view.bearing };
+      fitted = map.cameraForBounds(bounds, fitting);
+    }
     const fit = fitted.zoom - zoomOut;
     const zoom = fit < reach && fit > reach - 1 ? reach : fit;
     /** Drawn back from its own middle, a frame would shrink towards the middle of the screen, which can lie under a card. */
@@ -550,10 +555,10 @@ export async function createCityMap({
     map.once('moveend', landed);
   }
 
-  /** Moves the map when a place lies further right or lower than this, in pixels from its top left corner. */
-  function reveal(place, { right = Infinity, bottom = Infinity }) {
+  /** Moves the map when a place lies outside of these sides, in pixels from its top left corner. */
+  function reveal(place, { left = -Infinity, right = Infinity, bottom = Infinity }) {
     const { x, y } = map.project(place);
-    const by = [Math.max(0, x - right), Math.max(0, y - bottom)];
+    const by = [Math.max(0, x - right) + Math.min(0, x - left), Math.max(0, y - bottom)];
     if (by[0] || by[1]) map.panBy(by, { duration: reducedMotion() ? 0 : 500 });
   }
 

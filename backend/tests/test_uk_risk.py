@@ -16,11 +16,11 @@ for package in ("scipy", "sklearn", "shapely"):
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 
-from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, outlook, record, release,  # noqa: E402
-                     release_london, scotland)
+from uk_risk import (borrowed, council_outlines, counts, england, fetch, history, london, model, near_outlines, outlook, record,  # noqa: E402
+                     release, release_london, scotland)
 
 OUT = ROOT / "frontend/fire_website/public/data/uk-risk"
-TOTAL_BYTES, FILE_BYTES = 40_000_000, 3_000_000
+TOTAL_BYTES, FILE_BYTES = 60_000_000, 3_000_000
 
 
 def made_up(areas=600, years=7, seed=0):
@@ -288,6 +288,65 @@ def test_committed_council_outlines_are_those_of_the_areas():
     for made in council_outlines.council_outlines(shapes, enough_to_notice_changed_shapes)["features"]:
         a, b = (shapely.make_valid(shapely.from_geojson(json.dumps(g))) for g in (made["geometry"], committed[made["id"]]))
         assert a.symmetric_difference(b).area < .01 * a.area, made["id"]
+
+
+def unpacked(polygons, steps):
+    """The shape of an area in a near file, in degrees."""
+    import shapely
+    rings = [[np.cumsum(np.reshape(ring, (-1, 2)), axis=0) / steps for ring in polygon] for polygon in polygons]
+    return shapely.union_all(shapely.make_valid([shapely.Polygon(outer, holes) for outer, *holes in rings]))
+
+
+def test_near_outlines_keep_one_line_between_neighbours_and_their_holes():
+    import shapely
+    metre = near_outlines.TOLERANCE_M
+    left = shapely.Polygon([(4e5, 4e5), (4e5, 401e3), (401e3, 401e3), (401e3 + metre / 4, 400_500), (401e3, 4e5)],
+                           [[(400_200, 400_200), (400_200, 400_600), (400_600, 400_600), (400_600, 400_200)]])
+    right = shapely.Polygon([(401e3, 4e5), (401e3 + metre / 4, 400_500), (401e3, 401e3), (402e3, 401e3), (402e3, 4e5)])
+    packed = near_outlines.simple({"left": left, "right": right})
+    a, b = (unpacked(packed[name], near_outlines.STEPS) for name in ("left", "right"))
+    assert a.intersection(b).area == 0
+    assert shapely.union_all([a, b]).geom_type == "Polygon"
+    assert [len(polygons) for polygons in packed.values()] == [1, 1] and len(packed["left"][0]) == 2
+    assert all(isinstance(step, int) for polygons in packed.values() for polygon in polygons for ring in polygon for step in ring)
+
+
+def test_a_ring_without_three_corners_is_left_out():
+    import shapely
+    speck, field = shapely.box(-1, 51, -.99999, 51.00001), shapely.box(-1, 52, -.9, 52.1)
+    assert near_outlines.packed(shapely.MultiPolygon([speck, field])) == [[[-18000, 1040000, 0, 2000, -2000, 0, 0, -2000]]]
+
+
+@pytest.mark.parametrize("nation", ["england", "wales", "scotland", "northern_ireland"])
+def test_committed_near_outlines_are_of_the_same_areas(nation):
+    import shapely
+    far, near = (sorted((OUT / folder / nation).glob("*.json")) for folder in ("shapes-1", near_outlines.FOLDER))
+    assert [path.name for path in near] == [path.name for path in far]
+    for one, other in zip(far, near):
+        drawn, file = json.loads(one.read_text())["features"], json.loads(other.read_text())
+        assert list(file["areas"]) == [area["id"] for area in drawn]
+        assert all(file["areas"].values()), other.name
+    simple = shapely.make_valid(shapely.from_geojson([json.dumps(area["geometry"]) for area in drawn]))
+    exact = [unpacked(polygons, file["steps"]) for polygons in file["areas"].values()]
+    together, before = shapely.union_all(exact), shapely.union_all(simple)
+    assert together.symmetric_difference(before).area < .05 * before.area, other.name
+    assert sum(shapely.area(exact)) == pytest.approx(together.area, rel=.001)
+
+
+@pytest.mark.parametrize("council, most", [("E08000035", .025), ("W06000015", .02), ("S12000049", .03)])
+def test_near_outlines_hold_the_postcodes_of_their_area(council, most):
+    """Leeds, Cardiff and Glasgow. In the outlines of the release it is 14, 14 and 7 in every 100 that lie outside."""
+    import shapely
+    nation = {"E": "england", "W": "wales", "S": "scotland"}[council[0]]
+    file = json.loads((OUT / near_outlines.FOLDER / nation / f"{council}.json").read_text())
+    shapes = {area: unpacked(polygons, file["steps"]) for area, polygons in file["areas"].items()}
+    inside = []
+    for path in (OUT.parent / "find/postcodes").glob("*.json"):
+        for part in json.loads(path.read_text()).values():
+            for area, text in part["in"].get(council, {}).items():
+                steps = [[int(text[at + 3 + k:at + 6 + k], 36) / 1e4 for k in (0, 3)] for at in range(0, len(text), 9)]
+                inside.extend(shapely.intersects_xy(shapes[area], np.add(part["at"], steps)))
+    assert len(inside) > 5000 and 1 - np.mean(inside) < most
 
 
 def test_a_history_counts_only_the_kinds_the_forecast_is_about():

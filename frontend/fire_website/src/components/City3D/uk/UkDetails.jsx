@@ -26,7 +26,7 @@ function Riskiest({ uk, nightMode, onSelectArea }) {
             <th scope="row">
               <button type="button" aria-current={item.area === area?.area ? 'true' : undefined} onClick={() => onSelectArea(item)}>
                 <span className="city-dot" style={{ '--bar': wardFill(bandOf(bands, score(item)).band, nightMode) }} />
-                {item.name}
+                <span>{uk.wardOf(item) ?? item.name}{uk.wardOf(item) && <small>{item.name}</small>}</span>
               </button>
             </th>
             <td>{score(item)}{ahead && '%'}</td>

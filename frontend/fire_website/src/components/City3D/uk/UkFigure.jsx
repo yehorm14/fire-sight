@@ -45,7 +45,7 @@ function Nowhere({ uk, nightMode }) {
   );
 }
 
-/** This year's number of the council in view, or of the small area picked on the map. */
+/** This year's number of the council in view. A small area has its own card (place/PlaceCard.jsx), and here only its step in the key. */
 function ThisYear({ uk, nightMode }) {
   const { council, area, nation, measure, manifest, near } = uk;
   const inNation = nationName(council.nation);
@@ -55,19 +55,13 @@ function ThisYear({ uk, nightMode }) {
   return (
     <>
       <p className="city-figure" data-testid="uk-figure">
-        {area ? <><strong>{score}</strong>{' '}<span>out of 100 in {inNation}</span></>
-          : <><strong>{share}<small>%</small></strong>{' '}<span>of its areas are in the riskiest <br />tenth of {inNation}</span></>}
+        <strong>{share}<small>%</small></strong>{' '}<span>of the areas in {council.name} are in the riskiest tenth of {inNation}</span>
       </p>
       {near
         ? <RiskKey list={AREA_BANDS} value={score} nightMode={nightMode} label="Colours: risk score of an area" caption="score" />
         : <RiskKey list={COUNCIL_BANDS} value={share} nightMode={nightMode} label="Colours: share of a council’s areas in the riskiest tenth" caption="of areas" />}
       <div className="uk-words">
-        {area ? (
-          <p>
-            <b>{area.name}</b>: {countLabel(area[`${measure}_expected`])} {kindOf(uk)} expected in {year},
-            {' '}likely {area[`${measure}_low`]} to {area[`${measure}_high`]}.
-          </p>
-        ) : <p>{countLabel(council[`${measure}_expected`])} {kindOf(uk)} expected in {year}.{near && ' Press an area for its own number.'}</p>}
+        <p>{countLabel(council[`${measure}_expected`])} {kindOf(uk)} expected in {year}.{near && !area && ' Press an area for its own number.'}</p>
         {uk.leveled && <Levels nightMode={nightMode} />}
         <p>A rank within {inNation}, learned from {nation.rests_on}. It does not say that a building will burn.</p>
       </div>
@@ -76,7 +70,7 @@ function ThisYear({ uk, nightMode }) {
 }
 
 /**
- * The council in view, or the small area picked on the map: its number, the key, and what the number rests on. `choices`
+ * The council in view: its number, the key, and what the number rests on. `choices`
  * stand beside the name on a phone. The name and they keep their place whatever is said under them, so that the
  * keyboard stays on a list that was just changed.
  */

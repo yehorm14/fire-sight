@@ -13,7 +13,7 @@ const read = (name) => JSON.parse(readFileSync(`${DATA}/${name}`, 'utf8'));
 const wards = read('wards.geojson');
 const DRAPED = new Set(['background', 'fill', 'line', 'raster', 'hillshade', 'color-relief']);
 const state = {
-  nightMode: false, wards, year: wards.years.at(-1), wardId: 'S13002976', flood: null,
+  nightMode: false, wards, year: wards.years.at(-1), wardId: 'S13002976', flood: null, contours: true,
 };
 
 describe.each([['with streets', basemapFixture], ['without streets', null]])('the city style %s', (_, basemap) => {
@@ -162,6 +162,12 @@ describe('the height lines', () => {
     expect(filter('contours-bold')).toEqual(['==', ['%', ['get', 'height'], 50], 0]);
     expect(filter('contours')).toEqual(['!', filter('contours-bold')]);
     expect(filter('contour-heights')).toEqual(filter('contours-bold'));
+  });
+
+  it('are not asked for before the map has been about Glasgow', () => {
+    const { layers, sources } = cityStyle({ ...state, contours: false }, basemapFixture);
+    expect(sources.contours).toBeUndefined();
+    expect(layers.filter(({ source }) => source === 'contours')).toEqual([]);
   });
 
   it('carry no height without the street style, which supplies the letters', () => {
@@ -355,4 +361,11 @@ describe('away from Glasgow', () => {
     expect(ids).toEqual(expect.arrayContaining(['uk-area', 'buildings']));
     expect(ids).not.toContain('uk-buildings');
   });
+});
+
+it('puts a pin over everything else where a card is about a point', () => {
+  const { layers, sources } = cityStyle({ ...state, place: [-1.55, 53.8] }, basemapFixture);
+  expect(sources.place.data).toEqual({ type: 'Point', coordinates: [-1.55, 53.8] });
+  expect(layers.at(-1)).toMatchObject({ id: 'place', source: 'place' });
+  expect(cityStyle(state, basemapFixture).sources.place).toBeUndefined();
 });

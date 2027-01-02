@@ -2,8 +2,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createExpression } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, it } from 'vitest';
 import {
-  AREA_BANDS, COUNCIL_BANDS, NATIONS, areaBox, bandColor, bandOf, councilAreas, councilAt, councilIndex, councilShapes, councilsInView,
-  countLabel, formatPlace, keyOf, parsePlace,
+  AREA_BANDS, COUNCIL_BANDS, NATIONS, areaBox, bandColor, bandOf, councilAreas, councilAt, councilIndex, councilShapes, councilsAt,
+  councilsInView, countLabel, exactOutlines, formatPlace, keyOf, parsePlace, withOutlines,
 } from './ukRisk';
 
 const ROOT = 'public/data/uk-risk';
@@ -18,6 +18,11 @@ describe('the committed release', () => {
     expect(councils.size).toBe(361);
     expect(shapes.features.map(({ properties }) => properties.council).sort()).toEqual([...councils.keys()].sort());
     expect(outlines.features).toHaveLength(361);
+  });
+
+  it('calls a council what people call it', () => {
+    expect(['E06000023', 'E06000019', 'S12000036'].map((code) => councils.get(code).name)).toEqual(['Bristol', 'Herefordshire', 'City of Edinburgh']);
+    expect([...councils.values()].filter(({ name }) => /, (City|County) of/.test(name))).toEqual([]);
   });
 
   it('joins the numbers of every council to its areas', () => {
@@ -49,6 +54,24 @@ describe('the committed release', () => {
     expect(councilAt([2, 55], shapes, councils)).toBeNull();
   });
 
+  it('looks for a place in the next council too where it lies close to the line, which is a simple one', () => {
+    const names = (point) => councilsAt(point, shapes, councils).map((code) => councils.get(code).name);
+    expect(names([-1.549, 53.801])).toEqual(['Leeds']);
+    expect(names([-1.4259, 53.9285])).toEqual(['North Yorkshire', 'Leeds']);
+    expect(names([2, 55])).toEqual([]);
+  });
+
+  it('has an exact outline for every small area, near the simple one', () => {
+    let far = 0;
+    for (const { code, nation } of councils.values()) {
+      const simple = read(`shapes-1/${nation}/${code}.json`).features;
+      const exact = exactOutlines(read(`shapes-near-1/${nation}/${code}.json`));
+      expect(Object.keys(exact)).toEqual(simple.map(({ id }) => id));
+      far = Math.max(far, ...areaBox({ geometry: exact[simple[0].id] }).map((side, at) => Math.abs(side - areaBox(simple[0])[at])));
+    }
+    expect(far).toBeLessThan(0.05);
+  });
+
   it('draws the councils in view, nearest first, up to a limit', () => {
     const view = { box: [-1.8, 53.7, -1.3, 53.9], centre: [-1.549, 53.801] };
     const codes = councilsInView(councils, view, 60);
@@ -62,6 +85,20 @@ it('refuses numbers that do not belong to the outlines', () => {
   const table = { columns: ['area', 'name'], rows: [['A', 'One']] };
   expect(() => councilAreas('X', table, { features: [{ id: 'B' }] })).toThrow('do not match');
   expect(() => councilAreas('X', table, { features: [] })).toThrow('do not match');
+});
+
+it('unpacks the exact outlines, and puts them in place of the simple ones', () => {
+  const outlines = exactOutlines({ steps: 10, areas: {
+    A: [[[0, 500, 10, 0, 0, 10, -10, 0]]],
+    B: [[[0, 510, 40, 0, 0, 40, -40, 0], [10, 520, 10, 0, 0, 10]], [[90, 500, 1, 0, 0, 1]]],
+  } });
+  expect(outlines.A).toEqual({ type: 'Polygon', coordinates: [[[0, 50], [1, 50], [1, 51], [0, 51], [0, 50]]] });
+  expect(outlines.B.type).toBe('MultiPolygon');
+  expect(outlines.B.coordinates.map((rings) => rings.length)).toEqual([2, 1]);
+  expect(outlines.B.coordinates[0][1]).toEqual([[1, 52], [2, 52], [2, 53], [1, 52]]);
+  const areas = ['A', 'C'].map((area) => ({ type: 'Feature', geometry: 'simple', properties: { area } }));
+  expect(withOutlines(areas, outlines)).toEqual([{ ...areas[0], geometry: outlines.A }, areas[1]]);
+  expect(withOutlines(areas, undefined)).toBe(areas);
 });
 
 it('colours the map as the key says', () => {

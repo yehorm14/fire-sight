@@ -86,6 +86,7 @@ python -m uk_risk.scotland
 python -m uk_risk.borrowed                               # Wales and Northern Ireland
 python -m uk_risk.release 2026-27.1 --date 2026-12-28    # writes the files, refuses to change an old release
 python -m uk_risk.council_outlines                       # only when the area outlines have changed
+python -m uk_risk.near_outlines                          # the same, 97 MB from ONS and two minutes
 python -m uk_risk.outlook build                          # past forecasts, three minutes
 python -m uk_risk.outlook release                        # the years ahead of the release in use, two minutes
 python -m uk_risk.record                                 # the track record, a minute
@@ -111,8 +112,24 @@ Under `frontend/fire_website/public/data/uk-risk/`:
 | `outlook-1/councils.json` | For each council, `homes` and `buildings`: for 5, 10, 15 and 20 years ahead the fires expected, low, high, and the percentage of its areas expected in the riskiest tenth |
 | `outlook-1/<nation>/<council>.json` | `areas`: for each area home fires, then fires in other buildings, each with the same four numbers for the four years. The last is the area's own chance, in percent |
 | `shapes-1/councils.json` | One simplified outline per council (`id` is its code), for the map from high up |
+| `shapes-near-1/<nation>/<council>.json` | The [exact outlines](#outlines) of the same areas, for the map from close by. The head of `uk_risk/near_outlines.py` has the format |
 
 Nations are `england`, `scotland`, `wales`, `northern_ireland`. Columns are `area`, `name`, then `score`, `expected`, `low` and `high` for `homes_` and `buildings_`.
+
+## Outlines
+The outlines in `shapes-1/` are light enough to draw a whole region, and too simple to say which area a house is in. From zoom 12 the map draws the exact ones of the nearest 12 councils in view, and the card of a street or a building waits for them. Should they fail to load, the simple ones stand in.
+
+Postcodes of Great Britain that lie outside the outline of their own small area, by the directory of [FIND.md](FIND.md):
+
+| | `shapes-1` | `shapes-near-1` |
+|---|---|---|
+| England | 11.1% | 1.0% |
+| Wales | 8.2% | 0.6% |
+| Scotland | 4.5% | 1.5% |
+
+Not measured for Northern Ireland, whose postcodes are not open data. The exact ones follow the real line to within about 40 metres, and take 15 MB in all. A council has 1 to 500 KB, about a third of that as it is sent. England and Wales are put together from ONS's output areas, because the small areas themselves are only published with lines that are much too simple or much too heavy.
+
+The outline of a council is a simple one too, and has about 1 place in 125 in the wrong council. So a place within 200 metres of such a line is looked for on both sides of it.
 
 ## Years ahead
 `uk_risk/outlook.py` looks 5, 10, 15 and 20 years past the forecast in use, to 2046/47 ([ADR-016](decisions/ADR-016-years-ahead.md)). It learns from the past how quickly a forecast goes stale: the forecasts of every year since 2010 were made again with only what was known then, and compared with the fires that followed.
@@ -203,6 +220,8 @@ python -m uk_risk.learn switch london_buildings --owner-says yes
 
 ## People and homes
 `python -m uk_risk.counts` writes `counts-1/<nation>/<council>.json` beside the releases under `public/data/uk-risk/`: `{area: [people, homes]}`.
+
+The names of the small areas of England and Wales are in `names-1/` beside them: [FIND.md](FIND.md).
 
 ## Sources
 Under the Open Government Licence v3 unless a line says otherwise; the page must credit them.

@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { startTimeLimit } from '../../../startTimeLimit';
 import { useApiResource } from '../../../useApiResource';
 import { readBorough } from './london';
-import { NATIONS, councilAreas, councilIndex, councilShapes } from './ukRisk';
+import { NATIONS, councilAreas, councilIndex, councilShapes, exactOutlines } from './ukRisk';
 
 const ROOT = '/data/uk-risk';
 const SHAPES = `${ROOT}/shapes-1`;
+const EXACT_SHAPES = `${ROOT}/shapes-near-1`;
+/** Of this many councils the exact outlines are kept: they are large in memory. */
+const MOST_EXACT = 24;
 const BUILDINGS = '/data/uk-risk-buildings';
 const FAILED = 'The UK risk scores could not load.';
 const EXTERNAL = { external: true };
@@ -57,6 +60,7 @@ const NOTHING = async () => null;
 export function useFilesByCode(folder, wanted, read, most = Infinity) {
   const [kept, setKept] = useState(NONE);
   const store = kept.folder === folder ? kept : NONE;
+  /** The requests whose end `store` does not show yet, by code. */
   const loading = useRef(new Map());
   const latest = useRef(new Set());
   const list = wanted.join();
@@ -71,9 +75,13 @@ export function useFilesByCode(folder, wanted, read, most = Infinity) {
     });
     const now = new Set(list ? list.split(',') : []);
     latest.current = now;
-    for (const [code, controller] of loading.current) if (!now.has(code)) controller.abort();
+    const isSettled = (code) => store.files.has(code) || store.failed.has(code);
+    for (const [code, controller] of loading.current) {
+      if (!now.has(code)) controller.abort();
+      if (isSettled(code) || controller.signal.aborted) loading.current.delete(code);
+    }
     for (const code of now) {
-      if (store.files.has(code) || store.failed.has(code) || loading.current.has(code)) continue;
+      if (isSettled(code) || loading.current.has(code)) continue;
       const controller = new AbortController();
       loading.current.set(code, controller);
       let late = false;
@@ -92,10 +100,7 @@ export function useFilesByCode(folder, wanted, read, most = Infinity) {
           console.warn(error);
           change((next) => next.failed.add(code));
         })
-        .finally(() => {
-          stop();
-          if (loading.current.get(code) === controller) loading.current.delete(code);
-        });
+        .finally(stop);
     }
   }, [folder, list, store, read, most]);
 
@@ -109,6 +114,8 @@ export function useFilesByCode(folder, wanted, read, most = Infinity) {
 
   return {
     files: store.files,
+    /** The codes that could not load. */
+    lost: store.failed,
     failed: wanted.some((code) => store.failed.has(code)),
     retry: () => setKept((before) => ({ ...before, failed: new Set() })),
   };
@@ -122,6 +129,26 @@ export function useUkAreas(index, wanted) {
     return councilAreas(code, table, shapes);
   } : NOTHING), [index]);
   return useFilesByCode(index?.folder ?? null, wanted, read);
+}
+
+/** The exact outlines of the small areas of the `wanted` councils, by council: { files: Map of { area: geometry } }. */
+export function useExactOutlines(index, wanted) {
+  const read = useMemo(() => (index
+    ? async (code, signal) => exactOutlines(await readJson(`${EXACT_SHAPES}/${index.councils.get(code).nation}/${code}.json`, signal)) : NOTHING), [index]);
+  return useFilesByCode(index ? EXACT_SHAPES : null, wanted, read, MOST_EXACT);
+}
+
+const NAMES = `${ROOT}/names-1`;
+/** Their small areas are only a council and a code, so they are called after the wards they lie in. */
+const NAMED_BY_WARD = ['england', 'wales'];
+
+/** The wards of the small areas of the `wanted` councils, by council: { files: Map of { area: ward } }. */
+export function useAreaNames(index, wanted) {
+  const read = useMemo(() => (index ? async (code, signal) => {
+    const wards = await readJson(`${NAMES}/${index.councils.get(code).nation}/${code}.json`, signal);
+    return Object.fromEntries(Object.entries(wards).flatMap(([ward, areas]) => areas.map((area) => [area, ward])));
+  } : NOTHING), [index]);
+  return useFilesByCode(index ? NAMES : null, wanted.filter((code) => NAMED_BY_WARD.includes(index?.councils.get(code)?.nation)), read);
 }
 
 /** London's levels for single buildings: { manifest, files, failed, retry }, asked for once a borough is wanted. */

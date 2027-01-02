@@ -367,6 +367,8 @@ try {
     const { page, context, seen } = await open('/', { viewport });
     const bytes = (await Promise.all(seen.bytes)).reduce((total, length) => total + length, 0);
     report(bytes < BUDGET, `${size} data until ready is under ${BUDGET} bytes`, `${bytes} bytes${bytes > INVESTIGATE ? ' (over 1.6 MB, investigate)' : ''}`);
+    const early = seen.requests.filter((url) => /\/sources\/|contours\.geojson|floods\.json/.test(url));
+    report(early.length === 0, `${size} the opening asks for no source records and nothing of Glasgow's hills and floods`, early.slice(0, 3).join(', '));
     const whole = await page.evaluate(() => [window.cityMap.getZoom() < 6.5, document.querySelector('.uk-whole')?.textContent ?? '']);
     report(whole[0] && whole[1].includes('The whole UK') && /In darker councils more of the areas are in the riskiest tenth/.test(whole[1]),
       `${size} the bare address opens on the whole UK by fire risk`, whole[1].replace(/\s+/g, ' ').slice(0, 160));
@@ -509,12 +511,15 @@ try {
     report(Boolean(uid && (await blockState(page, uid)).picked), `${size} the picked block is still marked after a context loss`, uid ?? 'no block picked');
     if (shots) await page.screenshot({ path: join(shots, `check-context-${size}.png`) });
 
+    /** On a phone the card takes the place of the years. */
+    const covered = viewport === PHONE;
     await loseContext(page);
+    if (covered) await page.locator('.city-pick').getByRole('button', { name: 'Close' }).click();
     await slider(page).fill('0');
     await setNight(page, true);
     await restoreContext(page);
     const ready = await page.locator('.city-map').getAttribute('data-map-state');
-    report(ready === 'ready' && (await figure(page)).includes('2009/10') && Boolean(uid && (await blockState(page, uid)).picked),
+    report(ready === 'ready' && (await figure(page)).includes('2009/10') && Boolean(uid && (await blockState(page, uid)).picked) !== covered,
       `${size} the year and Night mode can change while the context is lost`, ready);
     quiet.push(...seen.errors);
     await context.close();
@@ -741,7 +746,7 @@ try {
     const block = await middleOf('buildings', Object.keys(residents));
     if (block) await page.mouse.click(block.x, block.y);
     const card = page.locator('.city-pick');
-    await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText(/home fires a year for every/).waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = block ? await card.innerText() : 'no block with a range in view';
     const [low, high] = residents[block?.uid] ?? [];
@@ -862,10 +867,10 @@ try {
     const { x, y } = await page.evaluate(([lat, lon]) => window.cityMap.project([lon, lat]), STUB_BUILDING.split(',').map(Number));
     await page.mouse.click(x, y);
     const card = page.locator('.city-pick');
-    await card.getByText('home fires').waitFor().catch(() => {});
+    await card.getByText(/home fires a year for every/).waitFor().catch(() => {});
     await card.getByText('First engine').waitFor().catch(() => {});
     const facts = await card.count() ? await card.innerText() : 'no card';
-    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /rank in England by how many fires/.test(facts) && /People living here\s+No estimate for this building/.test(facts),
+    report(/Stub Street/.test(facts) && /30 m/.test(facts) && /1.place to eat/.test(facts) && /First engine Salford, about \d+ minutes/.test(facts.replace(/\s+/g, ' ')) && !/Nearest fire station/.test(facts) && /(More|Fewer) than in \d+ of every 100 small areas of England/.test(facts) && /Not known: how many people live here/.test(facts),
       'a building outside Glasgow shows its street, height, what is inside, who comes to a fire and its area', facts.replace(/\s+/g, ' ').slice(0, 300));
     quiet.push(...seen.errors);
     await context.close();
@@ -1017,7 +1022,7 @@ try {
     };
     check('opened', await layout());
     if (!await pickBlock(page)) faults.push('no block picked with floods off');
-    await page.locator('.city-pick').getByText('home fires').waitFor();
+    await page.locator('.city-pick').getByText(/home fires a year for every/).waitFor();
     check('a card', await layout());
     for (const flood of ['surface-water-medium', 'river-medium', 'coastal-low']) {
       await page.goto(`${origin}/?ward=S13002976&flood=${flood}&at=55.8606,-4.2600,15,50,-24`);
@@ -1028,7 +1033,7 @@ try {
       check(flood, before);
       if (before.key.length) faults.push(`${flood} key not in sight: ${before.key.join(' | ')}`);
       if (!await pickBlock(page)) faults.push(`${flood} no block picked`);
-      await page.locator('.city-pick').getByText('home fires').waitFor();
+      await page.locator('.city-pick').getByText(/home fires a year for every/).waitFor();
       check(`${flood} with a card`, await layout());
       if (shots) await page.screenshot({ path: join(shots, `check-key-${flood}-${width}x${height}.png`) });
     }
@@ -1259,15 +1264,20 @@ try {
     await page.waitForFunction((point) => window.cityMap.queryRenderedFeatures(point, { layers: ['uk-area'] }).length, [viewport.width * 0.6, viewport.height * 0.3]);
     await page.mouse.click(viewport.width * 0.6, viewport.height * 0.3);
     await page.waitForFunction(() => /[?&]place=E\d{8}\.E\d{8}/.test(window.location.search));
-    const area = await number.textContent();
-    report(/% of its areas/.test(council) && /^\d+ out of 100 in England$/.test(area), `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area}`);
+    const card = page.locator('.city-pick');
+    await card.getByText('Home fires', { exact: true }).waitFor();
+    const area = (await card.innerText()).replace(/\s+/g, ' ');
+    report(/% of the areas in Leeds are/.test(council) && /Small area (Leeds \w+ )?in Leeds/.test(area) && /(More|Fewer) than in \d+ of every 100 small areas of England/.test(area),
+      `${size} a council's link opens on it, and a small area can be picked`, `${council} | ${area.slice(0, 200)}`);
     if (shots) await page.screenshot({ path: join(shots, `check-uk-area-${size}.png`) });
+    await card.getByRole('button', { name: 'Close' }).click();
+    await page.waitForFunction(() => /[?&]place=E08000035(&|$)/.test(window.location.search));
     /** On a phone the choice is a short list on the card, and the card is the only piece. */
     const listed = page.getByRole('combobox', { name: 'Fires in' });
     if (await listed.count()) {
       await listed.selectOption('buildings');
       await page.waitForFunction(() => JSON.stringify(window.cityMap.getPaintProperty('uk-area', 'fill-color')).includes('buildings_score'));
-      report(/out of 100 in England/.test(await number.textContent()) && await listed.evaluate((list) => list.closest('.city-drop') && list.getBoundingClientRect().height >= 44),
+      report(/% of the areas in Leeds are/.test(await number.textContent()) && await listed.evaluate((list) => list.closest('.city-drop') && list.getBoundingClientRect().height >= 44),
         `${size} the score for commercial buildings is chosen from a list on the card, 44 pixels high`);
     } else {
       const commercial = page.getByRole('button', { name: 'Commercial buildings' });
@@ -1334,6 +1344,32 @@ try {
     const chart = await page.getByTestId('uk-ahead-year').textContent();
     report(/2031\/32$/.test(figures[0]) && /2046\/47$/.test(figures[1]) && /^2046\/47: .* likely/.test(chart), `${size} the map looks 5 and 20 years ahead, and back`, `${figures.join(' | ')} | ${chart}`);
     report(apart && boxes.length === (listed ? 1 : 5) && boxes.every((side) => side >= 44), `${size} the years ahead fit the window, each 44 pixels or more`, boxes.map(Math.round).join(', '));
+    quiet.push(...seen.errors);
+    await context.close();
+  }
+
+  /** 16f: a postcode typed in the search brings its card, with a pin on the map that no glass lies over. Back takes both away. */
+  if (inPart(2)) for (const viewport of [DESKTOP, PHONE]) {
+    const size = `${viewport.width}x${viewport.height}`;
+    const { page, context, seen } = await open('/', { viewport, hasTouch: viewport === PHONE });
+    await page.getByLabel('Find a postcode, town or street').fill('ls62ue');
+    await page.getByRole('button', { name: 'LS6 2UE' }).click();
+    await arrive(page);
+    const card = page.locator('.city-pick');
+    await card.getByText('Home fires', { exact: true }).waitFor();
+    await settle(page);
+    const told = (await card.innerText()).replace(/\s+/g, ' ');
+    const pin = await page.evaluate(() => {
+      const [found] = window.cityMap.querySourceFeatures('place');
+      const { x, y } = window.cityMap.project(found.geometry.coordinates);
+      const { left, top } = window.cityMap.getCanvas().getBoundingClientRect();
+      return { drawn: window.cityMap.queryRenderedFeatures({ layers: ['place'] }).length > 0, free: document.elementFromPoint(left + x, top + y - 8)?.tagName === 'CANVAS' };
+    });
+    report(/LS6 2UE/.test(told) && /Postcode in .+, Leeds/.test(told) && /First engine/.test(told) && pin.drawn && pin.free, `${size} a postcode is found, and its pin is clear of the card`, `${told.slice(0, 160)} ${JSON.stringify(pin)}`);
+    if (shots) await page.screenshot({ path: join(shots, `check-postcode-${size}.png`) });
+    await page.goBack();
+    await arrive(page);
+    report(await card.count() === 0 && await page.locator('.uk-whole').count() === 1, `${size} Back closes the card of a postcode and shows the whole UK again`);
     quiet.push(...seen.errors);
     await context.close();
   }
@@ -1436,6 +1472,7 @@ try {
     const { page, context, seen } = await open(CENTRE);
     await menu(page);
     await page.getByText('All sources, licences and limits').click();
+    await page.locator('.city-credits li', { hasText: 'Licence' }).nth(20).waitFor();
     const entries = await page.locator('.city-credits li').evaluateAll((items) => items.map((item) => ({
       text: item.textContent,
       links: [...item.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]),
@@ -1507,6 +1544,8 @@ try {
     /** The glass casts a soft shadow on the map below it, which would be in the picture and is not in the click. */
     await page.evaluate(() => document.querySelector('.city-view').style.setProperty('--glass-fall', '0 0 #0000'));
     await settle(page);
+    /** The page sets its style again whenever a file comes, such as the outlines near a new camera, which would undo the paint below. */
+    await page.evaluate(() => { window.cityMap.setStyle = () => window.cityMap; });
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
     for (const at of views) {

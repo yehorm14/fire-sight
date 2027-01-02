@@ -34,6 +34,17 @@ export function inRing([x, y], ring) {
 export const holds = (geometry, point) => polygonsOf(geometry)
   .some(([outer, ...holes]) => inRing(point, outer) && !holes.some((hole) => inRing(point, hole)));
 
+/** Metres from a place to the nearest point of a line of places. */
+export function metresToLine(point, line) {
+  const flat = line.map(flatAround(point).to);
+  return Math.min(...flat.slice(1).map(([bx, by], i) => {
+    const [ax, ay] = flat[i];
+    const [x, y] = [bx - ax, by - ay];
+    const t = Math.min(1, Math.max(0, -(ax * x + ay * y) / (x * x + y * y || 1)));
+    return Math.hypot(ax + t * x, ay + t * y);
+  }));
+}
+
 /** [west, south, east, north] */
 export function boxOf(geometry) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -44,6 +55,21 @@ export function boxOf(geometry) {
     box[3] = Math.max(box[3], y);
   }
   return box;
+}
+
+/** A [lon, lat] inside a shape and near its middle: halfway across it at the height of its middle, where it is widest. */
+export function insidePoint(geometry) {
+  const largest = polygonsOf(geometry).map((rings) => ({ rings, box: boxOf({ type: 'Polygon', coordinates: rings }) }))
+    .reduce((a, b) => ((b.box[2] - b.box[0]) * (b.box[3] - b.box[1]) > (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) ? b : a));
+  const [, south, , north] = largest.box;
+  const y = (south + north) / 2;
+  const walls = largest.rings.flatMap((ring) => ring.slice(1).flatMap(([x2, y2], i) => {
+    const [x1, y1] = ring[i];
+    return (y1 > y) !== (y2 > y) ? [x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)] : [];
+  })).sort((a, b) => a - b);
+  let [west, east] = [walls[0], walls[1]];
+  for (let i = 2; i < walls.length; i += 2) if (walls[i + 1] - walls[i] > east - west) [west, east] = [walls[i], walls[i + 1]];
+  return [(west + east) / 2, y];
 }
 
 const signedArea = (flat) => flat.slice(1).reduce((sum, [x, y], i) => sum + flat[i][0] * y - x * flat[i][1], 0) / 2;

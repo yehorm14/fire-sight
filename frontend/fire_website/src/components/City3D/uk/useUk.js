@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { holds } from '../shape';
+import { holds, insidePoint } from '../shape';
 import { hold } from './mapData';
 import { LEVELS_FROM, MOST_BOROUGHS, isLondon, levelOf } from './london';
 import { areaAhead, chanceOf, councilAhead, yearAhead } from './outlook';
 import { useAreasAhead, useOutlook } from './useOutlook';
-import { useBoroughs, useUkAreas, useUkIndex } from './useUkFiles';
+import { useAreaNames, useBoroughs, useExactOutlines, useUkAreas, useUkIndex } from './useUkFiles';
 import {
-  AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsInView, formatPlace, inBox, parsePlace, viewOf,
+  AREAS_FROM, AREAS_ZOOM, MEASURES, areaBox, boxesMeet, councilAt, councilsAt, councilsInView, formatPlace, inBox, parsePlace,
+  viewOf, withOutlines,
 } from './ukRisk';
 
 /** A tilted map can see further than it can show anything. */
@@ -19,6 +20,8 @@ const COVERED_MS = 700;
 const READY_COUNCILS = 6;
 const READY_ZOOM = 12;
 const NONE = [];
+/** From this close the small areas are drawn by their exact outlines, for no more than this many councils, the nearest ones. */
+const [EXACT_ZOOM, EXACT_COUNCILS] = [12, 12];
 /** From this many degrees of latitude in view the map is about the whole country, and no single council is described. */
 const WHOLE_SPAN = 4.5;
 /** Marks a list of drawn councils whose areas carry the chances of the years ahead. */
@@ -34,6 +37,9 @@ function useGathered(value, ms = GATHER_MS) {
   }, [value, gathered, ms]);
   return gathered;
 }
+
+/** The name of a small area's ward in `files` of useAreaNames, or null. */
+const wardIn = (files, { council, area }) => files.get(council)?.[area] ?? null;
 
 /** The code of the council in the middle of the map, or null at sea and without `data`. */
 const useMiddle = (data, centre) => useMemo(() => data && councilAt(centre, data.shapes, data.councils), [data, centre]);
@@ -51,17 +57,17 @@ const useArrived = (codes, files, mark = '') => useGathered(useMemo(() => mark +
  * The fire risk of the UK's councils and their small areas (docs/UK_RISK.md). `region` is what the map shows:
  * { zoom, box, centre, middle, inGlasgow } of cityMap.js. In Glasgow the wards' fires show instead, unless `?areas=1` asks for the risk.
  * Before that everything is made ready, once `mapReady`, so that it can come in without a wait.
- * `building` is the `look` of a picked building, or null: `at` then tells about the area around it, and `ownLevel` about
- * the building itself, in London only.
+ * `place` is the [lon, lat] of the card that is open, or null: `at` then tells about the small area around it, which is outlined, and
+ * without one about the picked area. `known` is { council, area } of a place whose small area is known, so that no outline has to
+ * tell it. `building` is the `look` of a picked building, or null: `ownLevel` is about it, in London only.
  * What is described is the picked council or area, or without one in view the council in the middle of the map.
  */
-export function useUk({ region, entry, update, mapReady = false, building = null }) {
+export function useUk({ region, entry, update, mapReady = false, place = null, known = null, building = null }) {
   const { zoom, box: view, centre, middle: mapMiddle = centre, inGlasgow } = region;
   const active = !inGlasgow || entry.areas === '1';
   const near = zoom >= AREAS_ZOOM;
   const ready = !active && mapReady && zoom < READY_ZOOM;
   const measure = entry.risk ?? MEASURES[0].id;
-  const place = building?.at ?? null;
   const index = useUkIndex(active || mapReady || entry.place !== null);
   const { data } = index;
 
@@ -85,10 +91,18 @@ export function useUk({ region, entry, update, mapReady = false, building = null
   );
   /** The list of a council's areas can be open from high up, and a link to an area needs its outline. */
   const [listed, setListed] = useState(false);
-  const around = useMiddle(place && data, place);
-  const extra = [...new Set([listed && active ? code : null, picked.area ? pickedCouncil?.code : null, around])].filter((id) => id && !inView.includes(id));
+  const knownCouncil = known?.council ?? null;
+  /** The councils that the place of the open card can be in. */
+  const possible = useMemo(() => {
+    if (!place || !data) return NONE;
+    return knownCouncil ? [knownCouncil] : councilsAt(place, data.shapes, data.councils);
+  }, [place, data, knownCouncil]);
+  const pickedFrom = picked.area ? pickedCouncil?.code : null;
+  const extra = [...new Set([listed && active ? code : null, pickedFrom, ...possible])].filter((id) => id && !inView.includes(id));
   const wanted = [...inView, ...extra];
   const councilFiles = useUkAreas(data, wanted);
+  const close = active && zoom >= EXACT_ZOOM ? inView.slice(0, EXACT_COUNCILS) : NONE;
+  const exact = useExactOutlines(data, [...new Set([...close, ...[pickedFrom, ...possible].filter(Boolean)])]);
   const asked = active && entry.ahead ? Number(entry.ahead) : null;
   const outlook = useOutlook(active ? data : null, asked, wanted);
   /** How many years after the forecast in use the page looks, or null for the forecast itself. */
@@ -97,17 +111,18 @@ export function useUk({ region, entry, update, mapReady = false, building = null
 
   const arrived = useArrived(inView, files, ahead ? CHANCES : '');
   const drawn = arrived.replace(CHANCES, '');
+  const exactArrived = useArrived(inView, exact.files);
   /** The colours change once what is drawn carries them. */
   const chance = ahead && outlook.councilsUrl && arrived.startsWith(CHANCES) ? chanceOf(measure, ahead) : null;
   const areaShapes = useMemo(() => (drawn ? {
-    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => files.get(id) ?? NONE),
+    type: 'FeatureCollection', features: drawn.split(',').flatMap((id) => withOutlines(files.get(id) ?? NONE, exact.files.get(id))),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a council's areas never change once read
-  } : null), [arrived]);
+  } : null), [arrived, exactArrived]);
   const bare = useGathered(drawn, COVERED_MS);
 
   const leveled = active && measure === 'buildings' && !ahead && zoom >= LEVELS_FROM;
   const inLondon = useMemo(() => (leveled ? inView.filter(isLondon).slice(0, MOST_BOROUGHS) : NONE), [leveled, inView]);
-  const london = useBoroughs([...new Set([...inLondon, ...(isLondon(around) ? [around] : NONE)])]);
+  const london = useBoroughs([...new Set([...inLondon, ...possible.filter(isLondon)])]);
   const boroughs = useArrived(inLondon, london.files);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a borough's levels never change once read
   const londonListed = useMemo(() => (boroughs ? boroughs.split(',').map((id) => london.files.get(id)).filter(Boolean) : null), [boroughs]);
@@ -116,15 +131,39 @@ export function useUk({ region, entry, update, mapReady = false, building = null
 
   const council = data?.councils.get(code) ?? null;
   const areas = files.get(code) ?? null;
-  const find = (id) => areas?.find(({ properties }) => properties.area === id) ?? null;
-  const pickedArea = near && code === picked.council ? find(picked.area) : null;
-  const areaId = pickedArea?.properties.area ?? null;
+  const pickedCode = active && near && code === picked.council ? picked.area : null;
+  const pickedArea = useMemo(() => (pickedCode && areas?.find(({ properties }) => properties.area === pickedCode)) || null, [areas, pickedCode]);
 
+  /** Whether the areas around the place have come, by their exact outlines or without hope of those. */
+  const searchable = possible.length > 0 && possible.every((id) => councilFiles.files.has(id) && (known || exact.files.has(id) || exact.lost.has(id)));
+  const aroundArea = useMemo(() => {
+    if (!searchable) return null;
+    const isAround = known ? ({ properties }) => properties.area === known.area : ({ geometry }) => holds(geometry, place);
+    for (const id of possible) {
+      const found = withOutlines(councilFiles.files.get(id), exact.files.get(id)).find(isAround);
+      if (found) return found;
+    }
+    return null;
+  }, [searchable, place, known, possible, councilFiles.files, exact.files]);
+  const around = aroundArea?.properties.council ?? possible[0] ?? null;
+  const atArea = place ? aroundArea : pickedArea;
+  /** Those of the council in view come before an area is pressed, or its card would change its title. */
+  const names = useAreaNames(data, [...new Set([atArea?.properties.council, ...possible, active && (near || listed) ? code : null])].filter(Boolean));
   const at = useMemo(() => {
-    const found = place && councilFiles.files.get(around)?.find(({ geometry }) => holds(geometry, place));
-    const about = data?.councils.get(around);
-    return found ? { area: found.properties, council: about, nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year } : null;
-  }, [place, around, data, councilFiles.files]);
+    if (!atArea) return null;
+    const about = data.councils.get(atArea.properties.council);
+    return {
+      area: atArea.properties, ward: wardIn(names.files, atArea.properties), council: about,
+      nation: data.manifest.nations[about.nation], year: data.manifest.forecast_year, middle: place ?? insidePoint(atArea.geometry),
+    };
+  }, [atArea, place, data, names.files]);
+  const atStatus = () => {
+    if (at) return 'ready';
+    if (!place || (data && !around)) return 'none';
+    if (index.status === 'error' || councilFiles.failed) return 'error';
+    return searchable ? 'none' : 'loading';
+  };
+  const areaId = at && near ? at.area.area : null;
   /** { level, manifest } of a picked building in London, or null. */
   const ownLevel = useMemo(() => {
     const borough = isLondon(around) && london.files.get(around);
@@ -163,12 +202,17 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     /** The properties of the picked area, or null. */
     area: pickedArea?.properties ?? null,
     areas: areas?.map(({ properties }) => properties) ?? null,
-    /** { area, council, nation, year } around the picked building, or null. */
+    /** { area, ward, council, nation, year, middle } around `place`, or of the picked area, or null. `ward` names the area, where a code would. */
     at,
+    /** 'ready', 'loading' or 'error', and 'none' where there is no such area. */
+    atStatus: atStatus(),
+    wardOf: (properties) => wardIn(names.files, properties),
     ownLevel,
     areasFailed: councilFiles.failed || london.failed || outlook.failed,
     retryAreas: () => {
+      if (index.status === 'error') index.retry();
       councilFiles.retry();
+      exact.retry();
       london.retry();
       outlook.retry();
     },
@@ -180,6 +224,10 @@ export function useUk({ region, entry, update, mapReady = false, building = null
     pick: (councilId, area = null) => {
       const chosen = formatPlace(councilId, area);
       if (chosen !== entry.place) update({ place: chosen }, { push: true });
+    },
+    /** Lets go of a picked area, and stays with its council. */
+    leaveArea: () => {
+      if (picked.area) update({ place: picked.council });
     },
     /** The name of the council around a [lon, lat], or null. */
     nameAt: (place) => (data ? data.councils.get(councilAt(place, data.shapes, data.councils))?.name ?? null : null),

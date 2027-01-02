@@ -195,3 +195,6 @@ export function changeText(seconds) {
   const text = size < 90 ? `${size} seconds` : `${(size / 60).toFixed(1).replace('.0', '')} minutes`;
   return `about ${text} ${seconds > 0 ? 'later' : 'sooner'}`;
 }
+
+/** The name of a street pressed on the map or found by name. */
+export const streetName = (arrivals, { name, id, at }) => name ?? arrivals.data?.stretches[id]?.name ?? arrivals.at(at)?.stretch.name ?? 'Street without a name';

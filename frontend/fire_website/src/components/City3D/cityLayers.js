@@ -6,6 +6,7 @@ import { essentialsLayer } from './essentials/essentialsLayer';
 import { firesLayer } from './fires/firesLayer';
 import { floodLayer } from './flood/floodLayer';
 import { zonesLayer } from './flood/zones';
+import { placeLayer } from './place/placeLayer';
 import { sitesLayer } from './sites/sitesLayer';
 import { ukLayer } from './uk/ukLayer';
 import { waterLayer } from './water/waterLayer';
@@ -20,7 +21,8 @@ import { waterLayer } from './water/waterLayer';
  *   imageIds?               style images the core adds before any tile asks for them
  *   pickable                style layer id -> 'ward' | 'site' | 'street' | 'hydrant' | 'essential' | 'burnt' | 'water' | 'area' | 'council'
  * `state` is { nightMode, hasStreets, wards, year: { year, forecast }, wardId, flood, zones, burnt, moving, reach, engines, sites, essentials, water, uk, elsewhere, hills,
- * building, levels }.
+ * building, levels, contours, place }.
+ * `contours` is true from when the map was first about Glasgow, the only city with height lines. `place` is the point of an open card, or null (place/placeLayer.js).
  * `elsewhere` is true while the map is not about Glasgow. `uk` is null until its data has loaded, and `uk.shown`
  * says whether it shows in place of the wards. `hills` is true while the ground is draped on the terrain.
  * `building` is the picked building outside Glasgow, or null: Glasgow's own blocks are marked by feature state.
@@ -36,4 +38,4 @@ import { waterLayer } from './water/waterLayer';
  * Return layers with `text-field` only when state.hasStreets: the glyphs come from the street style.
  * Bottom to top within each slot, in this order.
  */
-export const CITY_LAYERS = [ukLayer, buildingLayer, firesLayer, burntLayer, waterLayer, zonesLayer, floodLayer, arrivalsLayer, enginesLayer, essentialsLayer, sitesLayer];
+export const CITY_LAYERS = [ukLayer, buildingLayer, firesLayer, burntLayer, waterLayer, zonesLayer, floodLayer, arrivalsLayer, enginesLayer, essentialsLayer, sitesLayer, placeLayer];
