@@ -1544,6 +1544,8 @@ try {
     /** The glass casts a soft shadow on the map below it, which would be in the picture and is not in the click. */
     await page.evaluate(() => document.querySelector('.city-view').style.setProperty('--glass-fall', '0 0 #0000'));
     await settle(page);
+    /** The page sets its style again whenever a file comes, such as the outlines near a new camera, which would undo the paint below. */
+    await page.evaluate(() => { window.cityMap.setStyle = () => window.cityMap; });
     const faults = [];
     const count = { clicks: 0, blocks: 0 };
     for (const at of views) {
