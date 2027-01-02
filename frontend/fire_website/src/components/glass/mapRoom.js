@@ -11,9 +11,11 @@ const PICK_ABOVE = 60;
 /**
  * The padding that keeps a framed ward in the part of the map that no glass lies over: beside the drop and above the
  * years, or above both, whichever has more room. Takes the three boxes on the screen, and that of the bar of questions
- * under the logo where there is one. On a phone with the bar of tabs the drop holds the years, and `years` is missing.
+ * under the logo where there is one. On a phone with the bar of tabs the drop holds the years, and `years` is missing. In
+ * Glasgow it is a box without a size there while a card is open, which hides the strip.
  */
-export function mapRoom(map, drop, years, asked) {
+export function mapRoom(map, drop, strip, asked) {
+  const years = strip?.height ? strip : null;
   const free = ({ top, right, bottom, left }) => [map.width - left - right, map.height - top - bottom];
   const top = Math.max(TOP, asked ? asked.bottom - map.top + GAP : 0);
   const beside = { top, right: EDGE, bottom: years ? map.bottom - years.top + GAP : EDGE, left: drop.right - map.left + GAP };
