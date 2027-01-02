@@ -511,12 +511,15 @@ try {
     report(Boolean(uid && (await blockState(page, uid)).picked), `${size} the picked block is still marked after a context loss`, uid ?? 'no block picked');
     if (shots) await page.screenshot({ path: join(shots, `check-context-${size}.png`) });
 
+    /** On a phone the card takes the place of the years. */
+    const covered = viewport === PHONE;
     await loseContext(page);
+    if (covered) await page.locator('.city-pick').getByRole('button', { name: 'Close' }).click();
     await slider(page).fill('0');
     await setNight(page, true);
     await restoreContext(page);
     const ready = await page.locator('.city-map').getAttribute('data-map-state');
-    report(ready === 'ready' && (await figure(page)).includes('2009/10') && Boolean(uid && (await blockState(page, uid)).picked),
+    report(ready === 'ready' && (await figure(page)).includes('2009/10') && Boolean(uid && (await blockState(page, uid)).picked) !== covered,
       `${size} the year and Night mode can change while the context is lost`, ready);
     quiet.push(...seen.errors);
     await context.close();
