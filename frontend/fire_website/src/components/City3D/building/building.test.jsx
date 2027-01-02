@@ -84,7 +84,7 @@ it('tells what a block is, who may live there and what fires its area has', asyn
   expect(card).toHaveTextContent('33 m, about 9 to 11 floorsOver 18 m');
   expect(card).toHaveTextContent('2 places to eat and 1 shop');
   expect(card).toHaveTextContent('Building in Calton, Glasgow City');
-  expect(card).toHaveTextContent('That is 2.5 home fires a year for every 1,000 homes, 2.5 times the average for Glasgow City.');
+  expect(card).toHaveTextContent('2.5 home fires a year for every 1,000 homes, 2.5 times the average for Glasgow City.');
   expect(card).toHaveTextContent('An average block of this size in this area has a home fire about once in 20 years.');
   expect(card).toHaveTextContent('Scotland\'s numbers rest on its own fires. They do not say that a building will burn.');
 });
