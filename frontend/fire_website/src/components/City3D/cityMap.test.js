@@ -504,6 +504,18 @@ it('fits a frame again when the card has changed by the time it lands, unless th
   expect(map.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
 });
 
+it('frames a place on the whole map where the pieces over it leave no room', async () => {
+  const city = await createCityMap({
+    container: null, state: {}, camera: { center: [-4.25, 55.85], zoom: 12 }, signal: new AbortController().signal, room, onRegion: vi.fn(), onCamera: vi.fn(),
+  });
+  const { map } = made;
+  const bounds = [[-2.3, 53.4], [-2.2, 53.5]];
+  map.cameraForBounds.mockReturnValueOnce(undefined);
+  city.fly({ bounds, bearing: 0, clear: { right: 1400 } });
+  expect(map.cameraForBounds).toHaveBeenLastCalledWith(bounds, { bearing: 0 });
+  expect(map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 13 }));
+});
+
 it('leans back as the reader zooms in, but leaves a flight its own tilt', async () => {
   const { map, city } = await start();
   const { transformCameraUpdate } = map.options;

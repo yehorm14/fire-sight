@@ -800,12 +800,25 @@ it('puts the card of a small area in place of a building when it is chosen from 
   fireEvent(details, new Event('toggle'));
   const [first] = await within(details).findAllByRole('button', {}, { timeout: 5000 });
   fireEvent.click(first);
+  expect(city.fly).toHaveBeenLastCalledWith(expect.objectContaining({ clear: { right: 30 } }));
   expect(screen.queryByRole('heading', { name: 'Park Row' })).toBeNull();
   expect(await screen.findByText(/^Small area .+ in Leeds$/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: 'Simulate a fire and watch the engines' }, { timeout: 5000 }));
   expect(screen.queryByText(/^Small area .+ in Leeds$/)).toBeNull();
   expect(window.location.search).toContain('fire=');
   expect(window.location.search).toMatch(new RegExp(`place=${LEEDS}(&|$)`));
+});
+
+it('frames the small area of a link clear of its card, and a council by the whole free map', async () => {
+  window.history.replaceState(null, '', `/?place=${LEEDS}.E01011361`);
+  const { unmount } = render(<CityView />);
+  await mapOptions();
+  await vi.waitFor(() => expect(city.fly).toHaveBeenCalledWith(expect.objectContaining({ bounds: expect.any(Array), clear: { right: 30 } })), { timeout: 4000 });
+  unmount();
+  vi.clearAllMocks();
+  window.history.replaceState(null, '', `/?place=${LEEDS}`);
+  render(<CityView />);
+  await vi.waitFor(() => expect(city.fly).toHaveBeenCalledWith(expect.not.objectContaining({ clear: expect.anything() })), { timeout: 4000 });
 });
 
 it('draws the small area around a pressed street, and says how likely fires are there', async () => {

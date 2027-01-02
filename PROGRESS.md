@@ -14,7 +14,7 @@
 - **Why:** the work on the card of any place found that the outlines of the small areas were so simple that in Leeds 14 places in 100 got the numbers of the area next door.
 - **Done:** from close by the map draws exact outlines, and a street's or a building's card goes by them. Places that get a neighbour's numbers fall from 11.1 to 1.0 in 100 in England, from 8.2 to 0.6 in Wales and from 4.5 to 1.5 in Scotland ([measured with 1.7 million postcodes](docs/UK_RISK.md#outlines)). A place close to the line of two councils is looked for in both.
 - **Costs:** 15 MB in the repository. A visitor loads them only from close by, for the councils in view: about 40 KB for Leeds as it is sent.
-- **Fixed on the way:** files of a council could be asked for twice while the map opened, and not at all when a council left the view and came back at once. The card of a small area no longer changes its title a moment after it opens.
+- **Fixed on the way:** files of a council could be asked for twice while the map opened, and not at all when a council left the view and came back at once. The card of a small area no longer changes its title a moment after it opens. On a laptop a small area from a link or the list is framed beside its card, where half of it lay behind the card, and a window too small for a frame no longer brings the whole page down.
 - **Kept:** from high up everything is drawn as before, and the numbers themselves did not change.
 - **Not measured:** Northern Ireland, whose postcodes are not open data.
 - **Not tested:** a real phone, a screen reader, Safari itself, Firefox.

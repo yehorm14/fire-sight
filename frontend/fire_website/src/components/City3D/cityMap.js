@@ -367,8 +367,13 @@ export async function createCityMap({
   function cameraOf({ bounds, ...rest }) {
     if (!bounds) return { pitch: tiltAt(rest.zoom), ...rest };
     const { zoomOut = 0, reach = 0, clear = {}, ...view } = rest;
-    const fitting = { padding: { ...room(), ...clear }, bearing: view.bearing };
-    const fitted = map.cameraForBounds(bounds, fitting);
+    let fitting = { padding: { ...room(), ...clear }, bearing: view.bearing };
+    let fitted = map.cameraForBounds(bounds, fitting);
+    /** In a small window the pieces over the map can leave no room at all. */
+    if (!fitted) {
+      fitting = { bearing: view.bearing };
+      fitted = map.cameraForBounds(bounds, fitting);
+    }
     const fit = fitted.zoom - zoomOut;
     const zoom = fit < reach && fit > reach - 1 ? reach : fit;
     /** Drawn back from its own middle, a frame would shrink towards the middle of the screen, which can lie under a card. */

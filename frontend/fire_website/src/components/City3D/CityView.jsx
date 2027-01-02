@@ -26,7 +26,7 @@ import { useMoving } from './moving/useMoving';
 import { yearLabel } from './fires/firesLayer';
 import { PLACES, PLACES_ELSEWHERE, WHOLE_CITY, WHOLE_UK, landingOf, openingCamera, wardView } from './places';
 import { useSites } from './sites/useSites';
-import { formatPlace } from './uk/ukRisk';
+import { formatPlace, parsePlace } from './uk/ukRisk';
 import { firstRegion, useUk } from './uk/useUk';
 import { burntTitle } from './burnt/burnt';
 import { useBurnt } from './burnt/useBurnt';
@@ -56,6 +56,8 @@ const SIGNS_ZOOM = 7;
 const STREET_ZOOM = 15;
 /** Between a picked building and the card about it. */
 const PICK_ROOM_PX = { above: 60, beside: 130 };
+/** Between a frame and the cards at its right. */
+const CARD_ROOM_PX = 30;
 /** Lower than usual, so that the blocks do not hide the streets that the engines take. */
 const FIRE_PITCH = 25;
 /** Beside the card at the left: the lean spreads the near end of the ways, and a sign is half as wide again. */
@@ -249,7 +251,7 @@ export default function CityView() {
       setPick(null);
       city.current?.setPicked(null);
       const home = openingCamera(restored);
-      if (restored.place !== left.place) show(linkCamera(restored.at) ?? (restored.place && uk.viewOf(restored.place)) ?? home, 'Showing that view again.');
+      if (restored.place !== left.place) show(linkCamera(restored.at) ?? (restored.place && viewOfPlace(restored.place)) ?? home, 'Showing that view again.');
       else if (restored.ward && (restored.ward !== left.ward || !restored.at)) showWard(restored.ward);
       else if (restored.at) show(linkCamera(restored.at), 'Showing that view again.');
       else show(home, home === WHOLE_UK ? 'Showing the whole UK.' : 'Showing all of Glasgow.');
@@ -380,6 +382,11 @@ export default function CityView() {
     announce(`Showing the block ${uid}${height ? `, ${height} m average height` : ''}, on the map.`);
   }
 
+  /** From the right edge of the map to past the cards, on a screen that has them there. Without a card their column has a width only in its style. */
+  function besidePanels() {
+    const { width, right } = getComputedStyle(panels.current.closest('.city-panels'));
+    return (parseFloat(width) || 0) + (parseFloat(right) || 0) + CARD_ROOM_PX;
+  }
   const aboveCard = () => (compact ? [0, -container.current.clientHeight * ABOVE_CARD] : [0, 0]);
 
   /** Shows a sign of a list on the map, with its card. `kind` is the kind of pick and `data` what the signs are drawn from. */
@@ -422,7 +429,7 @@ export default function CityView() {
       const [west, south, east, north] = boxOf({ type: 'MultiPolygon', coordinates: [result.engines.map(({ drive }) => drive.line)] });
       const map = container.current.getBoundingClientRect();
       const drop = controls.current.querySelector('.city-drop').getBoundingClientRect();
-      const clear = compact ? {} : { left: drop.right - map.left + FIRE_ROOM_PX, right: map.right - panels.current.getBoundingClientRect().left + PICK_ROOM_PX.above };
+      const clear = compact ? {} : { left: drop.right - map.left + FIRE_ROOM_PX, right: besidePanels() };
       city.current?.fly({ bounds: [[west, south], [east, north]], bearing: 0, pitch: FIRE_PITCH, zoomOut: compact ? 0.35 : 0.15, clear });
       const [first, second] = result.engines;
       announce(`The first engine comes from ${first.station} after ${minutesText(first.arrives)}${second ? `, the second from ${second.station} after ${minutesText(second.arrives)}` : ''}.`);
@@ -461,13 +468,21 @@ export default function CityView() {
     announce(`Showing ${name} on the map.`);
   }
 
+  /** The camera for a council, or for a small area clear of the card that opens with it. On a phone every frame is clear of the card. */
+  function viewOfPlace(place) {
+    const view = uk.viewOf(place);
+    if (!view || compact || !parsePlace(place).area) return view;
+    return { ...view, clear: { right: besidePanels() } };
+  }
+
   /** For a link that names a place and no camera, once the place is known. */
   const linkedView = opening.place && hasMap ? uk.viewOf(opening.place) : null;
   const linkShown = useRef(false);
   useEffect(() => {
     if (!linkedView || linkShown.current) return;
     linkShown.current = true;
-    if (!movedOn.current) city.current?.fly(linkedView);
+    if (!movedOn.current) city.current?.fly(viewOfPlace(opening.place));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as soon as the place is known
   }, [linkedView]);
 
   function chooseCouncil(code) {
@@ -478,7 +493,7 @@ export default function CityView() {
   function chooseArea({ area, name }) {
     letGo();
     uk.pick(uk.council.code, area);
-    show(uk.viewOf(formatPlace(uk.council.code, area)), `Showing ${name} on the map.`);
+    show(viewOfPlace(formatPlace(uk.council.code, area)), `Showing ${name} on the map.`);
   }
 
   function chooseWard(id) {
