@@ -102,10 +102,6 @@
   display: none;
 }
 
-.city-view .city-pieces-low .city-notes:has(.city-pick) ~ .reach-facts :is(.city-choices, .city-figure, .reach-words) {
-  display: none;
-}
-
 .city-view .reach-who dl {
   margin: 0;
 }

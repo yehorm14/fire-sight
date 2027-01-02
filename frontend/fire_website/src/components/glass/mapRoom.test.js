@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mapRoom } from './mapRoom';
+import { mapRoom, pickRoom } from './mapRoom';
 
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 
@@ -30,4 +30,16 @@ it('frames above the one card of a phone with the bar of tabs, and beside it whe
     .toEqual({ top: 72, right: 24, bottom: 265, left: 24 });
   expect(mapRoom(box(0, 0, 780, 300), box(88, 90, 272, 200), undefined, box(88, 10, 272, 44)))
     .toEqual({ top: 72, right: 24, bottom: 24, left: 376 });
+});
+
+it('takes no notice of years that do not show, as under the card of a fire on a phone', () => {
+  expect(mapRoom(box(0, 0, 384, 629), box(10, 262, 364, 289), box(0, 0, 0, 0), box(10, 10, 364, 44)))
+    .toEqual({ top: 72, right: 24, bottom: 383, left: 24 });
+});
+
+it('keeps a pressed place above the card of an upright phone, and beside it where there is more room', () => {
+  expect(pickRoom(box(0, 0, 384, 629), box(10, 312, 364, 250))).toEqual({ bottom: 252 });
+  expect(pickRoom(box(0, 0, 780, 360), box(88, 64, 272, 286))).toEqual({ left: 390 });
+  /** A card whose numbers are still on their way will be higher, up to its share of the screen. */
+  expect(pickRoom(box(0, 0, 400, 600), box(10, 450, 380, 100), 0.5)).toEqual({ bottom: 190 });
 });

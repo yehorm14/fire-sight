@@ -217,7 +217,7 @@ export function cityStyle(viewState, basemap) {
       {
         ...(basemap ? { openmaptiles: basemap.sources.openmaptiles } : {}),
         terrain: absolute(TERRAIN_SOURCE),
-        contours: { type: 'geojson', data: window.location.origin + CONTOURS_PATH },
+        ...(state.contours ? { contours: { type: 'geojson', data: window.location.origin + CONTOURS_PATH } } : {}),
         buildings: absolute(BUILDINGS_SOURCE),
         ...Object.fromEntries(Object.entries(WIDE_BUILDINGS_SOURCES).map(([id, source]) => [id, absolute(source)])),
       },
@@ -234,11 +234,11 @@ export function cityStyle(viewState, basemap) {
       ...slot('ground'),
       // Over the ward colours, under water, streets and buildings: shade, not data.
       hillshadeLayer(colors),
-      ...contourLayers(colors),
+      ...(state.contours ? contourLayers(colors) : []),
       ...water,
       ...streets,
       ...slot('overStreets'),
-      ...(state.hasStreets ? [contourLabelLayer(colors)] : []),
+      ...(state.contours && state.hasStreets ? [contourLabelLayer(colors)] : []),
       ...labels.filter(isStreetName),
       ...(state.elsewhere ? [] : BUILDING_LAYERS.map((id) => buildingsLayer(colors, id))),
       ...slot('above'),

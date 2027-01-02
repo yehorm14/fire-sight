@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-- **As of:** 2027-01-01
+- **As of:** 2027-01-02
 - **One map:** the 3D map is the whole site, flat from high up and 3D closer in ([ADR-008](docs/decisions/ADR-008-one-maplibre-map.md), PR #220). The owner approved its release on 2026-12-28. The release before it (PR #218) still had three pages: the overview, the Leaflet ward map and the 3D view. To undo it: [docs/DEPLOY.md](docs/DEPLOY.md#undoing-a-release).
 - **Still untested:** a real phone, a screen reader, Safari itself, Firefox.
 - **Branch status:** `main` = releases; `dev` = integration.
@@ -9,6 +9,21 @@
 - **Next up:** try the live map on a real phone, with a screen reader and in Safari and Firefox. Owner decides whether to enable live explanations on Render (`EXPLAIN_LIVE_ENABLED=1` plus `OPENAI_API_KEY`; per-client limits now work, #91); owner confirms the #150 promotion thresholds before FY2026/27 data is published; owner records `DATAZONE_BOUNDARIES_SHA256` on the next pinned boundary download (#127). Drop `LEGACY_FORECAST_COLUMNS` from `glasgowzones.csv` with the next data release (#82).
 
 ## Session log (newest first)
+
+### 2027-01-02: The three questions, answered for any place
+- **Why:** the owner asked on 2027-01-01 for more work on the flow, the looks and the faults. A walk through the site as a first-time visitor, on a laptop and a phone, and a second view from another model found the same gap: the first screen promises three answers "for any place in the UK", but a postcode or a village could not be found, a pressed small area was called "Leeds 055B", and each kind of thing that was pressed had a card of its own that answered one question at most.
+- **Search:** finds 1.7 million postcodes, 8,639 towns and villages and every ward of Great Britain ([guide](docs/FIND.md)). "&" and "and" are the same to it. Northern Ireland's postcodes are not open data, and the search says so.
+- **One card for any place:** a street, a building, a small area and a postcode open the same card with the three questions: how likely fires are around it, who comes and how fast, and what is near. Where nobody has worked out the times it names the nearest fire station. "Simulate a fire and watch the engines" is its main button.
+- **Names:** the small areas of England and Wales are called after their ward, with the number beside it. "Bristol, City of" is Bristol.
+- **Numbers in words:** "About 7 in ten years" and "More than in 84 of every 100 small areas of England" in place of a score out of 100. The panel stays about the council while the card is about the place, where the panel used to change its subject.
+- **On the map:** the place of a card has a pin or an outline. On a phone the card leaves more than half of the map in sight, and on its side it has the whole height beside the map.
+- **Questions on a laptop:** each shows its map, as on a phone, and the one in view is underlined.
+- **A lighter first visit:** the page asks for 21 files of its own, where it asked for about 42. The source records wait for the menu, and the height lines, flood list and ward text for a look at Glasgow.
+- **Fixed on the way:** the keyboard's ring no longer lies over a place that was chosen from the search. Back closes a card before it leaves the view. A card starts at its top when the menu closes. A card on a tablet or a phone on its side keeps a pressed place in sight beside it.
+- **Found and left:** the outlines of the small areas are so simple that about one place in seven lies across the line of its own area. Postcodes go by their code and are right. Streets and buildings go by the outline. Finer outlines would fix it ([details](docs/FIND.md#known-limits)).
+- **Kept:** every feature and every link of before.
+- **Looked at:** 1440x900, 820x1180, 384x629, 320x568 and 780x360, by day and at night, in a build on a computer without a graphics card.
+- **Not tested:** a real phone, a screen reader, Safari itself, Firefox.
 
 ### 2027-01-01: Faults found by a full check
 - **Why:** the owner asked for a thorough check of the whole repository: code, architecture, every feature, and above all how it looks and works. Everything was read, and every feature was tried at laptop, phone and tablet sizes.

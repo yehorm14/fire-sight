@@ -1,7 +1,5 @@
 import { hourLabel } from '../hour/useHour';
-import { StartHere } from '../engines/EnginesCard';
 import LayerStatus from '../LayerStatus';
-import PickCard from '../PickCard';
 import { ORDERS, changeText, minutesText } from './arrivals';
 import { FIRST_ONLY } from './cityArrivals';
 import './arrivals.css';
@@ -28,10 +26,10 @@ function After({ answer: { now, after, changes }, stations }) {
 }
 
 /**
- * Who comes to one place, for a card. `place` is [lon, lat]. Nothing where the file does not reach.
+ * Who comes to one place, for a card. `place` is [lon, lat], and `where` says it in words. Nothing where the file does not reach.
  * It leads with the plan that colours the streets, and with today's while they carry no colour.
  */
-export default function WhoComes({ arrivals, place }) {
+export default function WhoComes({ arrivals, place, where = 'here' }) {
   const answer = arrivals.at(place);
   if (!answer) {
     if (arrivals.status === 'ready' || arrivals.status === 'idle') return null;
@@ -42,7 +40,7 @@ export default function WhoComes({ arrivals, place }) {
   const engines = later ? answer.after : answer.now;
   return (
     <div className="reach-who">
-      <h3>Who comes to a fire here{later && ', after the changes'}</h3>
+      <h3>Who comes to a fire {where}{later && ', after the changes'}</h3>
       <dl>
         {ORDERS.filter(({ id }) => engines[id]).map(({ id, label }) => (
           <div key={id}>
@@ -85,16 +83,5 @@ export default function WhoComes({ arrivals, place }) {
         <p>For learning and planning. It does not know where engines are. In an emergency call 999.</p>
       </details>
     </div>
-  );
-}
-
-/** A street pressed on the map or found by name. */
-export function StreetCard({ arrivals, street, onStartFire, onClose }) {
-  const name = street.name ?? arrivals.data?.stretches[street.id]?.name ?? arrivals.at(street.at)?.stretch.name;
-  return (
-    <PickCard title={name ?? 'Street without a name'} onClose={onClose}>
-      <WhoComes arrivals={arrivals} place={street.at} />
-      <StartHere place={street.at} onStart={onStartFire} />
-    </PickCard>
   );
 }

@@ -9,10 +9,10 @@ const unique = (scenarios, key) => [...new Map(scenarios.map((item) => [item[key
 
 /**
  * The chosen SEPA scenario (?flood=id). Sources and likelihoods come only from floods.json, so
- * whatever is left out of the build is left out here. Off, or an unknown id, draws nothing.
+ * whatever is left out of the build is left out here. Off, or an unknown id, draws nothing. Nothing is asked for before it is `wanted`.
  */
-export function useFlood({ entry, update, wardText }) {
-  const file = useApiResource('/data/city3d/floods.json', DATA_FAILED, { external: true });
+export function useFlood({ entry, update, wardText, wanted }) {
+  const file = useApiResource(wanted ? '/data/city3d/floods.json' : null, DATA_FAILED, { external: true });
   const data = file.data?.tiles && file.data.scenarios?.length ? file.data : null;
   const status = file.status === 'ready' && !data ? 'error' : file.status;
   const scenarios = data?.scenarios ?? NONE;

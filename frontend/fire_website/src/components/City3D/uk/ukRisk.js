@@ -1,3 +1,4 @@
+import { councilName } from '../../../councilName';
 import { FORECAST_BANDS } from '../../../forecastBands';
 import { wardFill } from '../fires/wardAppearance';
 import { boxOf, inRing, polygonsOf } from '../shape';
@@ -46,10 +47,10 @@ export function bandColor(list, property, nightMode, until = null) {
 
 const share = (council, measure) => Math.round((council[`${measure}_top_tenth_areas`] / council.areas) * 100);
 
-/** Every council of the four `councils.json` files, by code. `share` is its COUNCIL_BANDS number for each measure. */
+/** Every council of the four `councils.json` files, by code. `share` is its COUNCIL_BANDS number for each measure, and `other` its name in the register. */
 export function councilIndex(files) {
   return new Map(NATIONS.flatMap(({ id }) => files[id].map((council) => [council.code, {
-    ...council, nation: id, share: Object.fromEntries(MEASURES.map((measure) => [measure.id, share(council, measure.id)])),
+    ...council, name: councilName(council.name), other: council.name, nation: id, share: Object.fromEntries(MEASURES.map((measure) => [measure.id, share(council, measure.id)])),
   }])));
 }
 
